@@ -33,6 +33,9 @@ Die Spalten folgen dem Auftrag: Aufrufer, Recht, Eingabe, Erfolg, Wiederholung, 
 | **Melden** | `POST /api/mys/v1/meldungen` | Nachbar | Konto mit bestätigter Ortszugehörigkeit | Ziel-Art, Ziel-ID, Grund | `201`; vertraulich | doppelte Meldung erzeugt keine zweite offene Meldung | `400`, `401`, `403`, `404` | nur Berechtigte sehen Meldung und beigefügten Inhalt | `inbox` (nur Berechtigte) |
 | **Blockieren** | `POST /api/mys/v1/sperren` | Nachbar | Konto mit bestätigter Ortszugehörigkeit | blockiertes Konto | `201`; wirkt sofort | doppelte Sperre erzeugt keine zweite aktive Sperre | `400`, `401`, `403`, `404`, `409` | wirkt sofort gegen Anfragen, Einladungen, direkte Nachrichten | `inbox` |
 | **Blockierung aufheben** | `DELETE /api/mys/v1/sperren/{sperre_id}` | Blockierender | eigene Sperre | — | `204`; `aufgehoben_am` | wiederholte Aufhebung idempotent | `401`, `403`, `404` | Wirkung endet | `inbox` |
+| **Meldeeingang** | `GET /api/mys/v1/meldungen` | Moderation | aktive Rolle `moderator` | — | `200`; Liste offener Meldungen (Grund, meldende Person, `ziel_art`, `ziel_id`, Zustand, Zeiten) | wiederholbar | `401`, `403` | nur Berechtigte; keine Meldung und keine meldende Person für Nicht-Berechtigte | `inbox` (nur Berechtigte) |
+| **Meldung ansehen** | `GET /api/mys/v1/meldungen/{meldung_id}` | Moderation | aktive Rolle `moderator` | — | `200`; eine Meldung | wiederholbar | `401`, `403`, `404` | nur Berechtigte | `inbox` (nur Berechtigte) |
+| **Entscheiden** | `POST /api/mys/v1/meldungen/{meldung_id}/entscheidung` | Moderation | aktive Rolle `moderator` | `entscheidung` (`ausblenden`/`sperren`/`keine_massnahme`), `begruendung` (Pflicht) | `200`; Entscheidung protokolliert; bei `sperren` Konto gesperrt | zweiter Entscheid abgewiesen | `400`, `401`, `403`, `404`, `409` | nur Berechtigte; Ausblenden wirkt für alle | `inbox` (nur Berechtigte) |
 | **Terminwahl: Stimme** | `PUT /api/mys/v1/terminwahl/{terminwahl_id}/stimmen/{vorschlag_id}` | Mitglied | nur Mitglieder der Initiative | `ja`/`nein` | `200`; eigene Stimme gesetzt oder geändert | je Person und Vorschlag eine Stimme; Änderung überschreibt | `400`, `401`, `403`, `404` | Summen nur für die Gruppe | `poll` |
 | **Terminwahl: bestätigen** | `POST /api/mys/v1/terminwahl/{terminwahl_id}/bestaetigen` | Leitung | nur Leitung | `gewaehlter_vorschlag_id` derselben Wahl | `200`; `zustand = bestaetigt`; gewählter Vorschlag dauerhaft bestimmt | wiederholte Bestätigung idempotent; fremder Vorschlag → `400`/`409` | `400`, `401`, `403`, `404`, `409` | intern; keine automatische Veröffentlichung | `poll` |
 | **Veröffentlichen (Termin)** | `POST /api/mys/v1/termine/{termin_id}/veroeffentlichen` | Leitung | nur Leitung; Vorschau bestätigt | Vorschau-Bestätigung | `200`; öffentlicher Termin ohne Namen/Stimmen; Karte nach E29 | wiederholte Freigabe idempotent | `400`, `401`, `403`, `404`, `409` | öffentlich; keine internen Angaben | `calendar` |
@@ -122,6 +125,7 @@ Die Spalten folgen dem Auftrag: Aufrufer, Recht, Eingabe, Erfolg, Wiederholung, 
 | **Leitung** | Terminwahl bestätigen; öffentlichen Termin freigeben; Ergebnis verfassen; Leitung mit Zustimmung übertragen | ohne Zustimmung übertragen; interne Texte automatisch veröffentlichen |
 | **Moderation** | Meldung und beigefügten Inhalt sehen; Inhalte ausblenden; Konten sperren; begründen | das ganze private Gespräch lesen; unberechtigt Meldung oder meldende Person abrufen |
 
+- **Moderationsrecht:** Die Rolle **Moderation** wird über die aktive Rolle `moderator` in `rolle`/`konto_rolle` (`gueltig_bis IS NULL`) geprüft; nur Berechtigte sehen Meldung und meldende Person (E-MYS-25).
 - **Sichtbarer Empfängerkreis vor dem Senden (M26):** „Öffentlich für alle“, „Nur für Mitglieder“ oder Name des Gegenübers; beim Wechsel kein fremder Text.
 - **Gelöschte Elternbeiträge:** neutraler Platzhalter ohne Namen und Text; Antworten bleiben erhalten (BEITRAG-01).
 - **Rechteprüfung:** bei jedem Zugriff und vor jedem SignalR-Hinweis (V4, M45).
@@ -148,9 +152,9 @@ Die Spalten folgen dem Auftrag: Aufrufer, Recht, Eingabe, Erfolg, Wiederholung, 
 
 | Nr. | Punkt | Stand | Vorschlag | Blockiert |
 |---|---|---|---|---|
-| API-01 | Genaue mys-Endpunkte und Pfade | `[OFF]` | Vorschläge aus § 2; in WP-01/WP-06 bestätigen | WP-01, WP-06 |
+| API-01 | Genaue mys-Endpunkte und Pfade | `[ENT]` für Melden/Blockieren/Moderation | Vorschläge aus § 2; für Melden, Blockieren, Aufheben, Meldeeingang, Ansehen und Entscheiden bestätigt (E-MYS-26); übrige Vorschläge offen | WP-01, WP-06 |
 | API-02 | Genaue Fehler-Codes und Meldungstexte | `[OFF]` | Problem Details + M16-Muster; technischer Code klein darunter | WP-06 |
-| API-04 | Genaue Rechte-Matrix je Vorgang | `[OFF]` | Rollen aus § 4; Prüfung in WP-03/WP-05 | WP-03, WP-05 |
+| API-04 | Genaue Rechte-Matrix je Vorgang | `[ENT]` für Melden/Blockieren/Moderation | Rollen aus § 4; für Melden/Blockieren bestätigte Ortszugehörigkeit, für Moderation aktive Rolle `moderator` (E-MYS-25, E-MYS-26); übrige Vorgänge offen | WP-03, WP-05 |
 | API-05 | Genaue SignalR-Bereiche je Vorgang | `[OFF]` | `inbox`, `board`, `calendar`, `poll`; keine Inhalte | WP-06a |
 | API-06 | Genaue PWA-Pfade und Manifest-Werte | `[OFF]` | README § 3.9; Einbaupfad konfigurierbar (M48) | WP-06c, WP-06e |
 | API-07 | Genaue RWI-Ausfallanzeige und Wiederanlaufintervall | `[OFF]` | M01/M44; begrenzte Wiederholung mit wachsenden Abständen | WP-05, WP-06 |

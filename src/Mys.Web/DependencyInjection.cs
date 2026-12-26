@@ -30,6 +30,7 @@ public static class DependencyInjection
     public static IEndpointRouteBuilder MapMysApi(this IEndpointRouteBuilder endpoints)
     {
         KontoEndpunkte.Map(endpoints);
+        MeldeEndpunkte.Map(endpoints);
         return endpoints;
     }
 }

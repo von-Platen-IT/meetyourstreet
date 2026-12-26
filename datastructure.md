@@ -945,7 +945,7 @@ Dieser Teil definiert Einzelgespräche, Kontaktanfragen, Initiativen, Gruppenrau
 |---|---|---|---|---|
 | GESPRAECH-01 | Löschfristen für Nachrichten und Gespräche (E25) | `[OFF]` | Frist in der Betriebsdokumentation festlegen; nicht erfinden | WP-05a, WP-09 |
 | GESPRAECH-02 | Aufbewahrung von Meldungen und Moderationsentscheidungen | `[OFF]` | Frist in der Betriebsdokumentation festlegen | WP-05a, WP-09 |
-| GESPRAECH-03 | Dauer und Aufhebung einer Blockierung | `[OFF]` | unbefristet bis Aufhebung; sofortige Wirkung | WP-05a |
+| GESPRAECH-03 | Dauer und Aufhebung einer Blockierung | `[ENT]` | unbefristet bis Aufhebung; sofortige Wirkung (E-MYS-24) | WP-05a |
 | INITIATIVE-01 | Löschfristen für Gruppeninhalte (E25) | `[OFF]` | Frist in der Betriebsdokumentation festlegen | WP-05c, WP-09 |
 | INITIATIVE-02 | Leitungswechsel: genaue Zustimmung | `[OFF]` | Zustimmung der Leitung und der Gruppe; sonst Gruppe schließen | WP-05c |
 | INITIATIVE-03 | Abschluss und Ergebnisbeitrag: Sichtbarkeit | `[OFF]` | öffentlicher Ergebnisbeitrag nur nach ausdrücklicher Freigabe | WP-05c |
