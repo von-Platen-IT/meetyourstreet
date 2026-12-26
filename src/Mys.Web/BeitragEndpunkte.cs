@@ -17,6 +17,16 @@ public sealed record BeitragAnlegenAntwort(
     [property: JsonPropertyName("zustand")] string Zustand,
     [property: JsonPropertyName("veroeffentlicht_am")] DateTimeOffset? VeroeffentlichtAm);
 
+public sealed record BeitragAntwortAnfrage(
+    [property: JsonPropertyName("text")] string? Text,
+    [property: JsonPropertyName("idempotenz_schluessel")] string? IdempotenzSchluessel);
+
+public sealed record BeitragAntwortAntwort(
+    [property: JsonPropertyName("beitrag_id")] Guid BeitragId,
+    [property: JsonPropertyName("elternbeitrag_id")] Guid ElternbeitragId,
+    [property: JsonPropertyName("zustand")] string Zustand,
+    [property: JsonPropertyName("veroeffentlicht_am")] DateTimeOffset? VeroeffentlichtAm);
+
 /// <summary>
 /// HTTP-Endpunkt fuer das Anlegen eines Aushangs (M06, E29; docs/01-mys-schnittstelle.md § 2).
 /// Basis /api/mys/v1. Die Rechtepruefung sitzt im Dienst (V4); die Kernregeln werden ueber
@@ -38,6 +48,9 @@ public static class BeitragEndpunkte
             });
 
         gruppe.MapPost("/beitraege", AnlegenAsync)
+            .AddEndpointFilter<SitzungFilter>();
+
+        gruppe.MapPost("/beitraege/{beitragId:guid}/antworten", AntwortenAsync)
             .AddEndpointFilter<SitzungFilter>();
     }
 
@@ -96,6 +109,68 @@ public static class BeitragEndpunkte
             return Results.Json(
                 new BeitragAnlegenAntwort(
                     ergebnis.BeitragId.Value,
+                    gelesen?.Zustand ?? BeitragRegeln.ZustandVeroeffentlicht,
+                    gelesen?.VeroeffentlichtAm),
+                statusCode: ergebnis.Neu
+                    ? StatusCodes.Status201Created
+                    : StatusCodes.Status200OK);
+        });
+    }
+
+    private static async Task<IResult> AntwortenAsync(
+        Guid beitragId,
+        BeitragAntwortAnfrage? anfrage,
+        HttpContext http,
+        MysDb db,
+        BeitragAblaeufe ablaeufe,
+        CancellationToken cancellationToken)
+    {
+        return await FuehreAus(http, async () =>
+        {
+            var kontext = SitzungKontextAus(http);
+            if (!KontoRegeln.DarfSchreiben(kontext.Konto.Zustand, kontext.Konto.OrtszugehoerigkeitStatus))
+            {
+                return ProblemHelfer.Fehler(
+                    http, 403, "nicht_bestaetigt", "Nicht bestaetigt",
+                    "Eine Antwort erfordert eine bestaetigte Ortszugehoerigkeit.");
+            }
+
+            var ergebnis = await ablaeufe.AntwortenAsync(
+                beitragId,
+                kontext.Konto.KontoId,
+                anfrage?.Text,
+                anfrage?.IdempotenzSchluessel,
+                cancellationToken);
+
+            switch (ergebnis.Fehler)
+            {
+                case BeitragAnlegenFehler.Eingabe:
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "Text (10 bis 2000 Zeichen) und idempotenz_schluessel sind Pflicht.");
+                case BeitragAnlegenFehler.NichtGefunden:
+                    return ProblemHelfer.Fehler(
+                        http, 404, "nicht_gefunden", "Nicht gefunden",
+                        "Der Elternbeitrag ist unbekannt oder nicht veroeffentlicht.");
+                case BeitragAnlegenFehler.Konflikt:
+                    return ProblemHelfer.Fehler(
+                        http, 409, "beitrag_konflikt", "Beitrag besteht bereits",
+                        "Der idempotenz_schluessel ist mit abweichendem Inhalt belegt.");
+                case BeitragAnlegenFehler.Ausfall:
+                    return Results.Json(
+                        new BeitragAntwortAntwort(
+                            ergebnis.BeitragId!.Value,
+                            beitragId,
+                            BeitragRegeln.ZustandUnveroeffentlicht,
+                            null),
+                        statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+
+            var gelesen = await new BeitragRepository(db).LesenAsync(ergebnis.BeitragId!.Value);
+            return Results.Json(
+                new BeitragAntwortAntwort(
+                    ergebnis.BeitragId.Value,
+                    gelesen?.ElternbeitragId ?? beitragId,
                     gelesen?.Zustand ?? BeitragRegeln.ZustandVeroeffentlicht,
                     gelesen?.VeroeffentlichtAm),
                 statusCode: ergebnis.Neu

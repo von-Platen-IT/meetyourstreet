@@ -3,13 +3,14 @@ using ItKuemmerer.MeetYourStreet.Core.Rwi;
 
 namespace ItKuemmerer.MeetYourStreet.Data;
 
-/// <summary>Fehlerart beim Anlegen eines Aushangs (M06, E29).</summary>
+/// <summary>Fehlerart beim Anlegen eines Aushangs (M06, E29) und beim Antworten (M08).</summary>
 public enum BeitragAnlegenFehler
 {
     Keiner,
     Eingabe,
     Konflikt,
-    Ausfall
+    Ausfall,
+    NichtGefunden
 }
 
 /// <summary>
@@ -87,6 +88,99 @@ public sealed class BeitragAblaeufe
             OrtId = ortId,
             Art = art,
             Text = text,
+            Zustand = BeitragRegeln.ZustandUnveroeffentlicht,
+            VeroeffentlichungsStatus = BeitragRegeln.VeroeffentlichungsStatusNichtIndexiert,
+            IdempotenzSchluessel = idempotenzSchluessel,
+            ErstelltAm = jetzt,
+            ZuletztGeaendertAm = jetzt
+        };
+
+        Guid beitragId;
+        try
+        {
+            beitragId = await _beitraege.SichernAsync(eintrag);
+        }
+        catch (BeitragKonfliktException)
+        {
+            return new BeitragAnlegenErgebnis(null, false, false, BeitragAnlegenFehler.Konflikt);
+        }
+
+        var gespeichert = await _beitraege.LesenAsync(beitragId);
+        var neu = gespeichert is not null
+            && gespeichert.ErstelltAm.ToUnixTimeMilliseconds() == jetzt.ToUnixTimeMilliseconds();
+
+        if (gespeichert is not null && gespeichert.Zustand == BeitragRegeln.ZustandVeroeffentlicht)
+        {
+            return new BeitragAnlegenErgebnis(beitragId, neu, true, BeitragAnlegenFehler.Keiner);
+        }
+
+        bool indexiert;
+        try
+        {
+            indexiert = await IndexierenAsync(beitragId, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return new BeitragAnlegenErgebnis(beitragId, neu, false, BeitragAnlegenFehler.Ausfall);
+        }
+
+        if (!indexiert)
+        {
+            return new BeitragAnlegenErgebnis(beitragId, neu, false, BeitragAnlegenFehler.Ausfall);
+        }
+
+        var veroeffentlicht = await VeroeffentlichenAsync(beitragId);
+        if (!veroeffentlicht)
+        {
+            return new BeitragAnlegenErgebnis(beitragId, neu, false, BeitragAnlegenFehler.Ausfall);
+        }
+
+        return new BeitragAnlegenErgebnis(beitragId, neu, true, BeitragAnlegenFehler.Keiner);
+    }
+
+    /// <summary>
+    /// Beantwortet einen veroeffentlichten Aushang (M08, E-MYS-37): prueft den Elternteil
+    /// (unbekannt oder nicht veroeffentlicht -> NichtGefunden), Text und Schluessel, baut einen
+    /// eigenen Beitrag mit elternbeitrag_id und erbt Art und Ort vom Elternteil. Danach
+    /// SichernAsync, IndexierenAsync und VeroeffentlichenAsync (E29). Idempotenz und Konflikt
+    /// liegen in SichernAsync. Bei RWI-Ausfall bleibt die Antwort lokal gesichert.
+    /// </summary>
+    public async Task<BeitragAnlegenErgebnis> AntwortenAsync(
+        Guid elternbeitragId,
+        Guid verfasserKontoId,
+        string? text,
+        string? idempotenzSchluessel,
+        CancellationToken cancellationToken = default)
+    {
+        if (elternbeitragId == Guid.Empty || verfasserKontoId == Guid.Empty)
+        {
+            return new BeitragAnlegenErgebnis(null, false, false, BeitragAnlegenFehler.Eingabe);
+        }
+
+        var elternteil = await _beitraege.LesenAsync(elternbeitragId);
+        if (elternteil is null || elternteil.Zustand != BeitragRegeln.ZustandVeroeffentlicht)
+        {
+            return new BeitragAnlegenErgebnis(null, false, false, BeitragAnlegenFehler.NichtGefunden);
+        }
+
+        if (!BeitragRegeln.IstTextGueltig(text))
+        {
+            return new BeitragAnlegenErgebnis(null, false, false, BeitragAnlegenFehler.Eingabe);
+        }
+
+        if (string.IsNullOrWhiteSpace(idempotenzSchluessel))
+        {
+            return new BeitragAnlegenErgebnis(null, false, false, BeitragAnlegenFehler.Eingabe);
+        }
+
+        var jetzt = DateTimeOffset.UtcNow;
+        var eintrag = new BeitragEintrag
+        {
+            VerfasserKontoId = verfasserKontoId,
+            OrtId = elternteil.OrtId,
+            Art = elternteil.Art,
+            Text = text,
+            ElternbeitragId = elternbeitragId,
             Zustand = BeitragRegeln.ZustandUnveroeffentlicht,
             VeroeffentlichungsStatus = BeitragRegeln.VeroeffentlichungsStatusNichtIndexiert,
             IdempotenzSchluessel = idempotenzSchluessel,
