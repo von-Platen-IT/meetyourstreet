@@ -551,4 +551,34 @@ CREATE UNIQUE INDEX ux_zusage_beitrag_konto ON zusage (beitrag_id, konto_id);
 -- Suchweg: Zusageliste eines Beitrags (datastructure.md § 45).
 CREATE INDEX ix_zusage_beitrag ON zusage (beitrag_id, zustand, konto_id);
 
+-- ---------------------------------------------------------------------------
+-- termin: oeffentlicher Ortskalender (datastructure.md Teil 3 § 29; M35, E-MYS-41)
+-- ---------------------------------------------------------------------------
+CREATE TABLE termin (
+    termin_id             uuid PRIMARY KEY DEFAULT uuidv7(),
+    beitrag_id            uuid NOT NULL UNIQUE REFERENCES beitrag (beitrag_id),
+    ort_id                uuid NOT NULL REFERENCES ort (ort_id),
+    titel                 text NOT NULL CHECK (char_length(titel) > 0),
+    beschreibung          text,
+    beginn_am             timestamptz NOT NULL,
+    ende_am               timestamptz NOT NULL,
+    zeitzone              text NOT NULL,
+    ganztaegig            boolean NOT NULL,
+    kostenlos             boolean,
+    veranstalter          text,
+    sichtbarkeit          text NOT NULL CHECK (sichtbarkeit IN ('intern', 'oeffentlich')),
+    zustand               text NOT NULL CHECK (zustand IN ('geplant', 'bestaetigt', 'abgesagt', 'vergangen')),
+    abgesagt_am           timestamptz,
+    absage_grund          text,
+    erstellt_am           timestamptz NOT NULL,
+    zuletzt_geaendert_am  timestamptz NOT NULL,
+    -- Das Ende liegt nach dem Beginn.
+    CHECK (ende_am > beginn_am),
+    -- Eine Absage setzt abgesagt_am.
+    CHECK (zustand <> 'abgesagt' OR abgesagt_am IS NOT NULL)
+);
+
+-- Suchweg: Termine eines Ortes, naechster Beginn zuerst (datastructure.md § 31).
+CREATE INDEX ix_termin_ort ON termin (ort_id, sichtbarkeit, beginn_am, termin_id);
+
 COMMIT;
