@@ -447,4 +447,17 @@ CREATE UNIQUE INDEX ux_sperre_aktiv
 -- Suchweg: aktive Sperren (datastructure.md § 45).
 CREATE INDEX ix_sperre_aktiv ON sperre (sperrer_konto_id, gesperrtes_konto_id, gueltig_bis);
 
+-- ---------------------------------------------------------------------------
+-- moderationsentscheidung: Moderationsentscheidung (datastructure.md Teil 4 § 43; M26, E-MYS-25)
+-- ---------------------------------------------------------------------------
+CREATE TABLE moderationsentscheidung (
+    entscheidung_id      uuid PRIMARY KEY DEFAULT uuidv7(),
+    meldung_id           uuid NOT NULL REFERENCES meldung (meldung_id),
+    moderator_konto_id   uuid NOT NULL REFERENCES konto (konto_id),
+    entscheidung         text NOT NULL CHECK (entscheidung IN ('ausblenden', 'sperren', 'keine_massnahme')),
+    begruendung          text NOT NULL CHECK (char_length(begruendung) > 0),
+    erstellt_am          timestamptz NOT NULL,
+    gueltig_bis          timestamptz
+);
+
 COMMIT;

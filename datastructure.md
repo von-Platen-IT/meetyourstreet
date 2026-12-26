@@ -950,7 +950,7 @@ Dieser Teil definiert Einzelgespräche, Kontaktanfragen, Initiativen, Gruppenrau
 | INITIATIVE-02 | Leitungswechsel: genaue Zustimmung | `[OFF]` | Zustimmung der Leitung und der Gruppe; sonst Gruppe schließen | WP-05c |
 | INITIATIVE-03 | Abschluss und Ergebnisbeitrag: Sichtbarkeit | `[OFF]` | öffentlicher Ergebnisbeitrag nur nach ausdrücklicher Freigabe | WP-05c |
 | TERMINWAHL-01 | Stimmberechtigung und Quorum | `[OFF]` | nur Mitglieder; einfache Mehrheit; Quorum offen | WP-05c |
-| MELDUNG-01 | Moderationsrechte und Rollen (E14) | `[OFF]` | Rollen aus `rolle`/`konto_rolle`; nur Berechtigte | WP-05a |
+| MELDUNG-01 | Moderationsrechte und Rollen (E14) | `[ENT]` | Moderationsrecht ist die aktive Rolle `moderator` über `rolle`/`konto_rolle` (`gueltig_bis IS NULL`), geprüft mit `RolleRepository.RollenJeKontoAsync`; nur Berechtigte (E-MYS-25) | WP-05a |
 
 ## 49. Abnahme und Gegenprobe (Teil 4)
 
