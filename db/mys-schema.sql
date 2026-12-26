@@ -399,4 +399,52 @@ CREATE TABLE nachricht (
 CREATE UNIQUE INDEX ux_nachricht_sequenz ON nachricht (gespraech_id, sequenz);
 CREATE UNIQUE INDEX ux_nachricht_idempotenz ON nachricht (absender_konto_id, idempotenz_schluessel);
 
+-- ---------------------------------------------------------------------------
+-- meldung: vertrauliche Meldung (datastructure.md Teil 4 § 43; M25, E-MYS-23)
+-- ---------------------------------------------------------------------------
+CREATE TABLE meldung (
+    meldung_id                uuid PRIMARY KEY DEFAULT uuidv7(),
+    melder_konto_id           uuid NOT NULL REFERENCES konto (konto_id),
+    ziel_art                  text NOT NULL CHECK (ziel_art IN ('beitrag', 'nachricht', 'kontaktanfrage', 'gruppe')),
+    ziel_id                   uuid NOT NULL,
+    grund                     text NOT NULL CHECK (char_length(grund) > 0),
+    zustand                   text NOT NULL CHECK (zustand IN ('offen', 'geprueft', 'entschieden')),
+    erstellt_am               timestamptz NOT NULL,
+    bearbeitet_am             timestamptz,
+    entscheidung              text,
+    entschieden_von_konto_id  uuid REFERENCES konto (konto_id),
+    entschieden_am            timestamptz,
+    -- Geprueft setzt bearbeitet_am.
+    CHECK (zustand <> 'geprueft' OR bearbeitet_am IS NOT NULL),
+    -- Entschieden verlangt Entscheidung, entscheidende Person und Zeitpunkt.
+    CHECK (zustand <> 'entschieden'
+        OR (entscheidung IS NOT NULL AND entschieden_von_konto_id IS NOT NULL AND entschieden_am IS NOT NULL))
+);
+
+-- Suchweg: offene Meldungen (datastructure.md § 45).
+CREATE INDEX ix_meldung_offen ON meldung (zustand, erstellt_am, meldung_id);
+
+-- ---------------------------------------------------------------------------
+-- sperre: Blockierung (datastructure.md Teil 4 § 43; M25, E-MYS-24)
+-- ---------------------------------------------------------------------------
+CREATE TABLE sperre (
+    sperre_id            uuid PRIMARY KEY DEFAULT uuidv7(),
+    sperrer_konto_id     uuid NOT NULL REFERENCES konto (konto_id),
+    gesperrtes_konto_id  uuid NOT NULL REFERENCES konto (konto_id),
+    erstellt_am          timestamptz NOT NULL,
+    gueltig_bis          timestamptz,
+    aufgehoben_am        timestamptz,
+    -- Selbstsperre wird abgewiesen.
+    CHECK (sperrer_konto_id <> gesperrtes_konto_id),
+    -- Aufhebung setzt aufgehoben_am, sobald gueltig_bis gesetzt ist.
+    CHECK (gueltig_bis IS NULL OR aufgehoben_am IS NOT NULL)
+);
+
+-- Eindeutig: aktive Sperre je (sperrer_konto_id, gesperrtes_konto_id).
+CREATE UNIQUE INDEX ux_sperre_aktiv
+    ON sperre (sperrer_konto_id, gesperrtes_konto_id)
+    WHERE gueltig_bis IS NULL;
+-- Suchweg: aktive Sperren (datastructure.md § 45).
+CREATE INDEX ix_sperre_aktiv ON sperre (sperrer_konto_id, gesperrtes_konto_id, gueltig_bis);
+
 COMMIT;

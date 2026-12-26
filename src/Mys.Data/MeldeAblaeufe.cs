@@ -1,0 +1,212 @@
+using ItKuemmerer.MeetYourStreet.Core;
+
+namespace ItKuemmerer.MeetYourStreet.Data;
+
+public enum MeldungAblaufStatus
+{
+    Erfolg,
+    Abgewiesen,
+    NichtGefunden,
+    Konflikt
+}
+
+public sealed record MeldungAblaufErgebnis(
+    MeldungAblaufStatus Status,
+    Guid? MeldungId = null);
+
+public enum SperreAblaufStatus
+{
+    Erfolg,
+    Abgewiesen,
+    NichtGefunden,
+    Konflikt
+}
+
+public sealed record SperreAblaufErgebnis(
+    SperreAblaufStatus Status,
+    Guid? SperreId = null);
+
+/// <summary>
+/// Meldungen nach M25 (datastructure.md Teil 4 § 43; E-MYS-23).
+/// Kein Endpunkt, kein SignalR, kein RWI-Aufruf; kein oeffentlicher Weg zu Melder oder Grund.
+/// </summary>
+public sealed class MeldungAblaeufe
+{
+    private readonly MeldungRepository _meldungen;
+
+    public MeldungAblaeufe(MeldungRepository meldungen)
+    {
+        _meldungen = meldungen;
+    }
+
+    /// <summary>Legt eine vertrauliche Meldung im Zustand offen an.</summary>
+    public async Task<MeldungAblaufErgebnis> MeldenAsync(
+        Guid melderKontoId,
+        string zielArt,
+        Guid zielId,
+        string grund,
+        DateTimeOffset? jetzt = null)
+    {
+        if (melderKontoId == Guid.Empty
+            || !MeldeRegeln.IstZielArt(zielArt)
+            || zielId == Guid.Empty
+            || string.IsNullOrWhiteSpace(grund))
+        {
+            return new MeldungAblaufErgebnis(MeldungAblaufStatus.Abgewiesen);
+        }
+
+        var id = await _meldungen.AnlegenAsync(new MeldungEintrag
+        {
+            MelderKontoId = melderKontoId,
+            ZielArt = zielArt,
+            ZielId = zielId,
+            Grund = grund,
+            Zustand = MeldeRegeln.MeldungOffen,
+            ErstelltAm = jetzt ?? DateTimeOffset.UtcNow
+        });
+        return new MeldungAblaufErgebnis(MeldungAblaufStatus.Erfolg, id);
+    }
+
+    /// <summary>Setzt eine offene Meldung auf geprueft und bearbeitet_am.</summary>
+    public async Task<MeldungAblaufErgebnis> PruefenAsync(
+        Guid meldungId,
+        Guid bearbeiterKontoId,
+        DateTimeOffset? jetzt = null)
+    {
+        if (bearbeiterKontoId == Guid.Empty)
+        {
+            return new MeldungAblaufErgebnis(MeldungAblaufStatus.Abgewiesen, meldungId);
+        }
+
+        var meldung = await _meldungen.LesenAsync(meldungId);
+        if (meldung is null)
+        {
+            return new MeldungAblaufErgebnis(MeldungAblaufStatus.NichtGefunden, meldungId);
+        }
+
+        if (!MeldeRegeln.IstMeldungUebergangErlaubt(meldung.Zustand, MeldeRegeln.MeldungGeprueft))
+        {
+            return new MeldungAblaufErgebnis(MeldungAblaufStatus.Abgewiesen, meldungId);
+        }
+
+        var gesetzt = await _meldungen.ZustandSetzenAsync(
+            meldungId,
+            meldung.Zustand,
+            MeldeRegeln.MeldungGeprueft,
+            jetzt ?? DateTimeOffset.UtcNow,
+            null,
+            null,
+            null);
+        return new MeldungAblaufErgebnis(
+            gesetzt ? MeldungAblaufStatus.Erfolg : MeldungAblaufStatus.Abgewiesen, meldungId);
+    }
+
+    /// <summary>
+    /// Entscheidet eine offene oder gepruefte Meldung: setzt entscheidung,
+    /// entschieden_von_konto_id und entschieden_am. Der Rueckweg ist abgewiesen.
+    /// </summary>
+    public async Task<MeldungAblaufErgebnis> EntscheidenAsync(
+        Guid meldungId,
+        Guid entscheiderKontoId,
+        string entscheidung,
+        DateTimeOffset? jetzt = null)
+    {
+        if (entscheiderKontoId == Guid.Empty || string.IsNullOrWhiteSpace(entscheidung))
+        {
+            return new MeldungAblaufErgebnis(MeldungAblaufStatus.Abgewiesen, meldungId);
+        }
+
+        var meldung = await _meldungen.LesenAsync(meldungId);
+        if (meldung is null)
+        {
+            return new MeldungAblaufErgebnis(MeldungAblaufStatus.NichtGefunden, meldungId);
+        }
+
+        if (!MeldeRegeln.IstMeldungUebergangErlaubt(meldung.Zustand, MeldeRegeln.MeldungEntschieden))
+        {
+            return new MeldungAblaufErgebnis(MeldungAblaufStatus.Abgewiesen, meldungId);
+        }
+
+        var zeitpunkt = jetzt ?? DateTimeOffset.UtcNow;
+        var gesetzt = await _meldungen.ZustandSetzenAsync(
+            meldungId,
+            meldung.Zustand,
+            MeldeRegeln.MeldungEntschieden,
+            null,
+            entscheidung,
+            entscheiderKontoId,
+            zeitpunkt);
+        return new MeldungAblaufErgebnis(
+            gesetzt ? MeldungAblaufStatus.Erfolg : MeldungAblaufStatus.Abgewiesen, meldungId);
+    }
+}
+
+/// <summary>
+/// Sperren nach M25 (datastructure.md Teil 4 § 43; E-MYS-24).
+/// Kein Endpunkt, kein SignalR, kein RWI-Aufruf.
+/// </summary>
+public sealed class SperreAblaeufe
+{
+    private readonly SperreRepository _sperren;
+
+    public SperreAblaeufe(SperreRepository sperren)
+    {
+        _sperren = sperren;
+    }
+
+    /// <summary>
+    /// Legt eine aktive Sperre an. Eine zweite aktive Sperre derselben Richtung entsteht nicht.
+    /// </summary>
+    public async Task<SperreAblaufErgebnis> SperrenAsync(
+        Guid sperrerKontoId,
+        Guid gesperrtesKontoId,
+        DateTimeOffset? jetzt = null)
+    {
+        if (sperrerKontoId == Guid.Empty
+            || gesperrtesKontoId == Guid.Empty
+            || sperrerKontoId == gesperrtesKontoId)
+        {
+            return new SperreAblaufErgebnis(SperreAblaufStatus.Abgewiesen);
+        }
+
+        var vorhanden = await _sperren.AktiveSperreAsync(sperrerKontoId, gesperrtesKontoId);
+        if (vorhanden is not null)
+        {
+            return new SperreAblaufErgebnis(SperreAblaufStatus.Konflikt, vorhanden.SperreId);
+        }
+
+        var id = await _sperren.AnlegenAsync(new SperreEintrag
+        {
+            SperrerKontoId = sperrerKontoId,
+            GesperrtesKontoId = gesperrtesKontoId,
+            ErstelltAm = jetzt ?? DateTimeOffset.UtcNow
+        });
+        return new SperreAblaufErgebnis(SperreAblaufStatus.Erfolg, id);
+    }
+
+    /// <summary>Hebt eine aktive Sperre auf (nur die sperrende Person).</summary>
+    public async Task<SperreAblaufErgebnis> AufhebenAsync(
+        Guid sperreId,
+        Guid kontoId,
+        DateTimeOffset? jetzt = null)
+    {
+        var sperre = await _sperren.LesenAsync(sperreId);
+        if (sperre is null)
+        {
+            return new SperreAblaufErgebnis(SperreAblaufStatus.NichtGefunden, sperreId);
+        }
+
+        if (sperre.SperrerKontoId != kontoId || !MeldeRegeln.IstSperreAktiv(sperre.GueltigBis))
+        {
+            return new SperreAblaufErgebnis(SperreAblaufStatus.Abgewiesen, sperreId);
+        }
+
+        var gesetzt = await _sperren.AufhebenAsync(sperreId, jetzt ?? DateTimeOffset.UtcNow);
+        return new SperreAblaufErgebnis(
+            gesetzt ? SperreAblaufStatus.Erfolg : SperreAblaufStatus.Abgewiesen, sperreId);
+    }
+
+    /// <summary>Prueft, ob zwischen zwei Konten eine aktive Sperre in eine Richtung besteht.</summary>
+    public Task<bool> IstBlockiertAsync(Guid vonKontoId, Guid anKontoId) =>
+        _sperren.IstBlockiertAsync(vonKontoId, anKontoId);
+}

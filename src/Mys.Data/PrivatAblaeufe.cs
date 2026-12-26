@@ -43,11 +43,16 @@ public sealed class KontaktAblaeufe
 {
     private readonly KontaktanfrageRepository _anfragen;
     private readonly GespraechRepository _gespraeche;
+    private readonly SperreRepository? _sperren;
 
-    public KontaktAblaeufe(KontaktanfrageRepository anfragen, GespraechRepository gespraeche)
+    public KontaktAblaeufe(
+        KontaktanfrageRepository anfragen,
+        GespraechRepository gespraeche,
+        SperreRepository? sperren = null)
     {
         _anfragen = anfragen;
         _gespraeche = gespraeche;
+        _sperren = sperren;
     }
 
     /// <summary>
@@ -64,6 +69,12 @@ public sealed class KontaktAblaeufe
         if (vonKontoId == Guid.Empty || anKontoId == Guid.Empty || vonKontoId == anKontoId)
         {
             return new KontaktAblaufErgebnis(KontaktAblaufStatus.Abgewiesen);
+        }
+
+        // E-MYS-24: Eine aktive Sperre in eine Richtung blockiert neue Anfragen in beide Richtungen.
+        if (_sperren is not null && await _sperren.IstBlockiertAsync(vonKontoId, anKontoId))
+        {
+            return new KontaktAblaufErgebnis(KontaktAblaufStatus.Blockiert);
         }
 
         var vorhanden = await _anfragen.OffeneAnfrageAsync(vonKontoId, anKontoId, bezugBeitragId);
