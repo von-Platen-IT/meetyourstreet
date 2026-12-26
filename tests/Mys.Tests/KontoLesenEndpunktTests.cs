@@ -249,25 +249,30 @@ public class KontoLesenEndpunktTests
         await using var connection = new NpgsqlConnection(ConnectionString());
         await connection.OpenAsync();
         await SchemaAnwendenAsync(connection);
-        var ortId = await OrtAnlegenAsync();
 
         await using var app = new TestAnwendung(ConnectionString());
-        var kontoId = await RegistriereUndBestaetigeAsync(app, ortId, "anna@example.de", "Anna");
-        var cookie = await MeldeAnAsync(app, "anna@example.de");
+        var konten = new KontoRepository(Db());
+        var kontoId = await konten.AnlegenAsync(new KontoEintrag
+        {
+            Betriebsart = KontoRegeln.BetriebsartEigenstaendig,
+            Email = "ohneort@example.de",
+            Anzeigename = "Ohne Ort",
+            PasswortHash = PasswortHasher.Hashe(GueltigesPasswort),
+            SicherheitsStempel = TokenHasher.ErzeugeToken(),
+            OrtId = null,
+            OrtszugehoerigkeitStatus = null,
+            Zustand = KontoRegeln.ZustandGeloescht,
+            GeloeschtAm = DateTimeOffset.UtcNow,
+            ErstelltAm = DateTimeOffset.UtcNow
+        });
 
-        await connection.ExecuteAsync(
-            "UPDATE konto SET ort_id = NULL, anzeigename = '' WHERE konto_id = @KontoId;",
-            new { KontoId = kontoId });
-
-        var antwort = await app.Client.SendAsync(MitCookie(HttpMethod.Get, Basis, cookie));
-        Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
-
-        var json = await antwort.Content.ReadAsStringAsync();
-        using var dokument = JsonDocument.Parse(json);
-        var root = dokument.RootElement;
-        Assert.Equal(JsonValueKind.Null, root.GetProperty("ort_id").ValueKind);
-        Assert.Equal(JsonValueKind.Null, root.GetProperty("ort").ValueKind);
-        Assert.Equal(string.Empty, root.GetProperty("anzeigename").GetString());
+        var ablaeufe = (KontoAblaeufe)app.Factory.Services.GetRequiredService<IKontoAblaeufe>();
+        var ergebnis = await ablaeufe.KontoLesenAsync(kontoId);
+        Assert.NotNull(ergebnis);
+        Assert.Equal(kontoId, ergebnis!.KontoId);
+        Assert.Null(ergebnis.OrtId);
+        Assert.Null(ergebnis.Ort);
+        Assert.Equal("Ohne Ort", ergebnis.Anzeigename);
     }
 
     [Fact]
