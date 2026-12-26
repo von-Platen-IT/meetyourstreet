@@ -126,6 +126,75 @@ public sealed class BeitragRepository
             """, beitrag);
     }
 
+    /// <summary>
+    /// Schreibt die erfolgreiche Indexierung fort (E-MYS-13). Nur aus nicht_indexiert/fehlgeschlagen;
+    /// bei widerrufen/geloescht bleibt der Beitrag unveraendert (verspaeteter Erfolg verworfen, § 32).
+    /// </summary>
+    public async Task<bool> IndexierungFortschreibenAsync(
+        Guid beitragId,
+        string rwiKennung,
+        string rwiAdresse,
+        DateTimeOffset rwiVeroeffentlichtAm,
+        DateTimeOffset jetzt)
+    {
+        if (string.IsNullOrWhiteSpace(rwiKennung))
+        {
+            throw new ArgumentException("rwi_kennung fehlt.", nameof(rwiKennung));
+        }
+
+        if (string.IsNullOrWhiteSpace(rwiAdresse))
+        {
+            throw new ArgumentException("rwi_adresse fehlt.", nameof(rwiAdresse));
+        }
+
+        using var connection = _db.Oeffne();
+        var geaendert = await connection.ExecuteAsync(
+            """
+            UPDATE beitrag
+            SET veroeffentlichungs_status = @Status,
+                rwi_kennung = @RwiKennung,
+                rwi_adresse = @RwiAdresse,
+                rwi_veroeffentlicht_am = @RwiVeroeffentlichtAm,
+                zuletzt_geaendert_am = @Jetzt
+            WHERE beitrag_id = @BeitragId
+              AND veroeffentlichungs_status IN ('nicht_indexiert', 'fehlgeschlagen')
+              AND zustand NOT IN ('widerrufen', 'geloescht');
+            """, new
+        {
+            BeitragId = beitragId,
+            Status = BeitragRegeln.VeroeffentlichungsStatusIndexiert,
+            RwiKennung = rwiKennung,
+            RwiAdresse = rwiAdresse,
+            RwiVeroeffentlichtAm = rwiVeroeffentlichtAm,
+            Jetzt = jetzt
+        });
+        return geaendert > 0;
+    }
+
+    /// <summary>
+    /// Schreibt eine fehlgeschlagene Indexierung fort (E-MYS-13). Nur aus nicht_indexiert/fehlgeschlagen;
+    /// bei widerrufen/geloescht keine Aenderung.
+    /// </summary>
+    public async Task<bool> IndexierungFehlgeschlagenAsync(Guid beitragId, DateTimeOffset jetzt)
+    {
+        using var connection = _db.Oeffne();
+        var geaendert = await connection.ExecuteAsync(
+            """
+            UPDATE beitrag
+            SET veroeffentlichungs_status = @Status,
+                zuletzt_geaendert_am = @Jetzt
+            WHERE beitrag_id = @BeitragId
+              AND veroeffentlichungs_status IN ('nicht_indexiert', 'fehlgeschlagen')
+              AND zustand NOT IN ('widerrufen', 'geloescht');
+            """, new
+        {
+            BeitragId = beitragId,
+            Status = BeitragRegeln.VeroeffentlichungsStatusFehlgeschlagen,
+            Jetzt = jetzt
+        });
+        return geaendert > 0;
+    }
+
     public async Task<BeitragEintrag?> LesenAsync(Guid beitragId)
     {
         using var connection = _db.Oeffne();

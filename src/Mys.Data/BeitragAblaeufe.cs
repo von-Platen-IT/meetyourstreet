@@ -1,0 +1,74 @@
+using ItKuemmerer.MeetYourStreet.Core;
+using ItKuemmerer.MeetYourStreet.Core.Rwi;
+
+namespace ItKuemmerer.MeetYourStreet.Data;
+
+/// <summary>
+/// Ablauf WP-05 Teil 2: den gesicherten Beitrag indexieren (E29, E-MYS-11 bis E-MYS-13).
+/// Der Zustand bleibt unveroeffentlicht; Veroeffentlichen folgt in Teil 3.
+/// </summary>
+public sealed class BeitragAblaeufe
+{
+    private readonly BeitragRepository _beitraege;
+    private readonly OrtRepository _orte;
+    private readonly IRwiZugriff? _rwi;
+    private readonly string? _heimatadresse;
+
+    public BeitragAblaeufe(
+        BeitragRepository beitraege,
+        OrtRepository orte,
+        IRwiZugriff? rwi,
+        string? heimatadresse)
+    {
+        _beitraege = beitraege;
+        _orte = orte;
+        _rwi = rwi;
+        _heimatadresse = heimatadresse;
+    }
+
+    /// <summary>
+    /// Liest Beitrag und Ort, bildet den Permalink, legt die Indexkarte ueber die Zugriffsnaht an
+    /// und schreibt das Ergebnis nach E-MYS-13 fort. Ohne Zugriffsnaht bleibt der Beitrag unveraendert.
+    /// </summary>
+    public async Task<bool> IndexierenAsync(Guid beitragId, CancellationToken cancellationToken = default)
+    {
+        var beitrag = await _beitraege.LesenAsync(beitragId)
+            ?? throw new InvalidOperationException("Beitrag nicht gefunden.");
+
+        var ort = await _orte.LesenAsync(beitrag.OrtId)
+            ?? throw new InvalidOperationException("Ort nicht gefunden.");
+
+        var adresse = Permalink.Bilde(_heimatadresse, beitrag.BeitragId);
+        if (_rwi is null)
+        {
+            return false;
+        }
+
+        var jetzt = DateTimeOffset.UtcNow;
+        var zeitpunkt = beitrag.VeroeffentlichtAm ?? jetzt;
+        var karte = new RwiKarte(adresse, zeitpunkt, ort.AnkerLat, ort.AnkerLon);
+        var ergebnis = await _rwi.KarteAnlegenAsync(karte, cancellationToken);
+
+        switch (ergebnis.Ergebnis)
+        {
+            case RwiKartenErgebnis.Neu:
+            case RwiKartenErgebnis.Ergaenzt:
+                if (ergebnis.Kennung is null || ergebnis.Kennung == Guid.Empty)
+                {
+                    return false;
+                }
+
+                return await _beitraege.IndexierungFortschreibenAsync(
+                    beitragId,
+                    ergebnis.Kennung.Value.ToString("D"),
+                    adresse,
+                    jetzt,
+                    jetzt);
+            case RwiKartenErgebnis.Kollision:
+            case RwiKartenErgebnis.Unbrauchbar:
+                return await _beitraege.IndexierungFehlgeschlagenAsync(beitragId, jetzt);
+            default:
+                return false;
+        }
+    }
+}

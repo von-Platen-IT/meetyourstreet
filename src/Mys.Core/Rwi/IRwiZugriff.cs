@@ -12,6 +12,31 @@ public enum RwiErgebnis
 /// <summary>Antwort der Zugriffsnaht: Ergebnis und, falls gefunden, die RWI-Kennung.</summary>
 public sealed record RwiAufloesung(RwiErgebnis Ergebnis, Guid? Kennung);
 
+/// <summary>Inhalt der Indexkarte (E-MYS-12): Adresse, Veröffentlichungszeitpunkt und Anker.</summary>
+public sealed record RwiKarte(string Url, DateTimeOffset VeroeffentlichtAm, double Lat, double Lon);
+
+/// <summary>Ergebnis der Kartenanlage (E-MYS-13).</summary>
+public enum RwiKartenErgebnis
+{
+    /// <summary>201: neu angelegt.</summary>
+    Neu,
+
+    /// <summary>200: vorhanden und ergänzt.</summary>
+    Ergaenzt,
+
+    /// <summary>409: dieselbe Kennung ist mit einer anderen URL belegt.</summary>
+    Kollision,
+
+    /// <summary>400: Eingabe unbrauchbar.</summary>
+    Unbrauchbar,
+
+    /// <summary>Kein Netz, Zeitüberschreitung oder unlesbare Antwort.</summary>
+    Ausfall
+}
+
+/// <summary>Antwort der Kartenanlage: Ergebnis und, bei Erfolg, die RWI-Kennung.</summary>
+public sealed record RwiKartenAnlage(RwiKartenErgebnis Ergebnis, Guid? Kennung);
+
 /// <summary>
 /// Zugriffsnaht zum RWI (README § 3.3). Der Kern kennt weder Datenbank noch Oberfläche;
 /// die HTTP-Umsetzung liegt in Mys.Web.
@@ -19,4 +44,6 @@ public sealed record RwiAufloesung(RwiErgebnis Ergebnis, Guid? Kennung);
 public interface IRwiZugriff
 {
     Task<RwiAufloesung> AufloesenAsync(string url, CancellationToken cancellationToken = default);
+
+    Task<RwiKartenAnlage> KarteAnlegenAsync(RwiKarte karte, CancellationToken cancellationToken = default);
 }

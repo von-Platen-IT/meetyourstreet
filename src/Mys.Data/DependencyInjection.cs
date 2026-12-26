@@ -1,5 +1,6 @@
 using Dapper;
 using ItKuemmerer.MeetYourStreet.Core;
+using ItKuemmerer.MeetYourStreet.Core.Rwi;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -22,6 +23,11 @@ public static class DependencyInjection
         services.AddSingleton<BeitragRepository>();
         services.AddSingleton<IVersandNaht, KeinVersandNaht>();
         services.AddSingleton<IKontoAblaeufe, KontoAblaeufe>();
+        services.AddSingleton(sp => new BeitragAblaeufe(
+            sp.GetRequiredService<BeitragRepository>(),
+            sp.GetRequiredService<OrtRepository>(),
+            sp.GetService<IRwiZugriff>(),
+            configuration["MeetYourStreet:Heimatadresse"]));
         return services;
     }
 }

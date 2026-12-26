@@ -1,3 +1,5 @@
+using System.Net;
+using System.Text;
 using System.Text.Json;
 using ItKuemmerer.MeetYourStreet.Core.Rwi;
 
@@ -19,6 +21,53 @@ internal sealed class HttpRwiZugriff : IRwiZugriff
     public HttpRwiZugriff(HttpClient client)
     {
         _client = client;
+    }
+
+    public async Task<RwiKartenAnlage> KarteAnlegenAsync(RwiKarte karte, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var von = karte.VeroeffentlichtAm.ToUnixTimeSeconds();
+            var rumpf = new
+            {
+                url = karte.Url,
+                time = new { von, bis = von },
+                location = new { lat = karte.Lat, lon = karte.Lon }
+            };
+            var json = JsonSerializer.Serialize(rumpf);
+            using var inhalt = new StringContent(json, Encoding.UTF8, "application/json");
+            using var antwort = await _client.PutAsync("api/v1/rwi", inhalt, cancellationToken);
+
+            if (antwort.StatusCode == HttpStatusCode.Created || antwort.StatusCode == HttpStatusCode.OK)
+            {
+                var kennung = KennungAusLocation(antwort) ?? KennungAusUrl(karte.Url);
+                if (kennung is null)
+                {
+                    return new RwiKartenAnlage(RwiKartenErgebnis.Ausfall, null);
+                }
+
+                var ergebnis = antwort.StatusCode == HttpStatusCode.Created
+                    ? RwiKartenErgebnis.Neu
+                    : RwiKartenErgebnis.Ergaenzt;
+                return new RwiKartenAnlage(ergebnis, kennung);
+            }
+
+            return antwort.StatusCode switch
+            {
+                HttpStatusCode.Conflict => new RwiKartenAnlage(RwiKartenErgebnis.Kollision, null),
+                HttpStatusCode.BadRequest => new RwiKartenAnlage(RwiKartenErgebnis.Unbrauchbar, null),
+                _ => new RwiKartenAnlage(RwiKartenErgebnis.Ausfall, null)
+            };
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            // Kein Netz, Zeitüberschreitung, unlesbare Antwort: keine internen Angaben weiterreichen.
+            return new RwiKartenAnlage(RwiKartenErgebnis.Ausfall, null);
+        }
     }
 
     public async Task<RwiAufloesung> AufloesenAsync(string url, CancellationToken cancellationToken = default)
@@ -56,6 +105,29 @@ internal sealed class HttpRwiZugriff : IRwiZugriff
             // Kein Netz, Zeitüberschreitung, unlesbare Antwort: keine internen Angaben weiterreichen.
             return new RwiAufloesung(RwiErgebnis.Ausfall, null);
         }
+    }
+
+    private static Guid? KennungAusLocation(HttpResponseMessage antwort)
+    {
+        if (!antwort.Headers.TryGetValues("Location", out var werte))
+        {
+            return null;
+        }
+
+        var location = werte.FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(location))
+        {
+            return null;
+        }
+
+        var ohneSchraegstrich = location.TrimEnd('/');
+        var letzter = ohneSchraegstrich[(ohneSchraegstrich.LastIndexOf('/') + 1)..];
+        return Guid.TryParse(letzter, out var kennung) && kennung != Guid.Empty ? kennung : null;
+    }
+
+    private static Guid? KennungAusUrl(string url)
+    {
+        return Kennungsrechner.Versuche(url, out var kennung) && kennung != Guid.Empty ? kennung : null;
     }
 
     private sealed record RwiAntwort(Guid Guid);
