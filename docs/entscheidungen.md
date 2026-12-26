@@ -57,3 +57,17 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
 - **Wahl:** Kleiner Folgeauftrag `MYS-03-05` legt `POST /api/mys/v1/konto/anzeigename` an (Sitzungspflicht über `SitzungFilter`, nach Trim leerer Name → `400`, Erfolg → `204`), dazu eine Repository-Methode und zwei Tests; danach UI-07 in `uistructure.md` auf `[ENT]`.
 - **Begründung:** Der Anzeigename ist laut Datenmodell änderbar und laut Auftrag `MYS-03-04` Teil von A6; ohne Endpunkt bleibt die Ansicht unvollständig. Keine Schemaänderung nötig (Spalte existiert bereits), daher ein reines Code-Paket.
 - **Verworfen:** den Endpunkt erst in WP-06 nachziehen (die Ansicht bliebe länger unvollständig) oder den Anzeigenamen fest schreiben (widerspricht M15 und `datastructure.md` § 14).
+
+## 26.12.2026 · E-MYS-09 · Ort der Zugriffsnaht und der HTTP-Umsetzung (WP-04)
+
+- **Frage:** Wo liegen `IRwiZugriff` und die HTTP-Umsetzung, und wie wird der Verbindungsweg konfiguriert?
+- **Wahl:** `IRwiZugriff` samt Ergebnistypen in `Mys.Core` (`Rwi/`), die HTTP-Umsetzung `HttpRwiZugriff` in `Mys.Web` (`Rwi/`); Registrierung in `AddMysWeb` nur, wenn `MeetYourStreet:RwiAdresse` gesetzt ist. Die Verbindungsadresse kommt ausschließlich aus der Konfiguration (`MeetYourStreet__RwiAdresse`), nie aus dem Browser und nie fest aus dem Code.
+- **Begründung:** README § 3.3 führt die „Zugriffsnaht" im Paket `Core`, § 3.2 zeigt den RWI-Aufruf in der Schicht `Web` („der Browser spricht nie mit dem RWI", Regel 2). Die vier Pakete aus § 3.3 bleiben unverändert — kein fünftes Projekt.
+- **Verworfen:** ein eigenes Projekt `Mys.Rwi` (§ 3.3 nennt vier Pakete) oder die Umsetzung in `Core` (vermischt Netz-Infrastruktur mit den Fachregeln).
+
+## 26.12.2026 · E-MYS-10 · Nachweis der Kennungsgleichheit ZM1 (WP-04)
+
+- **Frage:** Wie wird ZM1 („mys rechnet dieselbe Kennung wie `GET /api/v1/rwi/by-url`") in WP-04 belegt, ohne im Test einen zweiten Dienst zu starten?
+- **Wahl:** mys bildet die Kennung **nicht** selbst, sondern ruft `ItKuemmerer.Rwi.Core` (`Kanonisierer` + `Kennung`) auf — dasselbe Paket, das der RWI-Dienst benutzt. Der Test prüft die Kennungsgleichheit von `Kennungsrechner` und Klient gegen ein Prüf-Doppel, das den `by-url`-Vertrag nachbildet. Ein echter Prüflauf gegen ein laufendes `Rwi.Api` ist nicht Teil des Pakets und wird, falls vorhanden, getrennt gemeldet.
+- **Begründung:** Der RWI berechnet die `guid` allein aus der kanonischen URL (UUIDv5, konstanter Namensraum; Vertrag § 0.3 und Zusicherung Z4). Benutzt mys dieselbe Bibliothek, ist die Gleichheit strukturell garantiert; ein zweiter Dienst im Test widerspräche V1 („keine fremde Datenbank oder einen zweiten Dienst starten") und wäre schwer reproduzierbar.
+- **Verworfen:** eine eigene UUIDv5-Umsetzung in mys (Divergenzgefahr) oder ein Pflicht-Prüflauf gegen ein laufendes `Rwi.Api` (Außenabhängigkeit, in V1 nicht vorgesehen).
