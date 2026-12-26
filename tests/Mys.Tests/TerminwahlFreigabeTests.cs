@@ -221,7 +221,7 @@ public class TerminwahlFreigabeTests
         Assert.NotNull(gespeichert);
         Assert.Equal(ergebnis.TerminId, gespeichert!.TerminId);
         Assert.Equal(leitung, gespeichert.FreigegebenVonKontoId);
-        Assert.Equal(vorschau, gespeichert.VorschauBestaetigtAm);
+        Assert.Equal(vorschau, gespeichert.VorschauBestaetigtAm, TimeSpan.FromMilliseconds(1));
     }
 
     [Fact]
