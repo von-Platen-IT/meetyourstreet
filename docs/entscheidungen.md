@@ -127,3 +127,31 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
 - **Wahl:** `widerruf_status` in `ausstehend` **und** `fehlgeschlagen`, auch wenn `verfasser_konto_id` leer ist; maßgeblich sind `beitrag_id`, `rwi_kennung` und `widerruf_status`.
 - **Begründung:** § 32 nennt ausdrücklich `ausstehend` als nachholbar, und E-MYS-16 hat `fehlgeschlagen` als „ebenfalls nachholbar“ festgehalten; ohne Nachholen bliebe die RWI-Karte eines zurückgezogenen Beitrags dauerhaft öffentlich (ZM5). Der Widerruf braucht den Verfasser nicht, nur `beitrag_id` und `rwi_kennung`.
 - **Verworfen:** nur `ausstehend` nachholen (eine einmalige 400-Antwort des RWI würde den Widerruf dauerhaft blockieren); einen zweiten Wiederholungszähler einführen (nicht nötig, ein Lauf je Takt genügt).
+
+## 26.12.2026 · E-MYS-19 · Teilung von WP-05a und Schema-Nachtrag für Teil 4
+
+- **Frage:** WP-05a umfasst M23 (Privater Kontakt), M25 (Melden/Blockieren), M26 (Moderation) und M27 (Zutritt) — zu groß für ein prüfbares Paket. Wann kommen die Tabellen aus `datastructure.md` Teil 4 ins Schema?
+- **Wahl:** WP-05a in vier Durchgänge teilen: `MYS-05A-01` M23 (Kontaktanfrage, Einzelgespräch, Nachricht) · `MYS-05A-02` M25/M27 (Melden, Blockieren, Zutritt) · `MYS-05A-03` M26 (Moderation) · `MYS-05A-04` Endpunkte/Oberfläche. Die vier Tabellen `kontaktanfrage`, `gespraech`, `gespraech_teilnehmer`, `nachricht` kommen mit Teil 1 in `db/mys-schema.sql`; alle vorhandenen Testdateien ziehen ihre `DROP TABLE`-Liste nach (sie ist fest verdrahtet, die Tests laufen nicht parallel).
+- **Begründung:** „Ein Auftrag = ein Paket“ (VORAB-PLAN.md); V0 verlangt die Reihenfolge `datastructure.md` → Schema → Migration → Code, und M23 ist die tragende Funktion des Bereichs (ohne Einzelgespräch sind Meldung und Moderation ohne Gegenstand). Ohne den Nachtrag der `DROP TABLE`-Listen scheitert die zweite Testklasse an bereits vorhandenen Tabellen.
+- **Verworfen:** alle vier Tabellen erst in einem späteren Paket anlegen (der Code liefe dann ohne Schema); die `DROP TABLE`-Listen unverändert lassen (die Prüfkette wäre nicht mehr ausführbar); je Tabelle ein eigenes Paket (zu klein, zerreißt den Zusammenhang).
+
+## 26.12.2026 · E-MYS-20 · Erneute Kontaktanfrage nach Ablehnung (M23)
+
+- **Frage:** `datastructure.md` § 37 verlangt „keine erneute Anfrage zum selben Kontakt ohne Freigabe“ — worin besteht die Freigabe, ohne ein neues Rechtemodell zu erfinden?
+- **Wahl:** Nur ein **Richtungswechsel** gibt die Verbindung wieder frei: nach Ablehnung oder Rücknahme darf derselbe Absender erst dann wieder an dieselbe Person anfragen, wenn die zuvor ablehnende Person selbst eine Kontaktanfrage an ihn gerichtet hat. Eine doppelte Betätigung erzeugt keine zweite offene Anfrage (Eindeutigkeit über `zustand = offen` und `(von_konto_id, an_konto_id, bezug_beitrag_id)`).
+- **Begründung:** M23 schützt vor Belästigung; eine Ablehnung darf nicht durch wiederholtes Anfragen umgangen werden. Der Träger der Freigabe ist die andere Person selbst — kein Moderationsrecht, kein neues Feld nötig.
+- **Verworfen:** eine Sperre auf Zeit (Frist müsste erfunden werden, GESPRAECH-01); ein Moderator als Freigabeinstanz (Moderationsrecht ist MELDUNG-01, späteres Paket); Anfragen mit wechselndem Bezugsbeitrag zulassen (umgeht den Schutz).
+
+## 26.12.2026 · E-MYS-21 · Zugriff und Entstehung eines Einzelgesprächs (M23, M27)
+
+- **Frage:** Wer darf ein Einzelgespräch lesen und schreiben, und wie entsteht es aus einer angenommenen Kontaktanfrage?
+- **Wahl:** Annehmen legt genau ein `gespraech (art = einzel, kontaktanfrage_id)` und zwei `gespraech_teilnehmer` (`rolle = mitglied`, `gueltig_von = jetzt`) an. Lesen und Schreiben nur ein Teilnehmer mit leerem `gueltig_bis`. Eine abgelehnte oder zurückgezogene Anfrage erzeugt **kein** Gespräch. Ein Dritter wird auch über eine bekannte Kennung abgewiesen.
+- **Begründung:** § 38 („erst nach Annahme können beide schreiben“) und § 44/M27 („ein bekannter Verweis öffnet kein fremdes Gespräch“); Rechteprüfung bei jedem Zugriff (V4). Kein freier Nachrichtentext in der Anfrage, nur Absender und Bezug (M23).
+- **Verworfen:** ein Gespräch schon beim Stellen der Anfrage anlegen (widerspricht M23, die Anfrage zeigt keinen Text); ein Gespräch ohne Teilnehmerliste über `kontaktanfrage_id` auflösen (V4 verlangt Prüfung je Zugriff, § 38 führt `gespraech_teilnehmer` als Rechtsträger).
+
+## 26.12.2026 · E-MYS-22 · Sequenz und Idempotenz der Nachricht (M23)
+
+- **Frage:** Wie wird `sequenz` vergeben, und wie wirkt der Idempotenzschlüssel — ohne Lücken trotz Löschen?
+- **Wahl:** `nachricht.sequenz` entsteht beim Senden als `max(sequenz)+1` je Gespräch innerhalb derselben Transaktion; beim Löschen wird `zustand = geloescht`, `text` geleert und `geloescht_am` gesetzt, die Sequenznummer bleibt als Platzhalter stehen (§ 39). `(absender_konto_id, idempotenz_schluessel)` ist eindeutig: derselbe Schlüssel liefert dieselbe Nachricht ohne Duplikat, abweichender Inhalt ist ein Konflikt. Nachgeladen wird vorwärts über `(gespraech_id, sequenz)` und rückwärts ältere vor der ersten bekannten Sequenz.
+- **Begründung:** § 39 verlangt „lückenloses und doppelungsfreies Nachladen; keine Lücken durch Löschen“ und einen wiederholbaren Versand; die Vergabe innerhalb der Transaktion verhindert doppelte Sequenznummern bei gleichzeitigem Senden.
+- **Verworfen:** fortlaufende Zählung erst bei der Auslieferung (Lücken und Doppel möglich); gelöschte Nachrichten aus der Sequenz entfernen (zerreißt das Nachladen); der Idempotenzschlüssel allein als Primärschlüssel (der Verlauf braucht die stabile Sequenz je Gespräch).
