@@ -88,7 +88,16 @@ public class ModerationsTests
     private static async Task<Guid> ModeratorRolleAnlegenAsync(Guid kontoId, DateTimeOffset? gueltigBis = null)
     {
         var repository = new RolleRepository(new MysDb(ConnectionString()));
-        var rolleId = await repository.AnlegenAsync(ModerationsRegeln.RolleModerator, "Moderation");
+        Guid rolleId;
+        await using (var connection = new NpgsqlConnection(ConnectionString()))
+        {
+            await connection.OpenAsync();
+            var vorhanden = await connection.ExecuteScalarAsync<Guid?>(
+                "SELECT rolle_id FROM rolle WHERE name = @Name;",
+                new { Name = ModerationsRegeln.RolleModerator });
+            rolleId = vorhanden ?? await repository.AnlegenAsync(ModerationsRegeln.RolleModerator, "Moderation");
+        }
+
         await repository.ZuordnenAsync(kontoId, rolleId);
         if (gueltigBis is not null)
         {
@@ -139,7 +148,7 @@ public class ModerationsTests
     [Fact]
     public async Task SehenLiefertMeldungNurFuerAktivenModerator()
     {
-        var (_, melder, _, moderator, beitragId, meldungId) = await VorbereitenAsync();
+        var (ortId, melder, _, moderator, beitragId, meldungId) = await VorbereitenAsync();
         var ablauf = ModerationsAblaeufe();
 
         var sicht = await ablauf.SeenAsync(meldungId, moderator);
@@ -158,8 +167,7 @@ public class ModerationsTests
         Assert.Null(ohneRolle.Meldung);
 
         // Eine abgelaufene Rollenzuordnung zaehlt nicht.
-        var abgelaufen = await KontoAnlegenAsync(
-            await OrtAnlegenAsync(), "alt@example.de");
+        var abgelaufen = await KontoAnlegenAsync(ortId, "alt@example.de");
         await ModeratorRolleAnlegenAsync(abgelaufen, DateTimeOffset.UtcNow.AddMinutes(-1));
         var mitAbgelaufenerRolle = await ablauf.SeenAsync(meldungId, abgelaufen);
         Assert.Equal(ModerationsAblaufStatus.Abgewiesen, mitAbgelaufenerRolle.Status);
