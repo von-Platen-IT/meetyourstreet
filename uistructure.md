@@ -1,8 +1,8 @@
 # MeetYourStreet · uistructure.md
 
-**Fassung:** 0.8 · **Stand:** 23.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
+**Fassung:** 0.9 · **Stand:** 26.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
 
-**Geltungsbereich:** WP-00c. Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A2 und A3 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
+**Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3 und A6 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
 
 **Quellen:** README §§ 1.5, 3.8–3.9, 6, 7.2; VORAB-PLAN.md WP-00c; AGENTS.md U0. **Regel U0:** Jede Änderung an der Oberfläche beginnt hier — vor Vorlage, Stil und Verhalten.
 
@@ -220,7 +220,154 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 - Nichts nur bei Mausberührung sichtbar; Statusmeldungen auch für Tastatur und Screenreader verständlich.
 - Bei 320 Pixeln kein horizontales Rollen; bei geöffneter Bildschirmtastatur bleiben Eingabe und Senden erreichbar.
 
-## 6. Gemeinsame Zustände und Störungen
+## 6. A1 Ankommen — Detail
+
+### 6.1 Zweck und Zugriff
+
+- **Zweck:** Konto anlegen, E-Mail bestätigen, anmelden, Passwort zurücksetzen und abmelden — der Einstieg in ein Konto, ohne öffentliche Inhalte zu sperren.
+- **Zugriff:** Gast; ohne Konto lesbar und bedienbar, kein Zwang. Öffentliche Verweise öffnen weiterhin ohne Anmeldung (siehe A2/A3). Erst geschützte Handlungen verlangen eine gültige Sitzung (V4).
+- **Bindung:** Die Ansicht bindet an die Endpunkte aus `MYS-03-03` unter `/api/mys/v1/konto` und an die Sitzung als httpOnly-Cookie `mys_sitzung` (E-MYS-06). Die Endpunkte werden nicht umbenannt.
+
+### 6.2 Skizze für schmale Bildschirme (320–430 CSS-Pixel)
+
+1. **Kopf:** „Ankommen“ · Ort („Orsbeck“) · Zustand (mys/RWI) · Rückweg zur Nachbarschaft.
+2. **Wege:** drei ruhige Reiter/Wege — „Anmelden“, „Konto anlegen“, „Passwort vergessen“; der gewählte Weg bleibt sichtbar.
+3. **Anmelden:** E-Mail · Passwort · Schalter „Angemeldet bleiben“ · Knopf „Anmelden“ · Verweis „Passwort vergessen?“.
+4. **Konto anlegen:** E-Mail · Passwort · Anzeigename · Ort (Ortssuche nach PLZ oder Ortsname) · Knopf „Konto anlegen“.
+5. **E-Mail bestätigen:** Hinweis nach dem Anlegen („Wir haben dir eine E-Mail geschickt“) · Feld für den Bestätigungs-Token aus der E-Mail · Knopf „Bestätigen“.
+6. **Passwort vergessen:** E-Mail · Knopf „Link anfordern“ · danach neutrale Rückmeldung ohne Auskunft, ob die E-Mail zu einem Konto gehört.
+7. **Neues Passwort:** Feld für den Token aus der E-Mail · neues Passwort · Knopf „Passwort speichern“.
+8. **Abmelden:** Knopf „Abmelden“ im Konto-Bereich; nach dem Abmelden Rückkehr zu A1.
+
+### 6.3 Unterschiede am Rechner
+
+- Zweispaltig: links der gewählte Weg (Anmelden, Konto anlegen, Passwort), rechts eine ruhige Seitenspalte mit kurzer Erklärung („Warum ein Konto?“) und dem Rückweg zur Nachbarschaft.
+- Die drei Wege bleiben als Reiter sichtbar; der Ort im Kopf bleibt sichtbar.
+- Nach erfolgreicher Anmeldung führt der Weg zurück zur zuvor geöffneten Ansicht, ohne Zwang zu einer bestimmten Seite.
+
+### 6.4 Reihenfolge und Aktionen
+
+| Reihenfolge | Aktion | Wirkung |
+|---|---|---|
+| 1 | „Konto anlegen“ | E-Mail, Passwort, Anzeigename und Ort wählen; Konto wird angelegt, Bestätigungs-Token wird per E-Mail verschickt |
+| 2 | „E-Mail bestätigen“ | Token aus der E-Mail eingeben; E-Mail wird bestätigt |
+| 3 | „Anmelden“ | E-Mail und Passwort; bei Erfolg wird die Sitzung als httpOnly-Cookie `mys_sitzung` gesetzt |
+| 4 | „Angemeldet bleiben“ | Wahl vor dem Anmelden; verlängert die Sitzung über die Gerätekennung, ohne den Browser zu zwingen |
+| 5 | „Passwort vergessen?“ | E-Mail anfordern; neutrale Rückmeldung ohne Auskunft über Kontobestand |
+| 6 | „Passwort speichern“ | Token und neues Passwort; danach erneut anmelden |
+| 7 | „Abmelden“ | Sitzung beenden, Cookie löschen, Rückkehr zu A1 |
+
+### 6.5 Datenbindungen
+
+- **Konto anlegen:** `POST /api/mys/v1/konto/registrierung` mit E-Mail, Passwort, Anzeigename und Ort (`OrtId`); Antwort `201` mit Konto- und Bestätigungskennung. Fehler `400` (Eingabe/Ort fehlt) und `409` (E-Mail bereits vergeben) werden in einfacher Sprache gezeigt.
+- **E-Mail bestätigen:** `POST /api/mys/v1/konto/bestaetigung` mit Token; Antwort `204` oder `400` (Token ungültig, abgelaufen oder verbraucht).
+- **Anmelden:** `POST /api/mys/v1/konto/anmeldung` mit E-Mail, Passwort und optionaler Gerätekennung; Antwort `200` mit Konto-, Sitzungskennung und Gültigkeit; Sitzung als httpOnly-Cookie `mys_sitzung` (E-MYS-06). Fehler `401` wird allgemein gehalten („E-Mail oder Passwort ist falsch, oder das Konto ist gesperrt“).
+- **Abmelden:** `POST /api/mys/v1/konto/abmeldung`; Antwort `204`, Cookie wird gelöscht.
+- **Passwort-Reset anfordern:** `POST /api/mys/v1/konto/passwort-reset` mit E-Mail; Antwort `202` ohne Auskunft, ob die E-Mail zu einem Konto gehört, und ohne Token in der Antwort.
+- **Passwort-Reset abschließen:** `POST /api/mys/v1/konto/passwort-reset/bestaetigen` mit Token und neuem Passwort; Antwort `204` oder `400` (Token ungültig); danach erneut anmelden.
+- **Keine Fachlogik im Browser:** Prüfung von E-Mail, Passwort, Token und Rechten erfolgt im Dienst; der Browser zeigt und schickt nur.
+
+### 6.6 Rechte und Sichtbarkeit
+
+- Gast: alle Wege in A1 bedienbar; öffentliche Inhalte bleiben ohne Konto lesbar.
+- Keine Auskunft, ob eine E-Mail zu einem Konto gehört (Passwort-Reset bleibt neutral).
+- Keine Anzeige von Passwörtern; Eingaben werden nicht im Klartext gespeichert.
+- Sichtbar: gewählter Weg, Ort im Kopf, Zustand (mys/RWI), Rückweg zur Nachbarschaft.
+- Nicht sichtbar: Kontodaten vor erfolgreicher Anmeldung, Token in der Antwort, Lesebestätigung oder „zuletzt online“ (U8, M19).
+
+### 6.7 Zustände
+
+| Zustand | Anzeige | Verhalten |
+|---|---|---|
+| **Leer** | „Noch kein Konto? Leg eins an.“ | „Konto anlegen“ anbieten; Anmelden bleibt sichtbar |
+| **Lädt** | Ruhiger Platzhalter („Einen Moment …“) | Kein leerer Bildschirm; Knopf gesperrt, bis Antwort da ist |
+| **Fehler** | Satz in einfacher Sprache mit Vorschlag; technischer Code klein darunter (M16) | „Erneut versuchen“; bei `401` allgemeiner Hinweis, bei `409` Hinweis auf bestehendes Konto |
+| **Gefüllt** | Gewählter Weg mit Formular und Rückmeldung | Nach Erfolg klare Bestätigung und Weiterweg (z. B. zur Nachbarschaft) |
+
+### 6.8 Tastatur, Fokus, Kontrast, Sichtbarkeit
+
+- Ohne Maus bedienbar; Tab-Reihenfolge: Kopf → Wege → Formularfelder → Aktion → Rückweg.
+- Fokus deutlich sichtbar; Ziele ≥ 44 px; Grundschrift ≥ 16 px; Kontrast WCAG AA.
+- Nichts nur bei Mausberührung sichtbar; Statusmeldungen (Erfolg, Fehler) auch für Tastatur und Screenreader verständlich angekündigt.
+- Bei 320 Pixeln kein horizontales Rollen; bei geöffneter Bildschirmtastatur bleiben Eingabe und Senden erreichbar.
+- **M46 Installation:** A1 verlangt keine Installation; die Ansicht funktioniert im Browser und in der Installation gleich.
+- **M48 Fremdeinbau:** A1 setzt keinen Quelltext des Wirts voraus und keine fremden Speicher voraus.
+
+## 7. A6 Mein Konto — Detail
+
+### 7.1 Zweck und Zugriff
+
+- **Zweck:** Anzeigename und Ort verwalten, Erscheinungsbild wählen, Sitzungen einsehen und abmelden, Wohnort wechseln und das Konto löschen.
+- **Zugriff:** Nachbar mit gültiger Sitzung (V4). Ohne gültige Sitzung führt der Weg zu A1; ein vorhandenes Cookie allein ist kein Recht. Gesperrte oder gelöschte Konten werden abgewiesen.
+- **Bindung:** Die Ansicht bindet an die Endpunkte aus `MYS-03-03` unter `/api/mys/v1/konto` und an die Sitzung als httpOnly-Cookie `mys_sitzung` (E-MYS-06). Die Endpunkte werden nicht umbenannt.
+
+### 7.2 Skizze für schmale Bildschirme (320–430 CSS-Pixel)
+
+1. **Kopf:** „Mein Konto“ · Ort („Orsbeck“) · Zustand (mys/RWI) · Rückweg zur Nachbarschaft.
+2. **Anzeigename:** aktueller Name · Feld zum Ändern · Knopf „Speichern“.
+3. **Ort und Zugehörigkeit:** aktueller Ort · „Ort wechseln“ (Ortssuche nach PLZ oder Ortsname) · Hinweis auf offene Ortsbestätigung mit Knopf „Ortszugehörigkeit bestätigen“.
+4. **Erscheinungsbild:** Wahl „Hell“ / „Dunkel“ (U5); örtliche Wahl ohne Kontozwang, bleibt erhalten.
+5. **Sitzungen:** Liste der Sitzungen mit Gerät, zuletzt gesehen, gültig bis; je Sitzung „Abmelden“; darunter „Alle Sitzungen abmelden“.
+6. **Konto löschen:** deutliche Warnung („Das Konto wird gelöscht. Das lässt sich nicht rückgängig machen.“) · einfache Bestätigung (z. B. Eingabe eines Bestätigungswortes) · Knopf „Konto endgültig löschen“.
+7. **Abmelden:** Knopf „Abmelden“ am Ende; Rückkehr zu A1.
+
+### 7.3 Unterschiede am Rechner
+
+- Zweispaltig: links Anzeigename, Ort und Erscheinungsbild, rechts Sitzungen und Kontolöschung.
+- Die Warnung zur Kontolöschung bleibt ruhig, aber deutlich sichtbar; die Bestätigung ist nicht vorausgewählt.
+- Der Ort im Kopf bleibt sichtbar; der Rückweg zur Nachbarschaft bleibt in einem Griff.
+
+### 7.4 Reihenfolge und Aktionen
+
+| Reihenfolge | Aktion | Wirkung |
+|---|---|---|
+| 1 | Anzeigename ändern | Neuer Name wird gespeichert; sichtbar in Beiträgen und Antworten |
+| 2 | „Ort wechseln“ | Wohnortwechsel anstoßen; offene Ortsbestätigung wird angezeigt |
+| 3 | „Ortszugehörigkeit bestätigen“ | Offene Bestätigung abschließen; Ort wird zur bestätigten Zugehörigkeit |
+| 4 | Erscheinungsbild „Hell“ / „Dunkel“ | Örtliche Wahl, bleibt erhalten, ohne Kontozwang (U5) |
+| 5 | Sitzungsliste ansehen | Geräte, zuletzt gesehen, gültig bis; widerrufene Sitzungen gekennzeichnet |
+| 6 | „Abmelden“ (je Sitzung) | Diese Sitzung wird beendet |
+| 7 | „Alle Sitzungen abmelden“ | Alle Sitzungen des Kontos werden beendet; Cookie wird gelöscht |
+| 8 | „Konto endgültig löschen“ | Nach deutlicher Warnung und einfacher Bestätigung wird das Konto gelöscht; Cookie wird gelöscht |
+
+### 7.5 Datenbindungen
+
+- **Anzeigename:** Anzeige des aktuellen Namens; Änderung über den Konto-Endpunkt; Fehler werden in einfacher Sprache gezeigt.
+- **Wohnortwechsel:** `POST /api/mys/v1/konto/wohnort` mit neuer Ort (`NeueOrtId`) und optionalem Weg; Antwort `200` mit Konto- und Bestätigungskennung.
+- **Ortszugehörigkeit bestätigen:** `POST /api/mys/v1/konto/ortsbestaetigung` mit Bestätigung und Ort (`BestaetigungId`, `OrtId`); Antwort `204` oder `400` (Bestätigung ungültig oder abgelaufen).
+- **Erscheinungsbild:** örtliche Wahl (U5), kein Konto-Endpunkt nötig; bleibt erhalten.
+- **Sitzungen:** `GET /api/mys/v1/konto/sitzungen`; Antwortliste mit Sitzungskennung, Gerätekennung, erstellt am, zuletzt gesehen, gültig bis, widerrufen am und Grund.
+- **Abmelden:** `POST /api/mys/v1/konto/abmeldung`; Antwort `204`, Cookie wird gelöscht.
+- **Alle Sitzungen abmelden:** `POST /api/mys/v1/konto/abmeldung/alle`; Antwort `204`, Cookie wird gelöscht.
+- **Kontolöschung:** `DELETE /api/mys/v1/konto/konto`; Antwort `204` oder `404` (Konto nicht gefunden); Cookie wird gelöscht.
+- **Keine Fachlogik im Browser:** Rechte, Sitzungsgültigkeit und Löschfolgen prüft der Dienst (V4).
+
+### 7.6 Rechte und Sichtbarkeit
+
+- Nur der angemeldete Nachbar sieht seine eigenen Kontodaten und Sitzungen; fremde Konten sind nicht sichtbar.
+- **M45 Rechtewechsel:** Nach Abmelden, Sperre, Sitzungsende oder Kontowechsel sind keine alten Kontodaten, Sitzungen oder Namen mehr sichtbar; die Ansicht führt zu A1.
+- **M48 Fremdeinbau:** A6 setzt keinen Quelltext des Wirts voraus und keine fremden Speicher voraus.
+- Sichtbar: aktueller Ort, offene Ortsbestätigung, Sitzungsliste, deutliche Löschwarnung.
+- Nicht sichtbar: Passwörter, fremde Sitzungen, Lesebestätigung oder „zuletzt online“ (U8, M19).
+
+### 7.7 Zustände
+
+| Zustand | Anzeige | Verhalten |
+|---|---|---|
+| **Leer** | „Noch keine weiteren Sitzungen.“ | Aktuelle Sitzung bleibt sichtbar; „Abmelden“ anbieten |
+| **Lädt** | Ruhiger Platzhalter („Kontodaten werden geladen …“) | Kein leerer Bildschirm; Knöpfe gesperrt, bis Antwort da ist |
+| **Fehler** | Satz in einfacher Sprache mit Vorschlag; technischer Code klein darunter (M16) | „Erneut versuchen“; bei `401` Weiterleitung zu A1 |
+| **Gefüllt** | Anzeigename, Ort, Erscheinungsbild, Sitzungen, Löschbereich | Änderungen mit klarer Rückmeldung; Sitzungsliste aktuell |
+
+### 7.8 Tastatur, Fokus, Kontrast, Sichtbarkeit
+
+- Ohne Maus bedienbar; Tab-Reihenfolge: Kopf → Anzeigename → Ort → Erscheinungsbild → Sitzungen → Löschbereich → Abmelden.
+- Fokus deutlich sichtbar; Ziele ≥ 44 px; Grundschrift ≥ 16 px; Kontrast WCAG AA.
+- Nichts nur bei Mausberührung sichtbar; Statusmeldungen auch für Tastatur und Screenreader verständlich angekündigt.
+- Die Kontolöschung löst nicht versehentlich aus: deutliche Warnung, einfache Bestätigung, Knopf nicht vorausgewählt.
+- Bei 320 Pixeln kein horizontales Rollen; bei geöffneter Bildschirmtastatur bleiben Eingabe und Senden erreichbar.
+
+## 8. Gemeinsame Zustände und Störungen
 
 - **RWI-Ausfall:** Hinweis im Kopf; bekannte Ortsbeiträge über mys lesbar; keine vollständige Umkreissuche; RWI-Ausfall ist weder SignalR- noch Netzausfall (M01).
 - **Unterbrochene Echtzeit:** Anwendung bedienbar; REST bleibt maßgeblich; Wiederanschluss mit wachsenden Abständen; Abgleich nach Wiederkehr; keine unberechtigten Hinweise nach Rechtewechsel (M44, M45).
@@ -229,7 +376,7 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 - **Gelöschte Elternbeiträge:** neutraler Platzhalter ohne Namen und Text; Antworten bleiben erhalten (BEITRAG-01).
 - **Rechtewechsel:** Nach Austritt, Sperre, Sitzungsende oder Kontowechsel keine unberechtigten Hinweise, Inhalte oder alten Antworten (M45).
 
-## 7. Gedankliche Gegenproben (geplante Prüfungen)
+## 9. Gedankliche Gegenproben (geplante Prüfungen)
 
 Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie werden in WP-06 und WP-06a–06e ausgeführt.
 
@@ -237,8 +384,14 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 2. **Nachbar wechselt Ort und kehrt zurück:** Der Ort im Kopf ändert sich; der Rückweg gelingt in einem Griff; der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhalten.
 3. **Hilfegesuch und Initiative aus Orsbeck:** „Ich helfe“ sendet eine Kontaktanfrage nach M23, ohne öffentliche Nennung der helfenden Person; „Ich mache mit“ ist eine Zusage, kein Beitritt; die Initiative entsteht aus dem Aushang, öffentliche Antworten bleiben, ein gelöschter Ursprungsbeitrag wird nicht wiederhergestellt.
 4. **320 Pixel Breite mit Bildschirmtastatur:** kein horizontales Rollen; Eingabe und Senden bleiben erreichbar; Ziele ≥ 44 px; Grundschrift ≥ 16 px; Kontrast WCAG AA.
+5. **Konto anlegen und bestätigen (A1):** Registrierung mit E-Mail, Passwort, Anzeigename und Ort; Bestätigungs-Token aus der E-Mail; danach Anmeldung mit httpOnly-Cookie `mys_sitzung`; ohne Bestätigung keine Anmeldung; Fehler `409` bei vergebener E-Mail in einfacher Sprache.
+6. **Passwort-Reset (A1):** Anfordern liefert neutrale Rückmeldung ohne Auskunft, ob die E-Mail zu einem Konto gehört, und ohne Token in der Antwort; Abschluss mit Token und neuem Passwort; danach erneut anmelden.
+7. **Wohnortwechsel und Ortsbestätigung (A6):** `POST /wohnort` erzeugt offene Bestätigung; `POST /ortsbestaetigung` schließt sie ab; der Ort im Kopf ändert sich; ohne gültige Sitzung führt der Weg zu A1.
+8. **Sitzungen und Abmelden (A6):** `GET /sitzungen` zeigt Geräte und Gültigkeit; „Abmelden“ beendet eine Sitzung, „Alle Sitzungen abmelden“ beendet alle und löscht das Cookie; danach sind keine alten Kontodaten sichtbar (M45).
+9. **Kontolöschung (A6):** Deutliche Warnung und einfache Bestätigung; versehentliches Auslösen ist ausgeschlossen; nach `DELETE /konto` ist das Konto gelöscht, das Cookie gelöscht und der Weg führt zu A1.
+10. **Erscheinungsbild (A6):** Hell/Dunkel ist örtlich wählbar, bleibt erhalten und verlangt kein Konto (U5).
 
-## 8. Offene Entscheidungen
+## 10. Offene Entscheidungen
 
 | Nr. | Punkt | Stand | Vorschlag | Blockiert |
 |---|---|---|---|---|
@@ -248,11 +401,18 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 | UI-04 | Zeitachse als Filter in A2 oder eigene Ansicht | `[VOR]` | Filter in A2; eigene Ansicht erst bei Bedarf | WP-06 |
 | UI-05 | „Danke“ ohne Speicherung | `[VOR]` | lokale persönliche Rückmeldung ohne öffentlichen Zähler | WP-06 |
 | UI-06 | Genaue Fehlermeldungen in einfacher Sprache | `[VOR]` | M16-Muster; technischer Code klein darunter | WP-06 |
+| UI-07 | Endpunkt zum Ändern des Anzeigenamens | `[OFF]` | in einem Folgeauftrag festlegen; A6 zeigt und ändert den Namen, der Endpunkt ist in `MYS-03-03` nicht enthalten | WP-06 |
+| UI-08 | Art der einfachen Bestätigung vor Kontolöschung | `[VOR]` | Eingabe eines Bestätigungswortes; Knopf nicht vorausgewählt | WP-06 |
+| UI-09 | Anzeige der Gerätekennung in der Sitzungsliste | `[VOR]` | Gerätekennung und zuletzt gesehen; keine Standortdaten | WP-06 |
 
-## 9. Abnahme und Gegenprobe
+## 11. Abnahme und Gegenprobe
 
 - A1–A11 sind als Übersicht vorhanden und M43–M48 zugeordnet.
-- A2 und A3 sind mit Zweck, Zugriff, Skizze für schmale Bildschirme, Unterschieden am Rechner, Reihenfolge, Aktionen, Datenbindungen, Rechten, Zuständen, Tastatur, Fokus, Kontrast und Sichtbarkeit beschrieben.
+- A1, A2, A3 und A6 sind mit Zweck, Zugriff, Skizze für schmale Bildschirme, Unterschieden am Rechner, Reihenfolge, Aktionen, Datenbindungen, Rechten, Zuständen, Tastatur, Fokus, Kontrast und Sichtbarkeit beschrieben.
+- A1 ist M02–M04, M27 und M46 (Installation) zugeordnet; A6 ist M02–M04, M15, M19 und M45 (Rechtewechsel), M48 (Fremdeinbau) zugeordnet.
+- Die Rechtewechsel-Folge (M45) für A6 ist ausdrücklich behandelt: nach Abmelden, Sperre oder Sitzungsende sind keine alten Kontodaten mehr sichtbar.
+- A1 und A6 binden an die Endpunkte aus `MYS-03-03` unter `/api/mys/v1/konto` und an die Sitzung als httpOnly-Cookie `mys_sitzung` (E-MYS-06); die Endpunkte werden nicht umbenannt.
+- Kein Widerspruch zu A2/A3.
 - RWI-Ausfall, unterbrochene Echtzeit und fehlendes Netz sind getrennt behandelt.
 - Neue Beiträge ohne Sprung der Leseposition; gelöschte Elternbeiträge ohne Namen und Text, Antworten erhalten.
 - Keine Vorlagen, keine Skripte, keine erfundenen Prüfsummen.
