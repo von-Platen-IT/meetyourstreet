@@ -86,6 +86,22 @@ public sealed class SitzungRepository
         return betroffen > 0;
     }
 
+    /// <summary>Widerruft alle noch offenen Sitzungen eines Kontos (z. B. Passwort-Reset, Sperre).</summary>
+    public async Task<int> AlleWiderrufenAsync(Guid kontoId, string grund, DateTimeOffset? jetzt = null)
+    {
+        if (string.IsNullOrWhiteSpace(grund))
+        {
+            throw new ArgumentException("Widerrufsgrund fehlt.", nameof(grund));
+        }
+
+        using var connection = _db.Oeffne();
+        return await connection.ExecuteAsync(
+            """
+            UPDATE sitzung SET widerrufen_am = @Jetzt, widerrufen_grund = @Grund
+            WHERE konto_id = @KontoId AND widerrufen_am IS NULL;
+            """, new { KontoId = kontoId, Grund = grund, Jetzt = jetzt ?? DateTimeOffset.UtcNow });
+    }
+
     public async Task<IReadOnlyList<SitzungEintrag>> ListeJeKontoAsync(Guid kontoId)
     {
         using var connection = _db.Oeffne();

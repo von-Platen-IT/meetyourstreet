@@ -26,6 +26,18 @@ public static class KontoRegeln
     public const string WegMuendlich = "muendlich";
     public const string WegEmail = "email";
 
+    public const string WiderrufAbgemeldet = "abgemeldet";
+    public const string WiderrufPasswortReset = "passwort_reset";
+    public const string WiderrufSperre = "sperre";
+    public const string WiderrufKontoloeschung = "kontoloeschung";
+
+    /// <summary>Mindestlaenge des Passworts im Kern (KONTO-03, docs/entscheidungen.md).</summary>
+    public const int PasswortMindestlaenge = 12;
+
+    /// <summary>Mindestlaenge 12 Zeichen, keine erzwungenen Zeichenklassen, nie Klartext (KONTO-03).</summary>
+    public static bool IstPasswortGueltig(string? passwort) =>
+        !string.IsNullOrEmpty(passwort) && passwort.Length >= PasswortMindestlaenge;
+
     public static bool IstBetriebsart(string? betriebsart) =>
         betriebsart is BetriebsartEigenstaendig or BetriebsartWirt;
 

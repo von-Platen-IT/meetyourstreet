@@ -139,4 +139,108 @@ public sealed class KontoRepository
             WHERE betriebsart = 'eigenstaendig' AND email_normalisiert = @EmailNormalisiert;
             """, new { EmailNormalisiert = emailNormalisiert });
     }
+
+    public async Task SetzeZuletztAngemeldetAsync(Guid kontoId, DateTimeOffset zeitpunkt)
+    {
+        using var connection = _db.Oeffne();
+        await connection.ExecuteAsync(
+            "UPDATE konto SET zuletzt_angemeldet_am = @Zeitpunkt WHERE konto_id = @KontoId;",
+            new { KontoId = kontoId, Zeitpunkt = zeitpunkt });
+    }
+
+    public async Task SetzeEmailBestaetigtAsync(Guid kontoId, DateTimeOffset zeitpunkt)
+    {
+        using var connection = _db.Oeffne();
+        await connection.ExecuteAsync(
+            "UPDATE konto SET email_bestaetigt_am = @Zeitpunkt WHERE konto_id = @KontoId;",
+            new { KontoId = kontoId, Zeitpunkt = zeitpunkt });
+    }
+
+    public async Task AktualisierePasswortAsync(
+        Guid kontoId,
+        string passwortHash,
+        string sicherheitsStempel,
+        DateTimeOffset geaendertAm)
+    {
+        using var connection = _db.Oeffne();
+        await connection.ExecuteAsync(
+            """
+            UPDATE konto
+            SET passwort_hash = @PasswortHash,
+                sicherheits_stempel = @SicherheitsStempel,
+                passwort_geaendert_am = @GeaendertAm
+            WHERE konto_id = @KontoId;
+            """, new
+            {
+                KontoId = kontoId,
+                PasswortHash = passwortHash,
+                SicherheitsStempel = sicherheitsStempel,
+                GeaendertAm = geaendertAm
+            });
+    }
+
+    public async Task AktualisiereOrtAsync(Guid kontoId, Guid ortId, string ortszugehoerigkeitStatus)
+    {
+        using var connection = _db.Oeffne();
+        await connection.ExecuteAsync(
+            """
+            UPDATE konto
+            SET ort_id = @OrtId, ortszugehoerigkeit_status = @Status
+            WHERE konto_id = @KontoId;
+            """, new { KontoId = kontoId, OrtId = ortId, Status = ortszugehoerigkeitStatus });
+    }
+
+    public async Task SperrenAsync(Guid kontoId, string sperrgrund, DateTimeOffset jetzt)
+    {
+        using var connection = _db.Oeffne();
+        await connection.ExecuteAsync(
+            """
+            UPDATE konto
+            SET zustand = 'gesperrt', gesperrt_am = @Jetzt, sperrgrund = @Grund
+            WHERE konto_id = @KontoId;
+            """, new { KontoId = kontoId, Grund = sperrgrund, Jetzt = jetzt });
+    }
+
+    /// <summary>
+    /// Kontoloeschung (datastructure.md Teil 2 § 14, § 20): personenbezogene Felder leeren,
+    /// Sitzungen, Bestaetigungen, Rollen und externe Zuordnungen loeschen; konto_id bleibt
+    /// pseudonym (KONTO-02). Keine Frist im Programm.
+    /// </summary>
+    public async Task<bool> LoeschenAsync(Guid kontoId, DateTimeOffset jetzt)
+    {
+        using var connection = _db.Oeffne();
+        using var tx = connection.BeginTransaction();
+
+        var betroffen = await connection.ExecuteAsync(
+            """
+            UPDATE konto
+            SET zustand = 'geloescht',
+                geloescht_am = @Jetzt,
+                email = NULL,
+                email_normalisiert = NULL,
+                email_bestaetigt_am = NULL,
+                anzeigename = NULL,
+                passwort_hash = NULL,
+                passwort_geaendert_am = NULL,
+                sicherheits_stempel = NULL,
+                ort_id = NULL,
+                ortszugehoerigkeit_status = NULL,
+                gesperrt_am = NULL,
+                sperrgrund = NULL,
+                zuletzt_angemeldet_am = NULL
+            WHERE konto_id = @KontoId AND zustand <> 'geloescht';
+            """, new { KontoId = kontoId, Jetzt = jetzt }, tx);
+
+        await connection.ExecuteAsync(
+            "DELETE FROM sitzung WHERE konto_id = @KontoId;", new { KontoId = kontoId }, tx);
+        await connection.ExecuteAsync(
+            "DELETE FROM konto_bestaetigung WHERE konto_id = @KontoId;", new { KontoId = kontoId }, tx);
+        await connection.ExecuteAsync(
+            "DELETE FROM konto_rolle WHERE konto_id = @KontoId;", new { KontoId = kontoId }, tx);
+        await connection.ExecuteAsync(
+            "DELETE FROM konto_extern WHERE konto_id = @KontoId;", new { KontoId = kontoId }, tx);
+
+        tx.Commit();
+        return betroffen > 0;
+    }
 }

@@ -1,4 +1,5 @@
 using Dapper;
+using ItKuemmerer.MeetYourStreet.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -18,6 +19,8 @@ public static class DependencyInjection
         services.AddSingleton<BestaetigungRepository>();
         services.AddSingleton<RolleRepository>();
         services.AddSingleton<KontoExternRepository>();
+        services.AddSingleton<IVersandNaht, KeinVersandNaht>();
+        services.AddSingleton<IKontoAblaeufe, KontoAblaeufe>();
         return services;
     }
 }

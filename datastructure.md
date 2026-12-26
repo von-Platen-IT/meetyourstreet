@@ -455,11 +455,11 @@ Dieser Teil definiert die mys-eigene Benutzerverwaltung: Registrierung, Anmeldun
 | Nr. | Punkt | Stand | Empfehlung | Blockiert |
 |---|---|---|---|---|
 | KONTO-01 | Genaue Rollenliste (Moderator, Hüter, Betreiber; E14) | `[OFF]` | Rollen als Stammdaten; Nachbar aus bestätigter Ortszugehörigkeit ableiten | WP-03, WP-05a |
-| KONTO-02 | Aufbewahrungsfrist für pseudonyme `konto_id` nach Löschung | `[OFF]` | Frist in der Betriebsdokumentation festlegen; Fristablauf allein bewirkt keine Anonymisierung | WP-03, WP-09 |
-| KONTO-03 | Passwort-Richtlinie und Schutz vor Fehlversuchen | `[OFF]` | etablierte ASP.NET-Core-Verfahren; Drosselung je Konto | WP-03 |
-| KONTO-04 | E-Mail-Versandweg (Bestätigung, Passwort-Reset) | `[OFF]` | Konfiguration; kein fremder Server ohne ausdrückliche Entscheidung (P5) | WP-03 |
+| KONTO-02 | Aufbewahrungsfrist für pseudonyme `konto_id` nach Löschung | `[ENT]` | Keine Frist im Programm; Löschung leert personenbezogene Felder, löscht `sitzung`, `konto_bestaetigung`, `konto_rolle`, `konto_extern`, `konto_id` bleibt pseudonym; Frist ist Betreiberkonfiguration (WP-09), Fristablauf allein bewirkt keine Anonymisierung | WP-03, WP-09 |
+| KONTO-03 | Passwort-Richtlinie und Schutz vor Fehlversuchen | `[ENT]` | Kern-Passwort mindestens 12 Zeichen, keine erzwungenen Zeichenklassen, nie Klartext; Drosselung netzseitig in MYS-03-03, kein Sperrzähler im Kern | WP-03 |
+| KONTO-04 | E-Mail-Versandweg (Bestätigung, Passwort-Reset) | `[ENT]` | Nur Versandnaht im Kern; Klartext-Token genau einmal an die Naht; SMTP-Zugang als Betreiberkonfiguration (WP-09), kein Versand an Dritte | WP-03 |
 | KONTO-05 | Schnittstelle `IKontoQuelle` für fremde Benutzerverwaltung | `[OFF]` | Naht im Core; `konto_extern` als Abbildung | WP-03, WP-07 |
-| KONTO-06 | Datensparsame Gerätekennung | `[OFF]` | pseudonyme Kennung; keine IP im Klartext | WP-03 |
+| KONTO-06 | Datensparsame Gerätekennung | `[ENT]` | Aufrufer liefert Gerätekennung; Kern speichert gekürzten SHA-256-Wert; keine IP, keine Rohdaten | WP-03 |
 
 ## 24. Abnahme und Gegenprobe (Teil 2)
 

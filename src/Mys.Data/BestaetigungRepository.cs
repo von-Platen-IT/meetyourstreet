@@ -107,4 +107,54 @@ public sealed class BestaetigungRepository
             RETURNING *;
             """, new { TokenHash = hash, Jetzt = jetzt ?? DateTimeOffset.UtcNow });
     }
+
+    /// <summary>Verbraucht einen Token nur fuer den angegebenen Zweck.</summary>
+    public async Task<BestaetigungEintrag?> VerbrauchenAsync(
+        string token,
+        string zweck,
+        DateTimeOffset? jetzt = null)
+    {
+        if (string.IsNullOrEmpty(token))
+        {
+            return null;
+        }
+
+        var hash = TokenHasher.Hashe(token);
+        using var connection = _db.Oeffne();
+        return await connection.QuerySingleOrDefaultAsync<BestaetigungEintrag>(
+            """
+            UPDATE konto_bestaetigung SET verbraucht_am = @Jetzt
+            WHERE token_hash = @TokenHash AND zweck = @Zweck
+              AND verbraucht_am IS NULL AND gueltig_bis > @Jetzt
+            RETURNING *;
+            """, new { TokenHash = hash, Zweck = zweck, Jetzt = jetzt ?? DateTimeOffset.UtcNow });
+    }
+
+    public async Task<BestaetigungEintrag?> LadenAsync(Guid bestaetigungId)
+    {
+        using var connection = _db.Oeffne();
+        return await connection.QuerySingleOrDefaultAsync<BestaetigungEintrag>(
+            "SELECT * FROM konto_bestaetigung WHERE bestaetigung_id = @BestaetigungId;",
+            new { BestaetigungId = bestaetigungId });
+    }
+
+    /// <summary>
+    /// Verbraucht eine Ortsbestaetigung nur, wenn sie an die angegebene ort_id gebunden ist
+    /// (Gegenbeispiel 9: Bestaetigung fuer Ort A gilt nicht fuer Ort B).
+    /// </summary>
+    public async Task<BestaetigungEintrag?> VerbrauchenFuerOrtAsync(
+        Guid bestaetigungId,
+        Guid ortId,
+        DateTimeOffset? jetzt = null)
+    {
+        using var connection = _db.Oeffne();
+        return await connection.QuerySingleOrDefaultAsync<BestaetigungEintrag>(
+            """
+            UPDATE konto_bestaetigung SET verbraucht_am = @Jetzt
+            WHERE bestaetigung_id = @BestaetigungId AND ort_id = @OrtId
+              AND zweck = 'ortszugehoerigkeit'
+              AND verbraucht_am IS NULL AND gueltig_bis > @Jetzt
+            RETURNING *;
+            """, new { BestaetigungId = bestaetigungId, OrtId = ortId, Jetzt = jetzt ?? DateTimeOffset.UtcNow });
+    }
 }
