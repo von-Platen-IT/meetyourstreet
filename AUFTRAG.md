@@ -1,92 +1,91 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-06-04
+Kennung: MYS-06-05
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-06 · Teil 4: Zustand im Kopf (M01; A2/A3) — `GET /api/mys/v1/meta`
+## WP-06 · Teil 5: Einzelnen Beitrag samt Antworten lesen (M07, M08; A3) — `GET /api/mys/v1/beitraege/{beitrag_id}`
 
-Rolle: Web. Teil 3 (Orte in der Nähe und Ortssuche, MYS-06-03) ist abgenommen. A2 „Meine
-Nachbarschaft“ und A3 „Beitrag“ tragen als letzte offene Datenbindung der Ansicht A2 den **Zustand im
-Kopf** (M01): der Browser soll anzeigen, ob **mys** und der **RWI** erreichbar sind, und bei
-RWI-Ausfall den Hinweis „Der Finder ist gerade nicht erreichbar“ zeigen, während bekannte Ortsbeiträge
-über die **mys-Datenbank** lesbar bleiben. Die fachliche Festlegung steht in **E-MYS-54**
-(`docs/entscheidungen.md`, dort bereits protokolliert — **nicht** ändern).
+Rolle: Web/Datenhaltung. Teil 4 (Zustand im Kopf, MYS-06-04) ist abgenommen. A3 „Beitrag“ braucht den
+**festen Permalink** eines Aushangs (M07) samt seinem **chronologischen Antwortverlauf** (M08). Die
+fachliche Festlegung steht in **E-MYS-55** (`docs/entscheidungen.md`, dort bereits protokolliert —
+**nicht** ändern).
 
 Das ist **keine** Schema- und **keine** Migrationsänderung und **keine** neue Tabelle.
 
 **Vorab — genau lesen:**
 
-- `src/Mys.Web/OrteEndpunkte.cs` — das aktuelle Muster: `Basis`, `MapGroup` mit dem `no-store`-Filter,
-  `FuehreAus`-Hülle, `ProblemHelfer.Fehler(http, 4xx, "eingabe", …)`, `Results.Json(...)`.
-- `src/Mys.Web/DependencyInjection.cs` — `AddMysWeb` (dort die RWI-Naht im `if`-Block mit
-  `MeetYourStreet:RwiAdresse`) und `MapMysApi`.
-- `src/Mys.Web/Rwi/HttpRwiZugriff.cs` — die Ausfall-Semantik („Kein Netz, Zeitüberschreitung,
-  unlesbare Antwort: keine internen Angaben weiterreichen“).
-- `src/Mys.Data/MysDb.cs` — `Oeffne()`.
-- `README.md` M01 (§ 8) und § 3.5; `uistructure.md` § 4.5 („Zustand im Kopf“) und A2/A3 (Zeile der
-  Ansichtstabelle); `docs/01-mys-schnittstelle.md` § 2, Zeile „Zustand im Kopf“.
-- RWI-Vertrag `~/webprojects/rwi/docs/02-api-vertrag.md` — `GET /health` (`{ "status": "ok", … }`).
-  Der RWI wird **nicht** geändert.
+- `src/Mys.Web/BeitragEndpunkte.cs` — das Muster: die vorhandene Gruppe `Basis`, der `no-store`-Filter,
+  `FuehreAus`, `ProblemHelfer.Fehler`, `Results.Json`, die öffentliche `MapGet("/beitraege", PinnwandAsync)`
+  **ohne** `SitzungFilter`, `OptionaleKontoIdAsync`.
+- `src/Mys.Data/PinnwandAblaeufe.cs` — Muster für einen lesenden Ablauf (Anzeigename aus `konto`, kein
+  Schreibweg).
+- `src/Mys.Data/BeitragRepository.cs` — `PinnwandAsync` (Veröffentlicht-Filter, Moderations-/Sperrfilter
+  per `NOT EXISTS`), `LesenAsync`.
+- `src/Mys.Data/DependencyInjection.cs` — dort sind die Abläufe registriert (`PinnwandAblaeufe`).
+- `db/mys-schema.sql` Tabelle `beitrag` (Spalten `veroeffentlicht_am`, `bearbeitet_am`,
+  `elternbeitrag_id`, `ort_id`, `verfasser_konto_id`, `zustand`; Index `ix_beitrag_antworten`).
+- `README.md` M07/M08 (§ 7.2); `uistructure.md` § 5 (A3, besonders § 5.2 Ziff. 2/4, § 5.5, § 5.7);
+  `docs/01-mys-schnittstelle.md` § 2.
+- RWI: **kein Aufruf**, keine Änderung.
 
 **Erlaubte Änderungen (nur diese Dateien):**
 
-1. `src/Mys.Web/Rwi/IRwiErreichbarkeit.cs` — **neu**:
-   `public interface IRwiErreichbarkeit { Task<bool> IstErreichbarAsync(CancellationToken
-   cancellationToken = default); }`. **`IRwiZugriff` bleibt unverändert** — eine neue Methode dort
-   würde alle 17 Prüf-Doubles zum Umbau zwingen.
-2. `src/Mys.Web/Rwi/HttpRwiErreichbarkeit.cs` — **neu**, `internal sealed`: hält einen `HttpClient`
-   mit der RWI-Basisadresse; Aufruf `GET health`; `200` → `true`; jede andere HTTP-Antwort oder eine
-   Ausnahme/Zeitüberschreitung → `false`. Eigener Abbruch (`OperationCanceledException` bei
-   abgebrochenem `cancellationToken`) wird weitergeworfen. Keine internen Angaben weiterreichen.
-3. `src/Mys.Web/MetaEndpunkte.cs` — **neu**: `public static class MetaEndpunkte` mit
-   `public const string Basis = "/api/mys/v1"` und `Map(IEndpointRouteBuilder)` nach dem Muster der
-   anderen Endpunktdateien (Gruppe mit demselben `no-store`-Filter, `FuehreAus`-Hülle). **Ein** Weg:
-   - `GET /meta` (öffentlich, **kein** `SitzungFilter`): zuerst die **eigene** Datenbank prüfen —
-     triviale Abfrage über `MysDb.Oeffne()` (z. B. `SELECT 1`); lässt sie sich nicht öffnen oder
-     scheitert die Abfrage → `ProblemHelfer.Fehler(http, 503, "dienst_nicht_verfuegbar", …)`. Sonst
-     `rwi = await IRwiErreichbarkeit.IstErreichbarAsync(...)` und Antwort
-     `{ mys: true, rwi: <bool> }` mit `200` (**auch** wenn `rwi` `false` ist).
-   - Kein SignalR, keine Zählungen, kein `OptionaleKontoIdAsync`, keine weiteren Felder.
-4. `src/Mys.Web/DependencyInjection.cs` — genau drei Zeilenwirkung:
-   - in `AddMysWeb` **immer** `IRwiErreichbarkeit` registrieren — bei tauglicher RWI-Adresse
-     `HttpRwiErreichbarkeit` mit derselben Basisadresse und einer **kurzen** Zeitüberschreitung
-     (höchstens 2 Sekunden; der Endpunkt darf nicht hängen); **ohne** taugliche Adresse eine Umsetzung,
-     deren `IstErreichbarAsync` `false` liefert (mys startet auch ohne RWI-Angabe, E-MYS-09).
-   - in `MapMysApi` die eine Zeile `MetaEndpunkte.Map(endpoints);`.
-5. `docs/01-mys-schnittstelle.md` — in § 2 **nur** die vorhandene Zeile „Zustand im Kopf“ anpassen:
-   Endpunktzelle `GET /api/mys/v1/meta` **(bestätigt, E-MYS-54)**; Erfolg `200; { mys: true, rwi:
-   <bool> }`; Fehler `503 bei Ausfall der eigenen Datenbank`. Sonst nichts — nicht die M-Tabelle,
-   nicht `datastructure.md`, nicht `uistructure.md`.
-6. `tests/Mys.Tests/MetaEndpunktTests.cs` — **neu**, echter HTTP-Lauf über
-   `WebApplicationFactory<Program>` (Muster `OrteEndpunktTests.cs`): Schema anwenden, **kein** Konto
-   nötig, `IRwiErreichbarkeit` durch ein **steuerbares** Doppel ersetzen
-   (`services.RemoveAll<IRwiErreichbarkeit>(); services.AddSingleton<IRwiErreichbarkeit>(…);`).
-   **Keine neue Tabelle** → **keine** Änderung an den Aufräum-Blöcken der übrigen Testdateien.
+1. `src/Mys.Data/BeitragRepository.cs` — **ergänzen** (bestehende Methoden unverändert): eine Lesemethode
+   für den ganzen Verlauf, z. B. `VerlaufAsync(Guid beitragId, Guid? leserKontoId = null)`, die (a) über
+   `elternbeitrag_id` den Verlaufskopf findet und (b) den Kopf samt allen veröffentlichten Nachfahren
+   liefert — Kindsuche über `elternbeitrag_id` (rekursive Abfrage oder Index `ix_beitrag_antworten`).
+   Moderations- und Sperrfilter **unverändert wie in `PinnwandAsync`** (`NOT EXISTS … moderations-
+   entscheidung/meldung … 'ausblenden'`; `NOT EXISTS … sperre`). Kein gelöschter/widerrufener Text und
+   kein ausgeblendeter Text verlässt die Abfrage.
+2. `src/Mys.Data/BeitragVerlaufAblaeufe.cs` — **neu**: ein lesender Ablauf nach dem Muster von
+   `PinnwandAblaeufe` (kein Schreibweg, kein RWI, kein SignalR). Er liefert ein Ergebnisrecord mit dem
+   Kopf und den chronologisch **aufsteigend** nach `(veroeffentlicht_am, beitrag_id)` sortierten
+   Antworten; ergänzt je Zeile den `anzeigename` aus `konto` und den `ort`-Namen aus `ort`. Ist der Kopf
+   nicht `veroeffentlicht` (oder gar nicht vorhanden) → Ergebnis „nicht gefunden“; fehlender Verfasser
+   oder Ort ergeben `null`, ohne abzubrechen.
+3. `src/Mys.Data/DependencyInjection.cs` — **eine Zeile** in `AddMysData`, neben
+   `services.AddSingleton<PinnwandAblaeufe>();`: `services.AddSingleton<BeitragVerlaufAblaeufe>();`.
+4. `src/Mys.Web/BeitragEndpunkte.cs` — **ergänzen**: ein Weg
+   `gruppe.MapGet("/beitraege/{beitragId:guid}", EinzelbeitragAsync)` **ohne** `SitzungFilter` (öffentlich;
+   eine vorhandene gültige Sitzung verstärkt nur die Ausblendung, `OptionaleKontoIdAsync`). Antwort `200`
+   mit
+   `{ beitrag: { beitrag_id, art, text, anzeigename, veroeffentlicht_am, bearbeitet_am, ort_id, ort,
+   elternbeitrag_id }, antworten: [ { beitrag_id, elternbeitrag_id, art, text, anzeigename,
+   veroeffentlicht_am, bearbeitet_am }, … ] }`; `beitrag` = Verlaufskopf; unbekannt/Entwurf/widerrufen/
+   gelöscht/ausgeblendeter Kopf → `404` (`nicht_gefunden`). Kein SignalR, keine Zählungen, kein
+   RWI-Aufruf. Die neue `MapGet`-Zeile **nach** der vorhandenen `MapGet("/beitraege", …)`. Die anderen
+   Wege (`POST`, `PATCH`, `DELETE`, `…/antworten`) bleiben unverändert.
+5. `docs/01-mys-schnittstelle.md` — in § 2 **eine neue Zeile** „Beitrag lesen (Permalink)“ zwischen
+   „Pinnwand lesen“ und „Bearbeiten“: Endpunkt `GET /api/mys/v1/beitraege/{beitrag_id}`
+   **(bestätigt, E-MYS-55)**; Aufrufer Gast/Nachbar; Recht keines; Erfolg `200; { beitrag, antworten }`,
+   Antworten chronologisch aufsteigend; `404` bei unbekannt/nicht veröffentlicht; öffentlich; `board`.
+   Sonst nichts ändern.
+6. `tests/Mys.Tests/BeitragVerlaufEndpunktTests.cs` — **neu**, echter HTTP-Lauf über
+   `WebApplicationFactory<Program>` (Muster `BeitragEndpunktTests.cs`): Schema anwenden, veröffentlichten
+   Aushang mit zwei Antworten anlegen, Gegenfälle. **Keine neue Tabelle** → **keine** Änderung an den
+   Aufräum-Blöcken der übrigen Testdateien.
 
 **Abnahme (jeder Fall Beispiel und Gegenbeispiel):**
 
 | Fall | Beispiel | Gegenbeispiel |
 |---|---|---|
-| Kopfzustand (M01) | Doppel meldet RWI erreichbar → `200` `{ mys: true, rwi: true }` | Doppel meldet RWI nicht erreichbar → `200` `{ mys: true, rwi: false }` (kein Fehler; Pinnwand bleibt aus mys lesbar) |
-| Eigene Datenbank | erreichbar → `200`, kein RWI-Kartenaufruf | eigener Wirt mit nicht erreichbarem Verbindungsziel (z. B. Port 1) → `503` |
-| Öffentlichkeit | Gast ohne Sitzung liest `/meta` | kein Sitzungszwang; kein SignalR-Hub in der Web-Assembly |
-| Abgrenzung | `IRwiZugriff` unverändert; kein Kartenaufruf aus `/meta` | nur der leichte `GET health` des Erreichbarkeitsdoppels; keine Schema- oder Migrationsänderung |
+| Permalink lesen | veröffentlichter Aushang mit zwei Antworten → `200`; `beitrag.beitrag_id` = Wurzelkennung; `antworten` chronologisch **aufsteigend**, `elternbeitrag_id` gesetzt | unbekannte Kennung → `404`; Entwurf (`zustand <> veroeffentlicht`) → `404` |
+| Antwort-Permalink | Antwort-Kennung angefragt → `beitrag` ist die **Wurzel**, die angefragte Antwort steht in `antworten` | kein Vermischen zweier Verläufe (nur der Verlauf der angefragten Wurzel) |
+| Öffentlichkeit | Gast ohne Sitzung (kein Cookie) liest → `200`; kein Sitzungszwang | Kopf durch Moderationsentscheidung `ausblenden` verdeckt → `404`; ausgeblendete oder entwurfene Antwort fehlt in `antworten`, ihr Text erscheint nirgends |
+| Abgrenzung | kein gelöschter/widerrufener Text und kein Name im Ergebnis; `bearbeitet_am` `null` bei unbearbeitet | `IRwiZugriff`/`IRwiErreichbarkeit` unberührt; kein Schreibweg; `POST/PATCH/DELETE`-Zeilen unverändert; keine Schema-/Migrationsänderung |
 
 **Ausgeschlossen:** kein SignalR, keine Oberfläche/Vorlage, keine neue Tabelle, keine Schema- oder
-Migrationsänderung, keine Änderung an `IRwiZugriff` oder an anderen Endpunktdateien als
-`MetaEndpunkte.cs` (einzige Ausnahmen: die Zeilen in `DependencyInjection.cs`), keine Änderung an
-`README.md`, `uistructure.md`, `abbildung-rwi.md`, `datastructure.md` oder `docs/entscheidungen.md`,
-keine Git-Befehle. Nur bei echt offener fachlicher Frage selbst entscheiden und in
-`docs/entscheidungen.md` protokollieren.
+Migrationsänderung, keine Änderung an anderen Endpunktdateien als `BeitragEndpunkte.cs` (einzige Ausnahme:
+die eine Zeile in `src/Mys.Data/DependencyInjection.cs`), keine Änderung an `README.md`,
+`uistructure.md`, `datastructure.md`, `abbildung-rwi.md` oder `docs/entscheidungen.md`, keine
+Git-Befehle. Nur bei echt offener fachlicher Frage selbst entscheiden und in `docs/entscheidungen.md`
+protokollieren.
 
 **Prüfung am Ende:** `dotnet build Mys.slnx`; `dotnet test --solution Mys.slnx` mit eigener
 Prüfdatenbank (`MYS_TEST_CONNECTION`, Container `mys-mys-db-1`, Port 5435). Die Rolle `mys` hat oft kein
 nutzbares Passwort — vor dem Lauf selbst setzen:
 `docker exec mys-mys-db-1 psql -U mys -d postgres -c "ALTER USER mys PASSWORD '<wert>';"` und genau
-diesen Wert in `MYS_TEST_CONNECTION` verwenden
-(`Host=127.0.0.1;Port=5435;Database=mys_test;Username=mys;Password=…`). Bricht das
-Sammelkommando an der Handshake-Stufe ab, die Testassembly direkt ausführen
-(`dotnet tests/Mys.Tests/bin/Debug/net10.0/Mys.Tests.dll -noColor`) und beide Ausgaben melden.
-Ausgelassene Tests getrennt melden. Derzeit sind 289 Prüffälle grün; die neuen kommen hinzu.
-Bericht in `BERICHT.md` mit Kennung **MYS-06-04**, danach Stopp.
+diesen Wert in `MYS_TEST_CONNECTION` verwenden. Ausgelassene Tests getrennt melden. Derzeit sind 292
+Prüffälle grün; die neuen kommen hinzu.
+Bericht in `BERICHT.md` mit Kennung **MYS-06-05**, danach Stopp.

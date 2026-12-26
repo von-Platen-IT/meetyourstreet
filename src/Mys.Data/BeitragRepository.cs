@@ -11,6 +11,14 @@ public sealed class BeitragKonfliktException : Exception
     }
 }
 
+/// <summary>
+/// Verlauf eines Aushangs (E-MYS-55): der Verlaufskopf und die uebrigen veroeffentlichten
+/// Beitraege des Verlaufs, chronologisch aufsteigend nach (veroeffentlicht_am, beitrag_id).
+/// </summary>
+public sealed record BeitragVerlauf(
+    BeitragEintrag Kopf,
+    IReadOnlyList<BeitragEintrag> Antworten);
+
 public sealed class BeitragRepository
 {
     private readonly MysDb _db;
@@ -280,6 +288,77 @@ public sealed class BeitragRepository
         using var connection = _db.Oeffne();
         return await connection.QuerySingleOrDefaultAsync<BeitragEintrag>(
             "SELECT * FROM beitrag WHERE beitrag_id = @BeitragId;", new { BeitragId = beitragId });
+    }
+
+    /// <summary>
+    /// Liest den ganzen Verlauf eines Aushangs (E-MYS-55, M07/M08): geht ueber
+    /// <c>elternbeitrag_id</c> bis zum obersten Vorfahren (Verlaufskopf) hoch und liefert den
+    /// Kopf samt allen veroeffentlichten Nachfahren, chronologisch aufsteigend nach
+    /// (veroeffentlicht_am, beitrag_id). Moderations- und Sperrfilter wie in
+    /// <see cref="PinnwandAsync"/>; ausgeblendete Zwischenknoten werden weiter durchlaufen,
+    /// damit Antworten unter einer entfernten Antwort erhalten bleiben. Ist der Kopf nicht
+    /// veroeffentlicht, ausgeblendet oder unbekannt, ist das Ergebnis <c>null</c>.
+    /// </summary>
+    public async Task<BeitragVerlauf?> VerlaufAsync(Guid beitragId, Guid? leserKontoId = null)
+    {
+        using var connection = _db.Oeffne();
+
+        var kopfId = await connection.QuerySingleOrDefaultAsync<Guid?>(
+            """
+            WITH RECURSIVE kette AS (
+                SELECT beitrag_id, elternbeitrag_id, 0 AS tiefe
+                FROM beitrag
+                WHERE beitrag_id = @BeitragId
+                UNION ALL
+                SELECT b.beitrag_id, b.elternbeitrag_id, k.tiefe + 1
+                FROM beitrag b
+                JOIN kette k ON b.beitrag_id = k.elternbeitrag_id
+                WHERE k.tiefe < 1000
+            )
+            SELECT beitrag_id FROM kette ORDER BY tiefe DESC LIMIT 1;
+            """, new { BeitragId = beitragId });
+
+        if (kopfId is null)
+        {
+            return null;
+        }
+
+        var zeilen = await connection.QueryAsync<BeitragEintrag>(
+            """
+            WITH RECURSIVE verlauf AS (
+                SELECT b.* FROM beitrag b WHERE b.beitrag_id = @KopfId
+                UNION ALL
+                SELECT b.* FROM beitrag b
+                JOIN verlauf v ON b.elternbeitrag_id = v.beitrag_id
+            )
+            SELECT * FROM verlauf
+            WHERE zustand = 'veroeffentlicht'
+              AND NOT EXISTS (
+                  SELECT 1 FROM moderationsentscheidung me
+                  JOIN meldung m ON m.meldung_id = me.meldung_id
+                  WHERE me.entscheidung = 'ausblenden'
+                    AND me.gueltig_bis IS NULL
+                    AND m.ziel_art = 'beitrag'
+                    AND m.ziel_id = verlauf.beitrag_id
+              )
+              AND (CAST(@LeserKontoId AS uuid) IS NULL OR NOT EXISTS (
+                  SELECT 1 FROM sperre s
+                  WHERE s.sperrer_konto_id = @LeserKontoId
+                    AND s.gesperrtes_konto_id = verlauf.verfasser_konto_id
+                    AND s.gueltig_bis IS NULL
+              ))
+            ORDER BY veroeffentlicht_am ASC, beitrag_id ASC;
+            """, new { KopfId = kopfId.Value, LeserKontoId = leserKontoId });
+
+        var liste = zeilen.AsList();
+        var kopf = liste.FirstOrDefault(z => z.BeitragId == kopfId.Value);
+        if (kopf is null)
+        {
+            return null;
+        }
+
+        var antworten = liste.Where(z => z.BeitragId != kopfId.Value).ToList();
+        return new BeitragVerlauf(kopf, antworten);
     }
 
     /// <summary>

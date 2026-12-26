@@ -1,0 +1,132 @@
+using System.Text.Json.Serialization;
+
+namespace ItKuemmerer.MeetYourStreet.Data;
+
+/// <summary>
+/// Der Verlaufskopf eines Aushangs (README.md § 7.2 M07; uistructure.md § 5; E-MYS-55).
+/// Traegt den Anzeigenamen aus <c>konto</c> und den Ortsnamen aus <c>ort</c>, aber keine
+/// Konto-Kennung.
+/// </summary>
+public sealed record BeitragVerlaufKopf(
+    [property: JsonPropertyName("beitrag_id")] Guid BeitragId,
+    [property: JsonPropertyName("art")] string Art,
+    [property: JsonPropertyName("text")] string? Text,
+    [property: JsonPropertyName("anzeigename")] string? Anzeigename,
+    [property: JsonPropertyName("veroeffentlicht_am")] DateTimeOffset? VeroeffentlichtAm,
+    [property: JsonPropertyName("bearbeitet_am")] DateTimeOffset? BearbeitetAm,
+    [property: JsonPropertyName("ort_id")] Guid OrtId,
+    [property: JsonPropertyName("ort")] string? Ort,
+    [property: JsonPropertyName("elternbeitrag_id")] Guid? ElternbeitragId);
+
+/// <summary>
+/// Eine Antwort im Verlauf (README.md § 7.2 M08; uistructure.md § 5; E-MYS-55).
+/// </summary>
+public sealed record BeitragVerlaufAntwort(
+    [property: JsonPropertyName("beitrag_id")] Guid BeitragId,
+    [property: JsonPropertyName("elternbeitrag_id")] Guid? ElternbeitragId,
+    [property: JsonPropertyName("art")] string Art,
+    [property: JsonPropertyName("text")] string? Text,
+    [property: JsonPropertyName("anzeigename")] string? Anzeigename,
+    [property: JsonPropertyName("veroeffentlicht_am")] DateTimeOffset? VeroeffentlichtAm,
+    [property: JsonPropertyName("bearbeitet_am")] DateTimeOffset? BearbeitetAm);
+
+/// <summary>
+/// Ergebnis des Verlaufslesens (E-MYS-55): Kopf und chronologisch aufsteigend sortierte
+/// Antworten. <c>null</c> als Ergebnis bedeutet „nicht gefunden“.
+/// </summary>
+public sealed record BeitragVerlaufErgebnis(
+    BeitragVerlaufKopf Beitrag,
+    IReadOnlyList<BeitragVerlaufAntwort> Antworten);
+
+/// <summary>
+/// Lesender Ablauf fuer einen einzelnen Beitrag samt Antwortverlauf (README.md § 7.2 M07/M08;
+/// uistructure.md § 5; E-MYS-55). Kein Schreibweg, kein RWI-Aufruf, kein SignalR. Die Abfrage
+/// liegt in <see cref="BeitragRepository.VerlaufAsync"/>; hier werden nur Anzeigename und
+/// Ortsname ergaenzt. Regeln werden nicht doppelt geschrieben (V2).
+/// </summary>
+public sealed class BeitragVerlaufAblaeufe
+{
+    private readonly BeitragRepository _beitraege;
+    private readonly KontoRepository _konten;
+    private readonly OrtRepository _orte;
+
+    public BeitragVerlaufAblaeufe(
+        BeitragRepository beitraege,
+        KontoRepository konten,
+        OrtRepository orte)
+    {
+        _beitraege = beitraege;
+        _konten = konten;
+        _orte = orte;
+    }
+
+    /// <summary>
+    /// Liest den Verlauf des Aushangs, zu dem <paramref name="beitragId"/> gehoert (Kopf oder
+    /// Antwort). Ist der Kopf nicht veroeffentlicht, ausgeblendet oder unbekannt, ist das
+    /// Ergebnis <c>null</c>. Ein fehlender Verfasser oder Ort ergibt <c>null</c> im jeweiligen
+    /// Feld, ohne abzubrechen.
+    /// </summary>
+    public async Task<BeitragVerlaufErgebnis?> VerlaufLesenAsync(
+        Guid beitragId,
+        Guid? leserKontoId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var verlauf = await _beitraege.VerlaufAsync(beitragId, leserKontoId);
+        if (verlauf is null)
+        {
+            return null;
+        }
+
+        var kopf = verlauf.Kopf;
+        var kopfAnzeigename = await AnzeigenameAsync(kopf.VerfasserKontoId);
+        var ortName = await OrtsnameAsync(kopf.OrtId);
+
+        var kopfZeile = new BeitragVerlaufKopf(
+            kopf.BeitragId,
+            kopf.Art,
+            kopf.Text,
+            kopfAnzeigename,
+            kopf.VeroeffentlichtAm,
+            kopf.BearbeitetAm,
+            kopf.OrtId,
+            ortName,
+            kopf.ElternbeitragId);
+
+        var antworten = new List<BeitragVerlaufAntwort>(verlauf.Antworten.Count);
+        foreach (var eintrag in verlauf.Antworten)
+        {
+            antworten.Add(new BeitragVerlaufAntwort(
+                eintrag.BeitragId,
+                eintrag.ElternbeitragId,
+                eintrag.Art,
+                eintrag.Text,
+                await AnzeigenameAsync(eintrag.VerfasserKontoId),
+                eintrag.VeroeffentlichtAm,
+                eintrag.BearbeitetAm));
+        }
+
+        return new BeitragVerlaufErgebnis(kopfZeile, antworten);
+    }
+
+    private async Task<string?> AnzeigenameAsync(Guid? verfasserKontoId)
+    {
+        if (verfasserKontoId is not Guid id || id == Guid.Empty)
+        {
+            return null;
+        }
+
+        var konto = await _konten.LadenAsync(id);
+        return konto?.Anzeigename;
+    }
+
+    private async Task<string?> OrtsnameAsync(Guid ortId)
+    {
+        if (ortId == Guid.Empty)
+        {
+            return null;
+        }
+
+        var ort = await _orte.LesenAsync(ortId);
+        return ort?.Name;
+    }
+}

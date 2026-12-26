@@ -71,6 +71,10 @@ public static class BeitragEndpunkte
         // verstaerkt die Ausblendung (Sperrfilter), ist aber nicht Pflicht (E-MYS-51).
         gruppe.MapGet("/beitraege", PinnwandAsync);
 
+        // Oeffentlicher Permalink samt Antwortverlauf (M07, M08; E-MYS-55). Kein Sitzungszwang;
+        // eine vorhandene gueltige Sitzung verstaerkt nur die Ausblendung.
+        gruppe.MapGet("/beitraege/{beitragId:guid}", EinzelbeitragAsync);
+
         gruppe.MapPost("/beitraege/{beitragId:guid}/antworten", AntwortenAsync)
             .AddEndpointFilter<SitzungFilter>();
 
@@ -420,6 +424,28 @@ public static class BeitragEndpunkte
             return Results.Json(
                 new PinnwandAntwort(ergebnis.Beitraege, vor),
                 statusCode: StatusCodes.Status200OK);
+        });
+    }
+
+    private static async Task<IResult> EinzelbeitragAsync(
+        Guid beitragId,
+        HttpContext http,
+        MysDb db,
+        BeitragVerlaufAblaeufe verlauf,
+        CancellationToken cancellationToken)
+    {
+        return await FuehreAus(http, async () =>
+        {
+            var leserKontoId = await OptionaleKontoIdAsync(http, db);
+            var ergebnis = await verlauf.VerlaufLesenAsync(beitragId, leserKontoId, cancellationToken);
+            if (ergebnis is null)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 404, "nicht_gefunden", "Nicht gefunden",
+                    "Der Beitrag ist unbekannt oder nicht veroeffentlicht.");
+            }
+
+            return Results.Json(ergebnis, statusCode: StatusCodes.Status200OK);
         });
     }
 
