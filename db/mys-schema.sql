@@ -250,4 +250,57 @@ CREATE UNIQUE INDEX ux_konto_extern_aktiv
     WHERE gueltig_bis IS NULL;
 CREATE INDEX ix_konto_extern_quelle_kennung ON konto_extern (quelle, externe_kennung);
 
+-- ---------------------------------------------------------------------------
+-- beitrag: oeffentlicher Beitrag, Antwort oder Ausgangspunkt (datastructure.md Teil 3 § 26)
+-- ---------------------------------------------------------------------------
+CREATE TABLE beitrag (
+    beitrag_id                  uuid PRIMARY KEY DEFAULT uuidv7(),
+    verfasser_konto_id          uuid REFERENCES konto (konto_id),
+    ort_id                      uuid NOT NULL REFERENCES ort (ort_id),
+    art                         text NOT NULL,
+    text                        text,
+    elternbeitrag_id            uuid REFERENCES beitrag (beitrag_id),
+    thema_id                    uuid,
+    zustand                     text NOT NULL CHECK (zustand IN ('entwurf', 'unveroeffentlicht', 'veroeffentlicht', 'widerrufen', 'geloescht')),
+    veroeffentlichungs_status   text NOT NULL CHECK (veroeffentlichungs_status IN ('nicht_indexiert', 'indexiert', 'veroeffentlicht', 'fehlgeschlagen')),
+    veroeffentlicht_am          timestamptz,
+    bearbeitet_am               timestamptz,
+    widerrufen_am               timestamptz,
+    geloescht_am                timestamptz,
+    rwi_kennung                 text,
+    rwi_adresse                 text,
+    rwi_veroeffentlicht_am      timestamptz,
+    rwi_widerrufen_am           timestamptz,
+    widerruf_status             text NOT NULL CHECK (widerruf_status IN ('nicht_erforderlich', 'ausstehend', 'bestaetigt', 'fehlgeschlagen')),
+    idempotenz_schluessel       text,
+    erstellt_am                 timestamptz NOT NULL,
+    zuletzt_geaendert_am        timestamptz NOT NULL,
+    -- Verfasser und Text sind Pflicht, solange der Beitrag nicht widerrufen oder geloescht ist (M09, ZM5).
+    CHECK (zustand IN ('widerrufen', 'geloescht') OR verfasser_konto_id IS NOT NULL),
+    CHECK (zustand IN ('widerrufen', 'geloescht') OR text IS NOT NULL),
+    -- Textlaenge 10-2000 Zeichen (M06); bei Widerruf/Loeschung geleert.
+    CHECK (text IS NULL OR char_length(text) BETWEEN 10 AND 2000),
+    -- Anlegeschluessel ist Pflicht, solange der Beitrag aktiv ist; bei Widerruf/Loeschung entfernt.
+    CHECK (zustand IN ('widerrufen', 'geloescht') OR idempotenz_schluessel IS NOT NULL),
+    -- Zeitpunkte passend zum Zustand.
+    CHECK (zustand <> 'veroeffentlicht' OR veroeffentlicht_am IS NOT NULL),
+    CHECK (zustand <> 'widerrufen' OR widerrufen_am IS NOT NULL),
+    CHECK (zustand <> 'geloescht' OR geloescht_am IS NOT NULL)
+);
+
+-- Suchwege (datastructure.md § 31).
+CREATE INDEX ix_beitrag_pinnwand ON beitrag (ort_id, zustand, veroeffentlicht_am, beitrag_id);
+CREATE INDEX ix_beitrag_zeitachse ON beitrag (ort_id, veroeffentlicht_am, beitrag_id);
+CREATE INDEX ix_beitrag_art ON beitrag (ort_id, art, veroeffentlicht_am, beitrag_id);
+CREATE INDEX ix_beitrag_antworten ON beitrag (elternbeitrag_id, erstellt_am, beitrag_id);
+CREATE INDEX ix_beitrag_abgleich ON beitrag (veroeffentlichungs_status, zuletzt_geaendert_am);
+-- Idempotenz: Anlegeschluessel eindeutig fuer aktive Beitraege.
+CREATE UNIQUE INDEX ux_beitrag_idempotenz_aktiv
+    ON beitrag (idempotenz_schluessel)
+    WHERE idempotenz_schluessel IS NOT NULL AND zustand NOT IN ('widerrufen', 'geloescht');
+-- rwi_kennung eindeutig, soweit nicht leer.
+CREATE UNIQUE INDEX ux_beitrag_rwi_kennung
+    ON beitrag (rwi_kennung)
+    WHERE rwi_kennung IS NOT NULL;
+
 COMMIT;

@@ -1,0 +1,271 @@
+using Dapper;
+using ItKuemmerer.MeetYourStreet.Core;
+
+namespace ItKuemmerer.MeetYourStreet.Data;
+
+/// <summary>Konflikt beim Anlegen: abweichender Inhalt oder fremdes Konto zum Idempotenzschluessel (409).</summary>
+public sealed class BeitragKonfliktException : Exception
+{
+    public BeitragKonfliktException(string message) : base(message)
+    {
+    }
+}
+
+public sealed class BeitragRepository
+{
+    private readonly MysDb _db;
+
+    public BeitragRepository(MysDb db)
+    {
+        _db = db;
+    }
+
+    /// <summary>
+    /// Sichert einen Beitrag dauerhaft (E29, datastructure.md § 26).
+    /// Derselbe idempotenz_schluessel mit demselben Konto und demselben Inhalt liefert denselben Beitrag;
+    /// abweichender Inhalt oder ein anderes Konto ist ein Konflikt.
+    /// </summary>
+    public async Task<Guid> SichernAsync(BeitragEintrag beitrag)
+    {
+        if (!BeitragRegeln.IstZustand(beitrag.Zustand))
+        {
+            throw new ArgumentException("Unbekannter Zustand.", nameof(beitrag));
+        }
+
+        if (!BeitragRegeln.IstVeroeffentlichungsStatus(beitrag.VeroeffentlichungsStatus))
+        {
+            throw new ArgumentException("Unbekannter Veroeffentlichungsstatus.", nameof(beitrag));
+        }
+
+        if (!BeitragRegeln.IstWiderrufStatus(beitrag.WiderrufStatus))
+        {
+            throw new ArgumentException("Unbekannter Widerrufsstatus.", nameof(beitrag));
+        }
+
+        if (string.IsNullOrWhiteSpace(beitrag.Art))
+        {
+            throw new ArgumentException("Art fehlt.", nameof(beitrag));
+        }
+
+        if (beitrag.OrtId == Guid.Empty)
+        {
+            throw new ArgumentException("Ort fehlt.", nameof(beitrag));
+        }
+
+        if (BeitragRegeln.BrauchtInhalt(beitrag.Zustand))
+        {
+            if (beitrag.VerfasserKontoId is null || beitrag.VerfasserKontoId == Guid.Empty)
+            {
+                throw new ArgumentException("Verfasser fehlt.", nameof(beitrag));
+            }
+
+            if (!BeitragRegeln.IstTextGueltig(beitrag.Text))
+            {
+                throw new ArgumentException("Text muss 10 bis 2000 Zeichen lang sein (M06).", nameof(beitrag));
+            }
+
+            if (string.IsNullOrWhiteSpace(beitrag.IdempotenzSchluessel))
+            {
+                throw new ArgumentException("Idempotenzschluessel fehlt.", nameof(beitrag));
+            }
+        }
+
+        if (beitrag.ErstelltAm == default)
+        {
+            beitrag.ErstelltAm = DateTimeOffset.UtcNow;
+        }
+
+        if (beitrag.ZuletztGeaendertAm == default)
+        {
+            beitrag.ZuletztGeaendertAm = beitrag.ErstelltAm;
+        }
+
+        using var connection = _db.Oeffne();
+
+        if (!string.IsNullOrWhiteSpace(beitrag.IdempotenzSchluessel))
+        {
+            var vorhanden = await connection.QuerySingleOrDefaultAsync<BeitragEintrag>(
+                """
+                SELECT * FROM beitrag
+                WHERE idempotenz_schluessel = @IdempotenzSchluessel
+                  AND zustand NOT IN ('widerrufen', 'geloescht');
+                """, new { beitrag.IdempotenzSchluessel });
+
+            if (vorhanden is not null)
+            {
+                if (vorhanden.VerfasserKontoId != beitrag.VerfasserKontoId)
+                {
+                    throw new BeitragKonfliktException("Idempotenzschluessel ist bereits vergeben.");
+                }
+
+                if (vorhanden.OrtId != beitrag.OrtId
+                    || vorhanden.Art != beitrag.Art
+                    || vorhanden.Text != beitrag.Text
+                    || vorhanden.ElternbeitragId != beitrag.ElternbeitragId)
+                {
+                    throw new BeitragKonfliktException("Idempotenzschluessel mit abweichendem Inhalt.");
+                }
+
+                return vorhanden.BeitragId;
+            }
+        }
+
+        return await connection.ExecuteScalarAsync<Guid>(
+            """
+            INSERT INTO beitrag (verfasser_konto_id, ort_id, art, text, elternbeitrag_id, thema_id,
+                                 zustand, veroeffentlichungs_status, veroeffentlicht_am, bearbeitet_am,
+                                 widerrufen_am, geloescht_am, rwi_kennung, rwi_adresse,
+                                 rwi_veroeffentlicht_am, rwi_widerrufen_am, widerruf_status,
+                                 idempotenz_schluessel, erstellt_am, zuletzt_geaendert_am)
+            VALUES (@VerfasserKontoId, @OrtId, @Art, @Text, @ElternbeitragId, @ThemaId,
+                    @Zustand, @VeroeffentlichungsStatus, @VeroeffentlichtAm, @BearbeitetAm,
+                    @WiderrufenAm, @GeloeschtAm, @RwiKennung, @RwiAdresse,
+                    @RwiVeroeffentlichtAm, @RwiWiderrufenAm, @WiderrufStatus,
+                    @IdempotenzSchluessel, @ErstelltAm, @ZuletztGeaendertAm)
+            RETURNING beitrag_id;
+            """, beitrag);
+    }
+
+    public async Task<BeitragEintrag?> LesenAsync(Guid beitragId)
+    {
+        using var connection = _db.Oeffne();
+        return await connection.QuerySingleOrDefaultAsync<BeitragEintrag>(
+            "SELECT * FROM beitrag WHERE beitrag_id = @BeitragId;", new { BeitragId = beitragId });
+    }
+
+    /// <summary>
+    /// Pinnwand eines Ortes: nur veroeffentlichte Beitraege, neueste zuerst (M05).
+    /// Keyset-Pagination ueber (veroeffentlicht_am, beitrag_id), kein Offset.
+    /// </summary>
+    public async Task<IReadOnlyList<BeitragEintrag>> PinnwandAsync(
+        Guid ortId,
+        DateTimeOffset? vorVeroeffentlichtAm,
+        Guid? vorBeitragId,
+        int limit)
+    {
+        if (limit <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(limit));
+        }
+
+        using var connection = _db.Oeffne();
+
+        if (vorVeroeffentlichtAm is null || vorBeitragId is null)
+        {
+            var erste = await connection.QueryAsync<BeitragEintrag>(
+                """
+                SELECT * FROM beitrag
+                WHERE ort_id = @OrtId AND zustand = 'veroeffentlicht'
+                ORDER BY veroeffentlicht_am DESC, beitrag_id DESC
+                LIMIT @Limit;
+                """, new { OrtId = ortId, Limit = limit });
+            return erste.AsList();
+        }
+
+        var naechste = await connection.QueryAsync<BeitragEintrag>(
+            """
+            SELECT * FROM beitrag
+            WHERE ort_id = @OrtId AND zustand = 'veroeffentlicht'
+              AND (veroeffentlicht_am, beitrag_id) < (@VorAm, @VorId)
+            ORDER BY veroeffentlicht_am DESC, beitrag_id DESC
+            LIMIT @Limit;
+            """, new { OrtId = ortId, VorAm = vorVeroeffentlichtAm, VorId = vorBeitragId, Limit = limit });
+        return naechste.AsList();
+    }
+
+    /// <summary>
+    /// Setzt den Zustand nach den Uebergaengen aus datastructure.md § 30.
+    /// Bei widerrufen/geloescht werden Text und Verfasserzuordnung geleert (M09, ZM5).
+    /// </summary>
+    public async Task ZustandSetzenAsync(Guid beitragId, string neuerZustand, DateTimeOffset jetzt)
+    {
+        if (!BeitragRegeln.IstZustand(neuerZustand))
+        {
+            throw new ArgumentException("Unbekannter Zustand.", nameof(neuerZustand));
+        }
+
+        using var connection = _db.Oeffne();
+        using var tx = connection.BeginTransaction();
+
+        var beitrag = await connection.QuerySingleOrDefaultAsync<BeitragEintrag>(
+            "SELECT * FROM beitrag WHERE beitrag_id = @BeitragId FOR UPDATE;",
+            new { BeitragId = beitragId }, tx);
+
+        if (beitrag is null)
+        {
+            throw new InvalidOperationException("Beitrag nicht gefunden.");
+        }
+
+        if (!BeitragRegeln.IstUebergangErlaubt(beitrag.Zustand, neuerZustand))
+        {
+            throw new InvalidOperationException(
+                $"Unerlaubter Zustandsuebergang von '{beitrag.Zustand}' nach '{neuerZustand}'.");
+        }
+
+        var text = beitrag.Text;
+        var verfasser = beitrag.VerfasserKontoId;
+        var widerrufenAm = beitrag.WiderrufenAm;
+        var geloeschtAm = beitrag.GeloeschtAm;
+        var veroeffentlichtAm = beitrag.VeroeffentlichtAm;
+        var veroeffentlichungsStatus = beitrag.VeroeffentlichungsStatus;
+        var widerrufStatus = beitrag.WiderrufStatus;
+        var idempotenz = beitrag.IdempotenzSchluessel;
+
+        if (neuerZustand == BeitragRegeln.ZustandVeroeffentlicht)
+        {
+            veroeffentlichtAm ??= jetzt;
+            veroeffentlichungsStatus = BeitragRegeln.VeroeffentlichungsStatusVeroeffentlicht;
+        }
+        else if (neuerZustand == BeitragRegeln.ZustandWiderrufen)
+        {
+            text = null;
+            verfasser = null;
+            widerrufenAm = jetzt;
+            widerrufStatus = BeitragRegeln.WiderrufStatusAusstehend;
+            idempotenz = null;
+        }
+        else if (neuerZustand == BeitragRegeln.ZustandGeloescht)
+        {
+            text = null;
+            verfasser = null;
+            geloeschtAm = jetzt;
+            idempotenz = null;
+            if (!string.IsNullOrEmpty(beitrag.RwiKennung)
+                && widerrufStatus == BeitragRegeln.WiderrufStatusNichtErforderlich)
+            {
+                widerrufStatus = BeitragRegeln.WiderrufStatusAusstehend;
+            }
+        }
+
+        await connection.ExecuteAsync(
+            """
+            UPDATE beitrag
+            SET zustand = @Zustand,
+                text = @Text,
+                verfasser_konto_id = @VerfasserKontoId,
+                widerrufen_am = @WiderrufenAm,
+                geloescht_am = @GeloeschtAm,
+                veroeffentlicht_am = @VeroeffentlichtAm,
+                veroeffentlichungs_status = @VeroeffentlichungsStatus,
+                widerruf_status = @WiderrufStatus,
+                idempotenz_schluessel = @IdempotenzSchluessel,
+                zuletzt_geaendert_am = @Jetzt
+            WHERE beitrag_id = @BeitragId;
+            """, new
+        {
+            BeitragId = beitragId,
+            Zustand = neuerZustand,
+            Text = text,
+            VerfasserKontoId = verfasser,
+            WiderrufenAm = widerrufenAm,
+            GeloeschtAm = geloeschtAm,
+            VeroeffentlichtAm = veroeffentlichtAm,
+            VeroeffentlichungsStatus = veroeffentlichungsStatus,
+            WiderrufStatus = widerrufStatus,
+            IdempotenzSchluessel = idempotenz,
+            Jetzt = jetzt
+        }, tx);
+
+        tx.Commit();
+    }
+}

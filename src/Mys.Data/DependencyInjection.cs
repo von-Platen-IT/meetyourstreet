@@ -19,6 +19,7 @@ public static class DependencyInjection
         services.AddSingleton<BestaetigungRepository>();
         services.AddSingleton<RolleRepository>();
         services.AddSingleton<KontoExternRepository>();
+        services.AddSingleton<BeitragRepository>();
         services.AddSingleton<IVersandNaht, KeinVersandNaht>();
         services.AddSingleton<IKontoAblaeufe, KontoAblaeufe>();
         return services;
