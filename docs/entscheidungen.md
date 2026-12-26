@@ -336,6 +336,13 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
 - **Begründung:** Die Schnittstellentabelle nennt Stimme und bestätigen; ohne Vorschlags-Endpunkt kann per Schnittstelle keine Wahl entstehen, ohne Lese-Endpunkt die Gruppe ihre Vorschläge und Summen nicht sehen (M36 „Nur die Gruppe sieht die Summen“); die zwei zusätzlichen Zeilen schließen diese Lücke. Die Abbildung folgt den vorhandenen Endpunktmustern (`InitiativeEndpunkte`, `TerminEndpunkte`).
 - **Verworfen:** Vorschläge in den Bestätigungs-Endpunkt zu legen (vermischt zwei Rechte und zwei Vorgänge); Vorschläge erst beim ersten Stimmen anzulegen (kein Vorschlag ohne Leitung); alle Ablauffehler auf `400` zu ziehen (verliert `403`/`404`/`409`).
 
+## 26.12.2026 · E-MYS-49 · HTTP-Endpunkt der getrennten Terminfreigabe (M36)
+
+- **Frage:** Über welchen Endpunkt wird die getrennte Freigabe ausgelöst, welche Angaben gehen mit, und welche Antwortcodes entstehen?
+- **Wahl:** `POST /api/mys/v1/terminwahl/{terminwahlId}/freigeben` hinter dem Sitzungsfilter; Pflichtfeld `vorschau_bestaetigt_am`, dazu optional `titel` und `beschreibung`; Ort aus der bestätigten Ortszugehörigkeit des angemeldeten Kontos (`kontext.Konto.OrtId`); Antwort `201 Created` bei `Neu=true`, `200 OK` bei idempotenter Wiederholung, jeweils mit `{terminwahl_id, termin_id, neu}`; Fehler wie in `FehlerAus` (offene Wahl → `409`, Nicht-Leitung → `403`, unbekannte Wahl → `404`, fehlende Vorschau → `400`), RWI-Ausfall → `503`.
+- **Begründung:** E-MYS-48 legt die Trennung fest; der Endpunkt ruft keine neue Logik auf (V2), sondern reicht die vorhandene `FreigebenAsync` durch; 201/200 unterscheidet neu von wiederholt.
+- **Verworfen:** ein GET-Endpunkt; eigene Fehlercodes ohne Bezug auf `FehlerAus`; den Ort im Rumpf mitzugeben.
+
 ## 26.12.2026 · E-MYS-48 · Getrennte Terminfreigabe: aus einer bestätigten Terminwahl wird ein öffentlicher Termin (M36)
 
 - **Frage:** Wie entsteht aus einer bestätigten Terminwahl ein öffentlicher Termin, wer darf freigeben, und wie bleibt die Freigabe von internen Angaben getrennt?

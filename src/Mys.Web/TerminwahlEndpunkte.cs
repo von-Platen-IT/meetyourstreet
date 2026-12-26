@@ -51,6 +51,16 @@ public sealed record TerminwahlSummeAntwort(
     [property: JsonPropertyName("ja")] int Ja,
     [property: JsonPropertyName("nein")] int Nein);
 
+public sealed record TerminwahlFreigebenAnfrage(
+    [property: JsonPropertyName("vorschau_bestaetigt_am")] DateTimeOffset? VorschauBestaetigtAm,
+    [property: JsonPropertyName("titel")] string? Titel,
+    [property: JsonPropertyName("beschreibung")] string? Beschreibung);
+
+public sealed record TerminwahlFreigabeAntwort(
+    [property: JsonPropertyName("terminwahl_id")] Guid TerminwahlId,
+    [property: JsonPropertyName("termin_id")] Guid TerminId,
+    [property: JsonPropertyName("neu")] bool Neu);
+
 /// <summary>
 /// HTTP-Endpunkte fuer die interne Terminwahl (M36; A10; E-MYS-46, E-MYS-47).
 /// Basis /api/mys/v1. Die Rechtepruefung sitzt im Dienst (V4); die Kernregeln
@@ -78,6 +88,8 @@ public static class TerminwahlEndpunkte
         gruppe.MapPost("/terminwahl/{terminwahlId:guid}/bestaetigen", BestaetigenAsync)
             .AddEndpointFilter<SitzungFilter>();
         gruppe.MapPost("/terminwahl/{terminwahlId:guid}/verwerfen", VerwerfenAsync)
+            .AddEndpointFilter<SitzungFilter>();
+        gruppe.MapPost("/terminwahl/{terminwahlId:guid}/freigeben", FreigebenAsync)
             .AddEndpointFilter<SitzungFilter>();
         gruppe.MapGet("/terminwahl/{terminwahlId:guid}", LesenAsync)
             .AddEndpointFilter<SitzungFilter>();
@@ -183,6 +195,37 @@ public static class TerminwahlEndpunkte
         });
     }
 
+    private static async Task<IResult> FreigebenAsync(
+        Guid terminwahlId,
+        TerminwahlFreigebenAnfrage? anfrage,
+        HttpContext http,
+        MysDb db,
+        BeitragAblaeufe beitragAblaeufe,
+        CancellationToken cancellationToken)
+    {
+        return await FuehreAus(http, async () =>
+        {
+            var kontext = SitzungKontextAus(http);
+            var ergebnis = await FreigabeAblaeufeAus(db, beitragAblaeufe).FreigebenAsync(
+                terminwahlId,
+                kontext.Konto.KontoId,
+                kontext.Konto.OrtId ?? Guid.Empty,
+                anfrage?.Titel,
+                anfrage?.Beschreibung,
+                anfrage?.VorschauBestaetigtAm);
+            if (ergebnis.Fehler is not null)
+            {
+                return FehlerAus(http, ergebnis.Fehler);
+            }
+
+            var terminId = ergebnis.TerminId!.Value;
+            var antwort = new TerminwahlFreigabeAntwort(terminwahlId, terminId, ergebnis.Neu);
+            return ergebnis.Neu
+                ? Results.Created($"{Basis}/termine/{terminId}", antwort)
+                : Results.Ok(antwort);
+        });
+    }
+
     private static async Task<IResult> LesenAsync(
         Guid terminwahlId,
         HttpContext http,
@@ -228,6 +271,9 @@ public static class TerminwahlEndpunkte
         TerminwahlAblaufFehler.Konflikt => ProblemHelfer.Fehler(
             http, 409, "terminwahl_konflikt", "Terminwahl Konflikt",
             "Der Vorgang ist im aktuellen Zustand nicht moeglich."),
+        TerminwahlAblaufFehler.Ausfall => ProblemHelfer.Fehler(
+            http, 503, "dienst_nicht_verfuegbar", "Dienst nicht verfuegbar",
+            "Der oeffentliche Termin konnte nicht angelegt werden."),
         _ => ProblemHelfer.Fehler(
             http, 400, "eingabe", "Ungueltige Eingabe",
             "Die Eingabe ist ungueltig.")
@@ -235,6 +281,10 @@ public static class TerminwahlEndpunkte
 
     private static TerminwahlAblaeufe TerminwahlAblaeufeAus(MysDb db) =>
         new(new TerminwahlRepository(db), new InitiativeRepository(db, new GespraechRepository(db)));
+
+    private static TerminwahlFreigabeAblaeufe FreigabeAblaeufeAus(MysDb db, BeitragAblaeufe beitragAblaeufe) =>
+        new(new TerminwahlRepository(db), new InitiativeRepository(db, new GespraechRepository(db)),
+            new TerminAblaeufe(db, beitragAblaeufe, new TerminRepository(db)));
 
     private static SitzungKontext SitzungKontextAus(HttpContext http) =>
         (SitzungKontext)http.Items[SitzungFilter.ItemSchluessel]!;
