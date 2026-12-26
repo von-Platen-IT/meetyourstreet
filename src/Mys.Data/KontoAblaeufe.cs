@@ -7,14 +7,6 @@ namespace ItKuemmerer.MeetYourStreet.Data;
 /// E-Mail-Bestaetigung, Passwort-Reset, Wohnortwechsel, Sperre, Loeschung, Abmelden).
 /// Nutzt die Repositories und die Versandnaht des Kerns (KONTO-04).
 /// </summary>
-public sealed record KontoLesenErgebnis(
-    Guid KontoId,
-    string? Anzeigename,
-    Guid? OrtId,
-    string? Ort,
-    string? OrtszugehoerigkeitStatus,
-    string Zustand);
-
 public sealed class KontoAblaeufe : IKontoAblaeufe
 {
     private static readonly TimeSpan EmailBestaetigungGueltigkeit = TimeSpan.FromHours(24);

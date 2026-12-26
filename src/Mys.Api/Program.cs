@@ -13,6 +13,7 @@ builder.Services.AddMysWeb(builder.Configuration);
 var app = builder.Build();
 
 app.UseRateLimiter();
+MysOberflaeche.Verdrahte(app);
 app.MapMysApi();
 
 app.Run();

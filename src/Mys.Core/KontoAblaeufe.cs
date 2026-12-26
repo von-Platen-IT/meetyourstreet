@@ -31,6 +31,15 @@ public sealed record WohnortwechselAuftrag(Guid KontoId, Guid NeueOrtId, string?
 
 public sealed record WohnortwechselErgebnis(Guid KontoId, Guid BestaetigungId);
 
+/// <summary>Eigenes Konto samt Ortsname (E-MYS-56); fehlender Ort ergibt null-Werte.</summary>
+public sealed record KontoLesenErgebnis(
+    Guid KontoId,
+    string? Anzeigename,
+    Guid? OrtId,
+    string? Ort,
+    string? OrtszugehoerigkeitStatus,
+    string Zustand);
+
 /// <summary>
 /// Fachliche Ablaeufe aus datastructure.md Teil 2 § 20. Die Datenhaltung implementiert
 /// diese Schnittstelle des Kerns (V2).
@@ -68,6 +77,9 @@ public interface IKontoAblaeufe
     Task SperrenAsync(Guid kontoId, string sperrgrund, CancellationToken cancellationToken = default);
 
     Task<bool> LoeschenAsync(Guid kontoId, CancellationToken cancellationToken = default);
+
+    /// <summary>Liest das eigene Konto samt Ortsname (E-MYS-56); null, wenn es nicht besteht.</summary>
+    Task<KontoLesenErgebnis?> KontoLesenAsync(Guid kontoId, CancellationToken cancellationToken = default);
 
     Task<bool> AbmeldenAsync(Guid sitzungId, CancellationToken cancellationToken = default);
 

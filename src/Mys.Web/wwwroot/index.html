@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="de" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meine Nachbarschaft</title>
+  <link rel="stylesheet" href="/lib/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div x-data="nachbarschaft" x-cloak>
+    <header class="border-bottom">
+      <div class="container py-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <h1 class="h4 mb-0">Meine Nachbarschaft</h1>
+          <span class="badge text-bg-secondary" x-text="ort ? ort.name : 'Ort wählen'"></span>
+          <span class="badge" :class="meta.mys ? 'text-bg-success' : 'text-bg-danger'"
+                x-text="meta.mys ? 'mys erreichbar' : 'mys nicht erreichbar'"></span>
+          <span class="badge" :class="meta.rwi ? 'text-bg-success' : 'text-bg-warning'"
+                x-text="meta.rwi ? 'RWI erreichbar' : 'RWI nicht erreichbar'"></span>
+          <button type="button" class="btn btn-outline-primary ms-auto"
+                  @click="ortWechseln = !ortWechseln">Ort wechseln</button>
+          <button type="button" class="btn btn-outline-secondary"
+                  @click="themaWechseln()" x-text="dunkel ? 'Hell' : 'Dunkel'"></button>
+        </div>
+        <div class="small text-body-secondary mt-1" x-show="konto"
+             x-text="konto ? 'Angemeldet als ' + (konto.anzeigename || '') : ''"></div>
+      </div>
+    </header>
+
+    <nav aria-label="Bereiche" class="border-bottom">
+      <div class="container">
+        <ul class="nav nav-pills flex-nowrap overflow-auto py-2" role="list">
+          <li class="nav-item"><span class="nav-link active" aria-current="page">Meine Nachbarschaft</span></li>
+          <li class="nav-item"><span class="nav-link disabled" aria-disabled="true">Nachbarschaftshilfe</span></li>
+          <li class="nav-item"><span class="nav-link disabled" aria-disabled="true">Gemeinsam aktiv</span></li>
+          <li class="nav-item"><span class="nav-link disabled" aria-disabled="true">Veranstaltungen</span></li>
+          <li class="nav-item"><span class="nav-link disabled" aria-disabled="true">Gespräche</span></li>
+        </ul>
+      </div>
+    </nav>
+
+    <main class="container py-3">
+      <div class="alert alert-warning" role="status" x-show="meta && !meta.rwi">
+        Der Finder ist gerade nicht erreichbar. Bekannte Ortsbeiträge bleiben lesbar.
+      </div>
+
+      <div class="alert alert-info" role="status" x-show="istFremderOrt()">
+        Du schaust in <span x-text="ort ? ort.name : ''"></span> hinein.
+        <button type="button" class="btn btn-sm btn-outline-primary ms-2"
+                @click="zumEigenenOrt()">Zurück zu meinem Ort</button>
+      </div>
+
+      <section class="card mb-3" x-show="ortWechseln || zustand === 'ort_waehlen'">
+        <div class="card-body">
+          <h2 class="h5">Ort wählen</h2>
+          <form class="row g-2 align-items-end" @submit.prevent="ortSuchen()">
+            <div class="col-12 col-sm-4">
+              <label class="form-label" for="suchart">Suche nach</label>
+              <select id="suchart" class="form-select" x-model="suchArt">
+                <option value="name">Ortsname</option>
+                <option value="plz">Postleitzahl</option>
+              </select>
+            </div>
+            <div class="col-12 col-sm-5">
+              <label class="form-label" for="suchwert">Ort</label>
+              <input id="suchwert" type="text" class="form-control" x-model="suchWert"
+                     autocomplete="off" placeholder="z. B. Ortsname oder PLZ">
+            </div>
+            <div class="col-12 col-sm-3">
+              <button type="submit" class="btn btn-primary w-100">Suchen</button>
+            </div>
+          </form>
+          <p class="text-danger mt-2 mb-0" role="alert" x-show="suchFehler" x-text="suchFehler"></p>
+          <ul class="list-group mt-2" x-show="suchErgebnis.length > 0">
+            <template x-for="o in suchErgebnis" :key="o.ort_id">
+              <li class="list-group-item">
+                <button type="button" class="btn btn-link p-0 text-start"
+                        @click="ortWaehlen(o)" x-text="o.name"></button>
+              </li>
+            </template>
+          </ul>
+          <div class="mt-3" x-show="ort">
+            <button type="button" class="btn btn-outline-secondary" @click="nachbarnLaden()">Orte in der Nähe</button>
+            <ul class="list-group mt-2" x-show="nachbarnGeladen">
+              <template x-for="n in nachbarn" :key="n.ort_id">
+                <li class="list-group-item">
+                  <button type="button" class="btn btn-link p-0 text-start"
+                          @click="ortWaehlen(n)" x-text="n.name"></button>
+                </li>
+              </template>
+              <li class="list-group-item text-body-secondary" x-show="nachbarn.length === 0">
+                Keine Orte in der Nähe gefunden.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="card mb-3" x-show="ort">
+        <div class="card-body">
+          <h2 class="h5">Filter</h2>
+          <div class="row g-2 align-items-end">
+            <div class="col-12 col-md-4">
+              <label class="form-label" for="zeitachse">Zeitachse</label>
+              <select id="zeitachse" class="form-select" x-model="zeitachse" @change="filterAnwenden()">
+                <option value="alle">Alle Zeiträume</option>
+                <option value="heute">Heute</option>
+                <option value="7tage">Letzte 7 Tage</option>
+                <option value="zeitraum">Zeitraum</option>
+                <option value="aelter">Älter</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-3" x-show="zeitachse === 'zeitraum'">
+              <label class="form-label" for="von">Von</label>
+              <input id="von" type="date" class="form-control" x-model="vonDatum" @change="filterAnwenden()">
+            </div>
+            <div class="col-6 col-md-3" x-show="zeitachse === 'zeitraum'">
+              <label class="form-label" for="bis">Bis</label>
+              <input id="bis" type="date" class="form-control" x-model="bisDatum" @change="filterAnwenden()">
+            </div>
+            <div class="col-12 col-md-5">
+              <span class="form-label d-block">Art</span>
+              <div class="d-flex flex-wrap gap-2">
+                <template x-for="(art, index) in arten" :key="art">
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" :id="'art-' + index"
+                           :value="art" x-model="gewaehlteArten" @change="filterAnwenden()">
+                    <label class="form-check-label" :for="'art-' + index" x-text="art"></label>
+                  </div>
+                </template>
+                <span class="text-body-secondary small" x-show="arten.length === 0">
+                  Arten erscheinen, sobald Beiträge geladen sind.
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section aria-live="polite">
+        <p class="text-body-secondary" x-show="zustand === 'laedt'">Beiträge werden geladen …</p>
+
+        <div class="alert alert-danger" role="alert" x-show="zustand === 'fehler'">
+          <p class="mb-1" x-text="fehlerText"></p>
+          <p class="small mb-2" x-text="fehlerCode ? 'Technischer Code: ' + fehlerCode : ''"></p>
+          <button type="button" class="btn btn-outline-danger" @click="erneutVersuchen()">Erneut versuchen</button>
+        </div>
+
+        <div class="alert alert-secondary" role="status" x-show="zustand === 'leer'">
+          <p class="mb-2">Hier ist noch nichts. Schreib den ersten Aushang.</p>
+          <button type="button" class="btn btn-outline-secondary" @click="filterZuruecksetzen()">Filter zurücksetzen</button>
+        </div>
+
+        <div x-show="zustand === 'gefuellt'">
+          <ul class="list-group">
+            <template x-for="b in beitraege" :key="b.beitrag_id">
+              <li class="list-group-item">
+                <div class="d-flex flex-wrap gap-2 small text-body-secondary">
+                  <span class="badge text-bg-light" x-text="b.art"></span>
+                  <span x-text="zeitText(b.veroeffentlicht_am)"></span>
+                  <span x-text="b.anzeigename || 'Unbekannt'"></span>
+                </div>
+                <p class="mb-1 beitrag-text" x-text="textAnfang(b.text)"></p>
+                <a class="btn btn-link p-0" :href="'/beitrag.html?id=' + encodeURIComponent(b.beitrag_id)">
+                  Beitrag öffnen
+                </a>
+              </li>
+            </template>
+          </ul>
+          <div class="d-grid mt-3" x-show="vor">
+            <button type="button" class="btn btn-outline-primary" @click="aeltereLaden()">Ältere laden</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-top py-3">
+      <div class="container small text-body-secondary">Meine Nachbarschaft</div>
+    </footer>
+  </div>
+
+  <script src="/app.js" defer></script>
+  <script src="/lib/bootstrap/bootstrap.bundle.min.js" defer></script>
+  <script src="/lib/alpinejs/alpine.min.js" defer></script>
+</body>
+</html>

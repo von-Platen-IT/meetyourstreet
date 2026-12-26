@@ -1,0 +1,383 @@
+/* MeetYourStreet · A2 Meine Nachbarschaft (U2, U3, E-MYS-57, E-MYS-58).
+   Der Browser zeigt und schickt nur; Regeln und Rechte prueft der Dienst.
+   Kein innerHTML mit Fremdtext, keine absoluten Adressen. */
+(function () {
+  'use strict';
+
+  var ORT_SCHLUESSEL = 'mys.ort';
+  var THEMA_SCHLUESSEL = 'mys.thema';
+
+  function leseOrt() {
+    try {
+      var roh = window.localStorage.getItem(ORT_SCHLUESSEL);
+      if (!roh) {
+        return null;
+      }
+      var ort = JSON.parse(roh);
+      if (ort && typeof ort.ort_id === 'string' && typeof ort.name === 'string') {
+        return { ort_id: ort.ort_id, name: ort.name };
+      }
+    } catch (e) {
+      /* kein gemerkter Ort */
+    }
+    return null;
+  }
+
+  function speichereOrt(ort) {
+    try {
+      if (ort) {
+        window.localStorage.setItem(ORT_SCHLUESSEL, JSON.stringify(ort));
+      } else {
+        window.localStorage.removeItem(ORT_SCHLUESSEL);
+      }
+    } catch (e) {
+      /* Speicher nicht verfuegbar */
+    }
+  }
+
+  function leseThema() {
+    try {
+      return window.localStorage.getItem(THEMA_SCHLUESSEL) === 'dark' ? 'dark' : 'light';
+    } catch (e) {
+      return 'light';
+    }
+  }
+
+  function speichereThema(thema) {
+    try {
+      window.localStorage.setItem(THEMA_SCHLUESSEL, thema);
+    } catch (e) {
+      /* Speicher nicht verfuegbar */
+    }
+  }
+
+  function setzeThema(thema) {
+    document.documentElement.setAttribute('data-bs-theme', thema);
+  }
+
+  function tagBeginn(datum) {
+    return new Date(datum.getFullYear(), datum.getMonth(), datum.getDate());
+  }
+
+  function tagEnde(datum) {
+    var d = new Date(datum.getFullYear(), datum.getMonth(), datum.getDate());
+    d.setDate(d.getDate() + 1);
+    return d;
+  }
+
+  function alsIso(datum) {
+    return datum ? datum.toISOString() : null;
+  }
+
+  function textAnfang(text) {
+    if (typeof text !== 'string') {
+      return '';
+    }
+    return text.length > 200 ? text.slice(0, 200) + '…' : text;
+  }
+
+  function zeitText(iso) {
+    if (!iso) {
+      return '';
+    }
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) {
+      return '';
+    }
+    return d.toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+  }
+
+  function fehlerAus(antwort) {
+    return antwort.json().then(function (koerper) {
+      var detail = koerper && typeof koerper.detail === 'string' ? koerper.detail : null;
+      var titel = koerper && typeof koerper.title === 'string' ? koerper.title : null;
+      return {
+        text: detail || titel || 'Das hat gerade nicht geklappt. Bitte versuche es noch einmal.',
+        code: antwort.status
+      };
+    }).catch(function () {
+      return {
+        text: 'Das hat gerade nicht geklappt. Bitte versuche es noch einmal.',
+        code: antwort.status
+      };
+    });
+  }
+
+  document.addEventListener('alpine:init', function () {
+    Alpine.data('nachbarschaft', function () {
+      return {
+        meta: { mys: true, rwi: true },
+        konto: null,
+        ort: null,
+        zustand: 'laedt',
+        fehlerText: '',
+        fehlerCode: '',
+        beitraege: [],
+        vor: null,
+        arten: [],
+        gewaehlteArten: [],
+        zeitachse: 'alle',
+        vonDatum: '',
+        bisDatum: '',
+        ortWechseln: false,
+        suchArt: 'name',
+        suchWert: '',
+        suchErgebnis: [],
+        suchFehler: '',
+        nachbarn: [],
+        nachbarnGeladen: false,
+        dunkel: false,
+
+        async init() {
+          this.dunkel = leseThema() === 'dark';
+          setzeThema(this.dunkel ? 'dark' : 'light');
+          this.ort = leseOrt();
+          await this.metaLaden();
+          await this.kontoLaden();
+          if (this.ort) {
+            await this.beitraegeLaden(true);
+          } else {
+            this.zustand = 'ort_waehlen';
+          }
+        },
+
+        async metaLaden() {
+          try {
+            var antwort = await fetch('/api/mys/v1/meta', { headers: { 'Accept': 'application/json' } });
+            if (antwort.ok) {
+              var daten = await antwort.json();
+              this.meta = { mys: daten.mys === true, rwi: daten.rwi === true };
+            } else {
+              this.meta = { mys: false, rwi: false };
+            }
+          } catch (e) {
+            this.meta = { mys: false, rwi: false };
+          }
+        },
+
+        async kontoLaden() {
+          try {
+            var antwort = await fetch('/api/mys/v1/konto', { headers: { 'Accept': 'application/json' } });
+            if (antwort.ok) {
+              var daten = await antwort.json();
+              this.konto = daten;
+              if (daten.ort_id && daten.ort) {
+                this.ort = { ort_id: daten.ort_id, name: daten.ort };
+                speichereOrt(this.ort);
+              }
+            } else {
+              this.konto = null;
+            }
+          } catch (e) {
+            this.konto = null;
+          }
+        },
+
+        async beitraegeLaden(neu) {
+          if (!this.ort) {
+            this.zustand = 'ort_waehlen';
+            return;
+          }
+          if (neu) {
+            this.beitraege = [];
+            this.vor = null;
+            this.zustand = 'laedt';
+          }
+          var parameter = new URLSearchParams();
+          parameter.set('ort_id', this.ort.ort_id);
+          parameter.set('limit', '20');
+          if (!neu && this.vor) {
+            parameter.set('vor_veroeffentlicht_am', this.vor.veroeffentlicht_am);
+            parameter.set('vor_beitrag_id', this.vor.beitrag_id);
+          }
+          for (var i = 0; i < this.gewaehlteArten.length; i++) {
+            parameter.append('art', this.gewaehlteArten[i]);
+          }
+          var zeitraum = this.zeitraumBerechnen();
+          if (zeitraum.von) {
+            parameter.set('von', zeitraum.von);
+          }
+          if (zeitraum.bis) {
+            parameter.set('bis', zeitraum.bis);
+          }
+
+          try {
+            var antwort = await fetch('/api/mys/v1/beitraege?' + parameter.toString(), {
+              headers: { 'Accept': 'application/json' }
+            });
+            if (!antwort.ok) {
+              var fehler = await fehlerAus(antwort);
+              this.fehlerText = fehler.text;
+              this.fehlerCode = fehler.code;
+              this.zustand = 'fehler';
+              return;
+            }
+            var daten = await antwort.json();
+            var neue = Array.isArray(daten.beitraege) ? daten.beitraege : [];
+            this.beitraege = neu ? neue : this.beitraege.concat(neue);
+            this.vor = daten.vor || null;
+            this.artenSammeln(neue);
+            this.zustand = this.beitraege.length === 0 ? 'leer' : 'gefuellt';
+          } catch (e) {
+            this.fehlerText = 'Die Beiträge konnten nicht geladen werden. Bitte prüfe deine Verbindung und versuche es noch einmal.';
+            this.fehlerCode = 'netz';
+            this.zustand = 'fehler';
+          }
+        },
+
+        artenSammeln(beitraege) {
+          for (var i = 0; i < beitraege.length; i++) {
+            var art = beitraege[i].art;
+            if (typeof art === 'string' && art.length > 0 && this.arten.indexOf(art) === -1) {
+              this.arten.push(art);
+            }
+          }
+          this.arten.sort();
+        },
+
+        zeitraumBerechnen() {
+          var jetzt = new Date();
+          if (this.zeitachse === 'heute') {
+            return { von: alsIso(tagBeginn(jetzt)), bis: alsIso(tagEnde(jetzt)) };
+          }
+          if (this.zeitachse === '7tage') {
+            var start = tagBeginn(jetzt);
+            start.setDate(start.getDate() - 6);
+            return { von: alsIso(start), bis: alsIso(tagEnde(jetzt)) };
+          }
+          if (this.zeitachse === 'zeitraum') {
+            var von = this.vonDatum ? new Date(this.vonDatum + 'T00:00:00') : null;
+            var bis = this.bisDatum ? new Date(this.bisDatum + 'T00:00:00') : null;
+            if (bis) {
+              bis.setDate(bis.getDate() + 1);
+            }
+            return { von: alsIso(von), bis: alsIso(bis) };
+          }
+          if (this.zeitachse === 'aelter') {
+            return { von: null, bis: alsIso(tagBeginn(jetzt)) };
+          }
+          return { von: null, bis: null };
+        },
+
+        filterAnwenden() {
+          this.beitraegeLaden(true);
+        },
+
+        filterZuruecksetzen() {
+          this.gewaehlteArten = [];
+          this.zeitachse = 'alle';
+          this.vonDatum = '';
+          this.bisDatum = '';
+          this.beitraegeLaden(true);
+        },
+
+        async aeltereLaden() {
+          if (!this.vor) {
+            return;
+          }
+          await this.beitraegeLaden(false);
+        },
+
+        async erneutVersuchen() {
+          await this.metaLaden();
+          await this.kontoLaden();
+          await this.beitraegeLaden(true);
+        },
+
+        themaWechseln() {
+          this.dunkel = !this.dunkel;
+          var thema = this.dunkel ? 'dark' : 'light';
+          setzeThema(thema);
+          speichereThema(thema);
+        },
+
+        async ortSuchen() {
+          this.suchFehler = '';
+          this.suchErgebnis = [];
+          var wert = (this.suchWert || '').trim();
+          if (!wert) {
+            this.suchFehler = 'Bitte gib eine Postleitzahl oder einen Ortsnamen ein.';
+            return;
+          }
+          var parameter = new URLSearchParams();
+          parameter.set('land', 'DE');
+          if (this.suchArt === 'plz') {
+            parameter.set('plz', wert);
+          } else {
+            parameter.set('name', wert);
+          }
+          try {
+            var antwort = await fetch('/api/mys/v1/orte?' + parameter.toString(), {
+              headers: { 'Accept': 'application/json' }
+            });
+            if (!antwort.ok) {
+              var fehler = await fehlerAus(antwort);
+              this.suchFehler = fehler.text;
+              return;
+            }
+            var daten = await antwort.json();
+            this.suchErgebnis = Array.isArray(daten.orte) ? daten.orte : [];
+            if (this.suchErgebnis.length === 0) {
+              this.suchFehler = 'Dazu haben wir keinen Ort gefunden. Bitte versuche eine andere Schreibweise.';
+            }
+          } catch (e) {
+            this.suchFehler = 'Die Ortssuche hat gerade nicht geklappt. Bitte versuche es noch einmal.';
+          }
+        },
+
+        async nachbarnLaden() {
+          if (!this.ort) {
+            return;
+          }
+          this.nachbarnGeladen = true;
+          try {
+            var antwort = await fetch('/api/mys/v1/orte/' + encodeURIComponent(this.ort.ort_id) + '/nachbarn', {
+              headers: { 'Accept': 'application/json' }
+            });
+            if (!antwort.ok) {
+              this.nachbarn = [];
+              return;
+            }
+            var daten = await antwort.json();
+            this.nachbarn = Array.isArray(daten.nachbarn) ? daten.nachbarn : [];
+          } catch (e) {
+            this.nachbarn = [];
+          }
+        },
+
+        async ortWaehlen(ort) {
+          if (!ort || !ort.ort_id) {
+            return;
+          }
+          this.ort = { ort_id: ort.ort_id, name: ort.name || '' };
+          speichereOrt(this.ort);
+          this.ortWechseln = false;
+          this.suchErgebnis = [];
+          this.suchWert = '';
+          this.suchFehler = '';
+          this.nachbarn = [];
+          this.nachbarnGeladen = false;
+          await this.beitraegeLaden(true);
+        },
+
+        async zumEigenenOrt() {
+          if (this.konto && this.konto.ort_id && this.konto.ort) {
+            await this.ortWaehlen({ ort_id: this.konto.ort_id, name: this.konto.ort });
+          }
+        },
+
+        istFremderOrt() {
+          return !!(this.konto && this.konto.ort_id && this.ort && this.ort.ort_id !== this.konto.ort_id);
+        },
+
+        textAnfang(text) {
+          return textAnfang(text);
+        },
+
+        zeitText(iso) {
+          return zeitText(iso);
+        }
+      };
+    });
+  });
+})();

@@ -1,0 +1,133 @@
+using System.Net;
+using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+
+namespace ItKuemmerer.MeetYourStreet.Tests;
+
+public class OberflaecheTests
+{
+    private sealed class TestAnwendung : IAsyncDisposable
+    {
+        public WebApplicationFactory<Program> Factory { get; }
+        public HttpClient Client { get; }
+
+        public TestAnwendung(string connectionString)
+        {
+            Environment.SetEnvironmentVariable("ConnectionStrings__Mys", connectionString);
+            Environment.SetEnvironmentVariable("MeetYourStreet__Heimatadresse", "https://example.test");
+
+            Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            {
+                builder.UseEnvironment("Testing");
+            });
+
+            Client = Factory.CreateClient(new WebApplicationFactoryClientOptions
+            {
+                HandleCookies = false,
+                AllowAutoRedirect = false
+            });
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            Client.Dispose();
+            await Factory.DisposeAsync();
+        }
+    }
+
+    private static string ConnectionString()
+    {
+        return Environment.GetEnvironmentVariable("MYS_TEST_CONNECTION")
+            ?? throw new InvalidOperationException("MYS_TEST_CONNECTION fehlt.");
+    }
+
+    private static readonly string[] BibliotheksPfade =
+    {
+        "/lib/bootstrap/bootstrap.min.css",
+        "/lib/bootstrap/bootstrap.bundle.min.js",
+        "/lib/alpinejs/alpine.min.js"
+    };
+
+    private static readonly string[] EigenePfade =
+    {
+        "/",
+        "/app.css",
+        "/app.js"
+    };
+
+    [Fact]
+    public async Task StartseiteWirdAusgeliefertUndUnbekannteDateiIst404()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var start = await app.Client.GetAsync("/");
+        Assert.Equal(HttpStatusCode.OK, start.StatusCode);
+        Assert.Equal("text/html", start.Content.Headers.ContentType?.MediaType);
+
+        var html = await start.Content.ReadAsStringAsync();
+        Assert.Contains("Meine Nachbarschaft", html);
+        Assert.Contains("Ort wechseln", html);
+        Assert.Contains("Filter", html);
+        Assert.Contains("Ältere laden", html);
+
+        var unbekannt = await app.Client.GetAsync("/gibtesnicht.html");
+        Assert.Equal(HttpStatusCode.NotFound, unbekannt.StatusCode);
+
+        var verzeichnis = await app.Client.GetAsync("/lib/");
+        Assert.Equal(HttpStatusCode.NotFound, verzeichnis.StatusCode);
+    }
+
+    [Fact]
+    public async Task EigeneUndOertlicheBibliotheksdateienSindErreichbar()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        foreach (var pfad in EigenePfade.Concat(BibliotheksPfade))
+        {
+            var antwort = await app.Client.GetAsync(pfad);
+            Assert.True(antwort.StatusCode == HttpStatusCode.OK, $"{pfad} lieferte {antwort.StatusCode}.");
+        }
+    }
+
+    [Fact]
+    public async Task AusgelieferteDateienTragenKeineAdresseUndKeineBetreiberangabe()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        foreach (var pfad in EigenePfade.Concat(BibliotheksPfade))
+        {
+            var antwort = await app.Client.GetAsync(pfad);
+            Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
+            var inhalt = await antwort.Content.ReadAsStringAsync();
+
+            Assert.DoesNotContain("http://", inhalt, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("https://", inhalt, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("Impressum", inhalt, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("Betreiber", inhalt, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("Anschrift", inhalt, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("meetyourstreet.de", inhalt, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("Orsbeck", inhalt, StringComparison.OrdinalIgnoreCase);
+        }
+
+        var js = await app.Client.GetStringAsync("/app.js");
+        Assert.DoesNotContain("innerHTML", js, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task MetaLiefertKopfquelle()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var antwort = await app.Client.GetAsync("/api/mys/v1/meta");
+        Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
+
+        var json = await antwort.Content.ReadAsStringAsync();
+        using var dokument = JsonDocument.Parse(json);
+        var root = dokument.RootElement;
+        Assert.True(root.TryGetProperty("mys", out var mys));
+        Assert.True(root.TryGetProperty("rwi", out var rwi));
+        Assert.True(mys.GetBoolean());
+        Assert.True(rwi.ValueKind == JsonValueKind.True || rwi.ValueKind == JsonValueKind.False);
+    }
+}

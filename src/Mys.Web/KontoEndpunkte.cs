@@ -237,9 +237,7 @@ public static class KontoEndpunkte
         return await FuehreAus(http, async () =>
         {
             var kontext = SitzungKontextAus(http);
-            var kontoAblaeufe = ablaeufe as KontoAblaeufe
-                ?? throw new InvalidOperationException("KontoAblaeufe nicht verfuegbar.");
-            var ergebnis = await kontoAblaeufe.KontoLesenAsync(kontext.Konto.KontoId, cancellationToken);
+            var ergebnis = await ablaeufe.KontoLesenAsync(kontext.Konto.KontoId, cancellationToken);
             if (ergebnis is null)
             {
                 return ProblemHelfer.Fehler(

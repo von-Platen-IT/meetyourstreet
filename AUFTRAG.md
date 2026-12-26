@@ -1,88 +1,101 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-06-06
+Kennung: MYS-06-07
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-06 · Teil 6: Eigenes Konto lesen (M03, M04, M05-Kopf; A1/A2/A6) — `GET /api/mys/v1/konto`
+## WP-06 · Teil 7: Oberflächengerüst und Pinnwand lesen (M05, M12, M13, M01, M10/M11; A2)
 
-Rolle: Daten + Web. Teil 5 (Einzelner Beitrag samt Antworten, MYS-06-05) ist abgenommen. Die
-öffentlichen Leseendpunkte für A2 stehen (`GET /beitraege`, `GET /orte`, `GET /orte/{id}/nachbarn`,
-`GET /meta`). Vor der Oberfläche fehlt noch der **Kopf für den angemeldeten Fall**: nach dem Neuladen
-(M04) braucht die Oberfläche den eigenen **Anzeigenamen** (M05 je Zeile), den **Heim-Ort** und den
-**Ortszugehörigkeits-Zustand** (M03 im Kopf sichtbar). Diese Angaben stecken nur in der Tabelle
-`konto`; dafür gibt es bisher **keinen** Leseweg (`GET /api/mys/v1/konto` fehlt). Die fachliche
-Festlegung steht in **E-MYS-56** (`docs/entscheidungen.md`, dort bereits protokolliert — **nicht**
-ändern). E-MYS-54 bleibt: der Heimatort kommt **nicht** in `/meta`.
+Rolle: Oberfläche + Gerüst. Teil 6 (Eigenes Konto lesen, MYS-06-06) ist abgenommen. Die öffentlichen
+Lesewege für A2 stehen (`GET /beitraege`, `GET /orte`, `GET /orte/{id}/nachbarn`, `GET /meta`,
+`GET /konto`). Jetzt entsteht die **erste Browseransicht**: A2 „Meine Nachbarschaft" (Startseite) als
+**öffentlich lesbare** Pinnwand samt gemeinsamem Gerüst (Kopf, Bereichsleiste, Hell/Dunkel).
+Die fachlichen Festlegungen stehen in **E-MYS-57** und **E-MYS-58** (`docs/entscheidungen.md`, dort
+bereits protokolliert — **nicht** ändern).
 
-**Kein** SignalR, **keine** Oberfläche/Vorlage, **keine** neue Tabelle (daher **keine** Änderung an
-`db/mys-schema.sql` und **keine** Änderung an den Aufräum-Blöcken der Tests), **keine** Migration,
-**keine** Änderung an `/meta`, **keine** Veröffentlichung im Netz, **kein** RWI-Aufruf, **keine**
-Änderung am RWI.
+**Kein** SignalR, **kein** „Neue Beiträge anzeigen", **keine** Echtzeit, **keine** Installation/PWA,
+**kein** Schreiben (A4), **keine** Anmeldung (A1), **keine** Beitragsansicht (A3), **keine** neue
+Tabelle, **keine** Schema- oder Migrationsänderung, **keine** Änderung an bestehenden Endpunkten oder
+Antwortfeldern, **kein** RWI-Aufruf, **keine** Änderung am RWI.
 
 **Vorab — genau lesen:**
 
-- `src/Mys.Web/KontoEndpunkte.cs` — die Gruppe `Basis` (`/api/mys/v1/konto`), der `no-store`-Filter,
-  `SitzungFilter`, `SitzungKontextAus(http)` (liefert u. a. `Konto.KontoId`), `FuehreAus`,
-  `ProblemHelfer.Fehler`. Muster „gültige Sitzung“ vs. „kein Recht“.
-- `src/Mys.Data/KontoRepository.cs` — `LadenAsync(Guid kontoId)` liefert `KontoEintrag` (u. a.
-  `Anzeigename`, `OrtId`, `OrtszugehoerigkeitStatus`, `Zustand`).
-- `src/Mys.Data/OrtRepository.cs` — `LesenAsync(Guid ortId)` liefert den Ortsnamen (Muster:
-  `BeitragVerlaufAblaeufe.OrtsnameAsync`).
-- `src/Mys.Data/KontoEintrag.cs`; `db/mys-schema.sql` Tabelle `konto` (Spalten `anzeigename`,
-  `ort_id`, `ortszugehoerigkeit_status`, `zustand`).
-- `uistructure.md` § 6.5/§ 7.5 (A1/A6 binden an `/api/mys/v1/konto`), § 4.5 (A2-Kopf);
-  `README.md` § 7.2 M03/M04/M05; `docs/01-mys-schnittstelle.md` § 2.
-- RWI: **kein Aufruf**, keine Änderung.
+- `uistructure.md` § 1 (U1–U9), § 2.1–2.5, § 3 (A2-Zeile), § 4.1–4.8 (A2 im Detail), § 8, § 9.1/9.2/9.4.
+- `docs/entscheidungen.md` E-MYS-53, E-MYS-54, E-MYS-56, **E-MYS-57**, **E-MYS-58**.
+- `src/Mys.Web/BeitragEndpunkte.cs` (Listenantwort, Keyset für „Ältere laden"), `OrteEndpunkte.cs`,
+  `MetaEndpunkte.cs`, `KontoEndpunkte.cs` (Kopf), `docs/01-mys-schnittstelle.md` § 2.
+- `src/Mys.Api/Program.cs`, `src/Mys.Web/DependencyInjection.cs`, `src/Mys.Web/Mys.Web.csproj`.
+- README § 7.2 M05, M10–M13; § 3.6 (ZM8: keine Adresse im gebauten Stand), § 3.9; § 6.3 (fünf Bereiche).
 
 **Erlaubte Änderungen (nur diese Dateien):**
 
-1. `src/Mys.Data/KontoAblaeufe.cs` — **ergänzen** (vorhandene Methoden unverändert): eine **lesende**
-   Methode `KontoLesenAsync(Guid kontoId)`, die `KontoEintrag` lädt, den Ortsnamen über
-   `OrtRepository.LesenAsync` ergänzt und ein Ergebnisrecord liefert (Konto-Id, Anzeigename, Ort-Id,
-   Ort-Name, Ortszugehörigkeit-Status, Zustand). Ein **fehlender** Ort ergibt `ort = null` (und
-   `ort_id = null`), **ohne** abzubrechen. Kein Schreibweg, kein RWI, kein SignalR. Ist der Ablauf
-   heute anders benannt/aufgeteilt, hier passend einordnen — keine zweite Ablaufklasse für dieselbe
-   Sache (V2).
-2. `src/Mys.Web/KontoEndpunkte.cs` — **ergänzen**: der Weg `gruppe.MapGet("", EigenesKontoAsync)`,
-   sodass der Endpunkt **genau** `GET /api/mys/v1/konto` ist (nicht `…/konto/`), **mit**
-   `AddEndpointFilter<SitzungFilter>()`. Antwort `200` mit
-   `{ konto_id, anzeigename, ort_id, ort, ortszugehoerigkeit_status, zustand }` (nur eigenes Konto;
-   fehlender Ort → `ort`/`ort_id` `null`). Ohne gültige Sitzung `401` (wie die übrigen konto-Wege).
-   Kein fremdes Konto, kein RWI, kein SignalR, kein Passwort/keine E-Mail im Ergebnis. Die vorhandenen
-   Wege (`POST`, `DELETE`, `GET /sitzungen`) bleiben unverändert.
-3. `docs/01-mys-schnittstelle.md` — in § 2 **eine neue Zeile** „Eigenes Konto lesen“ bei den
-   Konto-Zeilen: Endpunkt `GET /api/mys/v1/konto` **(bestätigt, E-MYS-56)**; Aufrufer Nachbar; Recht
-   nur eigenes Konto (gültige Sitzung); Eingabe —; Erfolg `200; { konto_id, anzeigename, ort_id, ort,
-   ortszugehoerigkeit_status, zustand }`; wiederholbar; Fehler `401`; Sichtbarkeit nur eigenes Konto;
-   Hinweisbereich —. Sonst nichts ändern.
-4. `uistructure.md` — **Nachtrag** (U0, **als erstes**): in § 6.5 und § 7.5 je ein Satz, dass der Kopf
-   bzw. „Mein Konto“ den eigenen Anzeigenamen, den Heim-Ort und den Ortszugehörigkeits-Zustand aus
-   `GET /api/mys/v1/konto` bezieht; in § 4.5 (A2-Kopf) ebenso. Sonst nichts ändern.
-5. `tests/Mys.Tests/KontoLesenEndpunktTests.cs` — **neu**, echter HTTP-Lauf über
-   `WebApplicationFactory<Program>` (Muster `KontoEndpunktTests.cs` / `BeitragVerlaufEndpunktTests.cs`):
-   Schema anwenden, Registrierung + Bestätigung + Anmeldung, dann `GET /api/mys/v1/konto`.
-   **Keine neue Tabelle** → **keine** Änderung an den Aufräum-Blöcken der übrigen Testdateien.
+1. `src/Mys.Web/wwwroot/lib/` — **neu**: Bootstrap (CSS und JS-Bundle) und Alpine.js **örtlich**
+   ablegen (offizielle Auslieferungen, **keine** CDN-Verweise, Inhalt unverändert). Je Datei die
+   **SHA-256**-Prüfsumme berechnen und die Fassung festhalten.
+2. `src/Mys.Web/wwwroot/app.css` — **neu**: nur Bootstrap-Klassen und -Bausteine (U1); Hell/Dunkel
+   über das Bootstrap-Thema (U5); Grundschrift ≥ 16 px, Ziele ≥ 44 px, Fokus sichtbar (U9).
+3. `src/Mys.Web/wwwroot/index.html` — **neu**: A2 (Startseite). Kopf: „Meine Nachbarschaft" · Ort ·
+   Zustand (mys/RWI) · Knopf „Ort wechseln". Bereichsleiste mit den fünf Bereichen (README § 6.3),
+   nur „Meine Nachbarschaft" aktiv; die übrigen ohne Ziel (noch nicht vorhanden). Filterzeile: Art
+   (Mehrfachauswahl) und Zeitachse (heute / 7 Tage / Zeitraum / älter). Hinweisstreifen für den
+   RWI-Ausfall (M01). Liste: je Beitrag Art, Zeit, Anzeigename, Textanfang und ein Verweis auf die
+   feste Adresse `/beitrag.html?id=…` (A3 folgt später; der Verweis darf noch ins Leere zeigen).
+   „Ältere laden" am Ende (Keyset). Fußbereich **ohne** Betreiberangaben und **ohne** fremde Verweise
+   (E14 offen; A1/ZM8). Vier Zustände je Ansicht (leer/lädt/Fehler/gefüllt, U4).
+4. `src/Mys.Web/wwwroot/app.js` — **neu**: Alpine-Komponenten für A2. Lädt `/api/mys/v1/meta`,
+   bei gültiger Sitzung `/api/mys/v1/konto`, `/api/mys/v1/beitraege?ort_id=…` (optional `art`/`von`/`bis`),
+   die Ortssuche `/api/mys/v1/orte?land=DE&name=…` bzw. `&plz=…` und „Orte in der Nähe"
+   `/api/mys/v1/orte/{ort_id}/nachbarn`. Der angezeigte Ort kommt aus dem Browser bzw. aus dem Konto
+   (E-MYS-57); ohne Ort der Zustand „Ort wählen". **Keine** Fachlogik im Browser (U2); Nutzertexte
+   **nicht** als Auszeichnung einfügen (U3: `textContent`/Bindung, **kein** `innerHTML` mit Fremdtext);
+   **kein** `http://`/`https://` außer dem eigenen Ursprung.
+5. `src/Mys.Web/Oberflaeche.cs` — **neu**: kleine Verdrahtung `Verdrahte(WebApplication app)` mit
+   `UseDefaultFiles()` und `UseStaticFiles()` (statische Dateien aus der Bibliothek).
+6. `src/Mys.Api/Program.cs` — **eine Zeile**: `MysOberflaeche.Verdrahte(app);` vor `app.MapMysApi();`.
+7. `src/Mys.Web/Mys.Web.csproj` — **nur falls nötig**: SDK auf `Microsoft.NET.Sdk.Razor` ändern,
+   damit `wwwroot` als statische Webinhalte mitgeliefert und im Prüflauf ausgeliefert wird. Dies ist
+   die **einzige** erlaubte Änderung an einer Projektdatei; keine anderen Pakete oder Versatzstücke.
+8. `uistructure.md` — **Nachtrag** (U0, **als erstes**): in § 1 die Auslieferung als statische Dateien
+   (E-MYS-58) festhalten; in § 4.2/§ 4.5 die Ortsregel für den Gast (E-MYS-57) ergänzen; in § 10
+   **UI-02** von `[OFF]` auf `[ENT]` setzen und die **tatsächlich geprüfte** Fassung samt
+   **Prüfsumme** eintragen; **UI-04** auf `[ENT]` (Filter in A2). Sonst nichts ändern.
+9. `src/Mys.Core/KontoAblaeufe.cs` + `src/Mys.Data/KontoAblaeufe.cs` + `src/Mys.Web/KontoEndpunkte.cs`
+   — **kleine Aufräumung (gebündelt)**: `KontoLesenErgebnis` und `KontoLesenAsync` in die
+   Schnittstelle `IKontoAblaeufe` (Mys.Core) aufnehmen und im Endpunkt `EigenesKontoAsync` die
+   Umwandlung `ablaeufe as KontoAblaeufe` **entfernen** (V2: das Web spricht die Kernschnittstelle,
+   nicht die Datenhaltungsklasse). Verhalten und Antwortfelder von `GET /api/mys/v1/konto` bleiben
+   gleich. Betroffene Testdateien (`KontoEndpunkteTests.cs`, `KontoLesenEndpunktTests.cs`) nur so
+   weit anpassen, wie die Schnittstelle es verlangt.
+10. `tests/Mys.Tests/OberflaecheTests.cs` — **neu**, echter HTTP-Lauf über `WebApplicationFactory<Program>`
+    (Muster `KontoLesenEndpunktTests.cs`): `GET /` → `200` `text/html` mit „Meine Nachbarschaft";
+    `GET /app.css`, `GET /app.js` und die beiden Bibliotheksdateien → `200`; die ausgelieferten
+    HTML/CSS/JS-Dateien enthalten **kein** `http://`/`https://` und **keine** Betreiberangabe
+    (P5/NFA-04, ZM8); `GET /api/mys/v1/meta` → `200` (Kopfquelle); `GET /gibtesnicht.html` → `404`.
+    **Keine neue Tabelle** → **keine** Änderung an den Aufräum-Blöcken der übrigen Testdateien.
 
 **Abnahme (jeder Fall Beispiel und Gegenbeispiel):**
 
 | Fall | Beispiel | Gegenbeispiel |
 |---|---|---|
-| Konto lesen | angemeldeter Nachbar mit Ort → `200`; `anzeigename`, `ort_id`, `ort` (Name), `ortszugehoerigkeit_status`, `zustand` gesetzt | ohne Cookie → `401`; nach `POST /api/mys/v1/konto/abmeldung` (Cookie weg) → `401` |
-| Nur eigenes | Name/Ort stammen aus dem Konto der Sitzung | ein zweites Konto sieht **seinen** Anzeigenamen, nie den des ersten; keine fremde `konto_id` |
-| Fehlender Ort | Konto ohne `ort_id` → `ort` `null`, kein Abbruch, `200` | leerer Anzeigename → kein Absturz |
-| Abgrenzung | kein Passwort, keine E-Mail, kein Hash im Ergebnis; kein RWI-Aufruf; keine Zählungen | `/meta` unverändert (`{ mys, rwi }`); `POST`/`DELETE`-Zeilen unverändert; keine Schema-/Migrationsänderung |
+| Auslieferung | `GET /` → `200` `text/html` mit „Meine Nachbarschaft", Kopf, Filterzeile, Liste | `GET /gibtesnicht.html` → `404`; keine Verzeichnisliste |
+| Bibliothek örtlich | `/lib/bootstrap/…` und `/lib/alpinejs/…` → `200`; `uistructure.md` UI-02 trägt Fassung **und** Prüfsumme | keine ausgelieferte Datei enthält `http://`/`https://` (kein CDN, kein fremder Server) |
+| Kein Zustand des Wirts | HTML/CSS/JS tragen keine Betreiberangabe, keine feste Adresse (ZM8), keinen Katalog-Ortsnamen | **kein** `innerHTML` mit Nutzertext; keine Fachlogik im Browser (U2, U3) |
+| Gast und Ort | ohne Sitzung: Kopf ohne Anzeigename; Ort aus dem Browser oder Zustand „Ort wählen" (E-MYS-57) | mit Sitzung: Ort und Anzeigename aus `GET /api/mys/v1/konto` (E-MYS-56) |
+| Abgrenzung | `GET /api/mys/v1/meta` → `200` `{ mys, rwi }` unverändert; `GET /api/mys/v1/konto` unverändert | kein SignalR, keine neue Tabelle, keine Änderung an Endpunkten/Antwortfeldern, kein RWI-Aufruf |
 
-**Ausgeschlossen:** kein SignalR, keine Oberfläche/Vorlage, keine neue Tabelle, keine Schema- oder
-Migrationsänderung, keine Änderung an anderen Endpunktdateien als `KontoEndpunkte.cs`, keine Änderung
-an `README.md`, `datastructure.md`, `abbildung-rwi.md` oder `docs/entscheidungen.md`, keine
-Git-Befehle. Nur bei echt offener fachlicher Frage selbst entscheiden und in `docs/entscheidungen.md`
-protokollieren.
+**Ausgeschlossen:** kein SignalR, keine Echtzeit, keine Installation/PWA, kein Schreiben, keine
+Anmeldung (A1), keine Beitragsansicht (A3), keine neue Tabelle, keine Schema- oder Migrationsänderung,
+keine Änderung an anderen Endpunktdateien als `KontoEndpunkte.cs`, keine Änderung an `README.md`,
+`datastructure.md`, `abbildung-rwi.md` oder `docs/entscheidungen.md`, keine Git-Befehle, keine
+fremden Server. Nur bei echt offener fachlicher Frage selbst entscheiden und in
+`docs/entscheidungen.md` protokollieren.
 
 **Prüfung am Ende:** `dotnet build Mys.slnx`; `dotnet test --solution Mys.slnx` mit eigener
 Prüfdatenbank (`MYS_TEST_CONNECTION`, Container `mys-mys-db-1`, Port 5435). Die Rolle `mys` hat oft
 kein nutzbares Passwort — vor dem Lauf selbst setzen:
 `docker exec mys-mys-db-1 psql -U mys -d postgres -c "ALTER USER mys PASSWORD '<wert>';"` und genau
-diesen Wert in `MYS_TEST_CONNECTION` verwenden. Ausgelassene Tests getrennt melden. Derzeit sind 296
-Prüffälle grün; die neuen kommen hinzu.
-Bericht in `BERICHT.md` mit Kennung **MYS-06-06**, danach Stopp.
+diesen Wert in `MYS_TEST_CONNECTION` verwenden. Derzeit sind 300 Prüffälle grün; die neuen kommen
+hinzu. Ausgelassene Tests getrennt melden. Die Sichtprüfung im Browser (320–430 CSS-Pixel,
+Bildschirmtastatur) folgt gesammelt in WP-06e; hier zählt die ausgelieferte Seite und ihre
+Bindungen.
+Bericht in `BERICHT.md` mit Kennung **MYS-06-07**, danach Stopp.

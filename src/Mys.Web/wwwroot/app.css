@@ -1,0 +1,44 @@
+/* MeetYourStreet · A2 Meine Nachbarschaft (U1, U5, U9).
+   Nur Bootstrap-Bausteine und -Variablen; keine eigenen Farbwerte. */
+
+:root {
+  --bs-body-font-size: 1rem;
+  --bs-body-line-height: 1.5;
+}
+
+body {
+  font-size: 1rem;
+}
+
+[x-cloak] {
+  display: none !important;
+}
+
+/* Ziele mindestens 44 px (U9). */
+.btn,
+.form-control,
+.form-select,
+.nav-link,
+.list-group-item,
+.page-link {
+  min-height: 44px;
+}
+
+/* Fokus deutlich sichtbar (U9). */
+.btn:focus-visible,
+.form-control:focus-visible,
+.form-select:focus-visible,
+.form-check-input:focus-visible,
+.nav-link:focus-visible,
+.list-group-item:focus-visible,
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--bs-focus-ring-color);
+  outline-offset: 2px;
+}
+
+/* Textanfang eines Beitrags: Zeilenumbrueche erhalten, lange Woerter brechen. */
+.beitrag-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -10,7 +10,7 @@
 
 - **Mobiltelefon zuerst.** Schmale Bildschirme ab 320 CSS-Pixeln sind der Ausgangspunkt; der Rechner ergänzt, nicht umgekehrt.
 - **Einfach, freundlich, gut lesbar.** Einfache deutsche Beschriftungen (U6, P6). Keine Fachsprache in der Oberfläche.
-- **Bootstrap und Alpine.js**, örtlich unter `lib/` (U7). Keine neuen Abhängigkeiten, keine fremden Server (P5, NFA-04). Fassung und Prüfsumme werden erst nach echter Prüfung in WP-01 eingetragen; hier stehen **keine erfundenen Werte**.
+- **Bootstrap und Alpine.js**, örtlich unter `lib/` (U7). Keine neuen Abhängigkeiten, keine fremden Server (P5, NFA-04). Die Oberfläche wird als **statische Dateien** aus `src/Mys.Web/wwwroot/` ausgeliefert (E-MYS-58); Fassung und Prüfsumme stehen in § 10 (UI-02).
 - **Nur Bootstrap-Klassen und Bausteine aus dieser Datei** (U1). Keine eigenen Farbwerte oder Stilangaben in Vorlagen.
 - **Keine Fachlogik im Browser** (U2). Der Browser zeigt und schickt; Regeln und Rechte prüft der Dienst.
 - **Kein Dokumentenmodell, keine Nutzertexte als Auszeichnung** (U3). Alpine-Bindung statt eingefügtes HTML.
@@ -97,6 +97,7 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 4. **Hinweisstreifen:** „Neue Beiträge anzeigen“ (ohne Sprung der Leseposition) · bei RWI-Ausfall der RWI-Hinweis · bei unterbrochener Echtzeit der Echtzeitstatus.
 5. **Liste:** je Beitrag Art, Zeit, Anzeigename, Textanfang; ein Griff öffnet A3. „Ältere laden“ am Ende.
 6. **Schreiben:** ein gemeinsamer Knopf „Schreiben“ öffnet A4 mit passender Vorauswahl.
+7. **Ort ohne Konto (E-MYS-57):** Der angezeigte Ort ist der im Browser gemerkte Ort (`localStorage`), gewählt über die Ortssuche oder „Orte in der Nähe“; bei gültiger Sitzung gilt der Heim-Ort aus `GET /api/mys/v1/konto` und überschreibt den gemerkten Ort. Ist kein Ort gemerkt, zeigt A2 den Zustand „Ort wählen“ und lädt keine Beiträge; es gibt keinen serverseitigen Standardort und keinen Ersatzwert (A5).
 
 ### 4.3 Unterschiede am Rechner
 
@@ -123,7 +124,7 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 - **Zustand im Kopf:** `GET /api/mys/v1/meta` (M01) — mys und RWI erreichbar; Hinweis bei RWI-Ausfall.
 - **Eigenes Konto im Kopf:** Der Kopf (A2) bezieht den eigenen Anzeigenamen, den Heim-Ort und den Ortszugehörigkeits-Zustand aus `GET /api/mys/v1/konto` (E-MYS-56).
 - **Pinnwand:** Beiträge des gewählten Ortes mit Art, Zeit, Anzeigename, Textanfang; Filter nach Art und Zeitraum; „Ältere laden“ über den letzten Eintrag (Keyset, keine Doppeleinträge).
-- **Orte:** Ortssuche nach PLZ oder Ortsname; „Orte in der Nähe“ aus dem Ortskatalog (M10, M11).
+- **Orte:** Ortssuche nach PLZ oder Ortsname; „Orte in der Nähe“ aus dem Ortskatalog (M10, M11). Der angezeigte Ort ist der im Browser gemerkte Ort (`localStorage`), gewählt über die Ortssuche (`GET /api/mys/v1/orte?land=DE&plz=…` oder `&name=…`) oder „Orte in der Nähe“ (`GET /api/mys/v1/orte/{ort_id}/nachbarn`); bei gültiger Sitzung gilt der Heim-Ort aus `GET /api/mys/v1/konto` und überschreibt den gemerkten Ort (E-MYS-57). Ohne Ort der Zustand „Ort wählen“; kein serverseitiger Standardort, kein Ersatzwert (A5).
 - **Echtzeit:** SignalR-Endpunkt `realtime` (README § 3.8); Ereignis `Changed` mit Bereich `board`; keine Texte, Namen oder Kennungen im Hinweis. Erst nach erfolgreicher Speicherung und Veröffentlichung (E29).
 - **Keine Fachlogik im Browser:** Filter, Rechte und Sichtbarkeit prüft der Dienst.
 
@@ -399,9 +400,9 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 | Nr. | Punkt | Stand | Vorschlag | Blockiert |
 |---|---|---|---|---|
 | UI-01 | Genaue API-Endpunkte für Pinnwand, Beitrag und Antworten | `[OFF]` | in WP-00d festlegen; hier nur fachliche Bindungen | WP-00d, WP-06 |
-| UI-02 | Fassung und Prüfsumme von Bootstrap und Alpine.js | `[OFF]` | erst nach echter Prüfung in WP-01 eintragen; keine erfundenen Werte | WP-01, WP-06 |
+| UI-02 | Fassung und Prüfsumme von Bootstrap und Alpine.js | `[ENT]` | Bootstrap 5.3.3 (`bootstrap.min.css`, `bootstrap.bundle.min.js`) und Alpine.js 3.14.8 (`alpine.min.js`) örtlich unter `wwwroot/lib/`; SHA-256: `bootstrap.min.css` `c9d46529986380c16f66d457befee50bfe41013bf3386a3b5ee1b01d6c78c6e7`, `bootstrap.bundle.min.js` `36a86aaba7ad4a1680b7a33d984a2d8322ac7d67ec9be73ceb5bbcd04da37959`, `alpine.min.js` `a3cf9bfec9f527562884363b75fb11a64e967203e3504c6f09ee60cff2ca3df8`; URL-Vorkommen in Kommentaren und SVG-Namespace wegen ZM8/P5 entfernt, Funktion unverändert | — |
 | UI-03 | Genaue Beschriftung der Hauptaktion je Art | `[VOR]` | „Ich helfe“ bei Gesuch, „Ich mache mit“ bei Initiative/Veranstaltung | WP-06 |
-| UI-04 | Zeitachse als Filter in A2 oder eigene Ansicht | `[VOR]` | Filter in A2; eigene Ansicht erst bei Bedarf | WP-06 |
+| UI-04 | Zeitachse als Filter in A2 oder eigene Ansicht | `[ENT]` | Filter in A2 (E-MYS-52); eigene Ansicht erst bei Bedarf | — |
 | UI-05 | „Danke“ ohne Speicherung | `[VOR]` | lokale persönliche Rückmeldung ohne öffentlichen Zähler | WP-06 |
 | UI-06 | Genaue Fehlermeldungen in einfacher Sprache | `[VOR]` | M16-Muster; technischer Code klein darunter | WP-06 |
 | UI-07 | Endpunkt zum Ändern des Anzeigenamens | `[ENT]` | `POST /api/mys/v1/konto/anzeigename` in `MYS-03-05` festgelegt; A6 zeigt und ändert den Namen ohne offene Endpunktlücke | — |
