@@ -85,7 +85,7 @@ public class BeitragTests
             OrtId = ortId,
             Art = "Nachricht",
             Text = text,
-            IdempotenzSchluessel = idempotenz,
+            IdempotenzSchluessel = idempotenz ?? Guid.NewGuid().ToString(),
             RwiKennung = rwiKennung
         };
     }
