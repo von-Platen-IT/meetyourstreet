@@ -33,6 +33,7 @@ public static class DependencyInjection
         MeldeEndpunkte.Map(endpoints);
         KontaktEndpunkte.Map(endpoints);
         HilfeEndpunkte.Map(endpoints);
+        InitiativeEndpunkte.Map(endpoints);
         return endpoints;
     }
 }

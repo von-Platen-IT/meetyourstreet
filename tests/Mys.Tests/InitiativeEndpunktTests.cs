@@ -1,0 +1,482 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Reflection;
+using System.Text.Json;
+using Dapper;
+using ItKuemmerer.MeetYourStreet.Core;
+using ItKuemmerer.MeetYourStreet.Data;
+using ItKuemmerer.MeetYourStreet.Web;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
+
+namespace ItKuemmerer.MeetYourStreet.Tests;
+
+public class InitiativeEndpunktTests
+{
+    private const string GueltigesPasswort = "Geheim123!456";
+    private const string KontoBasis = "/api/mys/v1/konto";
+    private const string Basis = "/api/mys/v1";
+
+    static InitiativeEndpunktTests()
+    {
+        DefaultTypeMap.MatchNamesWithUnderscores = true;
+    }
+
+    private sealed class TestVersandNaht : IVersandNaht
+    {
+        public List<VersandAuftrag> Auftraege { get; } = new();
+
+        public Task SendeAsync(VersandAuftrag auftrag, CancellationToken cancellationToken = default)
+        {
+            Auftraege.Add(auftrag);
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class TestAnwendung : IAsyncDisposable
+    {
+        public WebApplicationFactory<Program> Factory { get; }
+        public TestVersandNaht Naht { get; } = new();
+        public HttpClient Client { get; }
+
+        public TestAnwendung(string connectionString)
+        {
+            Environment.SetEnvironmentVariable("ConnectionStrings__Mys", connectionString);
+            Environment.SetEnvironmentVariable("MeetYourStreet__Heimatadresse", "https://example.test");
+
+            Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            {
+                builder.UseEnvironment("Testing");
+                builder.ConfigureServices(services =>
+                {
+                    services.RemoveAll<IVersandNaht>();
+                    services.AddSingleton<IVersandNaht>(Naht);
+                });
+            });
+
+            Client = Factory.CreateClient(new WebApplicationFactoryClientOptions
+            {
+                HandleCookies = false,
+                AllowAutoRedirect = false
+            });
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            Client.Dispose();
+            await Factory.DisposeAsync();
+        }
+    }
+
+    private static string ConnectionString()
+    {
+        return Environment.GetEnvironmentVariable("MYS_TEST_CONNECTION")
+            ?? throw new InvalidOperationException("MYS_TEST_CONNECTION fehlt.");
+    }
+
+    private static MysDb Db() => new(ConnectionString());
+
+    private static string Schema()
+    {
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Mys.Tests.mys-schema.sql")
+            ?? throw new InvalidOperationException("Schema-Ressource fehlt.");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
+    private static async Task SchemaAnwendenAsync(NpgsqlConnection connection)
+    {
+        await connection.ExecuteAsync(
+            "DROP TABLE IF EXISTS moderationsentscheidung, meldung, sperre, nachricht, gespraech_teilnehmer, gespraech, initiative_mitglied, initiative, kontaktanfrage, hilfegesuch, zusage, beitrag, konto_extern, konto_rolle, rolle, sitzung, konto_bestaetigung, konto, ort_quelle, ort_nachbar, ort_plz, ort CASCADE;");
+        await connection.ExecuteAsync("DROP FUNCTION IF EXISTS mys_ort_plz_land_pruefen() CASCADE;");
+        await connection.ExecuteAsync(Schema());
+    }
+
+    private static async Task<Guid> OrtAnlegenAsync(string geonamesId = "2813786", string name = "Wassenberg")
+    {
+        var repository = new OrtRepository(Db());
+        return await repository.AnlegenAsync(new OrtEintrag
+        {
+            GeonamesId = geonamesId,
+            Land = "DE",
+            Name = name,
+            NameNormalisiert = name.ToLowerInvariant(),
+            FeatureClass = "P",
+            FeatureCode = "PPL",
+            AnkerLat = 51.09,
+            AnkerLon = 6.15,
+            RasterZelle = Rasterzelle.Berechne(51.09, 6.15),
+            UmkreisM = 8000,
+            GueltigVon = DateTimeOffset.UtcNow,
+            ZuletztGesehenAm = DateTimeOffset.UtcNow
+        });
+    }
+
+    private static async Task<Guid> VeroeffentlichtenBeitragAnlegenAsync(
+        Guid ortId, Guid kontoId, bool veroeffentlicht = true)
+    {
+        var repository = new BeitragRepository(Db());
+        return await repository.SichernAsync(new BeitragEintrag
+        {
+            VerfasserKontoId = kontoId,
+            OrtId = ortId,
+            Art = "Nachricht",
+            Text = "Ein Aushang fuer den Ort.",
+            IdempotenzSchluessel = Guid.NewGuid().ToString(),
+            Zustand = veroeffentlicht
+                ? BeitragRegeln.ZustandVeroeffentlicht
+                : BeitragRegeln.ZustandEntwurf,
+            VeroeffentlichungsStatus = veroeffentlicht
+                ? BeitragRegeln.VeroeffentlichungsStatusVeroeffentlicht
+                : BeitragRegeln.VeroeffentlichungsStatusNichtIndexiert,
+            VeroeffentlichtAm = veroeffentlicht ? DateTimeOffset.UtcNow : null
+        });
+    }
+
+    private static string? LeseSitzungCookie(HttpResponseMessage antwort)
+    {
+        if (!antwort.Headers.TryGetValues("Set-Cookie", out var werte))
+        {
+            return null;
+        }
+
+        foreach (var wert in werte)
+        {
+            if (wert.StartsWith("mys_sitzung=", StringComparison.Ordinal))
+            {
+                var ende = wert.IndexOf(';');
+                var paar = ende >= 0 ? wert[..ende] : wert;
+                return paar["mys_sitzung=".Length..];
+            }
+        }
+
+        return null;
+    }
+
+    private static HttpRequestMessage MitCookie(HttpMethod methode, string pfad, string? cookie, object? body = null)
+    {
+        var request = new HttpRequestMessage(methode, pfad);
+        if (cookie is not null)
+        {
+            request.Headers.Add("Cookie", $"mys_sitzung={cookie}");
+        }
+
+        if (body is not null)
+        {
+            request.Content = JsonContent.Create(body);
+        }
+
+        return request;
+    }
+
+    private static async Task<(Guid KontoId, string Cookie)> RegistriereUndMeldeAnAsync(
+        TestAnwendung app, Guid ortId, string email, bool bestaetigt = true)
+    {
+        var registrierung = await app.Client.PostAsJsonAsync($"{KontoBasis}/registrierung",
+            new { email, passwort = GueltigesPasswort, anzeigename = "Anna", ortId });
+        Assert.Equal(HttpStatusCode.Created, registrierung.StatusCode);
+        var json = await registrierung.Content.ReadAsStringAsync();
+        using var dokument = JsonDocument.Parse(json);
+        var kontoId = dokument.RootElement.GetProperty("kontoId").GetGuid();
+
+        var token = app.Naht.Auftraege.Last().Token;
+        var bestaetigung = await app.Client.PostAsJsonAsync($"{KontoBasis}/bestaetigung", new { token });
+        Assert.Equal(HttpStatusCode.NoContent, bestaetigung.StatusCode);
+
+        if (bestaetigt)
+        {
+            await using var connection = new NpgsqlConnection(ConnectionString());
+            await connection.OpenAsync();
+            await connection.ExecuteAsync(
+                "UPDATE konto SET ortszugehoerigkeit_status = @Status WHERE konto_id = @Id;",
+                new { Status = KontoRegeln.OrtszugehoerigkeitBestaetigt, Id = kontoId });
+        }
+
+        var anmeldung = await app.Client.PostAsJsonAsync($"{KontoBasis}/anmeldung",
+            new { email, passwort = GueltigesPasswort, geraeteKennung = "geraet-1" });
+        Assert.Equal(HttpStatusCode.OK, anmeldung.StatusCode);
+        var cookie = LeseSitzungCookie(anmeldung);
+        Assert.NotNull(cookie);
+        return (kontoId, cookie!);
+    }
+
+    private static async Task<Guid> InitiativeGruendenAsync(
+        TestAnwendung app, string cookie, Guid beitragId, HttpStatusCode erwartet = HttpStatusCode.Created)
+    {
+        var antwort = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen", cookie,
+            new { ursprungBeitragId = beitragId }));
+        Assert.Equal(erwartet, antwort.StatusCode);
+        var json = await antwort.Content.ReadAsStringAsync();
+        using var dokument = JsonDocument.Parse(json);
+        return dokument.RootElement.GetProperty("initiativeId").GetGuid();
+    }
+
+    [Fact]
+    public async Task GruendenNurEigenerVeroeffentlichterBeitragUndIdempotent()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (a, cookieA) = await RegistriereUndMeldeAnAsync(app, ortId, "a@example.de");
+        var (_, cookieB) = await RegistriereUndMeldeAnAsync(app, ortId, "b@example.de");
+
+        var beitragA = await VeroeffentlichtenBeitragAnlegenAsync(ortId, a);
+        var entwurfA = await VeroeffentlichtenBeitragAnlegenAsync(ortId, a, veroeffentlicht: false);
+
+        // Eigener, veroeffentlichter Beitrag: 201 mit initiativeId.
+        var id = await InitiativeGruendenAsync(app, cookieA, beitragA, HttpStatusCode.Created);
+
+        // Genau eine Initiative und ein Gruppenraum.
+        var initiativen = await connection.ExecuteScalarAsync<long>(
+            "SELECT count(*) FROM initiative WHERE ursprung_beitrag_id = @B;", new { B = beitragA });
+        Assert.Equal(1, initiativen);
+        var raeume = await connection.ExecuteScalarAsync<long>(
+            "SELECT count(*) FROM gespraech WHERE initiative_id = @I;", new { I = id });
+        Assert.Equal(1, raeume);
+
+        // Zweiter Aufruf: 200 mit derselben initiativeId, keine zweite Zeile.
+        var zweite = await InitiativeGruendenAsync(app, cookieA, beitragA, HttpStatusCode.OK);
+        Assert.Equal(id, zweite);
+        var anzahlDanach = await connection.ExecuteScalarAsync<long>(
+            "SELECT count(*) FROM initiative WHERE ursprung_beitrag_id = @B;", new { B = beitragA });
+        Assert.Equal(1, anzahlDanach);
+
+        // Fremder Beitrag: 403.
+        var fremd = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen", cookieB,
+            new { ursprungBeitragId = beitragA }));
+        Assert.Equal(HttpStatusCode.Forbidden, fremd.StatusCode);
+
+        // Unveroeffentlichter eigener Beitrag: 403.
+        var entwurf = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen", cookieA,
+            new { ursprungBeitragId = entwurfA }));
+        Assert.Equal(HttpStatusCode.Forbidden, entwurf.StatusCode);
+
+        // Unbekannter Beitrag: 404.
+        var unbekannt = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen", cookieA,
+            new { ursprungBeitragId = Guid.NewGuid() }));
+        Assert.Equal(HttpStatusCode.NotFound, unbekannt.StatusCode);
+    }
+
+    [Fact]
+    public async Task BeitretenUndAustreten()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (a, cookieA) = await RegistriereUndMeldeAnAsync(app, ortId, "a@example.de");
+        var (b, cookieB) = await RegistriereUndMeldeAnAsync(app, ortId, "b@example.de");
+        var (_, cookieUnbestaetigt) = await RegistriereUndMeldeAnAsync(
+            app, ortId, "unbestaetigt@example.de", bestaetigt: false);
+
+        var beitragA = await VeroeffentlichtenBeitragAnlegenAsync(ortId, a);
+        var initiativeId = await InitiativeGruendenAsync(app, cookieA, beitragA);
+
+        // Erste Mitgliedschaft: 201.
+        var erste = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/mitglieder", cookieB));
+        Assert.Equal(HttpStatusCode.Created, erste.StatusCode);
+
+        // Zweite: 200, keine zweite aktive Zeile.
+        var zweite = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/mitglieder", cookieB));
+        Assert.Equal(HttpStatusCode.OK, zweite.StatusCode);
+        var aktive = await connection.ExecuteScalarAsync<long>(
+            "SELECT count(*) FROM initiative_mitglied WHERE initiative_id = @I AND konto_id = @K AND gueltig_bis IS NULL;",
+            new { I = initiativeId, K = b });
+        Assert.Equal(1, aktive);
+
+        // Ohne bestaetigte Ortszugehoerigkeit: 403.
+        var unbestaetigt = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/mitglieder", cookieUnbestaetigt));
+        Assert.Equal(HttpStatusCode.Forbidden, unbestaetigt.StatusCode);
+
+        // Unbekannte Initiative: 404.
+        var unbekannt = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{Guid.NewGuid()}/mitglieder", cookieB));
+        Assert.Equal(HttpStatusCode.NotFound, unbekannt.StatusCode);
+
+        // Austritt: eigene Mitgliedschaft 204, Gruppenteilnahme endet.
+        var austritt = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Delete, $"{Basis}/initiativen/{initiativeId}/mitglieder/{b}", cookieB));
+        Assert.Equal(HttpStatusCode.NoContent, austritt.StatusCode);
+        var ausgetreten = await connection.ExecuteScalarAsync<bool>(
+            "SELECT ausgetreten_am IS NOT NULL FROM initiative_mitglied WHERE initiative_id = @I AND konto_id = @K AND gueltig_bis IS NULL;",
+            new { I = initiativeId, K = b });
+        Assert.False(ausgetreten);
+        var teilnahmeAktiv = await connection.ExecuteScalarAsync<long>(
+            """
+            SELECT count(*) FROM gespraech_teilnehmer t
+            JOIN gespraech g ON g.gespraech_id = t.gespraech_id
+            WHERE g.initiative_id = @I AND t.konto_id = @K AND t.gueltig_bis IS NULL;
+            """, new { I = initiativeId, K = b });
+        Assert.Equal(0, teilnahmeAktiv);
+
+        // Wiederholter Austritt: 204.
+        var wiederholt = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Delete, $"{Basis}/initiativen/{initiativeId}/mitglieder/{b}", cookieB));
+        Assert.Equal(HttpStatusCode.NoContent, wiederholt.StatusCode);
+
+        // Fremdes Konto austreten: 403.
+        var fremd = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Delete, $"{Basis}/initiativen/{initiativeId}/mitglieder/{a}", cookieB));
+        Assert.Equal(HttpStatusCode.Forbidden, fremd.StatusCode);
+
+        // Abgeschlossene Initiative: Beitritt 403/409.
+        var abschliessen = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/abschliessen", cookieA));
+        Assert.Equal(HttpStatusCode.OK, abschliessen.StatusCode);
+        var beitrittAbgeschlossen = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/mitglieder", cookieB));
+        Assert.True(
+            beitrittAbgeschlossen.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Conflict,
+            $"Erwartet 403/409, war {beitrittAbgeschlossen.StatusCode}.");
+
+        // Geschlossene Initiative: Beitritt 403/409.
+        await connection.ExecuteAsync(
+            "UPDATE initiative SET zustand = 'geschlossen', geschlossen_am = @Jetzt WHERE initiative_id = @I;",
+            new { Jetzt = DateTimeOffset.UtcNow, I = initiativeId });
+        var beitrittGeschlossen = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/mitglieder", cookieB));
+        Assert.True(
+            beitrittGeschlossen.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Conflict,
+            $"Erwartet 403/409, war {beitrittGeschlossen.StatusCode}.");
+    }
+
+    [Fact]
+    public async Task AbschliessenUndWeiterfuehren()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (a, cookieA) = await RegistriereUndMeldeAnAsync(app, ortId, "a@example.de");
+        var (b, cookieB) = await RegistriereUndMeldeAnAsync(app, ortId, "b@example.de");
+
+        var beitragA = await VeroeffentlichtenBeitragAnlegenAsync(ortId, a);
+        var beitragB = await VeroeffentlichtenBeitragAnlegenAsync(ortId, b);
+        var entwurfA = await VeroeffentlichtenBeitragAnlegenAsync(ortId, a, veroeffentlicht: false);
+        var initiativeId = await InitiativeGruendenAsync(app, cookieA, beitragA);
+
+        // Nicht-Leitung abschliessen: 403.
+        var nichtLeitung = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/abschliessen", cookieB));
+        Assert.Equal(HttpStatusCode.Forbidden, nichtLeitung.StatusCode);
+
+        // Fremder Ergebnisbeitrag: 403.
+        var fremderBeitrag = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/abschliessen", cookieA,
+            new { ergebnisBeitragId = beitragB }));
+        Assert.Equal(HttpStatusCode.Forbidden, fremderBeitrag.StatusCode);
+
+        // Unveroeffentlichter Ergebnisbeitrag: 403.
+        var entwurfBeitrag = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/abschliessen", cookieA,
+            new { ergebnisBeitragId = entwurfA }));
+        Assert.Equal(HttpStatusCode.Forbidden, entwurfBeitrag.StatusCode);
+
+        // Unbekannte Initiative: 404.
+        var unbekannt = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{Guid.NewGuid()}/abschliessen", cookieA));
+        Assert.Equal(HttpStatusCode.NotFound, unbekannt.StatusCode);
+
+        // Leitung schliesst ab: 200, zustand = abgeschlossen, bleibt in der Liste.
+        var abschliessen = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/abschliessen", cookieA,
+            new { ergebnisBeitragId = beitragA }));
+        Assert.Equal(HttpStatusCode.OK, abschliessen.StatusCode);
+        var abschlussJson = await abschliessen.Content.ReadAsStringAsync();
+        using (var dokument = JsonDocument.Parse(abschlussJson))
+        {
+            Assert.Equal(InitiativeRegeln.ZustandAbgeschlossen,
+                dokument.RootElement.GetProperty("zustand").GetString());
+        }
+
+        var zustand = await connection.ExecuteScalarAsync<string>(
+            "SELECT zustand FROM initiative WHERE initiative_id = @I;", new { I = initiativeId });
+        Assert.Equal(InitiativeRegeln.ZustandAbgeschlossen, zustand);
+        var liste = await new InitiativeRepository(Db(), new GespraechRepository(Db())).ListeAktiverAsync();
+        Assert.Contains(liste, i => i.InitiativeId == initiativeId);
+
+        // Nicht-Leitung weiterfuehren: 403.
+        var weiterNichtLeitung = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/weiterfuehren", cookieB));
+        Assert.Equal(HttpStatusCode.Forbidden, weiterNichtLeitung.StatusCode);
+
+        // Leitung fuehrt weiter: 200, wieder aktiv, abgeschlossen_am geleert.
+        var weiter = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/weiterfuehren", cookieA));
+        Assert.Equal(HttpStatusCode.OK, weiter.StatusCode);
+        var weiterJson = await weiter.Content.ReadAsStringAsync();
+        using (var dokument = JsonDocument.Parse(weiterJson))
+        {
+            Assert.Equal(InitiativeRegeln.ZustandAktiv,
+                dokument.RootElement.GetProperty("zustand").GetString());
+        }
+
+        var zustandDanach = await connection.ExecuteScalarAsync<string>(
+            "SELECT zustand FROM initiative WHERE initiative_id = @I;", new { I = initiativeId });
+        Assert.Equal(InitiativeRegeln.ZustandAktiv, zustandDanach);
+        var abgeschlossenAm = await connection.ExecuteScalarAsync<DateTimeOffset?>(
+            "SELECT abgeschlossen_am FROM initiative WHERE initiative_id = @I;", new { I = initiativeId });
+        Assert.Null(abgeschlossenAm);
+
+        // Aus aktiv weiterfuehren: 409.
+        var ausAktiv = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/weiterfuehren", cookieA));
+        Assert.Equal(HttpStatusCode.Conflict, ausAktiv.StatusCode);
+    }
+
+    [Fact]
+    public async Task OhneSitzung()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var id = Guid.NewGuid();
+
+        var gruenden = await app.Client.PostAsJsonAsync(
+            $"{Basis}/initiativen", new { ursprungBeitragId = Guid.NewGuid() });
+        Assert.Equal(HttpStatusCode.Unauthorized, gruenden.StatusCode);
+
+        var beitreten = await app.Client.PostAsync(
+            $"{Basis}/initiativen/{id}/mitglieder", null);
+        Assert.Equal(HttpStatusCode.Unauthorized, beitreten.StatusCode);
+
+        var austreten = await app.Client.DeleteAsync(
+            $"{Basis}/initiativen/{id}/mitglieder/{Guid.NewGuid()}");
+        Assert.Equal(HttpStatusCode.Unauthorized, austreten.StatusCode);
+
+        var abschliessen = await app.Client.PostAsync(
+            $"{Basis}/initiativen/{id}/abschliessen", null);
+        Assert.Equal(HttpStatusCode.Unauthorized, abschliessen.StatusCode);
+
+        var weiter = await app.Client.PostAsync(
+            $"{Basis}/initiativen/{id}/weiterfuehren", null);
+        Assert.Equal(HttpStatusCode.Unauthorized, weiter.StatusCode);
+    }
+
+    [Fact]
+    public void KeinRwiZugriffInInitiativeEndpunkten()
+    {
+        var felder = typeof(InitiativeEndpunkte).GetFields(
+            BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+        Assert.DoesNotContain(felder, f => f.FieldType.Name.Contains("Rwi", StringComparison.OrdinalIgnoreCase));
+    }
+}

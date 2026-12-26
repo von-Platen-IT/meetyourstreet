@@ -1,116 +1,95 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-05C-01
+Kennung: MYS-05C-02
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-05c · Teil 1: Initiative und Mitgliedschaft — Datenhaltung, Kern und Abläufe (M33, M37)
+## WP-05c · Teil 2: Initiative und Mitgliedschaft — HTTP-Endpunkte (M33, M37)
 
-Rolle: Datenhaltung (V0) und Kern. WP-05b ist mit MYS-05B-02 abgenommen. Dieser Teil legt die beiden
-Tabellen `initiative` und `initiative_mitglied` nach `datastructure.md` Teil 4 § 40 an, dazu die
-Kernregeln und die Abläufe für **Gründen, Beitreten, Austreten, Abschließen/Weiterführen und
-Schließen**. **Keine** HTTP-Endpunkte, **kein** SignalR, **kein** RWI-Aufruf, **keine** Oberfläche,
-**keine** Terminwahl und kein Kalender (M35/M36 folgen später), **kein** Nachrichtenversand im
-Gruppenraum (Nachrichten sind bereits vorhanden und bleiben unberührt).
+Rolle: Schnittstelle auf Basis von Kern und Abläufen. WP-05c Teil 1 ist mit MYS-05C-01 abgenommen
+(Datenhaltung, Kern `InitiativeRegeln`, `InitiativeRepository`, `InitiativeAblaeufe`; 182 Tests grün).
+Dieser Teil legt die HTTP-Endpunkte für **Gründen, Beitreten, Austreten, Abschließen und Weiterführen**
+an. **Keine** Oberfläche (kein HTML, kein JavaScript), **kein** SignalR, **kein** RWI-Aufruf,
+**keine** Terminwahl und kein Kalender (M35/M36 folgen später), **kein** „Ergebnis veröffentlichen“
+(ein eigener öffentlicher Ergebnisbeitrag über die Veröffentlichungslogik folgt in einem späteren Teil),
+**kein** Leitungswechsel (INITIATIVE-02 bleibt offen). Nachrichten im Gruppenraum bleiben unberührt.
 
-**Vorab — Schritt 0:** `datastructure.md` Teil 4 § 40, § 38 und § 45 sind maßgeblich; es wird **kein**
-neues Feld erfunden. `db/mys-schema.sql` ist die ausführbare Form; die Gegenprobe erfolgt in beide
-Richtungen (keine Spalte im SQL, die in § 40 fehlt, und keine Spalte dort, die im SQL fehlt).
+**Vorab — Schritt 0:** `docs/01-mys-schnittstelle.md` § 2 ist maßgeblich (Zeilen „Initiative gründen“,
+„Beitreten“, „Austreten“, „Initiative abschließen“, „Initiative weiterführen“). Basis ist
+`/api/mys/v1`. Es wird **kein** neuer Endpunkt und kein neues Feld erfunden; die Abläufe aus Teil 1
+werden unverändert aufgerufen. Die Endpunkte sind dünn: Rechte aus der Sitzung prüfen, Ablauf aufrufen,
+Ergebnis auf HTTP abbilden — keine Fachregel im Web nachbauen (V2), die Prüfung sitzt im Dienst (V4).
 
 **Erlaubte Änderungen (nur diese Dateien):**
-- `db/mys-schema.sql` — die Tabellen `initiative` und `initiative_mitglied` anlegen (Spalten, Typen,
-  Prüfungen und Indizes genau nach § 40/§ 45); die Tabellen **vor** `gespraech` oder per `ALTER TABLE`
-  so anlegen, dass der vorhandene Fremdverweis `gespraech.initiative_id` gültig wird — den Kommentar
-  „Fremdverweis auf initiative folgt mit WP-05c…“ entfernen und die Fremdschlüsselbedingung setzen.
-  Suchwege/Indizes nach § 45: `initiative(zustand, erstellt_am, initiative_id)`,
-  `initiative(ursprung_beitrag_id)` (eindeutig), `initiative_mitglied(konto_id, gueltig_bis)`,
-  `initiative_mitglied(initiative_id, rolle, gueltig_bis)`. Eindeutig: `ursprung_beitrag_id`;
-  aktive Mitgliedschaft je `(initiative_id, konto_id)`.
-- `src/Mys.Core/InitiativeRegeln.cs` — **neu**, im Stil von `ZusageRegeln.cs`/`HilfeRegeln.cs`:
-  Zustände (`aktiv`, `abgeschlossen`, `geschlossen`), Rollen (`mitglied`, `leitung`),
-  `IstZustand`/`IstRolle`, zulässige Zustandsübergänge, `TitelZielGueltig` (nicht leer),
-  `NimmtNeueMitgliederAn` (nur `aktiv`), `DarfLesenUndSchreiben` (nur aktive Mitgliedschaft),
-  `DarfLeitung` sowie `LeitungGueltig`. Eine **Zusage ist kein Beitritt** (M32) — hier ausdrücklich
-  als Kommentar und Regel festhalten.
-- `src/Mys.Data/InitiativeEintrag.cs` — **neu**: `InitiativeEintrag` und
-  `InitiativeMitgliedEintrag` (Felder wie § 40, inkl. `rolle`, `gueltig_von`, `gueltig_bis`,
-  `ausgetreten_am`, `beitritt_am`).
-- `src/Mys.Data/InitiativeRepository.cs` — **neu**: `AnlegenAsync` legt die Initiative **und** die
-  Leitung-Mitgliedschaft **und** den Gruppenraum an (in einer Transaktion); `LesenAsync`,
-  `ZuUrsprungsbeitragAsync`, `ListeAktiverAsync`, `MitgliedAnlegenAsync` (neue Zeile mit neuer
-  `gueltig_von`; keine zweite **aktive** Zeile), `AktivesMitgliedAsync`, `MitgliedLesenAsync`,
-  `MitgliederAsync` (nach `beitritt_am`, dann `konto_id`), `AustrittAsync` (setzt
-  `gueltig_bis`/`ausgetreten_am`), `ZustandSetzenAsync`, `LeitungSetzenAsync` (nur auf ein aktives
-  Mitglied), `AlleMitgliedschaftenBeendenAsync`, `ErgebnisBeitragSetzenAsync`.
-- `src/Mys.Data/InitiativeAblaeufe.cs` — **neu**, im Stil von `ZusageAblaeufe.cs`:
-  `GruendenAsync` (nur aus **eigenem, veröffentlichtem** Beitrag; Titel/Ziel als Vorschlag aus dem
-  Beitragstext, änderbar; **idempotent** — ein zweiter Aufruf liefert dieselbe Initiative, kein
-  zweites `ursprung_beitrag_id`), `BeitretenAsync` (nur solange `aktiv`; idempotent, keine zweite
-  aktive Mitgliedschaft), `AustretenAsync` (idempotent; beendet den Zugriff sofort, beendet auch die
-  Gruppenteilnahme `gespraech_teilnehmer`), `TitelZielAendernAsync` (nur Leitung),
-  `AbschliessenAsync` (nur Leitung; setzt `abgeschlossen_am`; optional ein eigener, bereits
-  **veröffentlichter** Beitrag als `ergebnis_beitrag_id`; keine automatische Veröffentlichung),
-  `WeiterfuehrenAsync` (nur Leitung; `abgeschlossen` → `aktiv`), `SchliessenAsync` (nur Leitung;
-  setzt `geschlossen_am`, beendet alle Mitgliedschaften und den Gruppenraum). Alle Abläufe rufen nur
-  die vorhandenen Repositories auf.
-- `tests/Mys.Tests/InitiativeTests.cs` — **neu**, echte Prüfdatenbank wie `HilfeZusageTests.cs`
-  (Container `mys-db`, Port 5435, `MYS_TEST_CONNECTION`). Beispiel und Gegenbeispiel je Fall.
-- In **allen** vorhandenen `tests/Mys.Tests/*.cs` die eine Zeile mit `DROP TABLE IF EXISTS …` um
-  `initiative, initiative_mitglied` ergänzen (nur diese Zeile, ansonsten unverändert), damit das
-  Schema erneut anwendbar bleibt.
-- `docs/initiative-teil1-protokoll.md` — **neu**. Beispiel und Gegenbeispiel je Fall, Nachweis mit
-  Zahlen, keine Zugangsdaten.
+- `src/Mys.Web/InitiativeEndpunkte.cs` — **neu**, im Stil von `HilfeEndpunkte.cs` (MapGroup(`/api/mys/v1`),
+  Antwort-Header `Cache-Control: no-store`, `SitzungFilter`, `SitzungKontextAus(http)`,
+  `ProblemHelfer.Fehler`). Fünf Endpunkte, Aufrufer aus README M33/M37 und § 2:
+  - `POST /api/mys/v1/initiativen` — **Gründen**. Aufrufer: Verfasser; Recht: nur der Verfasser eines
+    **eigenen, veröffentlichten** Beitrags. Eingabe: `ursprung_beitrag_id` (Pflicht), optional `titel`,
+    `ziel`. Erfolg: `201` neu mit `initiative_id`, `200` schon vorhanden (idempotent je Ursprungsbeitrag);
+    fremder oder unveröffentlichter Beitrag → `403`/`404`. Fehler: `400`, `401`, `403`, `404`, `409`.
+  - `POST /api/mys/v1/initiativen/{initiativeId:guid}/mitglieder` — **Beitreten**. Aufrufer: Konto mit
+    bestätigter Ortszugehörigkeit. Erfolg: `201` neu / `200` schon Mitglied; abgeschlossene oder
+    geschlossene Initiative → `403`/`409`; unbekannt → `404`. Fehler: `401`, `403`, `404`, `409`.
+  - `DELETE /api/mys/v1/initiativen/{initiativeId:guid}/mitglieder/{kontoId:guid}` — **Austreten**.
+    Nur die **eigene** Mitgliedschaft (`kontoId` = eigenes Konto; sonst `403`). Erfolg: `204`;
+    wiederholter Austritt idempotent `204`. Fehler: `401`, `403`, `404`.
+  - `POST /api/mys/v1/initiativen/{initiativeId:guid}/abschliessen` — **Abschließen**. Nur **Leitung**.
+    Eingabe: optional `ergebnis_beitrag_id` (eigener, bereits veröffentlichter Beitrag; fremder oder
+    unveröffentlichter → `403`). Erfolg: `200`; `zustand = abgeschlossen`. Fehler: `401`, `403`, `404`, `409`.
+  - `POST /api/mys/v1/initiativen/{initiativeId:guid}/weiterfuehren` — **Weiterführen** (M37, E-MYS-35).
+    Nur **Leitung**; nur aus `abgeschlossen`. Erfolg: `200`; `zustand = aktiv`, `abgeschlossen_am` geleert.
+    Fehler: `401`, `403`, `404`, `409`.
+  Jede Antwort ist JSON; keine internen Angaben außerhalb der Berechtigung (die Mitgliederliste bleibt intern).
+- `src/Mys.Web/DependencyInjection.cs` — **eine Zeile**: in `MapMysApi` nach `HilfeEndpunkte.Map(endpoints);`
+  die Zeile `InitiativeEndpunkte.Map(endpoints);` ergänzen (sonst unverändert).
+- `tests/Mys.Tests/InitiativeEndpunktTests.cs` — **neu**, echte Prüfdatenbank und
+  `WebApplicationFactory<Program>` wie `HilfeEndpunktTests.cs`. Beispiel und Gegenbeispiel je Endpunkt.
+- `docs/initiative-teil2-protokoll.md` — **neu**. Beispiel und Gegenbeispiel je Fall, Nachweis mit Zahlen,
+  keine Zugangsdaten.
 
-**Ausgeschlossen:** keine HTTP-Endpunkte; keine Änderung an `src/Mys.Web`; kein SignalR; kein
-`IRwiZugriff`-Aufruf; keine Änderung an `README.md`, `datastructure.md`, `uistructure.md`,
-`abbildung-rwi.md`, `docs/entscheidungen.md`, `docs/01-mys-schnittstelle.md`; keine Terminwahl, kein
-Kalender, keine Terminfreigabe (M35/M36); **kein** Leitungswechsel mit Zustimmung (Punkt
-INITIATIVE-02 bleibt offen — eigener späterer Teil); keine Löschfristen erfinden (INITIATIVE-01
-bleibt `[OFF]`, Betriebsdokumentation WP-09); keine Nachrichtenfunktion im Gruppenraum neu bauen.
+**Ausgeschlossen:** keine Oberfläche (kein HTML, kein JavaScript) außer den Endpunkten; kein SignalR;
+kein `IRwiZugriff`-Aufruf; keine Änderung an `src/Mys.Api/Program.cs` (Registrierung nur über
+`DependencyInjection`), `src/Mys.Core`, `src/Mys.Data`, `db/mys-schema.sql`, `README.md`,
+`datastructure.md`, `uistructure.md`, `abbildung-rwi.md`; keine Änderung an `docs/entscheidungen.md`
+und `docs/01-mys-schnittstelle.md` (von Hermes gepflegt); keine Terminwahl, kein Kalender, keine
+Terminfreigabe (M35/M36); **kein** „Ergebnis veröffentlichen“; kein Leitungswechsel (INITIATIVE-02
+bleibt offen); keine Löschfristen erfinden (INITIATIVE-01 bleibt `[OFF]`); keine Nachrichtenfunktion
+im Gruppenraum. `tests/Mys.Tests/*.cs` bleiben bis auf die neue Datei unverändert.
 
-**Fachliche Vorgabe (entschieden, `[ENT]`, E-MYS-33, E-MYS-34):**
-- **Gründen (M33).** Nur der Verfasser eines **eigenen, veröffentlichten** Beitrags gründet; ein
-  fremder oder unveröffentlichter Beitrag → abgewiesen. Der Gründer ist Leitung
-  (`initiative.leitung_konto_id`, `initiative_mitglied.rolle = leitung`). Mit der Gründung entsteht
-  genau **ein** Gruppenraum (`gespraech.art = gruppe`, `initiative_id` gesetzt, eine Zeile), der
-  Gründer als Teilnehmer `rolle = leitung`. Maßgeblich für das Lesen/Schreiben im Gruppenraum ist
-  **`initiative_mitglied`**, nicht `gespraech_teilnehmer`.
-- **Beitreten/Austreten (M33).** Beitreten nur solange `zustand = aktiv`; eine abgeschlossene oder
-  geschlossene Initiative nimmt keine neuen Mitglieder auf. Ein doppelter Beitritt erzeugt **keine**
-  zweite aktive Mitgliedschaft. Ein Austritt setzt `gueltig_bis`/`ausgetreten_am` und beendet den
-  Zugriff sofort (auch `gespraech_teilnehmer`). Ein erneuter Beitritt nach Austritt legt eine **neue**
-  Zeile mit neuer `gueltig_von` an; die alte bleibt erhalten.
-- **Abschluss/Schließen (M37).** Nur die Leitung. `abgeschlossen` bleibt als Ergebnis auffindbar und
-  nimmt keine neuen Mitglieder auf; `geschlossen` beendet alle Mitgliedschaften und den Gruppenraum.
-  Ein Ergebnisbeitrag ist ein eigener, bereits veröffentlichter Beitrag; interne Texte werden **nicht**
-  automatisch veröffentlicht (INITIATIVE-03 ist damit `[ENT]`).
-- **Grenze (V3).** Mitgliedschaften, Initiativen, Gruppeninhalte und Zusagen liegen **ausschließlich**
-  in mys; kein privater Schreibweg in den RWI; kein RWI-Aufruf in diesem Paket.
+**Fachliche Vorgabe (entschieden, `[ENT]`, E-MYS-35):**
+- Der Weiterführen-Endpunkt ist ein eigener Vorgang (`POST …/weiterfuehren`), weil M37 „abschließen oder
+  weiterführen“ verlangt und der Ablauf `WeiterfuehrenAsync` sonst unerreichbar bliebe. Er ändert nur
+  die Leitung aus `abgeschlossen`.
+- Der Austritt eines fremden Kontos ist `403`; die eigene Mitgliedschaft ist die einzige, die geändert
+  werden darf. Beitreten setzt eine bestätigte Ortszugehörigkeit voraus, Abschließen/Weiterführen die
+  Leitung — die Regeln stammen aus Teil 1 (`InitiativeRegeln`), nicht aus dem Web.
+- Kein `idempotenz_schluessel` für diese Vorgänge: die Idempotenz liegt im Ablauf selbst (gleicher
+  Ursprungsbeitrag → dieselbe Initiative; keine zweite aktive Mitgliedschaft; wiederholtes Austreten
+  oder Abschließen ohne weitere Wirkung). Ein künstlicher Schlüssel wäre ohne Nutzen.
 
 **Schritte:**
-1. Voraussetzungen lesen: `AGENTS.md`; `datastructure.md` Teil 4 § 38, § 40, § 45; `db/mys-schema.sql`
-   (Tabelle `gespraech`, Ende der Datei); `src/Mys.Core/ZusageRegeln.cs`; `src/Mys.Data/ZusageAblaeufe.cs`,
-   `GespraechRepository.cs`, `BeitragRepository.cs`; `tests/Mys.Tests/HilfeZusageTests.cs`.
+1. Voraussetzungen lesen: `AGENTS.md`; `docs/01-mys-schnittstelle.md` § 2 (nur die betroffenen Zeilen);
+   `src/Mys.Web/HilfeEndpunkte.cs`; `src/Mys.Web/DependencyInjection.cs`; `src/Mys.Web/Sitzung.cs`;
+   `src/Mys.Data/InitiativeAblaeufe.cs`; `tests/Mys.Tests/HilfeEndpunktTests.cs`.
 2. Zuerst einen gezielten fehlschlagenden Test zeigen, dann minimal umsetzen, erneut prüfen.
 3. `dotnet build Mys.slnx` und `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank
    (Container `mys-db`, Port 5435) ausführen und die Zahlen melden (übersprungene getrennt).
 
-**Abnahme:** Bisherige 164 Tests bleiben grün; neue Tests grün:
-- Gründen: eigener veröffentlichter Beitrag → Initiative mit eigener `initiative_id`, eine Leitung-
-  Mitgliedschaft, genau ein Gruppenraum; fremder Beitrag → abgewiesen; unveröffentlichter eigener
-  Beitrag → abgewiesen; zweiter Aufruf → dieselbe Initiative (keine zweite).
-- Beitreten: erste Mitgliedschaft neu; doppelter Beitritt → keine zweite aktive Zeile;
-  abgeschlossene/geschlossene Initiative → abgewiesen.
-- Austreten: setzt `gueltig_bis`/`ausgetreten_am`; die Gruppenteilnahme endet; erneuter Beitritt legt
-  eine neue Zeile an, die alte bleibt.
-- Abschluss: nur Leitung; `abgeschlossen` setzt `abgeschlossen_am`, nimmt keine neuen Mitglieder auf,
-  bleibt in der Liste auffindbar; `geschlossen` beendet alle Mitgliedschaften und den Gruppenraum.
-- Rechte: eine Zusage (M32) öffnet weder Mitgliedschaft noch Gruppenraum (Gegenprobe).
-- Datengegenprobe: jede Spalte aus § 40 ist im SQL vorhanden und umgekehrt; `gespraech.initiative_id`
-  hat die Fremdschlüsselbedingung; `initiative_mitglied` hat keine doppelte aktive Zeile.
-- Kein `IRwiZugriff`-Aufruf; keine Tabelle außer `initiative` und `initiative_mitglied` (und der
-  Fremdschlüssel auf `gespraech`); `src/Mys.Web`, `README.md`, `datastructure.md`, `uistructure.md`,
-  `abbildung-rwi.md` und `docs/entscheidungen.md` unverändert.
+**Abnahme:** Bisherige 182 Tests bleiben grün; neue Tests grün:
+- Gründen: eigener veröffentlichter Beitrag → `201` mit `initiative_id`, genau eine Initiative und ein
+  Gruppenraum; fremder Beitrag → `403`; unveröffentlichter Beitrag → `403`/`404`; zweiter Aufruf → `200`
+  mit derselben `initiative_id`.
+- Beitreten: erste Mitgliedschaft `201`; zweite → `200`, keine zweite aktive Zeile; abgeschlossene oder
+  geschlossene Initiative → `403`/`409`; ohne bestätigte Ortszugehörigkeit → `403`.
+- Austreten: eigene Mitgliedschaft → `204`, die Gruppenteilnahme endet; fremdes Konto → `403`;
+  wiederholt → `204`.
+- Abschließen: Leitung → `200`, `zustand = abgeschlossen`, bleibt in der Liste; Nicht-Leitung → `403`;
+  fremder oder unveröffentlichter Ergebnisbeitrag → `403`; unbekannte Initiative → `404`.
+- Weiterführen: Leitung aus `abgeschlossen` → `200`, wieder `aktiv`; Nicht-Leitung → `403`; aus `aktiv` → `409`.
+- Kein `IRwiZugriff`-Aufruf in den Endpunkten; `src/Mys.Core`, `src/Mys.Data`, `db/mys-schema.sql`,
+  `README.md`, `datastructure.md`, `uistructure.md`, `abbildung-rwi.md`, `docs/entscheidungen.md` und
+  `docs/01-mys-schnittstelle.md` unverändert.
 Keine anderen Dateien geändert.
 
 Kurzbericht gemäß AGENTS.md. Keine Folgeaufträge, dann Stopp.

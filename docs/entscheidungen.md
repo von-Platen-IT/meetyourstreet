@@ -243,3 +243,10 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
 - **Verworfen:** Abschluss ohne Leitung; Abschluss durch einfaches Entfernen (das Ergebnis soll auffindbar bleiben); automatisches Veröffentlichen interner Texte; ein zweiter Beitragsweg für das Ergebnis.
 
 **Weiterhin offen (nicht entschieden, außerhalb dieses Pakets):** INITIATIVE-01 (Löschfristen für Gruppeninhalte) bleibt `[OFF]` — Frist gehört in die Betriebsdokumentation (WP-09) und wird nicht erfunden; INITIATIVE-02 (Leitungswechsel: genaue Zustimmung) bleibt `[OFF]` und wird in dem Teil entschieden, der den Leitungswechsel umsetzt.
+
+## 26.12.2026 · E-MYS-35 · Weiterführen als eigener Vorgang und Gestalt der Initiative-Endpunkte (M33, M37)
+
+- **Frage:** Braucht das Weiterführen einer abgeschlossenen Initiative einen eigenen HTTP-Endpunkt, und wie werden Austritt und Wiederholung an der Oberfläche geregelt (`docs/01-mys-schnittstelle.md` § 2, M37)?
+- **Wahl:** Ja — `POST /api/mys/v1/initiativen/{initiative_id}/weiterfuehren`, nur Leitung, nur aus `abgeschlossen`; der Ablauf `WeiterfuehrenAsync` aus MYS-05C-01 wird aufgerufen. Der Austritt betrifft nur die **eigene** Mitgliedschaft (`DELETE …/mitglieder/{konto_id}`, fremdes Konto `403`). Kein `idempotenz_schluessel`: die Idempotenz liegt im Ablauf selbst.
+- **Begründung:** M37 verlangt „abschließen oder weiterführen“; ohne eigenen Vorgang bliebe der bereits gebaute Ablauf unerreichbar. § 2 führte das Weiterführen noch nicht als eigene Zeile — sie wird hier ergänzt. Austritt, Beitritt (über `initiative_mitglied`) und Wiederholung sind bereits im Ablauf idempotent geregelt; ein künstlicher Schlüssel hätte keinen Nutzen.
+- **Verworfen:** das Weiterführen in den Abschluss-Vorgang zu legen (zwei Bedeutungen in einem Aufruf); zusätzlichen `idempotenz_schluessel` für Beitreten/Austreten einzuführen; den Austritt eines fremden Kontos zuzulassen.
