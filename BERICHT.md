@@ -1,7 +1,7 @@
 # Rückmeldung von Zoo Code
 
 Kennung: MYS-05B-02
-Status: AUSSTEHEND
+Status: IN_ARBEIT
 
 Geänderte Dateien:
 - (noch keine Rückmeldung)
