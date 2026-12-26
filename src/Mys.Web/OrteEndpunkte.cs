@@ -1,0 +1,171 @@
+using System.Text.Json.Serialization;
+using ItKuemmerer.MeetYourStreet.Core;
+using ItKuemmerer.MeetYourStreet.Data;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+
+namespace ItKuemmerer.MeetYourStreet.Web;
+
+public sealed record OrtZeile(
+    [property: JsonPropertyName("ort_id")] Guid OrtId,
+    [property: JsonPropertyName("land")] string Land,
+    [property: JsonPropertyName("name")] string Name);
+
+public sealed record OrteAntwort(
+    [property: JsonPropertyName("orte")] IReadOnlyList<OrtZeile> Orte);
+
+public sealed record NachbarZeile(
+    [property: JsonPropertyName("ort_id")] Guid OrtId,
+    [property: JsonPropertyName("land")] string Land,
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("entfernung_m")] int EntfernungM,
+    [property: JsonPropertyName("rang")] int Rang);
+
+public sealed record NachbarnAntwort(
+    [property: JsonPropertyName("nachbarn")] IReadOnlyList<NachbarZeile> Nachbarn);
+
+/// <summary>
+/// Oeffentliche Leseendpunkte des Ortskatalogs (M10, M11; A2/A5; E-MYS-53;
+/// docs/01-mys-schnittstelle.md § 2). Gelesen wird nur der eigene Ortskatalog; keine
+/// Umkreissuche zur Laufzeit, kein RWI-Aufruf, kein SignalR, keine Sitzungspflicht.
+/// </summary>
+public static class OrteEndpunkte
+{
+    public const string Basis = "/api/mys/v1";
+    private const int MaxTreffer = 20;
+    private const int MaxNachbarn = 20;
+
+    public static void Map(IEndpointRouteBuilder endpoints)
+    {
+        var gruppe = endpoints.MapGroup(Basis)
+            .AddEndpointFilter(async (context, next) =>
+            {
+                // Antworten duerfen nicht zwischengespeichert werden (README § 3.9).
+                context.HttpContext.Response.Headers.CacheControl = "no-store";
+                return await next(context);
+            });
+
+        gruppe.MapGet("/orte", SuchenAsync);
+        gruppe.MapGet("/orte/{ortId}/nachbarn", NachbarnAsync);
+    }
+
+    private static async Task<IResult> SuchenAsync(
+        string? land,
+        string? plz,
+        string? name,
+        HttpContext http,
+        MysDb db)
+    {
+        return await FuehreAus(http, async () =>
+        {
+            if (string.IsNullOrEmpty(land))
+            {
+                return ProblemHelfer.Fehler(
+                    http, 400, "eingabe", "Ungueltige Eingabe",
+                    "land ist Pflicht und muss aus genau zwei Buchstaben A-Z bestehen.");
+            }
+
+            var landNorm = land.ToUpperInvariant();
+            if (landNorm.Length != 2 || !landNorm.All(c => c >= 'A' && c <= 'Z'))
+            {
+                return ProblemHelfer.Fehler(
+                    http, 400, "eingabe", "Ungueltige Eingabe",
+                    "land muss aus genau zwei Buchstaben A-Z bestehen.");
+            }
+
+            var plzAngegeben = !string.IsNullOrWhiteSpace(plz);
+            if (plzAngegeben && plz!.Length > 16)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 400, "eingabe", "Ungueltige Eingabe",
+                    "plz darf hoechstens 16 Zeichen lang sein.");
+            }
+
+            var nameAngegeben = !string.IsNullOrWhiteSpace(name);
+            string? nameNormalisiert = null;
+            if (nameAngegeben)
+            {
+                if (name!.Length > 100)
+                {
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "name darf hoechstens 100 Zeichen lang sein.");
+                }
+
+                nameNormalisiert = OrtsnameNormalisierer.Normalisiere(name);
+                if (nameNormalisiert.Length == 0)
+                {
+                    nameAngegeben = false;
+                }
+            }
+
+            if (plzAngegeben == nameAngegeben)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 400, "eingabe", "Ungueltige Eingabe",
+                    "Genau einer der Parameter plz oder name ist anzugeben.");
+            }
+
+            var repository = new OrtRepository(db);
+            IReadOnlyList<OrtEintrag> treffer = plzAngegeben
+                ? await repository.SucheNachLandUndPlzAsync(landNorm, plz!)
+                : await repository.SucheNachLandUndNameAsync(landNorm, nameNormalisiert!);
+
+            var orte = treffer
+                .Take(MaxTreffer)
+                .Select(o => new OrtZeile(o.OrtId, o.Land, o.Name))
+                .ToList();
+
+            return Results.Json(new OrteAntwort(orte), statusCode: StatusCodes.Status200OK);
+        });
+    }
+
+    private static async Task<IResult> NachbarnAsync(
+        string ortId,
+        HttpContext http,
+        MysDb db)
+    {
+        return await FuehreAus(http, async () =>
+        {
+            if (!Guid.TryParse(ortId, out var id) || id == Guid.Empty)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 400, "eingabe", "Ungueltige Eingabe",
+                    "ort_id muss eine gueltige UUID sein.");
+            }
+
+            var repository = new OrtRepository(db);
+            var ort = await repository.LesenAsync(id);
+            if (ort is null)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 404, "nicht_gefunden", "Nicht gefunden",
+                    "Der Ort ist unbekannt.");
+            }
+
+            var nachbarn = await repository.NachbarnAsync(id, MaxNachbarn);
+            var zeilen = nachbarn
+                .Select(n => new NachbarZeile(n.OrtId, n.Land, n.Name, n.EntfernungM, n.Rang))
+                .ToList();
+
+            return Results.Json(new NachbarnAntwort(zeilen), statusCode: StatusCodes.Status200OK);
+        });
+    }
+
+    private static async Task<IResult> FuehreAus(HttpContext http, Func<Task<IResult>> aktion)
+    {
+        try
+        {
+            return await aktion();
+        }
+        catch (ArgumentException ex)
+        {
+            return ProblemHelfer.Fehler(http, 400, "eingabe", "Ungueltige Eingabe", ex.Message);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ProblemHelfer.Fehler(http, 400, "vorgang_nicht_moeglich", "Vorgang nicht moeglich", ex.Message);
+        }
+    }
+}

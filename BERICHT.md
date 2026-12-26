@@ -1,7 +1,7 @@
 # Rückmeldung von Zoo Code
 
 Kennung: MYS-06-03
-Status: AUSSTEHEND
+Status: IN_ARBEIT
 
 Geänderte Dateien:
 - (bitte eintragen)

@@ -37,6 +37,7 @@ public static class DependencyInjection
         BeitragEndpunkte.Map(endpoints);
         TerminEndpunkte.Map(endpoints);
         TerminwahlEndpunkte.Map(endpoints);
+        OrteEndpunkte.Map(endpoints);
         return endpoints;
     }
 }

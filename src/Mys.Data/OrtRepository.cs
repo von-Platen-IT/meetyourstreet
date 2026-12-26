@@ -57,6 +57,26 @@ public sealed class OrtRepository
         return rows.AsList();
     }
 
+    public async Task<IReadOnlyList<OrtNachbarEintrag>> NachbarnAsync(Guid ortId, int limit)
+    {
+        if (limit <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(limit));
+        }
+
+        using var connection = _db.Oeffne();
+        var rows = await connection.QueryAsync<OrtNachbarEintrag>(
+            """
+            SELECT n.nachbar_ort_id AS OrtId, o.land, o.name, n.entfernung_m, n.rang
+            FROM ort_nachbar n
+            JOIN ort o ON o.ort_id = n.nachbar_ort_id
+            WHERE n.ort_id = @OrtId
+            ORDER BY n.rang
+            LIMIT @Limit;
+            """, new { OrtId = ortId, Limit = limit });
+        return rows.AsList();
+    }
+
     public async Task GueltigkeitAktualisierenAsync(Guid ortId, DateTimeOffset? gueltigBis, DateTimeOffset zuletztGesehenAm)
     {
         using var connection = _db.Oeffne();
