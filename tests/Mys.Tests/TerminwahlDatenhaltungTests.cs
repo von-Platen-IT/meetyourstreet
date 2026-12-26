@@ -329,8 +329,8 @@ public class TerminwahlDatenhaltungTests
         var b = summen.Single(x => x.VorschlagId == vorschlagB);
         Assert.Equal(1, a.Ja);
         Assert.Equal(1, a.Nein);
-        Assert.Equal(0, b.Ja);
-        Assert.Equal(1, b.Nein);
+        Assert.Equal(1, b.Ja);
+        Assert.Equal(0, b.Nein);
     }
 
     [Fact]

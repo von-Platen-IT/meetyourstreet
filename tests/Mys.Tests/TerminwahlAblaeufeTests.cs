@@ -159,6 +159,26 @@ public class TerminwahlAblaeufeTests
         return (terminwahlId, vorschlaege[0].VorschlagId, vorschlaege[1].VorschlagId);
     }
 
+    private static async Task<(Guid WahlId, Guid VorschlagId)> FremdeWahlAsync(Guid initiativeId)
+    {
+        var repository = new TerminwahlRepository(new MysDb(ConnectionString()));
+        var wahlId = await repository.WahlAnlegenAsync(new TerminwahlEintrag
+        {
+            InitiativeId = initiativeId,
+            Zustand = TerminwahlRegeln.ZustandOffen,
+            ErstelltAm = DateTimeOffset.UtcNow
+        });
+        var vorschlagId = await repository.VorschlagAnlegenAsync(new TerminwahlVorschlagEintrag
+        {
+            TerminwahlId = wahlId,
+            BeginnAm = new DateTimeOffset(2026, 8, 1, 16, 0, 0, TimeSpan.Zero),
+            EndeAm = new DateTimeOffset(2026, 8, 1, 18, 0, 0, TimeSpan.Zero),
+            Zeitzone = "Europe/Berlin",
+            ErstelltAm = DateTimeOffset.UtcNow
+        });
+        return (wahlId, vorschlagId);
+    }
+
     [Fact]
     public async Task LeitungLegtZweiVorschlaegeAnUndWahlIstOffen()
     {
@@ -217,7 +237,7 @@ public class TerminwahlAblaeufeTests
     {
         var (initiativeId, leitung, mitglied, fremd) = await VorbereitenAsync();
         var (terminwahlId, vorschlagA, _) = await WahlMitVorschlaegenAsync(initiativeId, leitung);
-        var (andereWahl, _, _) = await WahlMitVorschlaegenAsync(initiativeId, leitung);
+        var (andereWahl, _) = await FremdeWahlAsync(initiativeId);
         var ablauf = Ablaeufe();
 
         var nichtMitglied = await ablauf.StimmeSetzenAsync(terminwahlId, fremd, vorschlagA, TerminwahlRegeln.StimmeJa);
@@ -290,7 +310,7 @@ public class TerminwahlAblaeufeTests
     {
         var (initiativeId, leitung, mitglied, _) = await VorbereitenAsync();
         var (terminwahlId, vorschlagA, _) = await WahlMitVorschlaegenAsync(initiativeId, leitung);
-        var (andereWahl, _, _) = await WahlMitVorschlaegenAsync(initiativeId, leitung);
+        var (andereWahl, _) = await FremdeWahlAsync(initiativeId);
         var ablauf = Ablaeufe();
 
         var fremderVorschlag = await ablauf.BestaetigenAsync(andereWahl, leitung, vorschlagA);
