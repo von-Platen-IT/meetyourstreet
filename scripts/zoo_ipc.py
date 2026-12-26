@@ -83,10 +83,13 @@ def main():
             "commandName": "StartNewTask",
             "data": {
                 "text": args.text,
+                "configuration": {},
                 "newTab": bool(args.new_tab),
             },
         },
     }
+    if args.request_id:
+        payload["data"]["data"]["requestId"] = args.request_id
     _send_frame(sock, "message", payload)
     print("StartNewTask gesendet")
 
@@ -95,7 +98,6 @@ def main():
         sock.close()
         return 0
 
-    payload["data"]["data"]["requestId"] = args.request_id
     while time.time() < deadline:
         try:
             frame = _recv_frame(sock)

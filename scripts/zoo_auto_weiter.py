@@ -81,6 +81,25 @@ def main():
     if not SOCKET.exists():
         return 0
 
+    # Arbeitsbereich prüfen: der zuletzt benutzte VS-Code-Ordner muss das Projekt sein.
+    ws_root = pathlib.Path.home() / ".config/Code/User/workspaceStorage"
+    if ws_root.is_dir():
+        ordner = sorted((p for p in ws_root.iterdir() if p.is_dir()), key=lambda p: p.stat().st_mtime, reverse=True)
+        aktuell = None
+        for p in ordner[:6]:
+            wj = p / "workspace.json"
+            try:
+                if wj.exists() and wj.stat().st_size > 0:
+                    m = re.search(r'"folder"\s*:\s*"([^"]*)"', wj.read_text(encoding="utf-8"))
+                    if m:
+                        aktuell = m.group(1).replace("file://", "")
+                        break
+            except OSError:
+                continue
+        if aktuell is not None and pathlib.Path(aktuell) != BASIS:
+            protokoll(f"{kennung}: nicht gestartet, VS-Code-Arbeitsordner ist {aktuell} statt {BASIS}")
+            return 0
+
     r = subprocess.run(
         [sys.executable, str(HELFER), "--socket", str(SOCKET), "start", "Weiter", "--request-id", kennung],
         capture_output=True, text=True, timeout=40,
