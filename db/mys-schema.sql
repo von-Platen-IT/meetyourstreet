@@ -334,14 +334,55 @@ CREATE INDEX ix_kontaktanfrage_an ON kontaktanfrage (an_konto_id, zustand, erste
 CREATE INDEX ix_kontaktanfrage_von ON kontaktanfrage (von_konto_id, zustand, erstellt_am, kontaktanfrage_id);
 
 -- ---------------------------------------------------------------------------
+-- initiative und initiative_mitglied (datastructure.md Teil 4 § 40; M33, M37)
+-- ---------------------------------------------------------------------------
+CREATE TABLE initiative (
+    initiative_id        uuid PRIMARY KEY DEFAULT uuidv7(),
+    ursprung_beitrag_id  uuid NOT NULL UNIQUE REFERENCES beitrag (beitrag_id),
+    titel                text NOT NULL CHECK (char_length(titel) > 0),
+    ziel                 text NOT NULL CHECK (char_length(ziel) > 0),
+    zustand              text NOT NULL CHECK (zustand IN ('aktiv', 'abgeschlossen', 'geschlossen')),
+    leitung_konto_id     uuid NOT NULL REFERENCES konto (konto_id),
+    erstellt_am          timestamptz NOT NULL,
+    abgeschlossen_am     timestamptz,
+    geschlossen_am       timestamptz,
+    ergebnis_beitrag_id  uuid REFERENCES beitrag (beitrag_id),
+    -- Bei abgeschlossen ist abgeschlossen_am gesetzt.
+    CHECK (zustand <> 'abgeschlossen' OR abgeschlossen_am IS NOT NULL),
+    -- Bei geschlossen ist geschlossen_am gesetzt.
+    CHECK (zustand <> 'geschlossen' OR geschlossen_am IS NOT NULL)
+);
+
+-- Suchwege (datastructure.md § 45): aktive/abgeschlossene Initiativen, Ursprungsbeitrag.
+CREATE INDEX ix_initiative_zustand ON initiative (zustand, erstellt_am, initiative_id);
+
+CREATE TABLE initiative_mitglied (
+    initiative_id   uuid NOT NULL REFERENCES initiative (initiative_id),
+    konto_id        uuid NOT NULL REFERENCES konto (konto_id),
+    rolle           text NOT NULL CHECK (rolle IN ('mitglied', 'leitung')),
+    gueltig_von     timestamptz NOT NULL,
+    gueltig_bis     timestamptz,
+    ausgetreten_am  timestamptz,
+    beitritt_am     timestamptz NOT NULL,
+    PRIMARY KEY (initiative_id, konto_id, gueltig_von)
+);
+
+-- Eindeutig: aktive Mitgliedschaft je (initiative_id, konto_id).
+CREATE UNIQUE INDEX ux_initiative_mitglied_aktiv
+    ON initiative_mitglied (initiative_id, konto_id)
+    WHERE gueltig_bis IS NULL;
+-- Suchwege (datastructure.md § 45): Mitgliedschaften eines Kontos, Mitglieder einer Initiative.
+CREATE INDEX ix_initiative_mitglied_konto ON initiative_mitglied (konto_id, gueltig_bis);
+CREATE INDEX ix_initiative_mitglied_rolle ON initiative_mitglied (initiative_id, rolle, gueltig_bis);
+
+-- ---------------------------------------------------------------------------
 -- gespraech und gespraech_teilnehmer (datastructure.md Teil 4 § 38)
 -- ---------------------------------------------------------------------------
 CREATE TABLE gespraech (
     gespraech_id        uuid PRIMARY KEY DEFAULT uuidv7(),
     art                 text NOT NULL CHECK (art IN ('einzel', 'gruppe')),
     kontaktanfrage_id   uuid REFERENCES kontaktanfrage (kontaktanfrage_id),
-    -- Fremdverweis auf initiative folgt mit WP-05c, sobald die Tabelle angelegt ist.
-    initiative_id       uuid,
+    initiative_id       uuid REFERENCES initiative (initiative_id),
     zustand             text NOT NULL CHECK (zustand IN ('aktiv', 'beendet', 'geloescht')),
     erstellt_am         timestamptz NOT NULL,
     beendet_am          timestamptz,
