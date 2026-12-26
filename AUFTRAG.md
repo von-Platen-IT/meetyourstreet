@@ -1,45 +1,48 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-05B-01
+Kennung: MYS-05B-02
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-05b · Teil 1: Nachbarschaftshilfe und Zusagen — Kernregeln, Tabellen und Abläufe (M32, M34)
+## WP-05b · Teil 2: Nachbarschaftshilfe und Zusagen — HTTP-Endpunkte und Routen (M32, M34)
 
-Rolle: Kern-Regeln, Datenhaltung/Zugriff. WP-05a (MYS-05A-01 bis -05) ist abgenommen; damit sind gemeinsamer Raum, Meldungen, Sperren, Moderation und der private Kontaktweg fertig. Jetzt beginnt **WP-05b** (Nachbarschaftshilfe und Zusagen, M32, M34) mit den Daten: den zwei Tabellen `hilfegesuch` und `zusage`, den Kernregeln und den Abläufen. **Kein** HTTP-Endpunkt, **keine** Route, **keine** Oberfläche, **kein** SignalR, **kein** RWI-Aufruf, **keine** Initiative und keine Terminwahl (folgen mit WP-05c). Die Tabellen `hilfegesuch` und `zusage` sind in `datastructure.md` § 28 bzw. § 41 bereits vollständig definiert; es entsteht keine weitere Tabelle.
+Rolle: Schnittstellen (HTTP). WP-05b Teil 1 (MYS-05B-01) ist abgenommen: die Tabellen `hilfegesuch` und `zusage`, die Kernregeln (`HilfeRegeln`, `ZusageRegeln`) und die Abläufe (`HilfeAblaeufe`, `ZusageAblaeufe`, Repositories) stehen. Teil 2 legt nur die HTTP-Endpunkte offen und trägt die bestätigten Vorgänge in die Schnittstellendatei ein. **Keine** Oberfläche, **kein** SignalR, **kein** RWI-Aufruf, **keine** neue Tabelle, **keine** Schemaänderung, keine Initiative und keine Terminwahl.
 
-**Vorab — Schritt 0:** Es entstehen genau zwei neue Tabellen. Prüfe mit `grep -rn "DROP TABLE" tests/`, dass die vorhandenen `DROP TABLE`-Listen in allen Testdateien stehen; ergänze sie je Datei um `hilfegesuch` und `zusage` mit `CASCADE` (Reihenfolge vor `beitrag`, `konto`).
+**Vorab — Schritt 0:** `src/Mys.Core` und `src/Mys.Data` aus Teil 1 bleiben unverändert; die Endpunkte rufen ausschließlich die vorhandenen Abläufe `HilfeAblaeufe` und `ZusageAblaeufe` auf (kein Nachbau von Regeln im Web, V2).
 
 **Erlaubte Änderungen (nur diese Dateien):**
-- `db/mys-schema.sql` — die zwei Tabellen `hilfegesuch` und `zusage` nach `datastructure.md` § 28 und § 41 ergänzen: Spalten, fachliche Typen (`uuid`, `timestamptz`), Primärschlüssel, Eindeutigkeit (`hilfegesuch.beitrag_id`; aktive Zusage je `(beitrag_id, konto_id)`), Fremdverweise (`beitrag`, `konto`), sinnvolle Indizes für die offene Hilfe-Liste und die Zusageliste. Sonst keine Änderung am Schema.
-- `src/Mys.Core/HilfeRegeln.cs` — **neu**, im Stil von `PrivatRegeln.cs`: Standskonstanten (`gesucht`, `hilfe_gefunden`, `erledigt`), Übergangsprüfung und eine reine Sichtbarkeitsregel (nur `gesucht` in der offenen Liste). Kein Datenbank- oder Oberflächenbezug (V2).
-- `src/Mys.Core/ZusageRegeln.cs` — **neu**, im Stil von `PrivatRegeln.cs`: Zustandskonstanten (`zugesagt`, `zurueckgezogen`) und die reine Regel, dass nur die Organisation (Verfasser des Beitrags) die Zusageliste liest. Kein Datenbank- oder Oberflächenbezug (V2).
-- `src/Mys.Data/HilfegesuchRepository.cs` — **neu**: Anlegen (je Beitrag höchstens eines), Lesen, offene Liste (`stand = 'gesucht'`), optimistisches Setzen des Standes (nur bei passendem Ausgangsstand).
-- `src/Mys.Data/ZusageRepository.cs` — **neu**: Zusagen/Umschalten je `(beitrag_id, konto_id)` (keine zweite Zeile), Lesen, Liste je Beitrag.
-- `src/Mys.Data/HilfeAblaeufe.cs` — **neu**: `HilfeAblaeufe` mit Eröffnen (nur aus einem eigenen, veröffentlichten Beitrag), Stand setzen (hilfe_gefunden), erledigen, wiedereröffnen und Rücknahme; Ergebnistypen frei.
-- `src/Mys.Data/ZusageAblaeufe.cs` — **neu**: `ZusageAblaeufe` mit zusagen und zurücknehmen; Ergebnistypen frei.
-- `tests/Mys.Tests/HilfeZusageTests.cs` — **neu**: echte Prüfdatenbank wie `PrivatTests.cs`, deckt die Prüfläufe der Abnahme ab.
-- `tests/Mys.Tests/*.cs` (vorhanden) — nur die `DROP TABLE`-Listen nach Schritt 0; sonst unverändert.
-- `docs/hilfe-teil1-protokoll.md` — **neu**. Beispiel und Gegenbeispiel je Fall, Nachweis mit Zahlen, keine Zugangsdaten.
+- `src/Mys.Web/HilfeEndpunkte.cs` — **neu**, im Stil von `MeldeEndpunkte.cs`/`KontaktEndpunkte.cs`, Basis `/api/mys/v1`:
+  - `POST /beitraege/{beitragId:guid}/hilfegesuch` — eröffnen.
+  - `GET /hilfegesuche` — offene Liste.
+  - `PATCH /hilfegesuche/{hilfegesuchId:guid}` — Stand setzen (`stand` im Rumpf).
+  - `POST /beitraege/{beitragId:guid}/zusagen` — zusagen.
+  - `DELETE /beitraege/{beitragId:guid}/zusagen` — Zusage zurücknehmen.
+  - `GET /beitraege/{beitragId:guid}/zusagen` — Zusageliste (nur Organisation).
+  Jeder Endpunkt mit `SitzungFilter`; Schreibvorgänge zusätzlich `KontoRegeln.DarfSchreiben` (bestätigte Ortszugehörigkeit); Antworten `Cache-Control: no-store`; Fehler als Problem Details über `ProblemHelfer`.
+- `src/Mys.Web/DependencyInjection.cs` — nur `HilfeEndpunkte.Map(endpoints);` in `MapMysApi` ergänzen.
+- `tests/Mys.Tests/HilfeEndpunktTests.cs` — **neu**, echte Prüfdatenbank wie `KontaktEndpunktTests.cs`; die Endpunkte über den HTTP-Client prüfen, nicht die Abläufe direkt.
+- `docs/01-mys-schnittstelle.md` — **nur** Abschnitt 2: die Zeilen „Zusagen“ und „Zusage zurücknehmen“ als bestätigt führen und „Hilfegesuch eröffnen“, „Offene Hilfegesuche“, „Hilfegesuch: Stand setzen“ sowie „Zusageliste“ ergänzen; Abschnitt 7: API-01 und API-04 auf `[ENT]` für Nachbarschaftshilfe und Zusagen (E-MYS-31, E-MYS-32) nachziehen. Sonst unverändert.
+- `docs/hilfe-teil2-protokoll.md` — **neu**. Beispiel und Gegenbeispiel je Fall, Nachweis mit Zahlen, keine Zugangsdaten.
 
-**Ausgeschlossen:** kein HTTP-Endpunkt, keine Route, kein Sitzungsfilter; keine Oberfläche und keine Vorlage; keine Änderung an `uistructure.md`, `README.md`, `abbildung-rwi.md`, `docs/entscheidungen.md`, `docs/01-mys-schnittstelle.md`; keine Änderung am RWI-Projekt; kein `IRwiZugriff`-Aufruf; keine Tabelle außer `hilfegesuch` und `zusage`; keine Initiative-, Terminwahl- oder Termintabellen; keine neue Löschfrist erfinden.
+**Ausgeschlossen:** keine Oberfläche und keine Vorlage; keine Änderung an `uistructure.md`, `README.md`, `abbildung-rwi.md`, `docs/entscheidungen.md`, `datastructure.md`, `db/mys-schema.sql`; keine Änderung am RWI-Projekt; kein `IRwiZugriff`-Aufruf; kein SignalR; keine neue Tabelle; kein Nachbau von Kernregeln im Web (V2).
 
-**Fachliche Vorgabe (entschieden, `[ENT]`, E-MYS-29, E-MYS-30):**
-- **Nachbarschaftshilfe (M34, § 28, § 30).** Ein Hilfegesuch hängt an genau einem eigenen Beitrag (`beitrag_id` eindeutig; `suchende_konto_id` = Verfasser des Beitrags). Es wird nur aus einem **eigenen**, veröffentlichten Beitrag eröffnet; ein zweiter Eröffnungsversuch zum selben Beitrag ist kein Fehler, sondern liefert dasselbe Hilfegesuch (idempotent über die Eindeutigkeit). Nur die suchende Person stellt den Stand um: `gesucht` → `hilfe_gefunden` → `erledigt`; Rücknahme `hilfe_gefunden` → `gesucht`; Wiederöffnen `erledigt` → `gesucht`. `geschlossen_am` wird bei `erledigt` gesetzt, `wiedereroeffnet_am` bei der Rückkehr von `erledigt` auf `gesucht`; `stand_geaendert_am` wird bei jeder Änderung gesetzt. **Nur `gesucht` erscheint in der offenen Liste.** „Ich helfe“ ist eine Kontaktanfrage nach M23 (bereits gebaut) und wird **nicht** im Hilfegesuch gespeichert; die helfende Person wird nicht öffentlich genannt.
-- **Zusagen (M32, § 41).** Eine Zusage hängt an einem Beitrag. Je `(beitrag_id, konto_id)` gibt es **eine** Zeile; doppelte Betätigung erzeugt keine zweite Zusage. Rücknahme setzt `zustand = zurueckgezogen` und `zurueckgezogen_am`; erneutes Zusagen setzt dieselbe Zeile wieder auf `zugesagt` (kein zweites Duplikat). Nur die Organisation liest die Zusageliste; bis zur Initiative (WP-05c) ist das der **Verfasser des Beitrags** (`beitrag.verfasser_konto_id`). Eine Zusage öffnet weder Gruppe noch Privatgespräch und ist kein Gruppenbeitritt.
+**Fachliche Vorgabe (entschieden, `[ENT]`, E-MYS-31, E-MYS-32):**
+- **Hilfegesuch (M34).** `POST /beitraege/{beitrag_id}/hilfegesuch` eröffnet aus einem **eigenen, veröffentlichten** Beitrag; ein fremder Beitrag → `403`, ein unveröffentlichter eigener → `403`/`404` nach den vorhandenen Abläufen; ein zweiter Aufruf zum selben Beitrag → `200` mit demselben Hilfegesuch (idempotent, kein zweites). `GET /hilfegesuche` liefert nur `stand = gesucht`, neueste zuerst. `PATCH /hilfegesuche/{id}` setzt `stand` (`hilfe_gefunden`, `erledigt`, `gesucht`); nur die suchende Person, sonst `403`; unzulässiger Übergang → `409`. „Ich helfe“ bleibt der vorhandene Kontaktendpunkt (M23, E-MYS-27) und wird **nicht** neu gebaut.
+- **Zusagen (M32).** `POST /beitraege/{beitrag_id}/zusagen` → `201` neu / `200` schon zugesagt; `DELETE` → `204` (wiederholt idempotent); `GET /beitraege/{beitrag_id}/zusagen` liefert die Liste **nur** dem Verfasser (Organisation), sonst `403`. Eine Zusage öffnet weder Gruppe noch Privatgespräch.
 
 **Schritte:**
-1. Voraussetzungen lesen: `AGENTS.md`; `datastructure.md` § 28, § 30 (Hilfegesuch), § 41, § 45, § 48; README § 7.2 (M32, M34); `src/Mys.Core/PrivatRegeln.cs`, `src/Mys.Data/PrivatAblaeufe.cs` und `tests/Mys.Tests/PrivatTests.cs` als Stilvorbild; `docs/privat-teil1-protokoll.md` als Vorbild für das Protokoll.
+1. Voraussetzungen lesen: `AGENTS.md`; `docs/01-mys-schnittstelle.md` § 2, § 7; `src/Mys.Web/MeldeEndpunkte.cs` und `KontaktEndpunkte.cs` als Stilvorbild; `tests/Mys.Tests/KontaktEndpunktTests.cs`; `src/Mys.Data/HilfeAblaeufe.cs`, `ZusageAblaeufe.cs`; `docs/hilfe-teil1-protokoll.md`.
 2. Zuerst einen gezielten fehlschlagenden Test zeigen, dann minimal umsetzen, erneut prüfen.
 3. `dotnet build Mys.slnx` und `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank (Container `mys-db`, Port 5435) ausführen und die Zahlen melden (übersprungene getrennt).
 
-**Abnahme:** Bisherige 151 Tests bleiben grün; neue Tests grün:
-- Hilfegesuch nur aus einem **eigenen**, veröffentlichten Beitrag; ein fremder Beitrag wird abgewiesen. Ein zweiter Eröffnungsversuch zum selben Beitrag erzeugt kein zweites Hilfegesuch.
-- Nur die suchende Person ändert den Stand; ein Dritter wird abgewiesen. Die Übergänge `gesucht` → `hilfe_gefunden` → `erledigt`, die Rücknahme (`hilfe_gefunden` → `gesucht`) und das Wiederöffnen (`erledigt` → `gesucht`) setzen die richtigen Zeitpunkte.
-- Offene Liste: nur `stand = 'gesucht'` erscheint; `hilfe_gefunden` und `erledigt` erscheinen nicht (Gegenprobe).
-- Zusage: doppelte Betätigung erzeugt keine zweite Zusage; Rücknahme setzt `zustand = zurueckgezogen`; erneutes Zusagen reaktiviert dieselbe Zeile ohne Duplikat.
-- Zusageliste: nur der Verfasser des Beitrags (Organisation) sieht sie; ein Dritter sieht sie nicht (Gegenprobe).
-- Kein `IRwiZugriff`-Aufruf in diesem Paket; keine Tabelle außer `hilfegesuch` und `zusage`.
+**Abnahme:** Bisherige 159 Tests bleiben grün; neue Tests grün:
+- Eröffnen: eigener veröffentlichter Beitrag → `201`/`200`; fremder Beitrag → `403`; unveröffentlichter eigener Beitrag → `403`; zweiter Aufruf → `200` mit demselben Hilfegesuch (kein zweites).
+- Offene Liste: nur `stand = gesucht` erscheint; `hilfe_gefunden` und `erledigt` erscheinen nicht (Gegenprobe).
+- Stand setzen: nur die suchende Person; ein Dritter → `403`; unzulässiger Übergang → `409`; `erledigt` setzt `geschlossen_am`.
+- Zusage: `201` neu, `200` bei doppelter Betätigung (keine zweite Zusage); `DELETE` → `204`; erneutes Zusagen reaktiviert dieselbe Zeile.
+- Zusageliste: Verfasser → `200` mit Liste; ein Dritter → `403` (Gegenprobe).
+- Ohne gültige Sitzung → `401`; ohne bestätigte Ortszugehörigkeit → `403`.
+- Kein `IRwiZugriff`-Aufruf; keine Tabelle außer `hilfegesuch` und `zusage`; `src/Mys.Core` und `src/Mys.Data` unverändert.
 Keine anderen Dateien geändert.
 
 Kurzbericht gemäß AGENTS.md. Keine Folgeaufträge, dann Stopp.
