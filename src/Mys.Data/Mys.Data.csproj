@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <PackageId>ItKuemmerer.MeetYourStreet.Data</PackageId>
+    <RootNamespace>ItKuemmerer.MeetYourStreet.Data</RootNamespace>
+    <Description>MeetYourStreet: Persistenz mit Dapper und PostgreSQL.</Description>
+    <PackageTags>meetyourstreet;data;dapper;postgresql;dotnet10</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Mys.Core\Mys.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Ortskatalog\verwaltungscodes\*.json" LogicalName="Mys.Data.Ortskatalog.verwaltungscodes.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Dapper" Version="2.1.100" />
+    <PackageReference Include="Npgsql" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.0" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,14 @@
+services:
+  mys-db:
+    image: postgres:19
+    environment:
+      POSTGRES_DB: mys
+      POSTGRES_USER: mys
+      POSTGRES_PASSWORD: ${MYS_DB_PASSWORD}
+    ports:
+      - "5435:5432"
+    volumes:
+      - mys-db-data:/var/lib/postgresql
+
+volumes:
+  mys-db-data:

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>ItKuemmerer.MeetYourStreet.Ortskatalog</RootNamespace>
+    <AssemblyName>Mys.Ortskatalog</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <Description>MeetYourStreet: Importwerkzeug fuer den Ortskatalog (geonames dump und zip).</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Mys.Core\Mys.Core.csproj" />
+    <ProjectReference Include="..\..\src\Mys.Data\Mys.Data.csproj" />
+  </ItemGroup>
+
+</Project>

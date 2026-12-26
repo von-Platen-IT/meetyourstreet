@@ -1,0 +1,24 @@
+{
+  "land": "DE",
+  "fassung": "1",
+  "stand": "2026-12-26",
+  "quelle": "datastructure.md § 7 (ORT-09), geprueftes Deutschland-Mapping",
+  "admin1": {
+    "BW": "01",
+    "BY": "02",
+    "HB": "03",
+    "HH": "04",
+    "HE": "05",
+    "NI": "06",
+    "NW": "07",
+    "RP": "08",
+    "SL": "09",
+    "SH": "10",
+    "BB": "11",
+    "MV": "12",
+    "SN": "13",
+    "ST": "14",
+    "TH": "15",
+    "BE": "16"
+  }
+}

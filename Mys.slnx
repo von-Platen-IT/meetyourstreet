@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Mys.Core/Mys.Core.csproj" />
+    <Project Path="src/Mys.Data/Mys.Data.csproj" />
+    <Project Path="src/Mys.Web/Mys.Web.csproj" />
+    <Project Path="src/Mys.Api/Mys.Api.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Mys.Ortskatalog/Mys.Ortskatalog.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Mys.Tests/Mys.Tests.csproj" />
+  </Folder>
+</Solution>

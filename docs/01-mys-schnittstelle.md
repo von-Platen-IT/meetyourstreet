@@ -1,0 +1,172 @@
+# MeetYourStreet · Schnittstelle von mys
+
+**Fassung:** 0.8 · **Stand:** 24.12.2026 · **Rolle:** Schnittstellen · **Geltungsbereich:** WP-00d, zweiter Durchgang. Kein Programmcode, kein SQL, keine Änderung am RWI, keine Änderung an `datastructure.md` oder `uistructure.md`.
+
+**Quellen:** README §§ 3.2–3.9, 5, 7; VORAB-PLAN.md WP-00d; `uistructure.md` A1–A11 (nur für die Zuordnung der Ansichten); `abbildung-rwi.md` (RWI-Zuordnung). **Was nicht belegt ist, bleibt als Vorschlag markiert.** Die Endpunkte sind teils offen (UI-01); die hier genannten Pfade sind Vorschläge, keine erfundenen Zusagen.
+
+## 1. Grundlagen
+
+- **Basis:** `/api/mys/v1`; beim Einbau in einen Wirt konfigurierbar (M48, README § 3.3). Die Oberfläche spricht nur mys an, nie den RWI.
+- **Format:** JSON (`application/json; charset=utf-8`); Fehler als Problem Details (`application/problem+json`) mit `type`, `title`, `status`, `detail`, `instance`. Jeder Fehler erscheint in der Oberfläche als Satz in einfacher Sprache mit Vorschlag; der technische Code steht klein darunter (M16).
+- **Wiederholte Aufträge:** einheitlicher `idempotenz_schluessel`, **global eindeutig** für den Vorgang `anlegen` (nicht je Konto und Vorgang); gleicher Schlüssel mit demselben Inhalt liefert dasselbe Ergebnis; abweichender Inhalt ist `409`; derselbe Schlüssel liefert einem anderen Konto nie einen fremden Beitrag; für `bearbeiten` und `widerrufen` gilt die `beitrag_id`.
+- **Kein zweiter Schreibweg:** Änderungen nur über die Webschnittstelle; SignalR ist nur ein Hinweis nach erfolgreicher Speicherung (V4). Keine Datenbank von außen, kein direkter RWI-Zugriff aus dem Browser.
+- **Rechte:** Der Dienst prüft bei jedem Zugriff (V4). Eine Echtzeitverbindung ist kein Zugriffsrecht.
+- **Keine Zugangsdaten, keine feste Betreiber-Domain:** Die Heimatadresse ist Konfiguration der Instanz (A1–A5, ZM8); Betreiberangaben sind Konfiguration (O1).
+
+## 2. Vorgänge
+
+Die Spalten folgen dem Auftrag: Aufrufer, Recht, Eingabe, Erfolg, Wiederholung, Fehler, Sichtbarkeit, Hinweisbereich. **Endpunkte sind Vorschläge**, soweit nicht belegt (`GET /api/mys/v1/meta` ist durch M01 belegt; `realtime` durch README § 3.8).
+
+| Vorgang | Vorschlag Endpunkt | Aufrufer | Recht | Eingabe | Erfolg | Wiederholung | Fehler | Sichtbarkeit | Hinweisbereich |
+|---|---|---|---|---|---|---|---|---|---|
+| **Anlegen (Aushang)** | `POST /api/mys/v1/beitraege` | Nachbar | Konto mit bestätigter Ortszugehörigkeit | Text 10–2.000 Zeichen, Art, Ort, optional Thema, `idempotenz_schluessel` | `201` mit `beitrag_id`; zuerst lokal gesichert, dann indexiert, dann veröffentlicht (E29) | Schlüssel global eindeutig für `anlegen`; gleicher Schlüssel + gleicher Inhalt → derselbe Beitrag; abweichender Inhalt → `409`; anderem Konto nie fremder Beitrag | `400` Eingabe, `401` nicht angemeldet, `403` nicht bestätigt, `409` Konflikt, `503` RWI-Ausfall (lokal gesichert) | öffentlich nach Veröffentlichung; vorher unsichtbar | `board` nach Veröffentlichung |
+| **Bearbeiten** | `PATCH /api/mys/v1/beitraege/{beitrag_id}` | Verfasser | nur eigener Beitrag | Text, optional Thema | `200`; `bearbeitet_am` gesetzt; `beitrag_id` und `rwi_kennung` bleiben | über `beitrag_id`; gleicher Inhalt → dasselbe Ergebnis | `400`, `401`, `403`, `404`, `409` | öffentlich; Bearbeitung gekennzeichnet | `board` |
+| **Löschen/Widerrufen** | `DELETE /api/mys/v1/beitraege/{beitrag_id}` | Verfasser | nur eigener Beitrag | Bestätigung | `204`; Text und Verfasserzuordnung entfernt; RWI widerrufen; `widerruf_status` | über `beitrag_id`; wiederholtes Löschen ist idempotent | `401`, `403`, `404`; bei RWI-Ausfall lokal sofort ausgeblendet, Widerruf nachgeholt | sofort aus der Pinnwand; RWI-Karte widerrufen | `board` |
+| **Antworten** | `POST /api/mys/v1/beitraege/{beitrag_id}/antworten` | Nachbar | Konto mit bestätigter Ortszugehörigkeit | Text, `idempotenz_schluessel` | `201` mit `beitrag_id` der Antwort; `elternbeitrag_id` gesetzt | gleicher Schlüssel + gleicher Inhalt → dieselbe Antwort | `400`, `401`, `403`, `404`, `409` | öffentlich; Antwort auf Antwort möglich | `board` |
+| **Zusagen** | `POST /api/mys/v1/beitraege/{beitrag_id}/zusagen` | Nachbar | Konto mit bestätigter Ortszugehörigkeit | `idempotenz_schluessel` | `201`/`200`; Zusage, kein Beitritt | doppelte Betätigung erzeugt keine zweite Zusage | `401`, `403`, `404`, `409` | nur Organisation sieht die Zusageliste | `board` |
+| **Zusage zurücknehmen** | `DELETE /api/mys/v1/beitraege/{beitrag_id}/zusagen` | Nachbar | eigene Zusage | — | `204`; `zustand = zurueckgezogen` | wiederholte Rücknahme idempotent | `401`, `403`, `404` | Zusageliste der Organisation | `board` |
+| **Beitreten** | `POST /api/mys/v1/initiativen/{initiative_id}/mitglieder` | Nachbar | Konto mit bestätigter Ortszugehörigkeit; Initiative aktiv | `idempotenz_schluessel` | `201`/`200`; aktive Mitgliedschaft | gleichzeitiger Doppelbeitritt erzeugt keine zweite aktive Mitgliedschaft | `401`, `403`, `404`, `409` | Mitgliederliste nur intern; Gruppenraum nur für Mitglieder | `inbox`/`board` |
+| **Austreten** | `DELETE /api/mys/v1/initiativen/{initiative_id}/mitglieder/{konto_id}` | Mitglied | eigene Mitgliedschaft | — | `204`; `gueltig_bis`/`ausgetreten_am`; Zugriff endet sofort | wiederholter Austritt idempotent | `401`, `403`, `404` | Zugriff sofort beendet; keine weiteren Hinweise | `inbox`/`board` |
+| **Kontakt anfragen** | `POST /api/mys/v1/kontaktanfragen` | Nachbar | Konto mit bestätigter Ortszugehörigkeit | Empfänger, optional Bezug, kein freier Nachrichtentext | `201`; `zustand = offen` | doppelte Betätigung erzeugt keine zweite offene Anfrage | `400`, `401`, `403`, `404`, `409` | Absender und Bezug sichtbar; kein freier Text | `inbox` |
+| **Kontakt annehmen** | `POST /api/mys/v1/kontaktanfragen/{id}/annehmen` | Empfänger | nur Empfänger | — | `200`; `zustand = angenommen`; Gespräch entsteht | wiederholte Annahme idempotent | `401`, `403`, `404`, `409` | erst nach Annahme können beide schreiben | `inbox` |
+| **Kontakt ablehnen** | `POST /api/mys/v1/kontaktanfragen/{id}/ablehnen` | Empfänger | nur Empfänger | — | `200`; `zustand = abgelehnt`; kein Gespräch | wiederholte Ablehnung idempotent | `401`, `403`, `404` | keine erneute Anfrage ohne Freigabe | `inbox` |
+| **Melden** | `POST /api/mys/v1/meldungen` | Nachbar | Konto mit bestätigter Ortszugehörigkeit | Ziel-Art, Ziel-ID, Grund | `201`; vertraulich | doppelte Meldung erzeugt keine zweite offene Meldung | `400`, `401`, `403`, `404` | nur Berechtigte sehen Meldung und beigefügten Inhalt | `inbox` (nur Berechtigte) |
+| **Blockieren** | `POST /api/mys/v1/sperren` | Nachbar | Konto mit bestätigter Ortszugehörigkeit | blockiertes Konto | `201`; wirkt sofort | doppelte Sperre erzeugt keine zweite aktive Sperre | `400`, `401`, `403`, `404`, `409` | wirkt sofort gegen Anfragen, Einladungen, direkte Nachrichten | `inbox` |
+| **Blockierung aufheben** | `DELETE /api/mys/v1/sperren/{sperre_id}` | Blockierender | eigene Sperre | — | `204`; `aufgehoben_am` | wiederholte Aufhebung idempotent | `401`, `403`, `404` | Wirkung endet | `inbox` |
+| **Terminwahl: Stimme** | `PUT /api/mys/v1/terminwahl/{terminwahl_id}/stimmen/{vorschlag_id}` | Mitglied | nur Mitglieder der Initiative | `ja`/`nein` | `200`; eigene Stimme gesetzt oder geändert | je Person und Vorschlag eine Stimme; Änderung überschreibt | `400`, `401`, `403`, `404` | Summen nur für die Gruppe | `poll` |
+| **Terminwahl: bestätigen** | `POST /api/mys/v1/terminwahl/{terminwahl_id}/bestaetigen` | Leitung | nur Leitung | `gewaehlter_vorschlag_id` derselben Wahl | `200`; `zustand = bestaetigt`; gewählter Vorschlag dauerhaft bestimmt | wiederholte Bestätigung idempotent; fremder Vorschlag → `400`/`409` | `400`, `401`, `403`, `404`, `409` | intern; keine automatische Veröffentlichung | `poll` |
+| **Veröffentlichen (Termin)** | `POST /api/mys/v1/termine/{termin_id}/veroeffentlichen` | Leitung | nur Leitung; Vorschau bestätigt | Vorschau-Bestätigung | `200`; öffentlicher Termin ohne Namen/Stimmen; Karte nach E29 | wiederholte Freigabe idempotent | `400`, `401`, `403`, `404`, `409` | öffentlich; keine internen Angaben | `calendar` |
+| **Zustand im Kopf** | `GET /api/mys/v1/meta` (belegt, M01) | jeder | keines | — | `200`; mys/RWI erreichbar | wiederholbar | `503` bei Ausfall | öffentlich | — |
+| **Echtzeit** | `realtime` unter der API-Basis (belegt, README § 3.8) | angemeldetes Fenster | gültige Sitzung | — | Verbindung; Ereignis `Changed` | Wiederanschluss mit wachsenden Abständen | Verbindungsfehler; REST bleibt maßgeblich | Empfänger serverseitig nach Rechten | `inbox`, `board`, `calendar`, `poll` |
+| **Konto anlegen** | `POST /api/mys/v1/konten` | Gast | keines | lokal: E-Mail, Passwort (zweimal), Anzeigename, Ort; Wirt: Quelle + externe Kennung, Anzeigename, Ort; `idempotenz_schluessel` | `201` mit `konto_id`; lokal E-Mail-Bestätigung angelegt; bei Wirt keine zweite Registrierung | doppelte E-Mail → `409` nur für lokale Konten (`betriebsart = eigenstaendig`); bei Wirt keine E-Mail-Pflicht; gleicher Schlüssel + gleicher Inhalt → dasselbe Konto | `400`, `409`, `422` (Ort fehlt) | Konto privat; keine personenbezogene Kennung im RWI | keiner |
+| **E-Mail bestätigen** | `POST /api/mys/v1/konto/email-bestaetigen` | Gast/Nachbar | gültiger Token | Token | `200`; `email_bestaetigt_am` gesetzt; Token verbraucht | Token kurze Gültigkeit, einmalig verwendbar; neuer Token macht alten ungültig | `400`, `404`, `409` | privat | keiner |
+| **Passwort zurücksetzen** | `POST /api/mys/v1/konto/passwort-reset` | Gast | gültiger Token | Token, neues Passwort | `200`; `passwort_hash` und `sicherheits_stempel` neu; alle Sitzungen widerrufen | Token kurze Gültigkeit, einmalig verwendbar; neuer Token macht alten ungültig | `400`, `404`, `409` | privat | keiner |
+| **Ort bestätigen** | `POST /api/mys/v1/konto/ort-bestaetigen` | Nachbar | eigenes Konto; Bestätigungsweg | `ort_id`, Weg (Bürgschaft/Postkarte/mündlich), Token/Kennzeichen | `200`; `ortszugehoerigkeit_status = bestaetigt`; an `ort_id` gebunden | Token einmalig; Wohnortwechsel macht alte Bestätigung ungültig | `400`, `401`, `403`, `404`, `409` | privat | keiner |
+| **Anmelden** | `POST /api/mys/v1/sitzungen` | Gast/Nachbar | keines | lokal: E-Mail + Passwort; Wirt: Wirtsauthentifizierung | `200`; Sitzung mit Ablauf und `geraet_kennung` | mehrere Sitzungen je Konto erlaubt | `400`, `401`, `403` (gesperrt/gelöscht) | Sitzung privat | keiner |
+| **Abmelden** | `DELETE /api/mys/v1/sitzungen/{sitzung_id}` | angemeldetes Konto | eigene Sitzung | — | `204`; Sitzung widerrufen; gezieltes Abmelden je Gerät | wiederholtes Abmelden idempotent | `401`, `404` | privat | keiner |
+| **Angemeldet bleiben** | `GET /api/mys/v1/sitzungen/aktuell` | angemeldetes Konto | gültige Sitzung | — | `200`; Sitzung gültig bis Ablauf | wiederholbar | `401` | privat | keiner |
+| **Initiative gründen** | `POST /api/mys/v1/initiativen` | Verfasser eines bestehenden Aushangs | nur Verfasser | `ursprung_beitrag_id`, Titel, Ziel | `201` mit `initiative_id`; Gruppe und Mitgliedschaft in mys; öffentliche Karte nur nach E29 (Ursprungsbeitrag bleibt) | je Ursprungsbeitrag eine Initiative; gleicher Schlüssel → dieselbe Initiative | `400`, `401`, `403`, `404`, `409` | öffentliche Einladung bleibt der Ursprungsbeitrag; Mitgliedschaft intern | `board`/`inbox` |
+| **Termin anlegen** | `POST /api/mys/v1/termine` | Nachbar | Konto mit bestätigter Ortszugehörigkeit | Titel, Beginn, Ende, Ort, Zeitzone, optional kostenlos, Sichtbarkeit, `idempotenz_schluessel` | `201` mit `termin_id`; öffentliche Karte nur nach E29 | gleicher Schlüssel + gleicher Inhalt → derselbe Termin | `400`, `401`, `403`, `404`, `409` | öffentlich nach Freigabe | `calendar` |
+| **Termin bearbeiten** | `PATCH /api/mys/v1/termine/{termin_id}` | Verfasser/Leitung | eigener Termin oder Leitung | Felder | `200`; Änderungen ersetzen den Eintrag | über `termin_id`; gleicher Inhalt → dasselbe Ergebnis | `400`, `401`, `403`, `404`, `409` | öffentlich | `calendar` |
+| **Termin absagen** | `POST /api/mys/v1/termine/{termin_id}/absagen` | Verfasser/Leitung | eigener Termin oder Leitung | Grund | `200`; `zustand = abgesagt`; Absage am alten Verweis sichtbar | wiederholte Absage idempotent | `401`, `403`, `404` | öffentlich; Absage sichtbar | `calendar` |
+| **Ergebnis veröffentlichen** | `POST /api/mys/v1/initiativen/{initiative_id}/ergebnis` | Leitung | nur Leitung | Ergebnistext, Vorschau-Bestätigung | `201`/`200`; öffentlicher Ergebnisbeitrag; öffentliche Karte nach E29 | gleicher Schlüssel + gleicher Inhalt → dasselbe Ergebnis | `400`, `401`, `403`, `404`, `409` | öffentlich; keine internen Angaben | `board` |
+| **Initiative abschließen** | `POST /api/mys/v1/initiativen/{initiative_id}/abschliessen` | Leitung | nur Leitung | optional Ergebnisbeitrag | `200`; `zustand = abgeschlossen`; verschwindet aus „Mitmachen“, bleibt als Ergebnis auffindbar; keine neuen Mitglieder | wiederholtes Abschließen idempotent | `401`, `403`, `404`, `409` | öffentlich als Ergebnis | `board`/`inbox` |
+| **Stichwortsuche** | `GET /api/mys/v1/suche?q=…&ort=…&von=…&bis=…` | Gast/Nachbar | öffentliche Inhalte | Suchbegriff, Ort, Zeitraum | `200`; Liste aus der eigenen Ablage | wiederholbar | `400` | öffentlich | keiner |
+
+**Gegenrichtung mitgedacht:** Anlegen, Bearbeiten, Löschen/Widerrufen, Antworten, Zusagen, Beitreten/Austreten, Kontakt anfragen/annehmen/ablehnen, Melden, Blockieren, Terminwahl, Veröffentlichen sowie Konto anlegen, E-Mail bestätigen, Passwort zurücksetzen, Ort bestätigen, Anmelden/Abmelden/angemeldet bleiben, Initiative gründen, Termin anlegen/bearbeiten/absagen, Ergebnis veröffentlichen/Initiative abschließen und Stichwortsuche sind je mit Aufrufer, Recht, Eingabe, Erfolg, Wiederholung, Fehler, Sichtbarkeit und Hinweisbereich beschrieben. Sitzungs- und Zugangsvorgänge setzen `Changed` nur, wo README einen Hinweisbereich vorsieht; hier keiner.
+
+## 3. Zuordnung der Muss-Funktionen M01–M48
+
+**Prio:** M = Muss, S = Soll, K = Kann. Der Auftrag verlangt die Zuordnung jeder Muss-Funktion zu einem Vorgang oder einer reinen Ansicht. Lücken werden benannt, nicht erfunden.
+
+| M | Prio | Zuordnung | Lücke? |
+|---|---|---|---|
+| M01 | M | Vorgang „Zustand im Kopf“ (`GET /api/mys/v1/meta`); reine Anzeige in A2/A3 | nein |
+| M02 | M | Vorgang „Konto anlegen“ (A1) | nein |
+| M03 | M | Vorgang „Ort bestätigen“ (A1/A6) | nein |
+| M04 | M | Vorgänge „Anmelden“, „Abmelden“, „angemeldet bleiben“ (A1/A6) | nein |
+| M05 | M | reine Ansicht A2 (Pinnwand, „Ältere laden“) | nein |
+| M06 | M | Vorgang „Anlegen (Aushang)“ (A4) | nein |
+| M07 | M | reine Ansicht A3 (Permalink) | nein |
+| M08 | M | Vorgang „Antworten“ (A3) | nein |
+| M09 | M | Vorgang „Löschen/Widerrufen“ (A3) | nein |
+| M10 | M | reine Ansicht A5 (fremder Ort) | nein |
+| M11 | M | reine Ansicht A2/A5 (Orte in der Nähe) | nein |
+| M12 | M | reine Ansicht A2 (Zeitachse) | nein |
+| M13 | M | reine Ansicht A2 (Art-Filter) | nein |
+| M14 | M | Vorgang „Anlegen/Bearbeiten“ mit Thema; reine Ansicht A7 | nein |
+| M15 | M | reine Ansicht A6 (Erscheinungsbild) | nein |
+| M16 | M | Querschnitt: Fehlerformat in allen Vorgängen und Ansichten | nein |
+| M17 | M | reine Ansicht A11 (Heute im Ort) | nein |
+| M18 | S | Vorgang „Stichwortsuche“ (eigene Ablage) | nicht Muss |
+| M19 | S | Querschnitt: keine Lesezeiten/Anwesenheit | nicht Muss |
+| M20 | S | Abnahme mit Person über 60 | nicht Muss |
+| M21 | M | Eigenschaft der Naht (Paket, Pfad, Abschnitt `MeetYourStreet:`) | nein (Eigenschaft, kein Vorgang) |
+| M22 | S | reine Ansicht A7 (Themen verfolgen, Stufe 2) | nicht Muss |
+| M23 | M | Vorgänge „Kontakt anfragen/annehmen/ablehnen“ (A3/A8) | nein |
+| M24 | S | reine Ansicht A2 (Ungelesen am Ort, Stufe 2) | nicht Muss |
+| M25 | M | Vorgänge „Melden“, „Blockieren“, „Blockierung aufheben“ (A3/A8/A9) | nein |
+| M26 | M | Vorgang „Melden“ + Moderation (A9); sichtbarer Empfängerkreis vor dem Senden | nein |
+| M27 | M | Querschnitt: Zutritt (Gast/Nachbar) in allen Vorgängen | nein |
+| M28 | M | Eigenschaft/Verbraucherprobe (Einbau in fremdes Projekt) | nein (Eigenschaft, kein Vorgang) |
+| M29 | K | mobile App nutzt dieselbe Schnittstelle | nicht Muss |
+| M30 | K | Föderation | nicht Muss |
+| M31 | S | Ortskatalog weitere Länder | nicht Muss |
+| M32 | M | Vorgänge „Zusagen“, „Zusage zurücknehmen“ (A2/A3) | nein |
+| M33 | M | Vorgänge „Initiative gründen“, „Beitreten“, „Austreten“ (A10) | nein |
+| M34 | M | Vorgang „Kontakt anfragen“ (Ich helfe) + Stand des Hilfegesuchs (A3) | nein |
+| M35 | M | Vorgänge „Termin anlegen/bearbeiten/absagen“ (A11) | nein |
+| M36 | M | Vorgänge „Terminwahl: Stimme“, „Terminwahl: bestätigen“ (A10) | nein |
+| M37 | M | Vorgänge „Ergebnis veröffentlichen“, „Initiative abschließen“ (A10) | nein |
+| M38 | S | Vorlage „Wer hat Lust auf …?“ (A4) | nicht Muss |
+| M39 | S | Aufgaben teilen (intern) | nicht Muss |
+| M40 | S | Fähigkeiten und Leihangebote | nicht Muss |
+| M41 | S | Bürgerideen | nicht Muss |
+| M42 | K | Brücke zur Bürgerlobby | nicht Muss |
+| M43 | M | Echtzeit `Changed` (A2/A3/A8/A10/A11) | nein |
+| M44 | M | Wiederanschluss (A2/A3/A8/A10/A11) | nein |
+| M45 | M | Rechtewechsel (A2/A3/A6/A8/A9/A10) | nein |
+| M46 | M | Installation (A1/A2/A3) | nein (Eigenschaft, kein Vorgang) |
+| M47 | M | Netzausfall und Aktualisierung (A2/A3) | nein (Eigenschaft, kein Vorgang) |
+| M48 | M | Fremdeinbau (alle Ansichten) | nein (Eigenschaft, kein Vorgang) |
+
+**Lücken:** Keine Muss-Funktion ist ohne Vorgang oder reine Ansicht. Die Eigenschaften M21, M28, M46, M47 und M48 sind keine Vorgänge, sondern Naht-, Einbau- und PWA-Eigenschaften; sie werden in WP-01/WP-06/WP-07 geprüft. Die Soll-/Kann-Funktionen sind nicht Teil der Muss-Abnahme.
+
+## 4. Rechte und Rollen
+
+| Rolle | Darf | Darf nicht |
+|---|---|---|
+| **Gast** | öffentliche Aushänge, Einladungen, Termine und Ergebnisse lesen | schreiben, mitmachen, private Gespräche öffnen |
+| **Nachbar** | schreiben, antworten, zusagen, beitreten, Kontakt anfragen; private Gespräche nach Zustimmung | fremde Gespräche öffnen; ohne Bestätigung schreiben |
+| **Mitglied** | im Gruppenraum lesen und schreiben; Terminwahl-Stimme abgeben | Mitgliederliste veröffentlichen; interne Angaben nach außen tragen |
+| **Leitung** | Terminwahl bestätigen; öffentlichen Termin freigeben; Ergebnis verfassen; Leitung mit Zustimmung übertragen | ohne Zustimmung übertragen; interne Texte automatisch veröffentlichen |
+| **Moderation** | Meldung und beigefügten Inhalt sehen; Inhalte ausblenden; Konten sperren; begründen | das ganze private Gespräch lesen; unberechtigt Meldung oder meldende Person abrufen |
+
+- **Sichtbarer Empfängerkreis vor dem Senden (M26):** „Öffentlich für alle“, „Nur für Mitglieder“ oder Name des Gegenübers; beim Wechsel kein fremder Text.
+- **Gelöschte Elternbeiträge:** neutraler Platzhalter ohne Namen und Text; Antworten bleiben erhalten (BEITRAG-01).
+- **Rechteprüfung:** bei jedem Zugriff und vor jedem SignalR-Hinweis (V4, M45).
+
+## 5. Echtzeit
+
+- **Endpunkt:** SignalR `realtime` unter der API-Basis (Standard `/api/mys/v1/realtime`, README § 3.8); eine Verbindung je geöffnetem, angemeldetem Fenster, nicht je Raum.
+- **Ereignis:** `Changed` mit **genau einem** Bereich: `inbox`, `board`, `calendar` oder `poll`. **Keine Texte, Namen, Orts-, Gruppen-, Empfänger- oder Beitragskennungen.**
+- **Empfänger:** bestimmt allein der Dienst aus gültiger Sitzung, Instanz und aktuellen Rechten. Keine freie Raumwahl per Kennung. Gruppen sind ein Zustellungsweg, keine Berechtigung. Für private Vorgänge keine Rundsendung.
+- **Zeitpunkt:** erst nach erfolgreicher Speicherung und Veröffentlichung (E29). Ein Zustellfehler speichert nicht erneut.
+- **Abmeldung und Rechtewechsel:** Nach Abmeldung, Sitzungsende, Austritt oder Sperre Zustellung beenden, lokale Anzeige bereinigen, ausstehende Antworten der alten Sitzung verwerfen (M45). Keine Lesebestätigung.
+- **Wiederanschluss:** beim ersten Verbindungsfehler und nach Abbruch begrenzt mit wachsenden Abständen neu verbinden; bei Rückkehr in den Vordergrund, Wiederverbindung und manuellem Aktualisieren aktuellen Stand über REST laden (M44). SignalR-Ausfall ist nicht Netzausfall; bei erreichbarer API bleibt Schreiben möglich.
+
+## 6. Wiederholbarkeit und Ausfälle
+
+- **Idempotenz:** `idempotenz_schluessel` ist **global eindeutig** für den Vorgang `anlegen` (nicht je Konto und Vorgang); gleicher Schlüssel mit demselben Inhalt liefert dasselbe Ergebnis; abweichender Inhalt ist `409`; derselbe Schlüssel liefert einem anderen Konto nie einen fremden Beitrag; für `bearbeiten` und `widerrufen` gilt die `beitrag_id`. Nach Löschung greift der kurzlebige Idempotenz-Nachweis (IDEMPOTENZ-01, entschieden: 24 Stunden, `[ENT]`).
+- **Keyset-Nachladen:** Pinnwand und Antworten über den letzten Eintrag (kein Offset); keine Doppeleinträge; Nachrichten über `(gespraech_id, sequenz)`; gelöschte Nachrichten bleiben als Platzhalter in der Sequenz.
+- **RWI-Ausfall:** bekannte Ortsbeiträge über mys lesbar; keine vollständige Umkreissuche; neue Beiträge bleiben unveröffentlicht, bis der Abgleich sie veröffentlicht; Entwürfe werden nie durch Abgleich veröffentlicht.
+- **Unterbrochene Echtzeit:** Anwendung bedienbar; REST bleibt maßgeblich; Wiederanschluss mit wachsenden Abständen; Abgleich nach Wiederkehr.
+- **Fehlendes Netz:** neutrale Ersatzseite nur bei echtem Netzfehler; kein Versand und keine Warteschlange ohne Netz; keine privaten Speicherreste; Serverfehler bleiben erkennbar (M47).
+- **PWA-Regeln (README § 3.9):** Browser zuerst; Installation freiwillig; Manifest, Startadresse und `sw.js` unter dem freigegebenen Anwendungspfad; keine Übernahme von `/`; keine Änderung eines vorhandenen Hintergrunddienstes des Wirts; bei Konflikt nur Browserbetrieb.
+
+## 7. Offene Punkte
+
+| Nr. | Punkt | Stand | Vorschlag | Blockiert |
+|---|---|---|---|---|
+| API-01 | Genaue mys-Endpunkte und Pfade | `[OFF]` | Vorschläge aus § 2; in WP-01/WP-06 bestätigen | WP-01, WP-06 |
+| API-02 | Genaue Fehler-Codes und Meldungstexte | `[OFF]` | Problem Details + M16-Muster; technischer Code klein darunter | WP-06 |
+| API-04 | Genaue Rechte-Matrix je Vorgang | `[OFF]` | Rollen aus § 4; Prüfung in WP-03/WP-05 | WP-03, WP-05 |
+| API-05 | Genaue SignalR-Bereiche je Vorgang | `[OFF]` | `inbox`, `board`, `calendar`, `poll`; keine Inhalte | WP-06a |
+| API-06 | Genaue PWA-Pfade und Manifest-Werte | `[OFF]` | README § 3.9; Einbaupfad konfigurierbar (M48) | WP-06c, WP-06e |
+| API-07 | Genaue RWI-Ausfallanzeige und Wiederanlaufintervall | `[OFF]` | M01/M44; begrenzte Wiederholung mit wachsenden Abständen | WP-05, WP-06 |
+| API-08 | Genaue Zuordnung der Soll-/Kann-Funktionen | `[OFF]` | nicht Teil der Muss-Abnahme; später | WP-06 |
+
+**Entschieden (nicht offen):** API-03 — `idempotenz_schluessel`-Lebensdauer nach Löschung: 24 Stunden (IDEMPOTENZ-01, `[ENT]`).
+
+**Keine Zugangsdaten, keine feste Betreiber-Domain.** Die Heimatadresse ist Konfiguration der Instanz (A1–A5, ZM8); Betreiberangaben sind Konfiguration (O1).
+
+## 8. Abnahme und Gegenprobe
+
+- Grundlagen: Basis `/api/mys/v1` (konfigurierbar, M48), JSON, Problem Details, `idempotenz_schluessel`, kein zweiter Schreibweg, keine Datenbank von außen.
+- Je Vorgang (einschließlich Konto anlegen, E-Mail bestätigen, Passwort zurücksetzen, Ort bestätigen, Anmelden/Abmelden/angemeldet bleiben, Initiative gründen, Termin anlegen/bearbeiten/absagen, Ergebnis veröffentlichen/Initiative abschließen, Stichwortsuche): Aufrufer, Recht, Eingabe, Erfolg, Wiederholung, Fehler, Sichtbarkeit, Hinweisbereich; Gegenrichtung mitgedacht.
+- Jede Muss-Funktion M01–M48 ist einem Vorgang oder einer reinen Ansicht zugeordnet; Lücken sind benannt.
+- Rechte: Gast, Nachbar, Mitglied, Leitung, Moderation; sichtbarer Empfängerkreis vor dem Senden; gelöschte Elternbeiträge als neutraler Platzhalter.
+- Echtzeit: `realtime`, `Changed` mit genau einem Bereich, keine Inhalte, erst nach Speicherung und Veröffentlichung, Empfänger serverseitig, Abmeldung/Rechtewechsel bereinigen.
+- Wiederholbarkeit und Ausfälle: `idempotenz_schluessel` (409), Keyset-Nachladen, RWI-Ausfall, unterbrochene Echtzeit und fehlendes Netz getrennt; PWA-Regeln nach README § 3.9.
+- Offene Punkte als Tabelle mit Vorschlag und Blockiert-Spalte; keine Zugangsdaten, keine feste Betreiber-Domain.
+- Kein Programmcode, kein SQL, keine Änderung am RWI, keine Änderung an `datastructure.md` oder `uistructure.md`.
