@@ -157,13 +157,38 @@ public sealed class NachrichtRepository
         return geaendert > 0;
     }
 
+    /// <summary>
+    /// M26: Eine aktive Moderationsentscheidung ausblenden zu einer entschiedenen Meldung mit
+    /// ziel_art = 'nachricht' blendet den Text beim Lesen aus (Platzhalter, Sequenz bleibt).
+    /// </summary>
+    private const string Ausblendung = """
+        EXISTS (
+            SELECT 1 FROM meldung m
+            JOIN moderationsentscheidung me ON me.meldung_id = m.meldung_id
+            WHERE m.ziel_art = 'nachricht'
+              AND m.ziel_id = nachricht.nachricht_id
+              AND m.zustand = 'entschieden'
+              AND me.entscheidung = 'ausblenden'
+              AND me.gueltig_bis IS NULL
+        )
+        """;
+
+    private const string LesendeSpalten = """
+        nachricht_id, gespraech_id, absender_konto_id,
+        CASE WHEN {0} THEN NULL ELSE text END AS text,
+        gesendet_am, bearbeitet_am, geloescht_am,
+        CASE WHEN {0} THEN 'geloescht' ELSE zustand END AS zustand,
+        idempotenz_schluessel, sequenz
+        """;
+
     /// <summary>Vorwaerts: neuere Nachrichten nach der letzten bekannten Sequenz.</summary>
     public async Task<IReadOnlyList<NachrichtEintrag>> NachholenAsync(Guid gespraechId, int nachSequenz, int limit)
     {
         using var connection = _db.Oeffne();
+        var spalten = string.Format(LesendeSpalten, Ausblendung);
         var liste = await connection.QueryAsync<NachrichtEintrag>(
-            """
-            SELECT * FROM nachricht
+            $"""
+            SELECT {spalten} FROM nachricht
             WHERE gespraech_id = @GespraechId AND sequenz > @NachSequenz
             ORDER BY sequenz ASC
             LIMIT @Limit;
@@ -175,9 +200,10 @@ public sealed class NachrichtRepository
     public async Task<IReadOnlyList<NachrichtEintrag>> VerlaufAsync(Guid gespraechId, int? vorSequenz, int limit)
     {
         using var connection = _db.Oeffne();
+        var spalten = string.Format(LesendeSpalten, Ausblendung);
         var liste = await connection.QueryAsync<NachrichtEintrag>(
-            """
-            SELECT * FROM nachricht
+            $"""
+            SELECT {spalten} FROM nachricht
             WHERE gespraech_id = @GespraechId
               AND (@VorSequenz IS NULL OR sequenz < @VorSequenz)
             ORDER BY sequenz DESC
@@ -190,9 +216,10 @@ public sealed class NachrichtRepository
     public async Task<IReadOnlyList<NachrichtEintrag>> AusschnittAsync(Guid gespraechId, int vonSequenz, int bisSequenz)
     {
         using var connection = _db.Oeffne();
+        var spalten = string.Format(LesendeSpalten, Ausblendung);
         var liste = await connection.QueryAsync<NachrichtEintrag>(
-            """
-            SELECT * FROM nachricht
+            $"""
+            SELECT {spalten} FROM nachricht
             WHERE gespraech_id = @GespraechId AND sequenz BETWEEN @Von AND @Bis
             ORDER BY sequenz ASC;
             """, new { GespraechId = gespraechId, Von = vonSequenz, Bis = bisSequenz });

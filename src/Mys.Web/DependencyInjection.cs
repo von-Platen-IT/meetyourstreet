@@ -31,6 +31,7 @@ public static class DependencyInjection
     {
         KontoEndpunkte.Map(endpoints);
         MeldeEndpunkte.Map(endpoints);
+        KontaktEndpunkte.Map(endpoints);
         return endpoints;
     }
 }

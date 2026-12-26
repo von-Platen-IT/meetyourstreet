@@ -16,6 +16,16 @@ public sealed class GespraechEintrag
     public DateTimeOffset? BeendetAm { get; set; }
 }
 
+/// <summary>Eigenes aktives Gespraech samt letzter Sequenz (datastructure.md § 45).</summary>
+public sealed class GespraechUebersichtEintrag
+{
+    public Guid GespraechId { get; set; }
+    public string Art { get; set; } = PrivatRegeln.GespraechArtEinzel;
+    public Guid? KontaktanfrageId { get; set; }
+    public DateTimeOffset ErstelltAm { get; set; }
+    public int LetzteSequenz { get; set; }
+}
+
 /// <summary>Teilnahme an einem Gespraech (datastructure.md Teil 4 § 38).</summary>
 public sealed class GespraechTeilnehmerEintrag
 {
@@ -159,6 +169,28 @@ public sealed class GespraechRepository
                   AND t.gueltig_bis IS NULL
             );
             """, new { GespraechId = gespraechId, KontoId = kontoId });
+    }
+
+    /// <summary>
+    /// Eigene aktive Gespraeche (aktive Teilnahme, gueltig_bis leer) samt letzter Sequenz,
+    /// stabil sortiert (erstellt_am absteigend, dann gespraech_id).
+    /// </summary>
+    public async Task<IReadOnlyList<GespraechUebersichtEintrag>> EigeneAktiveAsync(Guid kontoId)
+    {
+        using var connection = _db.Oeffne();
+        var liste = await connection.QueryAsync<GespraechUebersichtEintrag>(
+            """
+            SELECT g.gespraech_id, g.art, g.kontaktanfrage_id, g.erstellt_am,
+                   COALESCE((SELECT max(n.sequenz) FROM nachricht n
+                             WHERE n.gespraech_id = g.gespraech_id), 0) AS letzte_sequenz
+            FROM gespraech g
+            JOIN gespraech_teilnehmer t ON t.gespraech_id = g.gespraech_id
+            WHERE g.zustand = 'aktiv'
+              AND t.konto_id = @Konto
+              AND t.gueltig_bis IS NULL
+            ORDER BY g.erstellt_am DESC, g.gespraech_id DESC;
+            """, new { Konto = kontoId });
+        return liste.ToList();
     }
 
     public async Task<bool> TeilnehmerBeendenAsync(Guid gespraechId, Guid kontoId, DateTimeOffset jetzt)

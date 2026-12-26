@@ -70,6 +70,23 @@ public sealed class KontaktanfrageRepository
             new { Id = kontaktanfrageId });
     }
 
+    /// <summary>
+    /// Eigene offene Kontaktanfragen (eingehend und ausgehend), stabil sortiert
+    /// (datastructure.md § 45: erstellt_am absteigend, dann kontaktanfrage_id).
+    /// </summary>
+    public async Task<IReadOnlyList<KontaktanfrageEintrag>> EigeneOffeneAsync(Guid kontoId)
+    {
+        using var connection = _db.Oeffne();
+        var liste = await connection.QueryAsync<KontaktanfrageEintrag>(
+            """
+            SELECT * FROM kontaktanfrage
+            WHERE zustand = 'offen'
+              AND (von_konto_id = @Konto OR an_konto_id = @Konto)
+            ORDER BY erstellt_am DESC, kontaktanfrage_id DESC;
+            """, new { Konto = kontoId });
+        return liste.ToList();
+    }
+
     /// <summary>Offene Anfrage je (von, an, bezug); leerer Bezug wird wie ein Wert behandelt.</summary>
     public async Task<KontaktanfrageEintrag?> OffeneAnfrageAsync(Guid vonKontoId, Guid anKontoId, Guid? bezugBeitragId)
     {
