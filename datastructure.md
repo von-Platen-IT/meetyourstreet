@@ -607,6 +607,8 @@ Dieser Teil definiert öffentliche Beiträge, Antworten, Themen, Hilfegesuche un
 
 **Termin:** `geplant` → `bestaetigt` → `abgesagt` oder `vergangen`. Eine Absage bleibt am alten Verweis sichtbar.
 
+**Terminwahl:** `offen` → `bestaetigt` oder `verworfen`; `bestaetigt` setzt genau einen gewählten Vorschlag derselben Wahl; Stimmen bleiben intern. `[ENT]` (E-MYS-46)
+
 **Thema:** `aktiv` → `geloescht`; ein Thema ohne Beiträge wird nicht angezeigt.
 
 ## 31. Suchwege, Indizierung, Sortierung und Nachladen
@@ -835,6 +837,8 @@ Dieser Teil definiert Einzelgespräche, Kontaktanfragen, Initiativen, Gruppenrau
 
 **Getrennte Freigabe:** Die interne Terminwahl bleibt intern; bei `bestaetigt` ist genau ein `gewaehlter_vorschlag_id` derselben Wahl dauerhaft bestimmt, auch ohne Veröffentlichung. Die Freigabe ist ein eigener Schritt und erzeugt einen öffentlichen `termin` ohne Namen, Stimmen oder interne Angaben; keine automatische Veröffentlichung, keine Vorentscheidung zur Mehrheit. Eine Änderung der eigenen Stimme überschreibt die bisherige Stimme; je Person und Vorschlag zählt eine Stimme.
 
+Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
+
 **Löschfolge:** Stimmen und Vorschläge bleiben intern bis zur noch festzulegenden Löschfrist; die Freigabe bleibt als Nachweis. Bei Kontolöschung wird `konto_id` pseudonymisiert, nicht geleert; die Stimme bleibt intern.
 
 ## 43. Tabellen `meldung`, `sperre`, `moderationsentscheidung`
@@ -951,7 +955,7 @@ Dieser Teil definiert Einzelgespräche, Kontaktanfragen, Initiativen, Gruppenrau
 | INITIATIVE-01 | Löschfristen für Gruppeninhalte (E25) | `[OFF]` | Frist in der Betriebsdokumentation festlegen | WP-05c, WP-09 |
 | INITIATIVE-02 | Leitungswechsel: genaue Zustimmung | `[OFF]` | Zustimmung der Leitung und der Gruppe; sonst Gruppe schließen | WP-05c |
 | INITIATIVE-03 | Abschluss und Ergebnisbeitrag: Sichtbarkeit | `[OFF]` | öffentlicher Ergebnisbeitrag nur nach ausdrücklicher Freigabe | WP-05c |
-| TERMINWAHL-01 | Stimmberechtigung und Quorum | `[OFF]` | nur Mitglieder; einfache Mehrheit; Quorum offen | WP-05c |
+| TERMINWAHL-01 | Stimmberechtigung und Quorum | `[ENT]` | nur Mitglieder; die Leitung bestätigt; keine automatische Mehrheit/kein Quorum (E-MYS-46) | WP-05c |
 | MELDUNG-01 | Moderationsrechte und Rollen (E14) | `[ENT]` | Moderationsrecht ist die aktive Rolle `moderator` über `rolle`/`konto_rolle` (`gueltig_bis IS NULL`), geprüft mit `RolleRepository.RollenJeKontoAsync`; nur Berechtigte (E-MYS-25) | WP-05a |
 
 ## 49. Abnahme und Gegenprobe (Teil 4)

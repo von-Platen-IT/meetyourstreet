@@ -321,3 +321,10 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
 - **Wahl:** `GET /api/mys/v1/termine` mit `ort_id`, lokalem `von`/`bis` (Standard: heute) und optionaler `zeitzone` (Standard `Europe/Berlin`); der Dienst rechnet das Fenster in UTC um und liefert überlappende öffentliche Termine, nächster Beginn zuerst, abgesagte inklusive (`absage_grund`). Eine gültige Sitzung genügt; kein RWI-Aufruf. Nur lesend.
 - **Begründung:** §29 verlangt die Zeitraum-Abfrage in Ortszeit und überlappende Termine, M35 nennt heute/Wochenende/Zeitraum, M17 „ein heute Abend beginnender Termin erscheint bereits morgens“. Eine Momentaufnahme („jetzt“) erfasst einen abends beginnenden Termin morgens nicht.
 - **Verworfen:** nur `now` liefern (Tagesabfrage fehlte); eine Monatsansicht (A11 will eine Tagesliste); die Zeitzone je Ort aus der Tabelle ableiten (§29 führt keine Orts-Zeitzone — das wäre eine `datastructure.md`-Änderung und gehört in ein eigenes Paket).
+
+## 26.12.2026 · E-MYS-46 · Stimmberechtigung und Mehrheit der Terminwahl (M36; TERMINWAHL-01)
+
+- **Frage:** Wer stimmt in der internen Terminwahl (M36), und entscheidet eine Mehrheit den Termin?
+- **Wahl:** Stimmberechtigt sind die **aktiven Mitglieder** der Initiative (`initiative_mitglied`, `gueltig_bis IS NULL`, Rolle Mitglied oder Leitung). Die **Leitung** schlägt vor, bestätigt einen Vorschlag selbst und verwirft die Wahl; es gibt **keine** automatische Mehrheits- oder Quorumregel und **keine** Vorentscheidung zur Mehrheit. Stimmen bleiben intern.
+- **Begründung:** M36 („Mitglieder markieren passende Zeiten … die Leitung bestätigt einen Termin“), § 42 („keine Vorentscheidung zur Mehrheit“), § 46 („Stimmen bleiben intern“).
+- **Verworfen:** automatische Mehrheits-/Quorumermittlung; ein festes Quorum (nicht gefordert).

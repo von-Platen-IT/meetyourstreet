@@ -581,4 +581,64 @@ CREATE TABLE termin (
 -- Suchweg: Termine eines Ortes, naechster Beginn zuerst (datastructure.md § 31).
 CREATE INDEX ix_termin_ort ON termin (ort_id, sichtbarkeit, beginn_am, termin_id);
 
+-- ---------------------------------------------------------------------------
+-- terminwahl: interne Terminwahl (datastructure.md Teil 4 § 42; M36, E-MYS-46)
+-- ---------------------------------------------------------------------------
+CREATE TABLE terminwahl (
+    terminwahl_id            uuid PRIMARY KEY DEFAULT uuidv7(),
+    initiative_id            uuid NOT NULL REFERENCES initiative (initiative_id),
+    zustand                  text NOT NULL CHECK (zustand IN ('offen', 'bestaetigt', 'verworfen')),
+    erstellt_am              timestamptz NOT NULL,
+    bestaetigt_am            timestamptz,
+    gewaehlter_vorschlag_id  uuid,
+    -- Bei bestaetigt ist gewaehlter_vorschlag_id gesetzt.
+    CHECK (zustand <> 'bestaetigt' OR gewaehlter_vorschlag_id IS NOT NULL)
+);
+
+-- ---------------------------------------------------------------------------
+-- terminwahl_vorschlag: Vorschlaege einer Terminwahl (datastructure.md § 42)
+-- ---------------------------------------------------------------------------
+CREATE TABLE terminwahl_vorschlag (
+    vorschlag_id  uuid PRIMARY KEY DEFAULT uuidv7(),
+    terminwahl_id uuid NOT NULL REFERENCES terminwahl (terminwahl_id),
+    beginn_am     timestamptz NOT NULL,
+    ende_am       timestamptz NOT NULL,
+    zeitzone      text NOT NULL,
+    erstellt_am   timestamptz NOT NULL,
+    -- Das Ende liegt nach dem Beginn.
+    CHECK (ende_am > beginn_am)
+);
+
+-- Zirkulaerer Verweis: gewaehlter Vorschlag derselben Wahl (datastructure.md § 42).
+ALTER TABLE terminwahl
+    ADD CONSTRAINT fk_terminwahl_gewaehlt
+    FOREIGN KEY (gewaehlter_vorschlag_id) REFERENCES terminwahl_vorschlag (vorschlag_id);
+
+-- Suchweg: Terminwahl einer Initiative (datastructure.md § 45).
+CREATE INDEX ix_terminwahl_initiative ON terminwahl (initiative_id, zustand);
+
+-- ---------------------------------------------------------------------------
+-- terminwahl_stimme: Stimmen zu Vorschlaegen (datastructure.md § 42; M36)
+-- ---------------------------------------------------------------------------
+CREATE TABLE terminwahl_stimme (
+    vorschlag_id uuid NOT NULL REFERENCES terminwahl_vorschlag (vorschlag_id),
+    konto_id     uuid NOT NULL REFERENCES konto (konto_id),
+    stimme       text NOT NULL CHECK (stimme IN ('ja', 'nein')),
+    gestimmt_am  timestamptz NOT NULL,
+    geaendert_am timestamptz,
+    PRIMARY KEY (vorschlag_id, konto_id)
+);
+
+-- ---------------------------------------------------------------------------
+-- termin_freigabe: getrennte Freigabe eines oeffentlichen Termins (§ 42; M36)
+-- ---------------------------------------------------------------------------
+CREATE TABLE termin_freigabe (
+    freigabe_id              uuid PRIMARY KEY DEFAULT uuidv7(),
+    terminwahl_id            uuid NOT NULL REFERENCES terminwahl (terminwahl_id),
+    termin_id                uuid NOT NULL UNIQUE REFERENCES termin (termin_id),
+    freigegeben_am           timestamptz NOT NULL,
+    freigegeben_von_konto_id uuid NOT NULL REFERENCES konto (konto_id),
+    vorschau_bestaetigt_am   timestamptz NOT NULL
+);
+
 COMMIT;
