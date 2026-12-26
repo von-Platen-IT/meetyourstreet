@@ -22,6 +22,12 @@ public static class DependencyInjection
             && (basis.Scheme == Uri.UriSchemeHttp || basis.Scheme == Uri.UriSchemeHttps))
         {
             services.AddSingleton<IRwiZugriff>(_ => new HttpRwiZugriff(new HttpClient { BaseAddress = basis }));
+            services.AddSingleton<IRwiErreichbarkeit>(_ => new HttpRwiErreichbarkeit(
+                new HttpClient { BaseAddress = basis, Timeout = TimeSpan.FromSeconds(2) }));
+        }
+        else
+        {
+            services.AddSingleton<IRwiErreichbarkeit, NichtErreichbareRwiErreichbarkeit>();
         }
 
         return services;
@@ -38,6 +44,7 @@ public static class DependencyInjection
         TerminEndpunkte.Map(endpoints);
         TerminwahlEndpunkte.Map(endpoints);
         OrteEndpunkte.Map(endpoints);
+        MetaEndpunkte.Map(endpoints);
         return endpoints;
     }
 }

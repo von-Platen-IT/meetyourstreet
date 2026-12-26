@@ -1,103 +1,92 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-06-03
+Kennung: MYS-06-04
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-06 · Teil 3: Orte in der Nähe und Ortssuche (M10, M11; A2/A5)
+## WP-06 · Teil 4: Zustand im Kopf (M01; A2/A3) — `GET /api/mys/v1/meta`
 
-Rolle: Daten + Web. Teil 2 (Pinnwand filtern, MYS-06-02) ist abgenommen. Jetzt bekommt die Ansicht A2
-ihre „Orte in der Nähe" und die Ansicht A5 den Zugang zu einem fremden Ort: **gelesen wird nur der
-Ortskatalog**, der in der eigenen Datenbank steht. Das ist **keine** Schema- und **keine**
-Migrationsänderung und **keine** neue Tabelle: `ort_nachbar` wird beim Ortsimport bereits vollständig
-berechnet und je Lauf ersetzt (`datastructure.md` § 5, § 9; `db/mys-schema.sql`). Es gibt **keine**
-Umkreissuche zur Laufzeit — die Liste wird gelesen, nicht gerechnet. Die fachliche Festlegung steht in
-**E-MYS-53** (`docs/entscheidungen.md`, dort bereits protokolliert — **nicht** ändern).
+Rolle: Web. Teil 3 (Orte in der Nähe und Ortssuche, MYS-06-03) ist abgenommen. A2 „Meine
+Nachbarschaft“ und A3 „Beitrag“ tragen als letzte offene Datenbindung der Ansicht A2 den **Zustand im
+Kopf** (M01): der Browser soll anzeigen, ob **mys** und der **RWI** erreichbar sind, und bei
+RWI-Ausfall den Hinweis „Der Finder ist gerade nicht erreichbar“ zeigen, während bekannte Ortsbeiträge
+über die **mys-Datenbank** lesbar bleiben. Die fachliche Festlegung steht in **E-MYS-54**
+(`docs/entscheidungen.md`, dort bereits protokolliert — **nicht** ändern).
+
+Das ist **keine** Schema- und **keine** Migrationsänderung und **keine** neue Tabelle.
 
 **Vorab — genau lesen:**
 
-- `src/Mys.Data/OrtRepository.cs` — `LesenAsync`, `SucheNachLandUndNameAsync(string land,
-  string nameNormalisiert)`, `SucheNachLandUndPlzAsync(string land, string plz)`. Diese Abfragen
-  bleiben **unverändert**; die beiden Suchwege werden gelesen, nicht umgebaut.
-- `src/Mys.Data/OrtEintrag.cs`; `src/Mys.Data/Ortskatalog/OrtsImport.cs`, Abschnitt
-  `NachbarPhaseAsync` (nur die nächsten `MaxNachbarn = 20` je Ort; Sortierung `entfernung_m`, dann
-  `nachbar_ort_id`; `rang` 1 = nächster).
-- `src/Mys.Web/BeitragEndpunkte.cs` — das Muster: `Basis`, `MapGroup` mit dem `no-store`-Endpunktfilter,
-  `FuehreAus`-Hülle, `ProblemHelfer.Fehler(http, 400, "eingabe", …)`, `Results.Json(...)`.
-- `src/Mys.Web/DependencyInjection.cs` — `MapMysApi`.
-- `datastructure.md` § 3 (`ort`), § 5 (`ort_nachbar`: Primärschlüssel, `rang`, stabile Sortierung,
-  Anzeigengrenze 20), § 31 (Suchwege).
-- `db/mys-schema.sql` — `ort`, `ort_plz` (Spalten und Prüfungen!), `ort_nachbar`.
-- `docs/01-mys-schnittstelle.md` § 2 (Spaltenaufbau der Zeilen) — nur zwei Zeilen ergänzen.
-- `tests/Mys.Tests/PinnwandEndpunktTests.cs` — Prüfmuster (Schema anwenden, Ort über
-  `OrtRepository.AnlegenAsync` anlegen, RWI-Ersatz, echter HTTP-Lauf, `ConnectionString()`).
+- `src/Mys.Web/OrteEndpunkte.cs` — das aktuelle Muster: `Basis`, `MapGroup` mit dem `no-store`-Filter,
+  `FuehreAus`-Hülle, `ProblemHelfer.Fehler(http, 4xx, "eingabe", …)`, `Results.Json(...)`.
+- `src/Mys.Web/DependencyInjection.cs` — `AddMysWeb` (dort die RWI-Naht im `if`-Block mit
+  `MeetYourStreet:RwiAdresse`) und `MapMysApi`.
+- `src/Mys.Web/Rwi/HttpRwiZugriff.cs` — die Ausfall-Semantik („Kein Netz, Zeitüberschreitung,
+  unlesbare Antwort: keine internen Angaben weiterreichen“).
+- `src/Mys.Data/MysDb.cs` — `Oeffne()`.
+- `README.md` M01 (§ 8) und § 3.5; `uistructure.md` § 4.5 („Zustand im Kopf“) und A2/A3 (Zeile der
+  Ansichtstabelle); `docs/01-mys-schnittstelle.md` § 2, Zeile „Zustand im Kopf“.
+- RWI-Vertrag `~/webprojects/rwi/docs/02-api-vertrag.md` — `GET /health` (`{ "status": "ok", … }`).
+  Der RWI wird **nicht** geändert.
 
 **Erlaubte Änderungen (nur diese Dateien):**
 
-1. `src/Mys.Data/OrtNachbarEintrag.cs` — **neu**: `public sealed class OrtNachbarEintrag` mit
-   `OrtId` (Guid), `Land` (string), `Name` (string), `EntfernungM` (int), `Rang` (int). Reine Lesezeile.
-2. `src/Mys.Data/OrtRepository.cs` — **additiv** genau eine neue Abfrage
-   `NachbarnAsync(Guid ortId, int limit)`:
-   `SELECT n.nachbar_ort_id AS OrtId, o.land, o.name, n.entfernung_m, n.rang FROM ort_nachbar n JOIN ort o ON o.ort_id = n.nachbar_ort_id WHERE n.ort_id = @OrtId ORDER BY n.rang LIMIT @Limit;`
-   `limit <= 0` → `ArgumentOutOfRangeException(nameof(limit))`. Die vorhandenen Mitglieder und ihr
-   Verhalten bleiben unverändert.
-3. `src/Mys.Web/OrteEndpunkte.cs` — **neu**: `public static class OrteEndpunkte` mit
+1. `src/Mys.Web/Rwi/IRwiErreichbarkeit.cs` — **neu**:
+   `public interface IRwiErreichbarkeit { Task<bool> IstErreichbarAsync(CancellationToken
+   cancellationToken = default); }`. **`IRwiZugriff` bleibt unverändert** — eine neue Methode dort
+   würde alle 17 Prüf-Doubles zum Umbau zwingen.
+2. `src/Mys.Web/Rwi/HttpRwiErreichbarkeit.cs` — **neu**, `internal sealed`: hält einen `HttpClient`
+   mit der RWI-Basisadresse; Aufruf `GET health`; `200` → `true`; jede andere HTTP-Antwort oder eine
+   Ausnahme/Zeitüberschreitung → `false`. Eigener Abbruch (`OperationCanceledException` bei
+   abgebrochenem `cancellationToken`) wird weitergeworfen. Keine internen Angaben weiterreichen.
+3. `src/Mys.Web/MetaEndpunkte.cs` — **neu**: `public static class MetaEndpunkte` mit
    `public const string Basis = "/api/mys/v1"` und `Map(IEndpointRouteBuilder)` nach dem Muster der
-   anderen Endpunktdateien (Gruppe mit demselben `no-store`-Filter, `FuehreAus`-Hülle). Zwei Wege:
-   - `GET /orte` (öffentlich, **kein** `SitzungFilter`): `land` Pflicht — nach `ToUpperInvariant`
-     genau zwei Buchstaben `A`–`Z`, sonst `400`. Danach **genau einer** der beiden Zugänge:
-     - `plz`: Text, höchstens 16 Zeichen, **keine** Ziffernprüfung; leere Werte gelten als nicht
-       angegeben; `OrtRepository.SucheNachLandUndPlzAsync`.
-     - `name`: über `OrtsnameNormalisierer.Normalisiere`, höchstens 100 Zeichen (Eingabe), leer → nicht
-       angegeben; `OrtRepository.SucheNachLandUndNameAsync`.
-     Weder `plz` noch `name` angegeben → `400`; beide angegeben → `400`. Höchstens **20** Treffer
-     ausgeben (die Abfragen liefern bereits `name`, dann `ort_id`). Antwort
-     `{ orte: [ { ort_id, land, name } ] }` mit `200` — auch bei leerer Liste.
-   - `GET /orte/{ortId:guid}/nachbarn` (öffentlich, **kein** `SitzungFilter`): `ortId` leer oder keine
-     UUID → `400`; `OrtRepository.LesenAsync` liefert nichts → `404`; sonst
-     `NachbarnAsync(ortId, 20)` und Antwort `{ nachbarn: [ { ort_id, land, name, entfernung_m, rang } ] }`
-     mit `200` — auch bei leerer Liste.
-   Kein RWI-Aufruf, kein SignalR, keine Sperr- oder Moderationsfilter, keine Zählungen, kein
-   `OptionaleKontoIdAsync`.
-4. `src/Mys.Web/DependencyInjection.cs` — in `MapMysApi` **nur** die eine Zeile
-   `OrteEndpunkte.Map(endpoints);`.
-5. `docs/01-mys-schnittstelle.md` — in § 2 **nur** zwei neue Zeilen im vorhandenen Spaltenaufbau:
-   „Ortskatalog: Orte suchen" (`GET /api/mys/v1/orte?land=&plz=|name=`; bestätigt, E-MYS-53) und
-   „Ortskatalog: Orte in der Nähe" (`GET /api/mys/v1/orte/{ort_id}/nachbarn`; bestätigt, E-MYS-53).
-   Sonst nichts — auch nicht die M-Tabelle, nicht `datastructure.md`, nicht `uistructure.md`.
-6. `tests/Mys.Tests/OrteEndpunktTests.cs` — **neu**, echter HTTP-Lauf über
-   `WebApplicationFactory<Program>` (Muster `PinnwandEndpunktTests.cs`): Schema anwenden, **kein**
-   Konto nötig. Drei Katalogorte über `OrtRepository.AnlegenAsync` (Anker, Rasterzelle, Umkreis 8000);
-   `ort_plz`-Zeilen direkt per SQL (Pflichtspalten beachten); `ort_nachbar`-Zeilen direkt per SQL —
-   mindestens drei Nachbarn, deren `entfernung_m` **absichtlich nicht** in Rang-Reihenfolge eingesetzt
-   wird (so wird die Sortierung nach `rang` geprüft), dazu ein weiterer Nachbar mit `rang` 21, der
-   nicht erscheinen darf. **Keine neue Tabelle** → **keine** Änderung an den Aufräum-Blöcken der
-   übrigen Testdateien.
+   anderen Endpunktdateien (Gruppe mit demselben `no-store`-Filter, `FuehreAus`-Hülle). **Ein** Weg:
+   - `GET /meta` (öffentlich, **kein** `SitzungFilter`): zuerst die **eigene** Datenbank prüfen —
+     triviale Abfrage über `MysDb.Oeffne()` (z. B. `SELECT 1`); lässt sie sich nicht öffnen oder
+     scheitert die Abfrage → `ProblemHelfer.Fehler(http, 503, "dienst_nicht_verfuegbar", …)`. Sonst
+     `rwi = await IRwiErreichbarkeit.IstErreichbarAsync(...)` und Antwort
+     `{ mys: true, rwi: <bool> }` mit `200` (**auch** wenn `rwi` `false` ist).
+   - Kein SignalR, keine Zählungen, kein `OptionaleKontoIdAsync`, keine weiteren Felder.
+4. `src/Mys.Web/DependencyInjection.cs` — genau drei Zeilenwirkung:
+   - in `AddMysWeb` **immer** `IRwiErreichbarkeit` registrieren — bei tauglicher RWI-Adresse
+     `HttpRwiErreichbarkeit` mit derselben Basisadresse und einer **kurzen** Zeitüberschreitung
+     (höchstens 2 Sekunden; der Endpunkt darf nicht hängen); **ohne** taugliche Adresse eine Umsetzung,
+     deren `IstErreichbarAsync` `false` liefert (mys startet auch ohne RWI-Angabe, E-MYS-09).
+   - in `MapMysApi` die eine Zeile `MetaEndpunkte.Map(endpoints);`.
+5. `docs/01-mys-schnittstelle.md` — in § 2 **nur** die vorhandene Zeile „Zustand im Kopf“ anpassen:
+   Endpunktzelle `GET /api/mys/v1/meta` **(bestätigt, E-MYS-54)**; Erfolg `200; { mys: true, rwi:
+   <bool> }`; Fehler `503 bei Ausfall der eigenen Datenbank`. Sonst nichts — nicht die M-Tabelle,
+   nicht `datastructure.md`, nicht `uistructure.md`.
+6. `tests/Mys.Tests/MetaEndpunktTests.cs` — **neu**, echter HTTP-Lauf über
+   `WebApplicationFactory<Program>` (Muster `OrteEndpunktTests.cs`): Schema anwenden, **kein** Konto
+   nötig, `IRwiErreichbarkeit` durch ein **steuerbares** Doppel ersetzen
+   (`services.RemoveAll<IRwiErreichbarkeit>(); services.AddSingleton<IRwiErreichbarkeit>(…);`).
+   **Keine neue Tabelle** → **keine** Änderung an den Aufräum-Blöcken der übrigen Testdateien.
 
 **Abnahme (jeder Fall Beispiel und Gegenbeispiel):**
 
 | Fall | Beispiel | Gegenbeispiel |
 |---|---|---|
-| Nachbarn | Liste nach `rang` 1,2,3 mit steigendem `entfernung_m` (M11) | `rang` 21 fehlt; unbekannte `ort_id` → `404` |
-| Ortssuche über PLZ | Treffer; mehrere Orte je PLZ → alle (M10) | weder `plz` noch `name` → `400`; beide zugleich → `400` |
-| Ortssuche über Name | normalisiert (Groß-/Kleinschreibung, Umlautschreibweise) findet den Ort | unbekannter Name → `200` mit leerer Liste |
-| Grenzen | `land` genau zwei Buchstaben, auch klein geschrieben → Treffer | `land` leer, zu lang oder mit Ziffern → `400`; `ort_id` ohne UUID → `400` |
-| Öffentlichkeit | Gast liest Orte und Nachbarn ohne Sitzung | kein RWI-Aufruf (`app.Rwi.Aufrufe == 0`), kein Hub-Typ in der Web-Assembly |
+| Kopfzustand (M01) | Doppel meldet RWI erreichbar → `200` `{ mys: true, rwi: true }` | Doppel meldet RWI nicht erreichbar → `200` `{ mys: true, rwi: false }` (kein Fehler; Pinnwand bleibt aus mys lesbar) |
+| Eigene Datenbank | erreichbar → `200`, kein RWI-Kartenaufruf | eigener Wirt mit nicht erreichbarem Verbindungsziel (z. B. Port 1) → `503` |
+| Öffentlichkeit | Gast ohne Sitzung liest `/meta` | kein Sitzungszwang; kein SignalR-Hub in der Web-Assembly |
+| Abgrenzung | `IRwiZugriff` unverändert; kein Kartenaufruf aus `/meta` | nur der leichte `GET health` des Erreichbarkeitsdoppels; keine Schema- oder Migrationsänderung |
 
 **Ausgeschlossen:** kein SignalR, keine Oberfläche/Vorlage, keine neue Tabelle, keine Schema- oder
-Migrationsänderung, kein `GET /api/mys/v1/meta`, keine Umkreissuche zur Laufzeit, keine Beitrags- oder
-Nachbarzahlen je Ort, keine Änderung an `uistructure.md`, `README.md`, `abbildung-rwi.md`,
-`datastructure.md` oder `docs/entscheidungen.md`, keine Änderung an anderen Endpunktdateien als
-`OrteEndpunkte.cs` (einzige Ausnahme: die eine Zeile in `DependencyInjection.cs`), keine Git-Befehle.
-Nur bei echt offener fachlicher Frage selbst entscheiden und in `docs/entscheidungen.md` protokollieren.
+Migrationsänderung, keine Änderung an `IRwiZugriff` oder an anderen Endpunktdateien als
+`MetaEndpunkte.cs` (einzige Ausnahmen: die Zeilen in `DependencyInjection.cs`), keine Änderung an
+`README.md`, `uistructure.md`, `abbildung-rwi.md`, `datastructure.md` oder `docs/entscheidungen.md`,
+keine Git-Befehle. Nur bei echt offener fachlicher Frage selbst entscheiden und in
+`docs/entscheidungen.md` protokollieren.
 
 **Prüfung am Ende:** `dotnet build Mys.slnx`; `dotnet test --solution Mys.slnx` mit eigener
 Prüfdatenbank (`MYS_TEST_CONNECTION`, Container `mys-mys-db-1`, Port 5435). Die Rolle `mys` hat oft kein
 nutzbares Passwort — vor dem Lauf selbst setzen:
 `docker exec mys-mys-db-1 psql -U mys -d postgres -c "ALTER USER mys PASSWORD '<wert>';"` und genau
 diesen Wert in `MYS_TEST_CONNECTION` verwenden
-(`Host=127.0.0.1;Port=5435;Database=mys_test;Username=mys;Password=<wert>`). Bei einem Fehler im
-Sammelkommando an der Handshake-Stufe die Testassembly direkt ausführen
+(`Host=127.0.0.1;Port=5435;Database=mys_test;Username=mys;Password=…`). Bricht das
+Sammelkommando an der Handshake-Stufe ab, die Testassembly direkt ausführen
 (`dotnet tests/Mys.Tests/bin/Debug/net10.0/Mys.Tests.dll -noColor`) und beide Ausgaben melden.
-Ausgelassene Tests getrennt melden. Derzeit sind 287 Prüffälle grün; die neuen kommen hinzu.
-Bericht in `BERICHT.md` mit Kennung **MYS-06-03**, danach Stopp.
+Ausgelassene Tests getrennt melden. Derzeit sind 289 Prüffälle grün; die neuen kommen hinzu.
+Bericht in `BERICHT.md` mit Kennung **MYS-06-04**, danach Stopp.
