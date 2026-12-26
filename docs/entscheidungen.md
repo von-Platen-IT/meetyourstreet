@@ -71,3 +71,24 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
 - **Wahl:** mys bildet die Kennung **nicht** selbst, sondern ruft `ItKuemmerer.Rwi.Core` (`Kanonisierer` + `Kennung`) auf — dasselbe Paket, das der RWI-Dienst benutzt. Der Test prüft die Kennungsgleichheit von `Kennungsrechner` und Klient gegen ein Prüf-Doppel, das den `by-url`-Vertrag nachbildet. Ein echter Prüflauf gegen ein laufendes `Rwi.Api` ist nicht Teil des Pakets und wird, falls vorhanden, getrennt gemeldet.
 - **Begründung:** Der RWI berechnet die `guid` allein aus der kanonischen URL (UUIDv5, konstanter Namensraum; Vertrag § 0.3 und Zusicherung Z4). Benutzt mys dieselbe Bibliothek, ist die Gleichheit strukturell garantiert; ein zweiter Dienst im Test widerspräche V1 („keine fremde Datenbank oder einen zweiten Dienst starten") und wäre schwer reproduzierbar.
 - **Verworfen:** eine eigene UUIDv5-Umsetzung in mys (Divergenzgefahr) oder ein Pflicht-Prüflauf gegen ein laufendes `Rwi.Api` (Außenabhängigkeit, in V1 nicht vorgesehen).
+
+## 26.12.2026 · E-MYS-11 · Permalink eines Beitrags (WP-05, Teil 2)
+
+- **Frage:** Wie entsteht die Adresse (Permalink) eines öffentlichen Beitrags, aus der die RWI-Kennung folgt?
+- **Wahl:** `<Heimatadresse>/b/<beitrag_id>`. Der Pfadteil `/b/` kennzeichnet den Beitrag; das Zufallskennzeichen ist die `beitrag_id` (UUIDv7, zufällig, unveränderlich, ohne Personenbezug). Die fertige Adresse wird einmal gebildet und in `beitrag.rwi_adresse` abgelegt; sie ändert sich bei Bearbeitung nicht.
+- **Begründung:** A1 (Adresse nur aus der Konfiguration zusammengesetzt), ZM6 (keine Personennamen in der Adresse), `abbildung-rwi.md` („Zufallskennzeichen"). Die `beitrag_id` ist bereits zufällig und stabil — kein neues Feld, kein zweiter Schlüssel nötig.
+- **Verworfen:** ein eigenes Zufallsfeld `permalink_kennzeichen` (neue Spalte ohne Nutzen); eine aus Text oder Art abgeleitete Adresse (Personenbezug, Kollisionen).
+
+## 26.12.2026 · E-MYS-12 · Inhalt der RWI-Indexkarte in Teil 2 (Art/typeId)
+
+- **Frage:** Welche Felder trägt die Indexkarte eines Aushangs, solange die Artliste (E11, BEITRAG-03) offen ist?
+- **Wahl:** In Teil 2 nur `url`, `time.von`/`time.bis` (= Veröffentlichungszeitpunkt als Unix-Sekunden, `bis = von`) und `location.lat`/`lon` (Anker des Ortes). `typeId`, `relations` und `meta` werden noch nicht mitgeschickt (F4: leere Felder werden nicht gesendet, keine Ersatzwerte).
+- **Begründung:** Die RWI-Art ist eine Zahl (`typeId`), mys führt die Art als offenen Text; eine Abbildung wäre geraten. `relations` (Vorgänger, Thema) und `meta.owner` gehören zu späteren Teilen (Antwort, Thema). Nur `url` ist im Vertrag Pflicht.
+- **Verworfen:** eine erfundene Art→`typeId`-Tabelle oder eine feste Zahl je Art (Vertrag: „keine Endpunkte oder Felder erfunden").
+
+## 26.12.2026 · E-MYS-13 · Ergebnis der Kartenanlage und Zustandsfortschreibung
+
+- **Frage:** Wie wirkt die RWI-Antwort auf `veroeffentlichungs_status` und `zustand`?
+- **Wahl:** `201` (neu) und `200` (ergänzt) → `veroeffentlichungs_status = indexiert`, `rwi_kennung`/`rwi_adresse`/`rwi_veroeffentlicht_am` gesetzt; `zustand` bleibt `unveroeffentlicht` (nicht sichtbar). `409` (Kollision) und `400` (unbrauchbar) → `veroeffentlichungs_status = fehlgeschlagen`. Ausfall → unverändert `nicht_indexiert` (der Abgleichlauf holt nach). Ein späterer Indexerfolg wird verworfen, wenn `zustand` bereits `widerrufen` oder `geloescht` ist.
+- **Begründung:** § 30 (Reihenfolge: indexieren vor veröffentlichen) und § 32 (getrennter Abgleich, verspäteter Erfolg verworfen). Die Unsichtbarkeit vorher gewährleistet mys (ZM2).
+- **Verworfen:** bei `409`/`400` sofort veröffentlichen (es gibt keine Karte); `zustand` schon in Teil 2 auf `veroeffentlicht` setzen (das ist Teil 3).

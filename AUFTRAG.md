@@ -1,31 +1,36 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-05-01
+Kennung: MYS-05-02
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-05 · Teil 1: Beitrag dauerhaft sichern (Datenhaltung)
+## WP-05 · Teil 2: Beitrag indexieren (Indexkarte im RWI)
 
-Rolle: Datenhaltung. WP-04 (RWI-Zugriff) ist mit `MYS-04-01` abgeschlossen. Jetzt folgt WP-05 aus `VORAB-PLAN.md` / README § 9 — in Teilen, beginnend mit dem ersten Schritt der Reihenfolge E29: **einen Beitrag zuerst dauerhaft in mys sichern** (Datenmodell, Kern-Regeln, Ablage). Noch **kein** RWI-Schreibweg (`PUT`/`DELETE`), keine Indexierung, kein Abgleichlauf, kein Endpunkt, keine Oberfläche; keine Tabellen `thema`, `hilfegesuch`, `termin`, `anlege_schutz`.
+Rolle: Datenhaltung/Zugriff. WP-05 Teil 1 (`MYS-05-01`, Beitrag dauerhaft sichern) ist abgenommen. Jetzt Schritt 2 der Reihenfolge E29: **den gesicherten Beitrag indexieren** — die Indexkarte über den RWI-Schreibweg `PUT /api/v1/rwi` anlegen und den Zustand fortschreiben. **Noch kein** Veröffentlichen (`zustand = veroeffentlicht`, `veroeffentlicht_am`), **kein** SignalR, **kein** Abgleichlauf, **kein** `DELETE`/Widerruf, kein Endpunkt, keine Oberfläche, keine Tabellen `thema`, `hilfegesuch`, `termin`, `anlege_schutz`. Keine Migration beim Start (V1).
 
 **Erlaubte Änderungen (nur diese Dateien):**
-- `db/mys-schema.sql` — neue Tabelle `beitrag` gemäß `datastructure.md` § 26 (jede Spalte, Typ, Null, Schlüssel) samt der dort genannten Suchwege als Indizes bzw. Teilindizes: Pinnwand `(ort_id, zustand, veroeffentlicht_am, beitrag_id)`, Zeitachse `(ort_id, veroeffentlicht_am, beitrag_id)`, Art-Filter `(ort_id, art, veroeffentlicht_am, beitrag_id)`, Antworten `(elternbeitrag_id, erstellt_am, beitrag_id)`, Abgleich `(veroeffentlichungs_status, zuletzt_geaendert_am)`, Idempotenz `idempotenz_schluessel` (eindeutig nur für aktive Beiträge), `rwi_kennung` (eindeutig, soweit nicht leer). Gegenprobe in beide Richtungen gegen `datastructure.md` § 26, eine Zeile je Spalte.
-- `src/Mys.Core/BeitragRegeln.cs` — **neu**. Zustandswerte (`entwurf`, `unveroeffentlicht`, `veroeffentlicht`, `widerrufen`, `geloescht`), `veroeffentlichungs_status` (`nicht_indexiert`, `indexiert`, `veroeffentlicht`, `fehlgeschlagen`), `widerruf_status` (`nicht_erforderlich`, `ausstehend`, `bestaetigt`, `fehlgeschlagen`), Textlänge 10–2.000 (M06), Übergangsregeln und Löschfolge aus `datastructure.md` § 30 (unerlaubter Übergang wird abgewiesen; bei `widerrufen`/`geloescht` werden `text` und `verfasser_konto_id` geleert, ZM5). Ohne Datenbank und ohne Oberfläche (V2).
-- `src/Mys.Data/BeitragEintrag.cs` — **neu**. Felder wie `datastructure.md` § 26.
-- `src/Mys.Data/BeitragRepository.cs` — **neu**. `SichernAsync` (dauerhaft anlegen) mit Idempotenz: derselbe `idempotenz_schluessel` mit demselben Konto und demselben Inhalt liefert denselben Beitrag (kein Duplikat); abweichender Inhalt ist ein Konflikt; derselbe Schlüssel bei einem anderen Konto liefert keinen fremden Beitrag. `LesenAsync` (je `beitrag_id`). `PinnwandAsync` als Keyset-Pagination über `(veroeffentlicht_am, beitrag_id)` absteigend, nur `zustand = veroeffentlicht` (kein Offset, keine Doppeleinträge, M05). `ZustandSetzenAsync` mit Prüfung über `BeitragRegeln` samt Löschfolge.
-- `src/Mys.Data/DependencyInjection.cs` — das neue Repository registrieren (wie die vorhandenen Repositories).
-- `tests/Mys.Tests/BeitragTests.cs` — **neu**. Prüfläufe siehe Abnahme. Beim Schemaaufbau die neue Tabelle in die `DROP`-Liste aufnehmen.
-- `docs/beitrag-teil1-protokoll.md` — **neu**. Rolle Datenhaltung: beidseitige Schema-Gegenprobe, Beispiel und Gegenbeispiel je Schlüssel und Übergang, ausgeführte Prüfläufe mit Zahlen. Keine Zugangsdaten.
+- `src/Mys.Core/Rwi/IRwiZugriff.cs` — Schreibweg ergänzen: eine Methode zum **Anlegen der Karte** (`KarteAnlegenAsync`) samt Datensatz (Adresse, Veröffentlichungszeitpunkt, Anker `lat`/`lon`) und Ergebnistyp mit den Fällen Erfolg (`201` neu / `200` ergänzt), Kollision (`409`), unbrauchbar (`400`) und Ausfall. `AufloesenAsync` unverändert lassen. Der Kern kennt kein Netz (V2).
+- `src/Mys.Core/Permalink.cs` — **neu**. Adresse eines Beitrags aus der Heimatadresse bilden: `<Heimatadresse>/b/<beitrag_id>` (E-MYS-11); die Gültigkeit der Heimatadresse über `Heimatadresse.Pruefe` sicherstellen. Rein, ohne Datenbank und Netz.
+- `src/Mys.Web/Rwi/HttpRwiZugriff.cs` — `KarteAnlegenAsync` umsetzen: `PUT api/v1/rwi` mit Rumpf `{ "url": …, "time": { "von": …, "bis": … }, "location": { "lat": …, "lon": … } }` (Unix-Sekunden; `bis = von`); Antwort `201`/`200` = Erfolg, `409` = Kollision, `400` = unbrauchbar, alles andere oder unlesbar = Ausfall. Die Kennung aus der `Location`-Kopfzeile (`/api/v1/rwi/{guid}`) auslesen; keine internen Angaben weiterreichen.
+- `src/Mys.Data/BeitragRepository.cs` — Methode zum Fortschreiben der Indexierung (`veroeffentlichungs_status = indexiert`, `rwi_kennung`, `rwi_adresse`, `rwi_veroeffentlicht_am`, `zuletzt_geaendert_am`) und eine für `veroeffentlichungs_status = fehlgeschlagen`. Beide nur aus `nicht_indexiert`/`fehlgeschlagen`; bei `widerrufen`/`geloescht` keine Änderung (verspäteter Erfolg verworfen, § 32).
+- `src/Mys.Data/BeitragAblaeufe.cs` — **neu**. Ablauf `IndexierenAsync(beitragId)`: Beitrag und Ort lesen, Permalink bilden, `IRwiZugriff.KarteAnlegenAsync` rufen, Ergebnis nach E-MYS-13 fortschreiben. `zustand` bleibt `unveroeffentlicht`.
+- `src/Mys.Data/DependencyInjection.cs` — `BeitragAblaeufe` registrieren (wie die vorhandenen Abläufe).
+- `tests/Mys.Tests/BeitragIndexierungTests.cs` — **neu**. Prüfläufe siehe Abnahme. Beim Schemaaufbau `beitrag` in die `DROP`-Liste aufnehmen, falls nötig.
+- `docs/beitrag-teil2-protokoll.md` — **neu**. Rolle Datenhaltung/Zugriff: Beispiel und Gegenbeispiel je Antwortcode, Permalink-Gegenprobe, ausgeführte Prüfläufe mit Zahlen. Keine Zugangsdaten.
 
-**Ausgeschlossen:** keine Indexierung und kein RWI-Aufruf (WP-05 spätere Teile); kein `PUT`/`DELETE`; kein Abgleichlauf; kein Endpunkt, keine Route, keine Oberfläche; keine Tabellen `thema`, `hilfegesuch`, `termin`, `anlege_schutz`; keine Änderung an `datastructure.md`, `uistructure.md`, `README.md`, `abbildung-rwi.md`, `docs/01-mys-schnittstelle.md`, `docs/entscheidungen.md`; keine Änderung am RWI-Projekt; keine Migration beim Start (V1).
+**Ausgeschlossen:** kein Veröffentlichen/Sichtbarschalten (`zustand = veroeffentlicht`), kein SignalR; kein Abgleichlauf/Wiederanlauf; kein `DELETE`/Widerruf; kein Endpunkt, keine Route, keine Oberfläche; keine Änderung an `db/mys-schema.sql`; keine Änderung an `datastructure.md`, `uistructure.md`, `README.md`, `abbildung-rwi.md`, `docs/01-mys-schnittstelle.md`, `docs/entscheidungen.md`; keine Änderung am RWI-Projekt.
 
-**Fachliche Vorgabe:** Die Reihenfolge E29 (`[ENT]`, `datastructure.md` § 25) beginnt mit dem dauerhaften Sichern in mys; genau dieser Schritt wird umgesetzt. Indexierung und Veröffentlichung folgen in späteren Teilen, deshalb ist der Ausgangswert von `veroeffentlichungs_status` hier `nicht_indexiert` und `zustand` `unveroeffentlicht`. `art` bleibt Text (die genaue Liste ist E11/BEITRAG-03 `[OFF]`) — keine feste Aufzählung erfinden. Ein Thema je Beitrag (BEITRAG-06 `[VOR]`) gehört nicht in diesen Teil.
+**Fachliche Vorgabe (entschieden, `[ENT]`):**
+- Permalink nach E-MYS-11: `<Heimatadresse>/b/<beitrag_id>`; in `beitrag.rwi_adresse` ablegen, unveränderlich.
+- Karteninhalt nach E-MYS-12: nur `url`, `time` (`von = bis = veroeffentlicht_am` als Unix-Sekunden), `location` (`lat`/`lon` = `anker_lat`/`anker_lon` des Ortes). `typeId`, `relations` und `meta` **nicht** mitsenden.
+- Zustandsfortschreibung nach E-MYS-13 (`201`/`200` → `indexiert`; `409`/`400` → `fehlgeschlagen`; Ausfall → unverändert `nicht_indexiert`).
+- Der Schreibweg läuft ausschließlich über die Zugriffsnaht (V3/V4); der Browser spricht nie mit dem RWI.
 
 **Schritte:**
-1. Voraussetzungen lesen: `AGENTS.md`; `datastructure.md` § 25, 26, 30–32; README § 5.4 und § 9 (WP-05).
-2. Zuerst einen gezielten fehlschlagenden Test zeigen (Tabelle/Typ fehlt), dann minimal umsetzen, erneut prüfen.
+1. Voraussetzungen lesen: `AGENTS.md`; `datastructure.md` § 25, 26, 30–32; README § 3.5, § 5.4, § 9 (WP-05); `docs/01-mys-schnittstelle.md` (Kartenanlage) und `~/webprojects/rwi/docs/02-api-vertrag.md` (`PUT /api/v1/rwi`: `201`/`200`/`409`/`400`, nur `url` ist Pflicht).
+2. Zuerst einen gezielten fehlschlagenden Test zeigen, dann minimal umsetzen, erneut prüfen.
 3. `dotnet build Mys.slnx` und `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank (Container `mys-db`, Port 5435) ausführen und die Zahlen melden (übersprungene Tests getrennt).
 
-**Abnahme:** Bisherige 68 Tests bleiben grün; neue Tests grün: doppelter `idempotenz_schluessel` mit gleichem Inhalt und Konto → derselbe Beitrag (kein Duplikat); abweichender Inhalt → Konflikt; derselbe Schlüssel bei einem anderen Konto → kein fremder Beitrag; `rwi_kennung` eindeutig, leer mehrfach erlaubt; Keyset-Pagination ohne Doppeleinträge; unerlaubter Zustandsübergang abgewiesen; bei `widerrufen` sind `text` und `verfasser_konto_id` geleert. Jede Spalte von `beitrag` steht in `datastructure.md` § 26 **und** in `db/mys-schema.sql` (Gegenprobe in beide Richtungen). Keine anderen Dateien geändert.
+**Abnahme:** Bisherige 78 Tests bleiben grün; neue Tests grün: `201`/`200` → `veroeffentlichungs_status = indexiert`, `rwi_kennung`/`rwi_adresse`/`rwi_veroeffentlicht_am` gesetzt, `zustand` weiter `unveroeffentlicht`; `409` und `400` → `fehlgeschlagen`; Ausfall → unverändert `nicht_indexiert`; der Permalink entspricht `<Heimatadresse>/b/<beitrag_id>` und der Rumpf trägt genau `url`/`time`/`location` (`von = bis`, kein `typeId`/`relations`/`meta`); ein verspäteter Erfolg bei `widerrufen`/`geloescht` wird verworfen. Keine anderen Dateien geändert.
 
 Kurzbericht gemäß AGENTS.md. Keine Folgeaufträge, dann Stopp.
