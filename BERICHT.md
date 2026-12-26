@@ -1,9 +1,9 @@
 # Rückmeldung von Zoo Code
 
-Kennung: MYS-02-02
-Status: FERTIG
+Kennung: MYS-03-01
+Status: AUSSTEHEND
 
-Geänderte Dateien: `src/Mys.Core/Rasterzelle.cs`, `src/Mys.Core/OrtsnameNormalisierer.cs` (neu), `src/Mys.Core/PlzZuordnung.cs` (neu), `src/Mys.Data/Mys.Data.csproj`, `src/Mys.Data/Ortskatalog/Verwaltungscodes.cs` (neu), `src/Mys.Data/Ortskatalog/verwaltungscodes/DE.json` (neu), `src/Mys.Data/Ortskatalog/DumpZeile.cs` (neu), `src/Mys.Data/Ortskatalog/ZipZeile.cs` (neu), `src/Mys.Data/Ortskatalog/GeonamesQuelle.cs` (neu), `src/Mys.Data/Ortskatalog/OrtsImportErgebnis.cs` (neu), `src/Mys.Data/Ortskatalog/OrtsImport.cs` (neu), `tools/Mys.Ortskatalog/Mys.Ortskatalog.csproj` (neu), `tools/Mys.Ortskatalog/Program.cs` (neu), `Mys.slnx`, `tests/Mys.Tests/OrtsImportTests.cs` (neu), `tests/Mys.Tests/TestParallelitaet.cs` (neu), `docs/ortsimport-protokoll.md` (neu), `.gitignore`, `datastructure.md` (§ 3 `raster_zelle`, § 12 belegte Zahlen), `BERICHT.md`.
-Prüfung und Ergebnis: `dotnet build Mys.slnx` 0 Warnungen/0 Fehler; `dotnet test --solution Mys.slnx` 16 gesamt, 16 erfolgreich, 0 fehlgeschlagen, 0 übersprungen. Echter DE-Import in `mys_test`: 222.364 Orte, 23.295 `ort_plz` (12.506 automatisch, 10.789 offen), 4.445.336 `ort_nachbar`; Stichprobe 41849 → Wassenberg 2813786 automatisch, Orsbeck 2857049 eigener Ort und nicht 41849 zugeordnet, 6557548 und 13657485 nicht als PLZ-Ort verwendet. Zweiter DE-Lauf: 0 neue Orte/Quellen/PLZ, 0 deaktiviert, 352,5 s. AT-Import ohne Codeänderung: 52.920 Orte, 18.706 offene PLZ-Zeilen (keine AT-Verwaltungscode-Datei, ORT-09), 50,6 s; DE-Daten unverändert. Container `mys-db` gestoppt. Quelldateien nur in `.geodaten/` (gitignored), keine echten Daten im Repository.
-Noch nicht geprüft: Endpunkte, Oberfläche, Konto (nicht Auftrag). 8 dump-Zeilen (7 S, 1 L) ohne `feature_code` werden nicht als Ort übernommen und im Protokoll ausgewiesen.
-Blockierende Frage: –
+Geänderte Dateien:
+Prüfung und Ergebnis:
+Noch nicht geprüft:
+Blockierende Frage:
