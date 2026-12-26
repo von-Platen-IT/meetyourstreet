@@ -268,6 +268,53 @@ public sealed class BeitragRepository
     }
 
     /// <summary>
+    /// Offene Veroeffentlichungen fuer den Abgleichlauf (datastructure.md § 32, E-MYS-17):
+    /// zustand unveroeffentlicht/veroeffentlicht mit offenem veroeffentlichungs_status,
+    /// aelteste zuerst. Entwurf, widerrufen und geloescht sind ausgeschlossen.
+    /// </summary>
+    public async Task<IReadOnlyList<Guid>> OffeneVeroeffentlichungenAsync(int limit)
+    {
+        if (limit <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(limit));
+        }
+
+        using var connection = _db.Oeffne();
+        var ids = await connection.QueryAsync<Guid>(
+            """
+            SELECT beitrag_id FROM beitrag
+            WHERE zustand IN ('unveroeffentlicht', 'veroeffentlicht')
+              AND veroeffentlichungs_status IN ('nicht_indexiert', 'indexiert', 'fehlgeschlagen')
+            ORDER BY zuletzt_geaendert_am ASC, beitrag_id ASC
+            LIMIT @Limit;
+            """, new { Limit = limit });
+        return ids.AsList();
+    }
+
+    /// <summary>
+    /// Ausstehende Widerrufe fuer den Abgleichlauf (datastructure.md § 32, E-MYS-18):
+    /// widerruf_status ausstehend/fehlgeschlagen, auch ohne verfasser_konto_id,
+    /// aelteste zuerst.
+    /// </summary>
+    public async Task<IReadOnlyList<Guid>> AusstehendeWiderrufeAsync(int limit)
+    {
+        if (limit <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(limit));
+        }
+
+        using var connection = _db.Oeffne();
+        var ids = await connection.QueryAsync<Guid>(
+            """
+            SELECT beitrag_id FROM beitrag
+            WHERE widerruf_status IN ('ausstehend', 'fehlgeschlagen')
+            ORDER BY zuletzt_geaendert_am ASC, beitrag_id ASC
+            LIMIT @Limit;
+            """, new { Limit = limit });
+        return ids.AsList();
+    }
+
+    /// <summary>
     /// Pinnwand eines Ortes: nur veroeffentlichte Beitraege, neueste zuerst (M05).
     /// Keyset-Pagination ueber (veroeffentlicht_am, beitrag_id), kein Offset.
     /// </summary>
