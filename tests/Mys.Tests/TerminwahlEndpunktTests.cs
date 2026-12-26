@@ -269,6 +269,11 @@ public class TerminwahlEndpunktTests
         var antwort = await app.Client.SendAsync(MitCookie(
             HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/terminwahl/vorschlaege", cookie, body));
         Assert.Equal(erwartet, antwort.StatusCode);
+        if (erwartet != HttpStatusCode.OK)
+        {
+            return Guid.Empty;
+        }
+
         var json = await antwort.Content.ReadAsStringAsync();
         using var dokument = JsonDocument.Parse(json);
         return dokument.RootElement.GetProperty("terminwahl_id").GetGuid();
