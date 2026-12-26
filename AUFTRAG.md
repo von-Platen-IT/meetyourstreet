@@ -1,36 +1,32 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-05-02
+Kennung: MYS-05-03
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-05 · Teil 2: Beitrag indexieren (Indexkarte im RWI)
+## WP-05 · Teil 3: Beitrag veröffentlichen (in mys sichtbar schalten)
 
-Rolle: Datenhaltung/Zugriff. WP-05 Teil 1 (`MYS-05-01`, Beitrag dauerhaft sichern) ist abgenommen. Jetzt Schritt 2 der Reihenfolge E29: **den gesicherten Beitrag indexieren** — die Indexkarte über den RWI-Schreibweg `PUT /api/v1/rwi` anlegen und den Zustand fortschreiben. **Noch kein** Veröffentlichen (`zustand = veroeffentlicht`, `veroeffentlicht_am`), **kein** SignalR, **kein** Abgleichlauf, **kein** `DELETE`/Widerruf, kein Endpunkt, keine Oberfläche, keine Tabellen `thema`, `hilfegesuch`, `termin`, `anlege_schutz`. Keine Migration beim Start (V1).
+Rolle: Datenhaltung/Zugriff. WP-05 Teil 1 (`MYS-05-01`, sichern) und Teil 2 (`MYS-05-02`, indexieren) sind abgenommen. Jetzt Schritt 3 der Reihenfolge E29: **den indexierten Beitrag in mys veröffentlichen** (sichtbar schalten). **Noch kein** SignalR-Hinweis (das ist WP-06a), **kein** Abgleichlauf, **kein** Widerruf/`DELETE`, kein Endpunkt, keine Route, keine Oberfläche, keine Tabelle. Keine Migration beim Start (V1).
 
 **Erlaubte Änderungen (nur diese Dateien):**
-- `src/Mys.Core/Rwi/IRwiZugriff.cs` — Schreibweg ergänzen: eine Methode zum **Anlegen der Karte** (`KarteAnlegenAsync`) samt Datensatz (Adresse, Veröffentlichungszeitpunkt, Anker `lat`/`lon`) und Ergebnistyp mit den Fällen Erfolg (`201` neu / `200` ergänzt), Kollision (`409`), unbrauchbar (`400`) und Ausfall. `AufloesenAsync` unverändert lassen. Der Kern kennt kein Netz (V2).
-- `src/Mys.Core/Permalink.cs` — **neu**. Adresse eines Beitrags aus der Heimatadresse bilden: `<Heimatadresse>/b/<beitrag_id>` (E-MYS-11); die Gültigkeit der Heimatadresse über `Heimatadresse.Pruefe` sicherstellen. Rein, ohne Datenbank und Netz.
-- `src/Mys.Web/Rwi/HttpRwiZugriff.cs` — `KarteAnlegenAsync` umsetzen: `PUT api/v1/rwi` mit Rumpf `{ "url": …, "time": { "von": …, "bis": … }, "location": { "lat": …, "lon": … } }` (Unix-Sekunden; `bis = von`); Antwort `201`/`200` = Erfolg, `409` = Kollision, `400` = unbrauchbar, alles andere oder unlesbar = Ausfall. Die Kennung aus der `Location`-Kopfzeile (`/api/v1/rwi/{guid}`) auslesen; keine internen Angaben weiterreichen.
-- `src/Mys.Data/BeitragRepository.cs` — Methode zum Fortschreiben der Indexierung (`veroeffentlichungs_status = indexiert`, `rwi_kennung`, `rwi_adresse`, `rwi_veroeffentlicht_am`, `zuletzt_geaendert_am`) und eine für `veroeffentlichungs_status = fehlgeschlagen`. Beide nur aus `nicht_indexiert`/`fehlgeschlagen`; bei `widerrufen`/`geloescht` keine Änderung (verspäteter Erfolg verworfen, § 32).
-- `src/Mys.Data/BeitragAblaeufe.cs` — **neu**. Ablauf `IndexierenAsync(beitragId)`: Beitrag und Ort lesen, Permalink bilden, `IRwiZugriff.KarteAnlegenAsync` rufen, Ergebnis nach E-MYS-13 fortschreiben. `zustand` bleibt `unveroeffentlicht`.
-- `src/Mys.Data/DependencyInjection.cs` — `BeitragAblaeufe` registrieren (wie die vorhandenen Abläufe).
-- `tests/Mys.Tests/BeitragIndexierungTests.cs` — **neu**. Prüfläufe siehe Abnahme. Beim Schemaaufbau `beitrag` in die `DROP`-Liste aufnehmen, falls nötig.
-- `docs/beitrag-teil2-protokoll.md` — **neu**. Rolle Datenhaltung/Zugriff: Beispiel und Gegenbeispiel je Antwortcode, Permalink-Gegenprobe, ausgeführte Prüfläufe mit Zahlen. Keine Zugangsdaten.
+- `src/Mys.Data/BeitragRepository.cs` — Veröffentlichen mit **vorgegebenem** Zeitpunkt ermöglichen (neue Methode oder Erweiterung von `ZustandSetzenAsync`; die Form ist frei, das Ergebnis nicht): setzt `zustand = veroeffentlicht`, `veroeffentlichungs_status = veroeffentlicht`, `veroeffentlicht_am = @VeroeffentlichtAm` und `zuletzt_geaendert_am`. Nur aus `entwurf`/`unveroeffentlicht` mit `veroeffentlichungs_status = indexiert`; ist der Beitrag bereits `veroeffentlicht`, bleibt er unverändert (idempotent). Bei `widerrufen`/`geloescht` keine Änderung.
+- `src/Mys.Data/BeitragAblaeufe.cs` — Ablauf `VeroeffentlichenAsync(beitragId)`: Beitrag lesen; nur veröffentlichen, wenn `veroeffentlichungs_status = indexiert` und `zustand` in `{entwurf, unveroeffentlicht}`; dabei `veroeffentlicht_am = rwi_veroeffentlicht_am`, nur wenn dieser leer ist der aktuelle Zeitpunkt (E-MYS-14). Ist der Beitrag bereits `veroeffentlicht`, meldet der Ablauf Erfolg ohne Änderung. Ohne `indexiert` keine Veröffentlichung (keine Sichtbarkeit ohne Karte). `IndexierenAsync` unverändert lassen.
+- `tests/Mys.Tests/BeitragVeroeffentlichungTests.cs` — **neu**. Prüfläufe siehe Abnahme. Beim Schemaaufbau `beitrag` in die `DROP`-Liste aufnehmen, falls nötig.
+- `docs/beitrag-teil3-protokoll.md` — **neu**. Rolle Datenhaltung/Zugriff: Beispiel und Gegenbeispiel je Übergang, Nachweis der Sichtbarkeit vor/nach dem Veröffentlichen, ausgeführte Prüfläufe mit Zahlen. Keine Zugangsdaten.
 
-**Ausgeschlossen:** kein Veröffentlichen/Sichtbarschalten (`zustand = veroeffentlicht`), kein SignalR; kein Abgleichlauf/Wiederanlauf; kein `DELETE`/Widerruf; kein Endpunkt, keine Route, keine Oberfläche; keine Änderung an `db/mys-schema.sql`; keine Änderung an `datastructure.md`, `uistructure.md`, `README.md`, `abbildung-rwi.md`, `docs/01-mys-schnittstelle.md`, `docs/entscheidungen.md`; keine Änderung am RWI-Projekt.
+**Ausgeschlossen:** kein SignalR-Hinweis; kein Abgleichlauf/Wiederanlauf; kein `DELETE`/Widerruf; kein Endpunkt, keine Route, keine Oberfläche; keine Änderung an `db/mys-schema.sql`; keine Änderung an `datastructure.md`, `uistructure.md`, `README.md`, `abbildung-rwi.md`, `docs/01-mys-schnittstelle.md`, `docs/entscheidungen.md`; keine Änderung am RWI-Projekt.
 
 **Fachliche Vorgabe (entschieden, `[ENT]`):**
-- Permalink nach E-MYS-11: `<Heimatadresse>/b/<beitrag_id>`; in `beitrag.rwi_adresse` ablegen, unveränderlich.
-- Karteninhalt nach E-MYS-12: nur `url`, `time` (`von = bis = veroeffentlicht_am` als Unix-Sekunden), `location` (`lat`/`lon` = `anker_lat`/`anker_lon` des Ortes). `typeId`, `relations` und `meta` **nicht** mitsenden.
-- Zustandsfortschreibung nach E-MYS-13 (`201`/`200` → `indexiert`; `409`/`400` → `fehlgeschlagen`; Ausfall → unverändert `nicht_indexiert`).
-- Der Schreibweg läuft ausschließlich über die Zugriffsnaht (V3/V4); der Browser spricht nie mit dem RWI.
+- Veröffentlichen setzt **mys** (ZM2): `zustand = veroeffentlicht` **und** `veroeffentlichungs_status = veroeffentlicht` (datastructure § 32). Die Unsichtbarkeit vorher gewährleistet mys, nicht der RWI.
+- `veroeffentlicht_am = rwi_veroeffentlicht_am` (E-MYS-14) — derselbe Zeitpunkt wie `time.von`/`time.bis` der Karte, damit Pinnwand (§ 31) und Karte gleich ordnen.
+- Nur nach `veroeffentlichungs_status = indexiert` veröffentlichen (§ 30, E29). Ein nicht indexierter oder fehlgeschlagener Beitrag bleibt unsichtbar.
+- Der Ablauf läuft ausschließlich über die Zugriffsnaht und die Datenhaltung (V3/V4); der Browser spricht nie mit dem RWI.
 
 **Schritte:**
-1. Voraussetzungen lesen: `AGENTS.md`; `datastructure.md` § 25, 26, 30–32; README § 3.5, § 5.4, § 9 (WP-05); `docs/01-mys-schnittstelle.md` (Kartenanlage) und `~/webprojects/rwi/docs/02-api-vertrag.md` (`PUT /api/v1/rwi`: `201`/`200`/`409`/`400`, nur `url` ist Pflicht).
+1. Voraussetzungen lesen: `AGENTS.md`; `datastructure.md` § 26, § 30–32; README § 3.5, § 9 (WP-05); `docs/beitrag-teil2-protokoll.md`.
 2. Zuerst einen gezielten fehlschlagenden Test zeigen, dann minimal umsetzen, erneut prüfen.
 3. `dotnet build Mys.slnx` und `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank (Container `mys-db`, Port 5435) ausführen und die Zahlen melden (übersprungene Tests getrennt).
 
-**Abnahme:** Bisherige 78 Tests bleiben grün; neue Tests grün: `201`/`200` → `veroeffentlichungs_status = indexiert`, `rwi_kennung`/`rwi_adresse`/`rwi_veroeffentlicht_am` gesetzt, `zustand` weiter `unveroeffentlicht`; `409` und `400` → `fehlgeschlagen`; Ausfall → unverändert `nicht_indexiert`; der Permalink entspricht `<Heimatadresse>/b/<beitrag_id>` und der Rumpf trägt genau `url`/`time`/`location` (`von = bis`, kein `typeId`/`relations`/`meta`); ein verspäteter Erfolg bei `widerrufen`/`geloescht` wird verworfen. Keine anderen Dateien geändert.
+**Abnahme:** Bisherige 92 Tests bleiben grün; neue Tests grün: nach `indexiert` setzt `VeroeffentlichenAsync` `zustand = veroeffentlicht`, `veroeffentlichungs_status = veroeffentlicht` und `veroeffentlicht_am = rwi_veroeffentlicht_am`; ein zweiter Aufruf ändert nichts und meldet Erfolg (idempotent); bei `veroeffentlichungs_status` in `nicht_indexiert`/`fehlgeschlagen` erfolgt keine Veröffentlichung; bei `widerrufen`/`geloescht` keine Änderung; fehlt `rwi_veroeffentlicht_am`, gilt der aktuelle Zeitpunkt; **Gegenprobe der Sichtbarkeit:** die Pinnwandabfrage des Ortes liefert den Beitrag vor dem Veröffentlichen nicht und danach genau einmal, davor und danach nach `veroeffentlicht_am` absteigend geordnet. Keine anderen Dateien geändert.
 
 Kurzbericht gemäß AGENTS.md. Keine Folgeaufträge, dann Stopp.

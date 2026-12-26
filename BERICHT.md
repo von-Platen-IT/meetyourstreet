@@ -1,26 +1,21 @@
 # Rückmeldung von Zoo Code
 
-Kennung: MYS-05-02
+Kennung: MYS-05-03
 Status: FERTIG
 
 Geänderte Dateien:
-- `src/Mys.Core/Rwi/IRwiZugriff.cs`
-- `src/Mys.Core/Permalink.cs` (neu)
-- `src/Mys.Web/Rwi/HttpRwiZugriff.cs`
-- `src/Mys.Data/BeitragRepository.cs`
-- `src/Mys.Data/BeitragAblaeufe.cs` (neu)
-- `src/Mys.Data/DependencyInjection.cs`
-- `tests/Mys.Tests/BeitragIndexierungTests.cs` (neu)
-- `docs/beitrag-teil2-protokoll.md` (neu)
+- src/Mys.Data/BeitragRepository.cs (VeroeffentlichenAsync)
+- src/Mys.Data/BeitragAblaeufe.cs (VeroeffentlichenAsync)
+- tests/Mys.Tests/BeitragVeroeffentlichungTests.cs (neu, 7 Tests)
+- docs/beitrag-teil3-protokoll.md (neu)
 
 Prüfung und Ergebnis:
-- Fehlschlagender Test zuerst: `dotnet build Mys.slnx` mit `BeitragIndexierungTests.cs` vor der Umsetzung: 8 Fehler (`CS0246` für `RwiKarte`, `RwiKartenAnlage`, `BeitragAblaeufe`).
-- `dotnet build Mys.slnx`: erfolgreich, 0 Warnungen, 0 Fehler.
-- `dotnet test --solution Mys.slnx` mit `MYS_TEST_CONNECTION` auf `mys_test` (Container `mys-db`, Port 5435): 92 gesamt, 92 erfolgreich, 0 fehlgeschlagen, 0 übersprungen (20,7 s). Davon 14 neue Tests; die bisherigen 78 Tests bleiben grün.
+- Fehlschlagender Test zuerst: 10× CS1061 (VeroeffentlichenAsync fehlt).
+- dotnet build Mys.slnx: 0 Warnungen, 0 Fehler.
+- dotnet test --solution Mys.slnx (mys_test, Port 5435): 99 gesamt, 99 erfolgreich, 0 fehlgeschlagen, 0 übersprungen.
 
 Noch nicht geprüft:
-- Kein Prüflauf gegen ein laufendes `Rwi.Api`; die HTTP-Umsetzung ist gegen ein Prüf-Doppel geprüft (wie WP-04).
-- Veröffentlichen, SignalR, Abgleichlauf und Widerruf sind nicht Teil dieses Pakets.
+- SignalR-Hinweis, Abgleichlauf, Widerruf/DELETE (nicht Teil dieses Pakets).
 
 Blockierende Frage:
-- Keine.
+- keine

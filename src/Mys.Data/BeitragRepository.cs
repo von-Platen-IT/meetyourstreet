@@ -195,6 +195,39 @@ public sealed class BeitragRepository
         return geaendert > 0;
     }
 
+    /// <summary>
+    /// Veroeffentlicht einen indexierten Beitrag in mys (E29, datastructure.md § 30-32).
+    /// Nur aus entwurf/unveroeffentlicht mit veroeffentlichungs_status = indexiert; bei
+    /// widerrufen/geloescht keine Aenderung. Ein bereits veroeffentlichter Beitrag bleibt unveraendert.
+    /// </summary>
+    public async Task<bool> VeroeffentlichenAsync(
+        Guid beitragId,
+        DateTimeOffset veroeffentlichtAm,
+        DateTimeOffset jetzt)
+    {
+        using var connection = _db.Oeffne();
+        var geaendert = await connection.ExecuteAsync(
+            """
+            UPDATE beitrag
+            SET zustand = @Zustand,
+                veroeffentlichungs_status = @Status,
+                veroeffentlicht_am = @VeroeffentlichtAm,
+                zuletzt_geaendert_am = @Jetzt
+            WHERE beitrag_id = @BeitragId
+              AND veroeffentlichungs_status = @Indexiert
+              AND zustand IN ('entwurf', 'unveroeffentlicht');
+            """, new
+        {
+            BeitragId = beitragId,
+            Zustand = BeitragRegeln.ZustandVeroeffentlicht,
+            Status = BeitragRegeln.VeroeffentlichungsStatusVeroeffentlicht,
+            Indexiert = BeitragRegeln.VeroeffentlichungsStatusIndexiert,
+            VeroeffentlichtAm = veroeffentlichtAm,
+            Jetzt = jetzt
+        });
+        return geaendert > 0;
+    }
+
     public async Task<BeitragEintrag?> LesenAsync(Guid beitragId)
     {
         using var connection = _db.Oeffne();

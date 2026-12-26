@@ -92,3 +92,10 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
 - **Wahl:** `201` (neu) und `200` (ergänzt) → `veroeffentlichungs_status = indexiert`, `rwi_kennung`/`rwi_adresse`/`rwi_veroeffentlicht_am` gesetzt; `zustand` bleibt `unveroeffentlicht` (nicht sichtbar). `409` (Kollision) und `400` (unbrauchbar) → `veroeffentlichungs_status = fehlgeschlagen`. Ausfall → unverändert `nicht_indexiert` (der Abgleichlauf holt nach). Ein späterer Indexerfolg wird verworfen, wenn `zustand` bereits `widerrufen` oder `geloescht` ist.
 - **Begründung:** § 30 (Reihenfolge: indexieren vor veröffentlichen) und § 32 (getrennter Abgleich, verspäteter Erfolg verworfen). Die Unsichtbarkeit vorher gewährleistet mys (ZM2).
 - **Verworfen:** bei `409`/`400` sofort veröffentlichen (es gibt keine Karte); `zustand` schon in Teil 2 auf `veroeffentlicht` setzen (das ist Teil 3).
+
+## 26.12.2026 · E-MYS-14 · Veröffentlichungszeitpunkt in mys und auf der Karte (WP-05, Teil 3)
+
+- **Frage:** Welchen Zeitpunkt trägt `beitrag.veroeffentlicht_am`, und wie verhält er sich zu `time.von` der RWI-Indexkarte (E-MYS-12)?
+- **Wahl:** Beim Veröffentlichen gilt `veroeffentlicht_am = rwi_veroeffentlicht_am` — derselbe Zeitpunkt, der als `time.von = time.bis` in der Karte steht. Nur wenn `rwi_veroeffentlicht_am` fehlt, gilt der Zeitpunkt des Veröffentlichens.
+- **Begründung:** Der RWI ordnet die Karten nach `time`, die Pinnwand in mys nach `veroeffentlicht_am` (§ 31). Fällt das Indexieren auf den Vormittag und das Veröffentlichen auf den Nachmittag (Ausfall, nachgeholter Abgleich), liefen beide Reihenfolgen sonst auseinander; derselbe gespeicherte Wert hält sie zusammen. `rwi_veroeffentlicht_am` ist bereits dauerhaft in mys gesichert, es ist kein neues Feld nötig.
+- **Verworfen:** der Veröffentlichungsaufruf setzt immer die aktuelle Uhrzeit (Abweichung zur Karte nach einem Wiederanlauf); die Karte erst beim Veröffentlichen anlegen (verletzt die Reihenfolge E29 — die Karte steht vor der Sichtbarkeit).

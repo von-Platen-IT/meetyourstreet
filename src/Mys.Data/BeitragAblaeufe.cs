@@ -71,4 +71,34 @@ public sealed class BeitragAblaeufe
                 return false;
         }
     }
+
+    /// <summary>
+    /// Veroeffentlicht einen indexierten Beitrag in mys (E29, E-MYS-14, datastructure.md § 30-32).
+    /// Nur aus entwurf/unveroeffentlicht mit veroeffentlichungs_status = indexiert; ein bereits
+    /// veroeffentlichter Beitrag meldet Erfolg ohne Aenderung. Ohne indexiert keine Sichtbarkeit.
+    /// </summary>
+    public async Task<bool> VeroeffentlichenAsync(Guid beitragId)
+    {
+        var beitrag = await _beitraege.LesenAsync(beitragId)
+            ?? throw new InvalidOperationException("Beitrag nicht gefunden.");
+
+        if (beitrag.Zustand == BeitragRegeln.ZustandVeroeffentlicht)
+        {
+            return true;
+        }
+
+        if (beitrag.Zustand is not (BeitragRegeln.ZustandEntwurf or BeitragRegeln.ZustandUnveroeffentlicht))
+        {
+            return false;
+        }
+
+        if (beitrag.VeroeffentlichungsStatus != BeitragRegeln.VeroeffentlichungsStatusIndexiert)
+        {
+            return false;
+        }
+
+        var jetzt = DateTimeOffset.UtcNow;
+        var veroeffentlichtAm = beitrag.RwiVeroeffentlichtAm ?? jetzt;
+        return await _beitraege.VeroeffentlichenAsync(beitragId, veroeffentlichtAm, jetzt);
+    }
 }
