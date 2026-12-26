@@ -292,3 +292,24 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
 - **Wahl:** Tabelle `termin` genau nach `datastructure.md` § 29: `termin_id` (UUIDv7), `beitrag_id` eindeutig mit Fremdverweis auf `beitrag`, `ort_id` mit Fremdverweis auf `ort`, Titel, Beschreibung, `beginn_am`/`ende_am` in UTC, IANA-`zeitzone`, `ganztaegig`, optionale Felder `kostenlos`/`veranstalter`, `sichtbarkeit` (`intern`/`oeffentlich`), `zustand` (`geplant`/`bestaetigt`/`abgesagt`/`vergangen`), `abgesagt_am`, `absage_grund`, `erstellt_am`, `zuletzt_geaendert_am`; Tabellenregeln `ende_am > beginn_am` und `abgesagt` verlangt `abgesagt_am`; Suchweg-Index `ix_termin_ort (ort_id, sichtbarkeit, beginn_am, termin_id)`. Dazu reine Kernregeln in `TerminRegeln` und der Datenzugriff in `TerminRepository`.
 - **Begründung:** § 29 ist maßgeblich und beschreibt den Termin als Teil des öffentlichen Beitrags (ein Termin je Terminbeitrag, `beitrag_id` eindeutig); die Absage bleibt am alten Verweis sichtbar (M35, Gegenbeispiel 6), und die Zeitzone wird als IANA-Name gespeichert, damit Zeitraumgrenzen in Ortszeit berechnet werden können (Gegenbeispiel 5). Der Index deckt den Suchweg „Termine eines Ortes“ (§ 31) ab.
 - **Verworfen:** eine eigene Kalendertabelle ohne `beitrag_id`-Bezug (widerspräche § 29, trennte den Termin vom Aushang und von der E29-Veröffentlichung; die Absage am alten Verweis wäre nicht mehr an den Beitrag gebunden).
+
+## 26.12.2026 · E-MYS-42 · Termin eines Ortes anlegen
+
+- **Frage:** Wie entsteht ein Termin im öffentlichen Ortskalender (M35) — aus einem vorhandenen Beitrag oder durch einen eigenen Anlegevorgang?
+- **Wahl:** Der Endpunkt `POST /api/mys/v1/termine` legt zuerst den Terminbeitrag (Art „Termin“) über den bestehenden Beitragsweg (`BeitragAblaeufe.AnlegenAsync`) an, dann die `termin`-Zeile mit dieser `beitrag_id` (`TerminRepository.AnlegenAsync`). Der `idempotenz_schluessel` gehört dem Beitrag; ein Feld `beitrag_id` in der Eingabe gibt es nicht. Der Ort ist die bestätigte Ortszugehörigkeit des Kontos. Beide Schritte laufen in einer Datenbanktransaktion; bei Abbruch wird ein neu angelegter Beitrag entfernt.
+- **Begründung:** Der Vorgang „Termin anlegen“ der Schnittstelle nennt kein `beitrag_id`; § 29 verlangt je Terminbeitrag höchstens einen Termin. Der bestehende Beitragsweg trägt E29 (sichern, indexieren, veröffentlichen) und die Idempotenz; ein zweiter Weg würde die Karte und die Sichtbarkeit auseinanderlaufen lassen.
+- **Verworfen:** einen vorhandenen Beitrag als Eingabe verlangen (der Vorgang nennt kein `beitrag_id`); zwei getrennte Aufrufe (halb angelegter Termin bei Abbruch).
+
+## 26.12.2026 · E-MYS-43 · Recht bei Termin bearbeiten/absagen
+
+- **Frage:** Wer darf einen Termin im öffentlichen Ortskalender bearbeiten oder absagen (M35)?
+- **Wahl:** Im öffentlichen Ortskalender (M35) ist der **Verfasser** des Terminbeitrags berechtigt; „Leitung“ gehört zur Gruppenterminwahl (M36), deren Tabellen noch fehlen. Eine bestätigte Ortszugehörigkeit wird nicht verlangt (gleiche Linie wie E-MYS-40). Unbekannte, widerrufene oder gelöschte Beiträge gelten als nicht gefunden.
+- **Begründung:** M35 beschreibt den Ortskalender ohne Gruppe; der Verfasser ist die vorhandene Zuordnung des Terminbeitrags. Die Leitung einer Initiative ist erst mit M36 und den Tabellen `terminwahl`/`termin_freigabe` bestimmbar.
+- **Verworfen:** eine Leitung über eine Gruppe herleiten (der Ortskalender hat keine Gruppe); die Ortszugehörigkeit verlangen (blockierte die Berichtigung, vgl. E-MYS-40).
+
+## 26.12.2026 · E-MYS-44 · Kein Lesen in diesem Paket
+
+- **Frage:** Bekommt die öffentliche Tagesliste (A11) in diesem Paket eine eigene GET-Zeile?
+- **Wahl:** Nein — die öffentliche Tagesliste (A11) bekommt **keine** eigene GET-Zeile in diesem Paket; sie folgt mit dem Lese- und Suchpaket. Dieses Paket legt nur die drei Schreibvorgänge an.
+- **Begründung:** Die M35-Zeile nennt „Vorgänge anlegen/bearbeiten/absagen“; ein Lesevorgang ist nicht Teil des Auftrags. Die vorhandene `TerminRepository.ListeOeffentlicherAsync` bleibt ungenutzt, bis das Lese- und Suchpaket sie verdrahtet.
+- **Verworfen:** jetzt eine GET-Zeile erfinden (kein Vorgang der M35-Zeile).

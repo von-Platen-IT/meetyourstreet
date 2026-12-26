@@ -1,5 +1,6 @@
 using Dapper;
 using ItKuemmerer.MeetYourStreet.Core;
+using Npgsql;
 
 namespace ItKuemmerer.MeetYourStreet.Data;
 
@@ -89,11 +90,70 @@ public sealed class TerminRepository
             """, eintrag);
     }
 
+    public async Task<Guid> AnlegenMitTransaktionAsync(
+        TerminEintrag eintrag,
+        NpgsqlConnection connection,
+        NpgsqlTransaction transaction)
+    {
+        if (!TerminRegeln.IstTitelGueltig(eintrag.Titel))
+        {
+            throw new ArgumentException("Titel muss 1 bis 200 Zeichen haben.", nameof(eintrag));
+        }
+
+        if (!TerminRegeln.IstZeitraumGueltig(eintrag.BeginnAm, eintrag.EndeAm))
+        {
+            throw new ArgumentException("Das Ende muss nach dem Beginn liegen.", nameof(eintrag));
+        }
+
+        if (!TerminRegeln.IstZeitzoneGueltig(eintrag.Zeitzone))
+        {
+            throw new ArgumentException("Unbekannte Zeitzone.", nameof(eintrag));
+        }
+
+        if (!TerminRegeln.IstSichtbarkeitGueltig(eintrag.Sichtbarkeit))
+        {
+            throw new ArgumentException("Unbekannte Sichtbarkeit.", nameof(eintrag));
+        }
+
+        if (!TerminRegeln.IstZustand(eintrag.Zustand))
+        {
+            throw new ArgumentException("Unbekannter Zustand.", nameof(eintrag));
+        }
+
+        if (eintrag.ErstelltAm == default)
+        {
+            eintrag.ErstelltAm = DateTimeOffset.UtcNow;
+        }
+
+        if (eintrag.ZuletztGeaendertAm == default)
+        {
+            eintrag.ZuletztGeaendertAm = eintrag.ErstelltAm;
+        }
+
+        return await connection.ExecuteScalarAsync<Guid>(
+            """
+            INSERT INTO termin (beitrag_id, ort_id, titel, beschreibung, beginn_am, ende_am,
+                                zeitzone, ganztaegig, kostenlos, veranstalter, sichtbarkeit,
+                                zustand, abgesagt_am, absage_grund, erstellt_am, zuletzt_geaendert_am)
+            VALUES (@BeitragId, @OrtId, @Titel, @Beschreibung, @BeginnAm, @EndeAm,
+                    @Zeitzone, @Ganztaegig, @Kostenlos, @Veranstalter, @Sichtbarkeit,
+                    @Zustand, @AbgesagtAm, @AbsageGrund, @ErstelltAm, @ZuletztGeaendertAm)
+            RETURNING termin_id;
+            """, eintrag, transaction);
+    }
+
     public async Task<TerminEintrag?> LesenAsync(Guid terminId)
     {
         using var connection = _db.Oeffne();
         return await connection.QuerySingleOrDefaultAsync<TerminEintrag>(
             "SELECT * FROM termin WHERE termin_id = @Id;", new { Id = terminId });
+    }
+
+    public async Task<TerminEintrag?> LesenJeBeitragAsync(Guid beitragId)
+    {
+        using var connection = _db.Oeffne();
+        return await connection.QuerySingleOrDefaultAsync<TerminEintrag>(
+            "SELECT * FROM termin WHERE beitrag_id = @BeitragId;", new { BeitragId = beitragId });
     }
 
     /// <summary>
