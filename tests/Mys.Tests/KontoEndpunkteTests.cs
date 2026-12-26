@@ -1,0 +1,484 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Reflection;
+using System.Text.Json;
+using Dapper;
+using ItKuemmerer.MeetYourStreet.Core;
+using ItKuemmerer.MeetYourStreet.Data;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
+
+namespace ItKuemmerer.MeetYourStreet.Tests;
+
+public class KontoEndpunkteTests
+{
+    private const string GueltigesPasswort = "Geheim123!456";
+    private const string Basis = "/api/mys/v1/konto";
+
+    static KontoEndpunkteTests()
+    {
+        DefaultTypeMap.MatchNamesWithUnderscores = true;
+    }
+
+    private sealed class TestVersandNaht : IVersandNaht
+    {
+        public List<VersandAuftrag> Auftraege { get; } = new();
+
+        public Task SendeAsync(VersandAuftrag auftrag, CancellationToken cancellationToken = default)
+        {
+            Auftraege.Add(auftrag);
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class TestAnwendung : IAsyncDisposable
+    {
+        public WebApplicationFactory<Program> Factory { get; }
+        public TestVersandNaht Naht { get; } = new();
+        public HttpClient Client { get; }
+
+        public TestAnwendung(string connectionString)
+        {
+            // Program.cs liest die Konfiguration vor dem Host-Build; deshalb ueber
+            // Umgebungsvariablen (doppelter Unterstrich = Abschnittstrenner).
+            Environment.SetEnvironmentVariable("ConnectionStrings__Mys", connectionString);
+            Environment.SetEnvironmentVariable("MeetYourStreet__Heimatadresse", "https://example.test");
+
+            Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            {
+                builder.UseEnvironment("Testing");
+                builder.ConfigureServices(services =>
+                {
+                    services.RemoveAll<IVersandNaht>();
+                    services.AddSingleton<IVersandNaht>(Naht);
+                });
+            });
+
+            Client = Factory.CreateClient(new WebApplicationFactoryClientOptions
+            {
+                HandleCookies = false,
+                AllowAutoRedirect = false
+            });
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            Client.Dispose();
+            await Factory.DisposeAsync();
+        }
+    }
+
+    private static string ConnectionString()
+    {
+        return Environment.GetEnvironmentVariable("MYS_TEST_CONNECTION")
+            ?? throw new InvalidOperationException("MYS_TEST_CONNECTION fehlt.");
+    }
+
+    private static MysDb Db() => new(ConnectionString());
+
+    private static string Schema()
+    {
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Mys.Tests.mys-schema.sql")
+            ?? throw new InvalidOperationException("Schema-Ressource fehlt.");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
+    private static async Task SchemaAnwendenAsync(NpgsqlConnection connection)
+    {
+        await connection.ExecuteAsync(
+            "DROP TABLE IF EXISTS konto_extern, konto_rolle, rolle, sitzung, konto_bestaetigung, konto, ort_quelle, ort_nachbar, ort_plz, ort CASCADE;");
+        await connection.ExecuteAsync("DROP FUNCTION IF EXISTS mys_ort_plz_land_pruefen() CASCADE;");
+        await connection.ExecuteAsync(Schema());
+    }
+
+    private static async Task<Guid> OrtAnlegenAsync(string geonamesId = "2813786", string name = "Wassenberg")
+    {
+        var repository = new OrtRepository(Db());
+        return await repository.AnlegenAsync(new OrtEintrag
+        {
+            GeonamesId = geonamesId,
+            Land = "DE",
+            Name = name,
+            NameNormalisiert = name.ToLowerInvariant(),
+            FeatureClass = "P",
+            FeatureCode = "PPL",
+            AnkerLat = 51.09,
+            AnkerLon = 6.15,
+            RasterZelle = Rasterzelle.Berechne(51.09, 6.15),
+            UmkreisM = 8000,
+            GueltigVon = DateTimeOffset.UtcNow,
+            ZuletztGesehenAm = DateTimeOffset.UtcNow
+        });
+    }
+
+    private static string? LeseSitzungCookie(HttpResponseMessage antwort)
+    {
+        if (!antwort.Headers.TryGetValues("Set-Cookie", out var werte))
+        {
+            return null;
+        }
+
+        foreach (var wert in werte)
+        {
+            if (wert.StartsWith("mys_sitzung=", StringComparison.Ordinal))
+            {
+                var ende = wert.IndexOf(';');
+                var paar = ende >= 0 ? wert[..ende] : wert;
+                return paar["mys_sitzung=".Length..];
+            }
+        }
+
+        return null;
+    }
+
+    private static HttpRequestMessage MitCookie(HttpMethod methode, string pfad, string? cookie, object? body = null)
+    {
+        var request = new HttpRequestMessage(methode, pfad);
+        if (cookie is not null)
+        {
+            request.Headers.Add("Cookie", $"mys_sitzung={cookie}");
+        }
+
+        if (body is not null)
+        {
+            request.Content = JsonContent.Create(body);
+        }
+
+        return request;
+    }
+
+    private static async Task<(Guid KontoId, string Token)> RegistriereUeberEndpunktAsync(
+        TestAnwendung app,
+        Guid ortId,
+        string email = "anna@example.de")
+    {
+        var antwort = await app.Client.PostAsJsonAsync($"{Basis}/registrierung",
+            new { email, passwort = GueltigesPasswort, anzeigename = "Anna", ortId });
+        Assert.Equal(HttpStatusCode.Created, antwort.StatusCode);
+
+        var json = await antwort.Content.ReadAsStringAsync();
+        using var dokument = JsonDocument.Parse(json);
+        var kontoId = dokument.RootElement.GetProperty("kontoId").GetGuid();
+        var token = app.Naht.Auftraege.Last().Token;
+        return (kontoId, token);
+    }
+
+    private static async Task<string> MeldeAnAsync(
+        TestAnwendung app,
+        string email = "anna@example.de",
+        string passwort = GueltigesPasswort,
+        string? geraet = "geraet-1")
+    {
+        var antwort = await app.Client.PostAsJsonAsync($"{Basis}/anmeldung",
+            new { email, passwort, geraeteKennung = geraet });
+        Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
+        var cookie = LeseSitzungCookie(antwort);
+        Assert.NotNull(cookie);
+        Assert.False(string.IsNullOrEmpty(cookie));
+        return cookie!;
+    }
+
+    [Fact]
+    public async Task RegistrierungUeberEndpunktUndAnmeldungSetztHttpOnlyCookie()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var registrierung = await app.Client.PostAsJsonAsync($"{Basis}/registrierung",
+            new { email = "anna@example.de", passwort = GueltigesPasswort, anzeigename = "Anna", ortId });
+        Assert.Equal(HttpStatusCode.Created, registrierung.StatusCode);
+        var registrierungJson = await registrierung.Content.ReadAsStringAsync();
+        Assert.Single(app.Naht.Auftraege);
+        var token = app.Naht.Auftraege[0].Token;
+        Assert.DoesNotContain(token, registrierungJson);
+
+        var bestaetigung = await app.Client.PostAsJsonAsync($"{Basis}/bestaetigung", new { token });
+        Assert.Equal(HttpStatusCode.NoContent, bestaetigung.StatusCode);
+
+        var anmeldung = await app.Client.PostAsJsonAsync($"{Basis}/anmeldung",
+            new { email = "anna@example.de", passwort = GueltigesPasswort, geraeteKennung = "geraet-1" });
+        Assert.Equal(HttpStatusCode.OK, anmeldung.StatusCode);
+
+        var anmeldungJson = await anmeldung.Content.ReadAsStringAsync();
+        Assert.DoesNotContain(token, anmeldungJson);
+
+        var cookie = LeseSitzungCookie(anmeldung);
+        Assert.NotNull(cookie);
+        Assert.False(string.IsNullOrEmpty(cookie));
+        Assert.DoesNotContain(cookie!, anmeldungJson);
+
+        var setCookie = anmeldung.Headers.GetValues("Set-Cookie")
+            .Single(w => w.StartsWith("mys_sitzung=", StringComparison.Ordinal));
+        Assert.Contains("httponly", setCookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("samesite=lax", setCookie, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("secure", setCookie, StringComparison.OrdinalIgnoreCase);
+
+        Assert.Contains("no-store", anmeldung.Headers.CacheControl?.ToString() ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+
+        var sitzungen = await app.Client.SendAsync(MitCookie(HttpMethod.Get, $"{Basis}/sitzungen", cookie));
+        Assert.Equal(HttpStatusCode.OK, sitzungen.StatusCode);
+        var sitzungenJson = await sitzungen.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("schluessel", sitzungenJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(cookie!, sitzungenJson);
+
+        var konto = await new KontoRepository(Db()).LadenNachEmailNormalisiertAsync("anna@example.de");
+        Assert.NotNull(konto);
+        Assert.NotNull(konto!.EmailBestaetigtAm);
+    }
+
+    [Fact]
+    public async Task FalschesPasswortLiefert401UndKeinCookie()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (kontoId, _) = await RegistriereUeberEndpunktAsync(app, ortId);
+
+        var anmeldung = await app.Client.PostAsJsonAsync($"{Basis}/anmeldung",
+            new { email = "anna@example.de", passwort = "FalschesPasswort123" });
+        Assert.Equal(HttpStatusCode.Unauthorized, anmeldung.StatusCode);
+        Assert.Null(LeseSitzungCookie(anmeldung));
+
+        Assert.Equal(0, await connection.ExecuteScalarAsync<long>(
+            "SELECT count(*) FROM sitzung WHERE konto_id = @KontoId;", new { KontoId = kontoId }));
+    }
+
+    [Fact]
+    public async Task OhneCookieLiefert401()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var sitzungen = await app.Client.GetAsync($"{Basis}/sitzungen");
+        Assert.Equal(HttpStatusCode.Unauthorized, sitzungen.StatusCode);
+
+        var abmeldung = await app.Client.PostAsync($"{Basis}/abmeldung", content: null);
+        Assert.Equal(HttpStatusCode.Unauthorized, abmeldung.StatusCode);
+
+        var loeschen = await app.Client.DeleteAsync($"{Basis}/konto");
+        Assert.Equal(HttpStatusCode.Unauthorized, loeschen.StatusCode);
+    }
+
+    [Fact]
+    public async Task GesperrtesKontoWirdAbgewiesen()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (kontoId, _) = await RegistriereUeberEndpunktAsync(app, ortId);
+        var cookie = await MeldeAnAsync(app);
+
+        var ablaeufe = app.Factory.Services.GetRequiredService<IKontoAblaeufe>();
+        await ablaeufe.SperrenAsync(kontoId, "Verstoss gegen Regeln");
+
+        var sitzungen = await app.Client.SendAsync(MitCookie(HttpMethod.Get, $"{Basis}/sitzungen", cookie));
+        Assert.Equal(HttpStatusCode.Unauthorized, sitzungen.StatusCode);
+
+        var anmeldung = await app.Client.PostAsJsonAsync($"{Basis}/anmeldung",
+            new { email = "anna@example.de", passwort = GueltigesPasswort });
+        Assert.Equal(HttpStatusCode.Unauthorized, anmeldung.StatusCode);
+    }
+
+    [Fact]
+    public async Task AbmeldenEinerSitzungLaesstAndereGueltig()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (kontoId, _) = await RegistriereUeberEndpunktAsync(app, ortId);
+        var cookie1 = await MeldeAnAsync(app, geraet: "geraet-1");
+        var cookie2 = await MeldeAnAsync(app, geraet: "geraet-2");
+
+        var abmeldung = await app.Client.SendAsync(MitCookie(HttpMethod.Post, $"{Basis}/abmeldung", cookie1));
+        Assert.Equal(HttpStatusCode.NoContent, abmeldung.StatusCode);
+
+        var erste = await app.Client.SendAsync(MitCookie(HttpMethod.Get, $"{Basis}/sitzungen", cookie1));
+        Assert.Equal(HttpStatusCode.Unauthorized, erste.StatusCode);
+
+        var zweite = await app.Client.SendAsync(MitCookie(HttpMethod.Get, $"{Basis}/sitzungen", cookie2));
+        Assert.Equal(HttpStatusCode.OK, zweite.StatusCode);
+
+        var widerrufen = await connection.ExecuteScalarAsync<long>(
+            "SELECT count(*) FROM sitzung WHERE konto_id = @KontoId AND widerrufen_am IS NOT NULL;",
+            new { KontoId = kontoId });
+        var offen = await connection.ExecuteScalarAsync<long>(
+            "SELECT count(*) FROM sitzung WHERE konto_id = @KontoId AND widerrufen_am IS NULL;",
+            new { KontoId = kontoId });
+        Assert.Equal(1, widerrufen);
+        Assert.Equal(1, offen);
+    }
+
+    [Fact]
+    public async Task AbmeldenAlleWiderruftAlleSitzungen()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (kontoId, _) = await RegistriereUeberEndpunktAsync(app, ortId);
+        var cookie1 = await MeldeAnAsync(app, geraet: "geraet-1");
+        var cookie2 = await MeldeAnAsync(app, geraet: "geraet-2");
+
+        var abmeldung = await app.Client.SendAsync(MitCookie(HttpMethod.Post, $"{Basis}/abmeldung/alle", cookie1));
+        Assert.Equal(HttpStatusCode.NoContent, abmeldung.StatusCode);
+
+        var erste = await app.Client.SendAsync(MitCookie(HttpMethod.Get, $"{Basis}/sitzungen", cookie1));
+        Assert.Equal(HttpStatusCode.Unauthorized, erste.StatusCode);
+        var zweite = await app.Client.SendAsync(MitCookie(HttpMethod.Get, $"{Basis}/sitzungen", cookie2));
+        Assert.Equal(HttpStatusCode.Unauthorized, zweite.StatusCode);
+
+        var offen = await connection.ExecuteScalarAsync<long>(
+            "SELECT count(*) FROM sitzung WHERE konto_id = @KontoId AND widerrufen_am IS NULL;",
+            new { KontoId = kontoId });
+        Assert.Equal(0, offen);
+    }
+
+    [Fact]
+    public async Task DrosselungGreiftNachVorgabewerten()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+
+        await using var app = new TestAnwendung(ConnectionString());
+
+        for (var i = 0; i < 10; i++)
+        {
+            var versuch = await app.Client.PostAsJsonAsync($"{Basis}/anmeldung",
+                new { email = "drossel@example.de", passwort = "FalschesPasswort123" });
+            Assert.Equal(HttpStatusCode.Unauthorized, versuch.StatusCode);
+        }
+
+        var gedrosselt = await app.Client.PostAsJsonAsync($"{Basis}/anmeldung",
+            new { email = "drossel@example.de", passwort = "FalschesPasswort123" });
+        Assert.Equal(HttpStatusCode.TooManyRequests, gedrosselt.StatusCode);
+    }
+
+    [Fact]
+    public async Task LoeschungEntferntSitzungUndWeistAb()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (kontoId, _) = await RegistriereUeberEndpunktAsync(app, ortId);
+        var cookie = await MeldeAnAsync(app);
+
+        var loeschen = await app.Client.SendAsync(MitCookie(HttpMethod.Delete, $"{Basis}/konto", cookie));
+        Assert.Equal(HttpStatusCode.NoContent, loeschen.StatusCode);
+
+        var sitzungen = await app.Client.SendAsync(MitCookie(HttpMethod.Get, $"{Basis}/sitzungen", cookie));
+        Assert.Equal(HttpStatusCode.Unauthorized, sitzungen.StatusCode);
+
+        Assert.Equal(0, await connection.ExecuteScalarAsync<long>(
+            "SELECT count(*) FROM sitzung WHERE konto_id = @KontoId;", new { KontoId = kontoId }));
+        var zustand = await connection.ExecuteScalarAsync<string>(
+            "SELECT zustand FROM konto WHERE konto_id = @KontoId;", new { KontoId = kontoId });
+        Assert.Equal(KontoRegeln.ZustandGeloescht, zustand);
+
+        var anmeldung = await app.Client.PostAsJsonAsync($"{Basis}/anmeldung",
+            new { email = "anna@example.de", passwort = GueltigesPasswort });
+        Assert.Equal(HttpStatusCode.Unauthorized, anmeldung.StatusCode);
+    }
+
+    [Fact]
+    public async Task PasswortResetUeberEndpunkteOhneTokenInAntwort()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (kontoId, _) = await RegistriereUeberEndpunktAsync(app, ortId);
+        var cookie = await MeldeAnAsync(app);
+
+        var anforderung = await app.Client.PostAsJsonAsync($"{Basis}/passwort-reset",
+            new { email = "anna@example.de" });
+        Assert.Equal(HttpStatusCode.Accepted, anforderung.StatusCode);
+        var anforderungJson = await anforderung.Content.ReadAsStringAsync();
+        var resetAuftrag = app.Naht.Auftraege.Last();
+        Assert.Equal(KontoRegeln.ZweckPasswortReset, resetAuftrag.Zweck);
+        Assert.DoesNotContain(resetAuftrag.Token, anforderungJson);
+
+        const string neuesPasswort = "NeuesPasswort123";
+        var bestaetigung = await app.Client.PostAsJsonAsync($"{Basis}/passwort-reset/bestaetigen",
+            new { token = resetAuftrag.Token, neuesPasswort });
+        Assert.Equal(HttpStatusCode.NoContent, bestaetigung.StatusCode);
+
+        var alteSitzung = await app.Client.SendAsync(MitCookie(HttpMethod.Get, $"{Basis}/sitzungen", cookie));
+        Assert.Equal(HttpStatusCode.Unauthorized, alteSitzung.StatusCode);
+
+        var altesPasswort = await app.Client.PostAsJsonAsync($"{Basis}/anmeldung",
+            new { email = "anna@example.de", passwort = GueltigesPasswort });
+        Assert.Equal(HttpStatusCode.Unauthorized, altesPasswort.StatusCode);
+
+        var neuesPasswortAnmeldung = await app.Client.PostAsJsonAsync($"{Basis}/anmeldung",
+            new { email = "anna@example.de", passwort = neuesPasswort });
+        Assert.Equal(HttpStatusCode.OK, neuesPasswortAnmeldung.StatusCode);
+
+        var konto = await new KontoRepository(Db()).LadenAsync(kontoId);
+        Assert.NotNull(konto);
+        Assert.True(PasswortHasher.Pruefe(konto!.PasswortHash, neuesPasswort));
+    }
+
+    [Fact]
+    public async Task WohnortwechselUndOrtsbestaetigungUeberEndpunkte()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortA = await OrtAnlegenAsync("2813786", "Wassenberg");
+        var ortB = await OrtAnlegenAsync("2867542", "Heinsberg");
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (kontoId, _) = await RegistriereUeberEndpunktAsync(app, ortA);
+        var cookie = await MeldeAnAsync(app);
+
+        var wechsel = await app.Client.SendAsync(MitCookie(HttpMethod.Post, $"{Basis}/wohnort", cookie,
+            new { neueOrtId = ortB }));
+        Assert.Equal(HttpStatusCode.OK, wechsel.StatusCode);
+        var wechselJson = await wechsel.Content.ReadAsStringAsync();
+        using var dokument = JsonDocument.Parse(wechselJson);
+        var bestaetigungId = dokument.RootElement.GetProperty("bestaetigungId").GetGuid();
+
+        // Gegenbeispiel 9: Bestaetigung fuer Ort B gilt nicht fuer Ort A.
+        var falscherOrt = await app.Client.SendAsync(MitCookie(HttpMethod.Post, $"{Basis}/ortsbestaetigung", cookie,
+            new { bestaetigungId, ortId = ortA }));
+        Assert.Equal(HttpStatusCode.BadRequest, falscherOrt.StatusCode);
+
+        var richtigerOrt = await app.Client.SendAsync(MitCookie(HttpMethod.Post, $"{Basis}/ortsbestaetigung", cookie,
+            new { bestaetigungId, ortId = ortB }));
+        Assert.Equal(HttpStatusCode.NoContent, richtigerOrt.StatusCode);
+
+        var konto = await new KontoRepository(Db()).LadenAsync(kontoId);
+        Assert.NotNull(konto);
+        Assert.Equal(ortB, konto!.OrtId);
+        Assert.Equal(KontoRegeln.OrtszugehoerigkeitBestaetigt, konto.OrtszugehoerigkeitStatus);
+    }
+}

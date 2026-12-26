@@ -466,7 +466,7 @@ Dieser Teil definiert die mys-eigene Benutzerverwaltung: Registrierung, Anmeldun
 - Jede Spalte der Tabellen `konto`, `konto_bestaetigung`, `sitzung`, `rolle`, `konto_rolle`, `konto_extern` ist einzeln beschrieben.
 - Je Bereich ein Beispiel und ein Gegenbeispiel vorhanden.
 - Betriebsarten, externe Konten, Ortsbestätigung an `ort_id`, Länder ohne PLZ sowie Pseudonymisierung/Anonymisierung sind beschrieben und mit Gegenbeispielen belegt.
-- Offene Punkte sind als KONTO-01 bis KONTO-06 geführt und mit `[OFF]` markiert.
+- Offene Punkte sind als KONTO-01 bis KONTO-06 geführt; KONTO-02, KONTO-03, KONTO-04 und KONTO-06 sind mit `[ENT]` entschieden, KONTO-01 und KONTO-05 mit `[OFF]` markiert.
 - Kein SQL, keine Migration, keine Programmierung.
 - Keine personenbezogenen Kontodaten im RWI.
 - Gegenprobe in beide Richtungen erfolgt in WP-01/WP-03: keine Spalte im SQL, die hier fehlt, und keine Spalte hier, die im SQL fehlt.

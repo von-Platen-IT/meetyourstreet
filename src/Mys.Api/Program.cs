@@ -12,6 +12,9 @@ builder.Services.AddMysWeb(builder.Configuration);
 
 var app = builder.Build();
 
+app.UseRateLimiter();
 app.MapMysApi();
 
 app.Run();
+
+public partial class Program { }
