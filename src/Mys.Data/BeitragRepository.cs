@@ -228,6 +228,38 @@ public sealed class BeitragRepository
         return geaendert > 0;
     }
 
+    /// <summary>
+    /// Schreibt das Widerrufsergebnis fort (E-MYS-16, datastructure.md § 30-32).
+    /// Bei bestaetigt werden widerruf_status = bestaetigt und rwi_widerrufen_am gesetzt;
+    /// bei fehlgeschlagen/nicht_erforderlich nur widerruf_status. Ein bereits bestaetigter
+    /// Widerruf bleibt unveraendert (idempotent).
+    /// </summary>
+    public async Task<bool> WiderrufFortschreibenAsync(Guid beitragId, string widerrufStatus, DateTimeOffset jetzt)
+    {
+        if (!BeitragRegeln.IstWiderrufStatus(widerrufStatus))
+        {
+            throw new ArgumentException("Unbekannter Widerrufsstatus.", nameof(widerrufStatus));
+        }
+
+        using var connection = _db.Oeffne();
+        var geaendert = await connection.ExecuteAsync(
+            """
+            UPDATE beitrag
+            SET widerruf_status = @WiderrufStatus,
+                rwi_widerrufen_am = CASE WHEN @WiderrufStatus = @Bestaetigt THEN @Jetzt ELSE rwi_widerrufen_am END,
+                zuletzt_geaendert_am = @Jetzt
+            WHERE beitrag_id = @BeitragId
+              AND widerruf_status <> @Bestaetigt;
+            """, new
+        {
+            BeitragId = beitragId,
+            WiderrufStatus = widerrufStatus,
+            Bestaetigt = BeitragRegeln.WiderrufStatusBestaetigt,
+            Jetzt = jetzt
+        });
+        return geaendert > 0;
+    }
+
     public async Task<BeitragEintrag?> LesenAsync(Guid beitragId)
     {
         using var connection = _db.Oeffne();

@@ -101,4 +101,44 @@ public sealed class BeitragAblaeufe
         var veroeffentlichtAm = beitrag.RwiVeroeffentlichtAm ?? jetzt;
         return await _beitraege.VeroeffentlichenAsync(beitragId, veroeffentlichtAm, jetzt);
     }
+
+    /// <summary>
+    /// Widerruft die RWI-Karte eines Beitrags und bestaetigt den Widerruf (E-MYS-16,
+    /// datastructure.md § 30-32). Ein bereits bestaetigter Widerruf meldet Erfolg ohne
+    /// erneuten Aufruf der Zugriffsnaht. Ohne rwi_kennung gibt es nichts zu widerrufen
+    /// (nicht_erforderlich, kein Netzaufruf). Bei Ausfall bleibt ausstehend (nachholbar).
+    /// </summary>
+    public async Task<bool> WiderrufenAsync(Guid beitragId, CancellationToken cancellationToken = default)
+    {
+        var beitrag = await _beitraege.LesenAsync(beitragId)
+            ?? throw new InvalidOperationException("Beitrag nicht gefunden.");
+
+        if (beitrag.WiderrufStatus == BeitragRegeln.WiderrufStatusBestaetigt)
+        {
+            return true;
+        }
+
+        var jetzt = DateTimeOffset.UtcNow;
+
+        if (string.IsNullOrWhiteSpace(beitrag.RwiKennung))
+        {
+            return await _beitraege.WiderrufFortschreibenAsync(
+                beitragId, BeitragRegeln.WiderrufStatusNichtErforderlich, jetzt);
+        }
+
+        if (_rwi is null)
+        {
+            return false;
+        }
+
+        var ergebnis = await _rwi.KarteWiderrufenAsync(beitrag.RwiKennung, cancellationToken);
+        return ergebnis switch
+        {
+            RwiWiderrufErgebnis.Bestaetigt => await _beitraege.WiderrufFortschreibenAsync(
+                beitragId, BeitragRegeln.WiderrufStatusBestaetigt, jetzt),
+            RwiWiderrufErgebnis.Unbrauchbar => await _beitraege.WiderrufFortschreibenAsync(
+                beitragId, BeitragRegeln.WiderrufStatusFehlgeschlagen, jetzt),
+            _ => false
+        };
+    }
 }

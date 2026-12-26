@@ -37,6 +37,19 @@ public enum RwiKartenErgebnis
 /// <summary>Antwort der Kartenanlage: Ergebnis und, bei Erfolg, die RWI-Kennung.</summary>
 public sealed record RwiKartenAnlage(RwiKartenErgebnis Ergebnis, Guid? Kennung);
 
+/// <summary>Ergebnis des Kartenwiderrufs (E-MYS-16).</summary>
+public enum RwiWiderrufErgebnis
+{
+    /// <summary>204 widerrufen oder 404 keine Karte mehr vorhanden.</summary>
+    Bestaetigt,
+
+    /// <summary>400 oder unlesbare Antwort.</summary>
+    Unbrauchbar,
+
+    /// <summary>Kein Netz oder Zeitüberschreitung; nachholbar.</summary>
+    Ausfall
+}
+
 /// <summary>
 /// Zugriffsnaht zum RWI (README § 3.3). Der Kern kennt weder Datenbank noch Oberfläche;
 /// die HTTP-Umsetzung liegt in Mys.Web.
@@ -46,4 +59,6 @@ public interface IRwiZugriff
     Task<RwiAufloesung> AufloesenAsync(string url, CancellationToken cancellationToken = default);
 
     Task<RwiKartenAnlage> KarteAnlegenAsync(RwiKarte karte, CancellationToken cancellationToken = default);
+
+    Task<RwiWiderrufErgebnis> KarteWiderrufenAsync(string kennung, CancellationToken cancellationToken = default);
 }

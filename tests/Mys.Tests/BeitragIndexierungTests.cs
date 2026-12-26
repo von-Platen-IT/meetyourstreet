@@ -42,6 +42,9 @@ public class BeitragIndexierungTests
             Aufrufe++;
             return Task.FromResult(_antwort(karte));
         }
+
+        public Task<RwiWiderrufErgebnis> KarteWiderrufenAsync(string kennung, CancellationToken cancellationToken = default)
+            => Task.FromResult(RwiWiderrufErgebnis.Ausfall);
     }
 
     private sealed class PruefDoppel : HttpMessageHandler

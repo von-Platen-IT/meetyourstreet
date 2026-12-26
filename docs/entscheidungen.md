@@ -99,3 +99,17 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
 - **Wahl:** Beim Veröffentlichen gilt `veroeffentlicht_am = rwi_veroeffentlicht_am` — derselbe Zeitpunkt, der als `time.von = time.bis` in der Karte steht. Nur wenn `rwi_veroeffentlicht_am` fehlt, gilt der Zeitpunkt des Veröffentlichens.
 - **Begründung:** Der RWI ordnet die Karten nach `time`, die Pinnwand in mys nach `veroeffentlicht_am` (§ 31). Fällt das Indexieren auf den Vormittag und das Veröffentlichen auf den Nachmittag (Ausfall, nachgeholter Abgleich), liefen beide Reihenfolgen sonst auseinander; derselbe gespeicherte Wert hält sie zusammen. `rwi_veroeffentlicht_am` ist bereits dauerhaft in mys gesichert, es ist kein neues Feld nötig.
 - **Verworfen:** der Veröffentlichungsaufruf setzt immer die aktuelle Uhrzeit (Abweichung zur Karte nach einem Wiederanlauf); die Karte erst beim Veröffentlichen anlegen (verletzt die Reihenfolge E29 — die Karte steht vor der Sichtbarkeit).
+
+## 26.12.2026 · E-MYS-15 · Reihenfolge und Umfang von Widerruf und Abgleichlauf (WP-05)
+
+- **Frage:** WP-05 nennt „sichern, indexieren, veröffentlichen, Abgleichlauf, Widerruf“. In welcher Reihenfolge und in welchen Paketen werden die letzten beiden Schritte umgesetzt?
+- **Wahl:** Zuerst der **Widerruf** als eigenes Paket (`MYS-05-04`): die RWI-Karte eines widerrufenen/gelöschten Beitrags über `DELETE /api/v1/rwi/{guid}` entfernen und den Widerruf bestätigen. Danach der **Abgleichlauf** (`MYS-05-05`), der offene Veröffentlichungen und ausstehende Widerrufe nachholt.
+- **Begründung:** Der Abgleichlauf holt laut § 32 sowohl Veröffentlichungen als auch Widerrufe nach; er braucht den Widerrufsvorgang als Baustein. Beide Pakete bleiben je eine überschaubare Funktion mit eigener Gegenprobe („ein Auftrag = ein Paket“, VORAB-PLAN.md).
+- **Verworfen:** der Abgleichlauf vor dem Widerruf (er müsste den Widerruf sonst selbst mitenthalten und würde zu groß); beide Schritte in einem Paket.
+
+## 26.12.2026 · E-MYS-16 · Ergebnisdeutung des RWI-Widerrufs (WP-05, Teil 4)
+
+- **Frage:** Wie wirkt die Antwort des RWI auf `widerruf_status` und `rwi_widerrufen_am`?
+- **Wahl:** `204` (widerrufen) und `404` (keine Karte vorhanden) → `widerruf_status = bestaetigt` und `rwi_widerrufen_am` gesetzt. Ausfall (kein Netz, Zeitüberschreitung) → unverändert `ausstehend`, der Widerruf wird nachgeholt. `400` oder unlesbare Antwort → `fehlgeschlagen`, ebenfalls nachholbar. Hat der Beitrag keine `rwi_kennung` (nie indexiert), wird `widerruf_status = nicht_erforderlich` gesetzt; es gibt nichts zu widerrufen und die Zugriffsnaht wird nicht aufgerufen.
+- **Begründung:** Der Vertrag `DELETE /api/v1/rwi/{guid}` liefert `204`/`404` (`docs/02-api-vertrag.md`). `404` bedeutet, dass keine Karte mehr existiert — der Widerruf ist damit erfüllt, sonst bliebe der Beitrag dauerhaft „ausstehend“ ohne Grund. § 26 führt `nicht_erforderlich` für den Fall ohne Karte; ein Ausfall darf nicht als bestätigt gelten (sonst verschwände eine noch öffentliche Karte unbemerkt, ZM5, § 32).
+- **Verworfen:** `404` als `fehlgeschlagen` führen (erzeugt eine nie erfüllbare Nachholschleife); bei Ausfall `bestaetigt` setzen (widerspricht § 32); bei fehlender `rwi_kennung` trotzdem eine Naht aufrufen.

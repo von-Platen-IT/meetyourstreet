@@ -70,6 +70,32 @@ internal sealed class HttpRwiZugriff : IRwiZugriff
         }
     }
 
+    public async Task<RwiWiderrufErgebnis> KarteWiderrufenAsync(string kennung, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var pfad = "api/v1/rwi/" + Uri.EscapeDataString(kennung ?? string.Empty);
+            using var antwort = await _client.DeleteAsync(pfad, cancellationToken);
+
+            return antwort.StatusCode switch
+            {
+                HttpStatusCode.NoContent => RwiWiderrufErgebnis.Bestaetigt,
+                HttpStatusCode.NotFound => RwiWiderrufErgebnis.Bestaetigt,
+                HttpStatusCode.BadRequest => RwiWiderrufErgebnis.Unbrauchbar,
+                _ => RwiWiderrufErgebnis.Ausfall
+            };
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            // Kein Netz, Zeitüberschreitung, unlesbare Antwort: keine internen Angaben weiterreichen.
+            return RwiWiderrufErgebnis.Ausfall;
+        }
+    }
+
     public async Task<RwiAufloesung> AufloesenAsync(string url, CancellationToken cancellationToken = default)
     {
         try

@@ -30,6 +30,9 @@ public class BeitragVeroeffentlichungTests
 
         public Task<RwiKartenAnlage> KarteAnlegenAsync(RwiKarte karte, CancellationToken cancellationToken = default)
             => Task.FromResult(_antwort(karte));
+
+        public Task<RwiWiderrufErgebnis> KarteWiderrufenAsync(string kennung, CancellationToken cancellationToken = default)
+            => Task.FromResult(RwiWiderrufErgebnis.Ausfall);
     }
 
     private static string ConnectionString()
