@@ -347,9 +347,70 @@ public static class BeitragEndpunkte
                 vorId = gelesenId;
             }
 
+            // Art-Filter (M13, E-MYS-52): Mehrfachauswahl ueber alle art-Werte. Keine feste
+            // Artenliste (E11/BEITRAG-03 offen); leerer Wert, mehr als 20 Werte oder ein Wert
+            // laenger als 64 Zeichen sind ungueltig.
+            var arten = new List<string>();
+            foreach (var artWert in http.Request.Query["art"])
+            {
+                if (string.IsNullOrWhiteSpace(artWert) || artWert.Length > 64)
+                {
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "art darf nicht leer und hoechstens 64 Zeichen lang sein.");
+                }
+
+                arten.Add(artWert);
+            }
+
+            if (arten.Count > 20)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 400, "eingabe", "Ungueltige Eingabe",
+                    "Hoechstens 20 art-Werte sind erlaubt.");
+            }
+
+            // Zeitraum-Filter (M12, E-MYS-52): von einschliesslich, bis ausschliesslich
+            // (halboffen); beide unabhaengig optional.
+            DateTimeOffset? von = null;
+            DateTimeOffset? bis = null;
+            if (http.Request.Query.TryGetValue("von", out var vonWerte))
+            {
+                if (!DateTimeOffset.TryParse(
+                        vonWerte.ToString(), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var gelesenVon))
+                {
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "von ist kein gueltiger Zeitpunkt.");
+                }
+
+                von = gelesenVon;
+            }
+
+            if (http.Request.Query.TryGetValue("bis", out var bisWerte))
+            {
+                if (!DateTimeOffset.TryParse(
+                        bisWerte.ToString(), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var gelesenBis))
+                {
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "bis ist kein gueltiger Zeitpunkt.");
+                }
+
+                bis = gelesenBis;
+            }
+
+            if (von is DateTimeOffset vonOut && bis is DateTimeOffset bisOut && bisOut <= vonOut)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 400, "eingabe", "Ungueltige Eingabe",
+                    "bis muss nach von liegen.");
+            }
+
             var leserKontoId = await OptionaleKontoIdAsync(http, db);
             var ergebnis = await pinnwand.PinnwandLesenAsync(
-                ortId, limit, vorAm, vorId, leserKontoId, cancellationToken);
+                ortId, limit, vorAm, vorId, leserKontoId,
+                arten.Count > 0 ? arten : null, von, bis, cancellationToken);
 
             var vor = ergebnis.VorVeroeffentlichtAm is DateTimeOffset vorAmOut
                 && ergebnis.VorBeitragId is Guid vorIdOut

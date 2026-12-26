@@ -335,18 +335,26 @@ public sealed class BeitragRepository
     /// Ausblenden im gemeinsamen Raum (M25, M26; E-MYS-26): ein Beitrag fehlt, wenn die
     /// lesende Person den Verfasser blockiert hat oder eine aktive Moderationsentscheidung
     /// ausblenden vorliegt. Gäste (leserKontoId = null) erhalten nur die moderative Ausblendung.
+    /// Filter (M12, M13; E-MYS-52): <paramref name="arten"/> schraenkt auf die genannten Arten
+    /// ein (leer/null = alle), <paramref name="von"/> ist einschliesslich, <paramref name="bis"/>
+    /// ausschliesslich (halboffen). Alle Filter wirken als UND.
     /// </summary>
     public async Task<IReadOnlyList<BeitragEintrag>> PinnwandAsync(
         Guid ortId,
         DateTimeOffset? vorVeroeffentlichtAm,
         Guid? vorBeitragId,
         int limit,
-        Guid? leserKontoId = null)
+        Guid? leserKontoId = null,
+        IReadOnlyList<string>? arten = null,
+        DateTimeOffset? von = null,
+        DateTimeOffset? bis = null)
     {
         if (limit <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(limit));
         }
+
+        var artenArray = arten is { Count: > 0 } ? arten.ToArray() : null;
 
         using var connection = _db.Oeffne();
 
@@ -356,6 +364,9 @@ public sealed class BeitragRepository
                 """
                 SELECT b.* FROM beitrag b
                 WHERE b.ort_id = @OrtId AND b.zustand = 'veroeffentlicht'
+                  AND (CAST(@Arten AS text[]) IS NULL OR b.art = ANY(@Arten))
+                  AND (CAST(@Von AS timestamptz) IS NULL OR b.veroeffentlicht_am >= @Von)
+                  AND (CAST(@Bis AS timestamptz) IS NULL OR b.veroeffentlicht_am < @Bis)
                   AND NOT EXISTS (
                       SELECT 1 FROM moderationsentscheidung me
                       JOIN meldung m ON m.meldung_id = me.meldung_id
@@ -372,7 +383,15 @@ public sealed class BeitragRepository
                   ))
                 ORDER BY b.veroeffentlicht_am DESC, b.beitrag_id DESC
                 LIMIT @Limit;
-                """, new { OrtId = ortId, Limit = limit, LeserKontoId = leserKontoId });
+                """, new
+            {
+                OrtId = ortId,
+                Limit = limit,
+                LeserKontoId = leserKontoId,
+                Arten = artenArray,
+                Von = von,
+                Bis = bis
+            });
             return erste.AsList();
         }
 
@@ -381,6 +400,9 @@ public sealed class BeitragRepository
             SELECT b.* FROM beitrag b
             WHERE b.ort_id = @OrtId AND b.zustand = 'veroeffentlicht'
               AND (b.veroeffentlicht_am, b.beitrag_id) < (@VorAm, @VorId)
+              AND (CAST(@Arten AS text[]) IS NULL OR b.art = ANY(@Arten))
+              AND (CAST(@Von AS timestamptz) IS NULL OR b.veroeffentlicht_am >= @Von)
+              AND (CAST(@Bis AS timestamptz) IS NULL OR b.veroeffentlicht_am < @Bis)
               AND NOT EXISTS (
                   SELECT 1 FROM moderationsentscheidung me
                   JOIN meldung m ON m.meldung_id = me.meldung_id
@@ -397,7 +419,17 @@ public sealed class BeitragRepository
               ))
             ORDER BY b.veroeffentlicht_am DESC, b.beitrag_id DESC
             LIMIT @Limit;
-            """, new { OrtId = ortId, VorAm = vorVeroeffentlichtAm, VorId = vorBeitragId, Limit = limit, LeserKontoId = leserKontoId });
+            """, new
+            {
+                OrtId = ortId,
+                VorAm = vorVeroeffentlichtAm,
+                VorId = vorBeitragId,
+                Limit = limit,
+                LeserKontoId = leserKontoId,
+                Arten = artenArray,
+                Von = von,
+                Bis = bis
+            });
         return naechste.AsList();
     }
 

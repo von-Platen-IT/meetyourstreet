@@ -46,7 +46,9 @@ public sealed class PinnwandAblaeufe
     /// Liest die Pinnwand eines Ortes (M05, M12, M13; A2). <paramref name="limit"/> muss
     /// groesser 0 und hoechstens 50 sein, sonst <see cref="ArgumentOutOfRangeException"/>.
     /// Ein fehlender Verfasser oder ein nicht ladbares Konto ergibt <c>Anzeigename = null</c>,
-    /// ohne die Liste abzubrechen.
+    /// ohne die Liste abzubrechen. Die optionalen Filter <paramref name="arten"/>,
+    /// <paramref name="von"/> und <paramref name="bis"/> werden unveraendert an die Abfrage
+    /// durchgereicht (E-MYS-52).
     /// </summary>
     public async Task<PinnwandErgebnis> PinnwandLesenAsync(
         Guid ortId,
@@ -54,6 +56,9 @@ public sealed class PinnwandAblaeufe
         DateTimeOffset? vorVeroeffentlichtAm,
         Guid? vorBeitragId,
         Guid? leserKontoId = null,
+        IReadOnlyList<string>? arten = null,
+        DateTimeOffset? von = null,
+        DateTimeOffset? bis = null,
         CancellationToken cancellationToken = default)
     {
         if (limit <= 0 || limit > 50)
@@ -62,7 +67,7 @@ public sealed class PinnwandAblaeufe
         }
 
         var eintraege = await _beitraege.PinnwandAsync(
-            ortId, vorVeroeffentlichtAm, vorBeitragId, limit, leserKontoId);
+            ortId, vorVeroeffentlichtAm, vorBeitragId, limit, leserKontoId, arten, von, bis);
 
         var zeilen = new List<PinnwandZeile>(eintraege.Count);
         foreach (var eintrag in eintraege)
