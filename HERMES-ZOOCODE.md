@@ -1,6 +1,6 @@
 # Hermes und Zoo Code · Zusammenarbeit über Dateien
 
-**Bernd entscheidet. Hermes plant und prüft. Zoo Code bearbeitet genau einen Auftrag.** Beide lesen und schreiben im selben Projektordner. Es gibt keine direkte Verbindung zwischen den Modellen, keinen Hintergrunddienst und keine automatische Fortsetzung. Ein Modellwechsel erfordert keinen neuen Auftrag.
+**Bernd hat Hermes die Federführung während der Entwicklung übergeben. Hermes entscheidet, plant, prüft und führt die Kette. Zoo Code bearbeitet genau einen Auftrag. Bernd prüft das Ergebnis am Ende.** Beide lesen und schreiben im selben Projektordner. Es gibt keine direkte Verbindung zwischen den Modellen, keinen Hintergrunddienst und keine automatische Fortsetzung. Ein Modellwechsel erfordert keinen neuen Auftrag.
 
 ## Nach einem Modellwechsel
 
@@ -28,7 +28,8 @@ Ein neuer Zoo-Code-Dialog kennt die Abmachung eventuell noch nicht. Einmal schre
 | Weiter | VM-Skript `scripts/zoo_auto_weiter.py`, Crontab jede Minute | sendet „Weiter“ an Zoo Code, **nur** wenn `AUFTRAG.md` `Freigabe: BEREIT` **und** `Auto-Weiter: JA` trägt, `BERICHT.md` dieselbe Kennung mit `Status: AUSSTEHEND` hat und die Kennung noch nicht gestartet wurde |
 | Sicherung | `scripts/git-autocommit.sh`, alle 5 Min. | commitet jede Änderung |
 
-- `Auto-Weiter: JA` setzt Hermes nur, wenn keine Entscheidung offen ist und die Prüfung belastbar ist. Bei offener Frage bleibt die Zeile weg; dann startet nichts automatisch.
+- **Federführung:** Hermes trifft offene fachliche Entscheidungen selbst (praktisch, einfach, im Sinn des Pflichtenhefts) und protokolliert jede in `docs/entscheidungen.md` (Datum, Frage, Wahl, Begründung, verworfene Alternative); in den Unterlagen gilt die Wahl als `[ENT]`. Deshalb trägt jeder neue Auftrag `Auto-Weiter: JA`.
+- **Halt nur bei äußeren Grenzen:** Geld/Kosten, Zugangsdaten, Veröffentlichung/Produktivbetrieb, Änderungen außerhalb des Projekts (RWI, fremde Repos), drohender Datenverlust, unklare Rechts-/Sicherheitslage. Dann keine neue Kennung, nur knappe Frage an Bernd.
 - Notbremse: Datei `~/mys-ipc/HALT` anlegen (stoppt „Weiter“), Hermes-Job pausieren (stoppt die Prüfung). Tagesgrenze 12 automatische Starts, Protokoll `~/mys-ipc/auto.log`.
 - Die Schnittstelle nutzt die eingebaute Zoo-Code-IPC (Unix-Socket `~/mys-ipc/zoo.sock`), aktiv nur, wenn VS Code mit `ROO_CODE_IPC_SOCKET_PATH` gestartet wurde (Desktop-Verknüpfung `~/.local/share/applications/code_code.desktop` und `~/.config/environment.d/`). Ohne laufendes VS Code mit dieser Umgebung tut die Automatik nichts.
 - Ein Modellwechsel, Neustart von VS Code oder ein geschlossenes Fenster brechen die Kette nicht; sie läuft erst weiter, wenn obige Bedingungen wieder erfüllt sind.
