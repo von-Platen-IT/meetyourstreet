@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.AddSingleton<RolleRepository>();
         services.AddSingleton<KontoExternRepository>();
         services.AddSingleton<BeitragRepository>();
+        services.AddSingleton<PinnwandAblaeufe>();
         services.AddSingleton<IVersandNaht, KeinVersandNaht>();
         services.AddSingleton<IKontoAblaeufe, KontoAblaeufe>();
         services.AddSingleton(sp => new BeitragAblaeufe(

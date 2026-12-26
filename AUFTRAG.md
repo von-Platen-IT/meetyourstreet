@@ -1,188 +1,162 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-05C-10
+Kennung: MYS-06-01
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-05c · Teil 10: Ergebnis veröffentlichen (M37) — Ablauf und HTTP-Endpunkt
+## WP-06 · Teil 1: Pinnwand lesen (M05, M12, M13; A2) — öffentlicher Leseendpunkt
 
-Rolle: Daten + Web. WP-05c Teil 1–9 sind abgenommen. Teil 1/2 haben Gründen, Beitreten, Austreten,
-Abschließen und Weiterführen samt Endpunkten angelegt; `initiative.ergebnis_beitrag_id` trägt den
-öffentlichen Ergebnisbeitrag. `docs/01-mys-schnittstelle.md` § 2 führt dazu bereits die Zeile
-„Ergebnis veröffentlichen“: `POST /api/mys/v1/initiativen/{initiative_id}/ergebnis`, Leitung,
-Ergebnistext und Vorschau-Bestätigung, `201`/`200`, öffentlicher Ergebnisbeitrag, öffentliche Karte
-nach E29, idempotent (E-MYS-34, M37). Genau diesen Vorgang legt dieses Paket an: eine eigene
-Ablaufklasse (Fachlogik, keine Logik im Web, V2) und **ein** HTTP-Endpunkt, der sie aufruft.
+Rolle: Daten + Web. Die Serverfunktionen aus WP-05/05a/05b/05c sind abgenommen. WP-06 (Browser-
+ansichten A1–A11, zuerst ohne Echtzeit) beginnt auf der Dienstseite: A2 „Meine Nachbarschaft“ braucht
+die **Pinnwand eines Ortes**. Die Abfrage liegt bereits fertig vor — `BeitragRepository.PinnwandAsync`
+(veröffentlicht, neueste zuerst, Keyset über `(veroeffentlicht_am, beitrag_id)`, moderative
+Ausblendung, Sperrfilter). Es fehlen nur der lesende Ablauf (Zuordnung des Anzeigenamens), **ein**
+HTTP-Endpunkt und die Prüfläufe. Die Filter nach Art und Zeitraum (M12, M13) folgen in einem späteren
+Teil, ebenso das Kopf-Feld `GET /api/mys/v1/meta` (M01).
 
 **Kein** SignalR, **keine** Oberfläche/Vorlage, **keine** neue Tabelle (daher **keine** Änderung an
-den Aufräum-Blöcken der Tests), **keine** Migration beim Start, **keine** Veröffentlichung im Netz,
-**keine** Änderung am RWI.
+`db/mys-schema.sql` und **keine** Änderung an den Aufräum-Blöcken der Tests), **keine** Migration beim
+Start, **keine** Veröffentlichung im Netz, **keine** Änderung am RWI, **kein** RWI-Aufruf.
 
 **Vorab — genau lesen:**
 
-- `src/Mys.Data/TerminwahlFreigabeAblaeufe.cs` — das Muster: eigene Ablaufklasse mit eigenem
-  Ergebnis-Record und eigenem Fehler-Enum, `IstLeitungAsync` (aktive Mitgliedschaft +
-  `InitiativeRegeln.LeitungGueltig`), Pflicht-Vorschau, idempotenter Wiederholfall, kein zweiter
-  Datensatz, Fehlerumdeutung des aufgerufenen Wegs.
-- `src/Mys.Data/BeitragAblaeufe.cs` — `AnlegenAsync(verfasserKontoId, ortId, art, text,
-  idempotenzSchluessel, cancellationToken)` ist die E29-Kette (sichern → indexieren →
-  veröffentlichen) und liefert `BeitragAnlegenErgebnis(BeitragId, Neu, Veroeffentlicht, Fehler mit
-  `BeitragAnlegenFehler.{Keiner,Eingabe,Konflikt,Ausfall,NichtGefunden,NichtErlaubt})`. Derselbe
-  `idempotenz_schluessel` mit demselben Inhalt liefert denselben Beitrag (`Neu = false`). Siehe
-  `AntwortenAsync` für „Art und Ort vom Elternteil erben“.
-- `src/Mys.Core/BeitragRegeln.cs` — `IstTextGueltig` (10–2.000 Zeichen), `ZustandVeroeffentlicht`.
-- `src/Mys.Data/InitiativeRepository.cs` — `LesenAsync`, `AktivesMitgliedAsync`,
-  `ErgebnisBeitragSetzenAsync(initiativeId, beitragId)`.
-- `src/Mys.Data/BeitragRepository.cs` — `LesenAsync(beitragId)` (liefert `BeitragEintrag` mit
-  `Art`, `OrtId`, `Text`, `VerfasserKontoId`, `Zustand`, `IdempotenzSchluessel`).
-- `src/Mys.Data/InitiativeEintrag.cs` — `InitiativeEintrag` (`UrsprungBeitragId`, `Zustand`,
-  `ErgebnisBeitragId`, `LeitungKontoId`).
-- `src/Mys.Core/InitiativeRegeln.cs` — `ZustandAktiv`, `ZustandAbgeschlossen`, `ZustandGeschlossen`,
-  `LeitungGueltig`, `NimmtNeueMitgliederAn`.
-- `src/Mys.Web/InitiativeEndpunkte.cs` — das Muster: `Map` mit `MapGroup(Basis)` und `no-store`,
-  `AddEndpointFilter<SitzungFilter>()`, `SitzungKontextAus`, `FuehreAus`, Fehlerausgabe je Status,
-  `ZustandAntwortAsync`. **Diese Datei ist die einzige zu ändernde Webdatei.**
-- `src/Mys.Web/TerminEndpunkte.cs` — Muster für einen Handler mit `BeitragAblaeufe beitragAblaeufe`
-  als Parameter (in `src/Mys.Data/DependencyInjection.cs` als Singleton registriert) und
-  `Results.Created($"{Basis}/…", antwort)`.
-- `tests/Mys.Tests/TerminwahlFreigabeEndpunktTests.cs` — das Prüfmuster: `WebApplicationFactory<Program>`,
-  Umgebung `Testing`, `IVersandNaht`-/`IRwiZugriff`-Ersatz (mit `Ausfall`-Schalter), Schema-Anwendung,
-  Ort/Konto/Beitrag/Initiative über die vorhandenen Abläufe oder Endpunkte, Anmeldung über `/konto`,
-  Gegenproben als zusätzliche Aufrufe derselben Testmethode.
+- `src/Mys.Data/BeitragRepository.cs` — `PinnwandAsync(Guid ortId, DateTimeOffset? vorVeroeffentlichtAm,
+  Guid? vorBeitragId, int limit, Guid? leserKontoId = null)`: veröffentlichte Beiträge des Ortes,
+  `ORDER BY b.veroeffentlicht_am DESC, b.beitrag_id DESC`, Keyset-Grenze `(b.veroeffentlicht_am,
+  b.beitrag_id) < (@VorAm, @VorId)`, moderative Ausblendung und — nur wenn `leserKontoId` gesetzt —
+  Sperrfilter. **Diese Methode unverändert verwenden**, keine zweite Pinnwandabfrage schreiben.
+- `src/Mys.Data/BeitragEintrag.cs` — `BeitragId`, `VerfasserKontoId`, `Art`, `Text`, `ElternbeitragId`,
+  `VeroeffentlichtAm`.
+- `src/Mys.Data/KontoRepository.cs` — `LadenAsync(Guid kontoId)` liefert `KontoEintrag` mit
+  `Anzeigename` (keine zweite Kontoabfrage erfinden).
+- `src/Mys.Data/BeitragAblaeufe.cs` — Muster eines Ablaufs mit eigenem Ergebnis-Record.
+- `src/Mys.Data/DependencyInjection.cs` — Registrierung der Abläufe (Singleton); hier den neuen Ablauf
+  ergänzen.
+- `src/Mys.Web/Sitzung.cs` — `SitzungCookie.Name` (`mys_sitzung`), `SitzungFilter`, `SitzungKontext`
+  (`Sitzung`, `Konto`), `SitzungRepository`. Der neue Endpunkt ist **offen** (kein `SitzungFilter`);
+  eine vorhandene gültige Sitzung wird optional ausgelesen, eine fehlende oder ungültige gilt als Gast.
+- `src/Mys.Web/BeitragEndpunkte.cs` — das Muster: `MapGroup(Basis)` mit `no-store`-Filter, Anfrage-/
+  Antwort-Records mit `[property: JsonPropertyName(...)]`, `FuehreAus`, `ProblemHelfer.Fehler`.
+  **Diese Datei ist die einzige zu ändernde Webdatei.**
+- `docs/01-mys-schnittstelle.md` § 2 — die Zeilenliste der Vorgänge; hier kommt die neue Zeile
+  „Pinnwand lesen“ hinzu. `README.md` § 7.2 (M05, M12, M13) und § 6.1 (A2); `uistructure.md` § 4 (A2)
+  als Grundlage der Bindung.
+- `tests/Mys.Tests/TerminwahlFreigabeEndpunktTests.cs` und `InitiativeErgebnisEndpunktTests.cs` — das
+  Prüfmuster (`WebApplicationFactory<Program>`, `MYS_TEST_CONNECTION`, Schema-Anwendung, Ort/Konto/
+  Beitrag über die vorhandenen Abläufe, Gegenproben als zusätzliche Aufrufe derselben Testmethode).
 
 **Erlaubte Änderungen (nur diese Dateien):**
 
-1. `src/Mys.Data/InitiativeErgebnisAblaeufe.cs` — **neu**. Muster `TerminwahlFreigabeAblaeufe`:
-   - `public enum InitiativeErgebnisFehler { Eingabe, NichtGefunden, Verboten, Konflikt, Ausfall }`
-   - `public sealed record InitiativeErgebnisErgebnis(InitiativeErgebnisFehler? Fehler, Guid? InitiativeId, Guid? BeitragId, bool Neu)`
-   - `public sealed class InitiativeErgebnisAblaeufe` mit den Abhängigkeiten `InitiativeRepository`,
-     `BeitragRepository`, `BeitragAblaeufe` und **einer** öffentlichen Methode
-     `ErgebnisVeroeffentlichenAsync(Guid initiativeId, Guid kontoId, string? text,
-     DateTimeOffset? vorschauBestaetigtAm, string? idempotenzSchluessel,
-     CancellationToken cancellationToken = default)` in dieser Reihenfolge:
-     1. **Eingabe:** leere Kennungen, `vorschauBestaetigtAm is null`, leerer `idempotenzSchluessel`
-        oder `!BeitragRegeln.IstTextGueltig(text)` → `Eingabe`.
-     2. **Initiative lesen** → unbekannt → `NichtGefunden`.
-     3. **Leitung:** `AktivesMitgliedAsync(initiativeId, kontoId)` und
-        `InitiativeRegeln.LeitungGueltig(mitglied.Rolle, mitglied.GueltigBis)` → sonst `Verboten`.
-     4. **Zustand:** `ZustandGeschlossen` → `Konflikt`; `ZustandAktiv` und `ZustandAbgeschlossen`
-        sind erlaubt.
-     5. **Ursprungsbeitrag lesen** (`UrsprungBeitragId`); fehlt er → `Konflikt`. `art` und `ortId`
-        stammen **vom Ursprungsbeitrag** (die Initiative führt keinen eigenen Ort).
-     6. **Höchstens ein Ergebnisbeitrag:** ist `ErgebnisBeitragId` gesetzt, den Beitrag lesen und
-        mit dem angefragten `text` und `idempotenzSchluessel` vergleichen: passt beides →
-        `(null, initiativeId, vorhandene BeitragId, Neu: false)`; sonst → `Konflikt`.
-     7. **Anlegen über den vorhandenen Beitragsweg:**
-        `await _beitraege.AnlegenAsync(kontoId, ortId, art, text, idempotenzSchluessel, cancellationToken)`.
-        Fehlerumdeutung: `Eingabe`→`Eingabe`, `Konflikt`→`Konflikt`, `NichtErlaubt`→`Verboten`,
-        `NichtGefunden`→`NichtGefunden`, `Ausfall`→`Ausfall`. Bei `Ausfall` **kein**
-        `ErgebnisBeitragSetzenAsync` (Muster Terminfreigabe: keine Freigabezeile) — der bereits
-        gesicherte Beitrag bleibt liegen, eine Wiederholung mit demselben Schlüssel holt die
-        Veröffentlichung nach.
-     8. **Erfolg:** `ErgebnisBeitragSetzenAsync(initiativeId, beitragId)`, dann
-        `(null, initiativeId, beitragId, beitragErgebnis.Neu)`.
-   - Kopfkommentar mit Verweis auf `datastructure.md` Teil 4 § 40/§ 42, M37, E-MYS-34 und E-MYS-50.
-   - Kein RWI-Aufruf im eigenen Code, kein SignalR, keine Regel zweimal schreiben (V2).
-2. `src/Mys.Web/InitiativeEndpunkte.cs` — additive Ergänzungen (bestehende Endpunkte, Handler und
+1. `src/Mys.Data/PinnwandAblaeufe.cs` — **neu**. Ein lesender Ablauf, kein Schreibweg:
+   - `public sealed record PinnwandZeile(Guid BeitragId, string Art, string? Text, string? Anzeigename,
+     DateTimeOffset? VeroeffentlichtAm, Guid? ElternbeitragId)`
+   - `public sealed record PinnwandErgebnis(IReadOnlyList<PinnwandZeile> Beitraege, DateTimeOffset?
+     VorVeroeffentlichtAm, Guid? VorBeitragId)`
+   - `public sealed class PinnwandAblaeufe` mit den Abhängigkeiten `BeitragRepository` und
+     `KontoRepository` und **einer** öffentlichen Methode `PinnwandLesenAsync(Guid ortId, int limit,
+     DateTimeOffset? vorVeroeffentlichtAm, Guid? vorBeitragId, Guid? leserKontoId = null,
+     CancellationToken cancellationToken = default)`:
+     1. `limit`: größer 0 und höchstens 50, sonst `ArgumentOutOfRangeException` (der Endpunkt bildet das
+        auf `400` ab).
+     2. `BeitragRepository.PinnwandAsync(ortId, vorVeroefflichtAm, vorBeitragId, limit, leserKontoId)`
+        aufrufen.
+     3. Für jede Zeile den `Anzeigename` über `KontoRepository.LadenAsync(VerfasserKontoId)` holen; ein
+        fehlender `verfasser_konto_id` oder ein nicht ladbares Konto ergibt `Anzeigename = null`, ohne
+        die Liste abzubrechen.
+     4. `VorVeroeffentlichtAm`/`VorBeitragId` = Keyset des **letzten** gelieferten Beitrags (oder beide
+        `null` bei leerer Liste), damit der Browser „Ältere laden“ ohne Doppeleinträge stellen kann.
+   - Kopfkommentar mit Verweis auf `README.md` § 7.2 M05, § 6.1 A2, `uistructure.md` § 4 und E-MYS-51.
+   - Kein RWI-Aufruf, kein SignalR, keine Regel zweimal schreiben (V2).
+2. `src/Mys.Data/DependencyInjection.cs` — `PinnwandAblaeufe` neben den vorhandenen Abläufen als
+   Singleton registrieren. Sonst unverändert.
+3. `src/Mys.Web/BeitragEndpunkte.cs` — additive Ergänzungen (bestehende Endpunkte, Handler und
    Hilfsmethoden unverändert lassen):
-   - `using System.Text.Json.Serialization;`
-   - **Ein** neuer Anfrage-Record `InitiativeErgebnisAnfrage` mit
-     `[property: JsonPropertyName("text")] string? Text`,
-     `[property: JsonPropertyName("vorschau_bestaetigt_am")] DateTimeOffset? VorschauBestaetigtAm`,
-     `[property: JsonPropertyName("idempotenz_schluessel")] string? IdempotenzSchluessel`.
-   - **Ein** neuer Antwort-Record `InitiativeErgebnisAntwort` mit
-     `[property: JsonPropertyName("initiative_id")] Guid InitiativeId`,
-     `[property: JsonPropertyName("beitrag_id")] Guid BeitragId`,
-     `[property: JsonPropertyName("neu")] bool Neu`.
+   - **Ein** Antwort-Record `PinnwandAntwort` mit
+     `[property: JsonPropertyName("beitraege")] IReadOnlyList<PinnwandZeile> Beitraege`,
+     `[property: JsonPropertyName("vor")] PinnwandVor? Vor`; sowie
+     `public sealed record PinnwandVor([property: JsonPropertyName("veroeffentlicht_am")]
+     DateTimeOffset VeroeffentlichtAm, [property: JsonPropertyName("beitrag_id")] Guid BeitragId)`.
    - **Eine** neue Registrierung in `Map`:
-     `gruppe.MapPost("/initiativen/{initiativeId:guid}/ergebnis", ErgebnisAsync).AddEndpointFilter<SitzungFilter>();`
-   - **Ein** neuer Handler `ErgebnisAsync(Guid initiativeId, InitiativeErgebnisAnfrage? anfrage,
-     HttpContext http, MysDb db, BeitragAblaeufe beitragAblaeufe, CancellationToken cancellationToken)`
-     in `FuehreAus`: Sitzungskontext lesen;
-     `ErgebnisAblaeufeAus(db, beitragAblaeufe).ErgebnisVeroeffentlichenAsync(initiativeId,
-     kontext.Konto.KontoId, anfrage?.Text, anfrage?.VorschauBestaetigtAm,
-     anfrage?.IdempotenzSchluessel, cancellationToken)`. Bei Fehler den neuen Fehlerzweig nutzen;
-     sonst `Results.Created($"{Basis}/beitraege/{beitragId}", antwort)` bei `Neu == true`, sonst
-     `Results.Ok(antwort)` mit demselben Inhalt `{initiative_id, beitrag_id, neu}`.
-   - **Ein** neuer Fehlerzweig (eigene Methode `ErgebnisFehlerAus`, damit die vorhandene
-     Fehlerausgabe der anderen Vorgänge unberührt bleibt):
-     `Eingabe` → 400 `"eingabe"`, `NichtGefunden` → 404 `"initiative_nicht_gefunden"`,
-     `Verboten` → 403 `"kein_recht"`, `Konflikt` → 409 `"ergebnis_konflikt"`,
-     `Ausfall` → 503 `"dienst_nicht_verfuegbar"` mit dem Hinweis, dass der öffentliche
-     Ergebnisbeitrag nicht angelegt werden konnte (Muster `TerminwahlEndpunkte.FehlerAus`).
-   - **Ein** neuer Helfer `ErgebnisAblaeufeAus(MysDb db, BeitragAblaeufe beitragAblaeufe) =>
-     new(new InitiativeRepository(db, new GespraechRepository(db)),
-     new BeitragRepository(db), beitragAblaeufe);`
-   - Sonst unverändert; insbesondere `AbschliessenAsync`, `WeiterfuehrenAsync` und die anderen
-     Endpunkte bleiben wie sie sind.
-3. `docs/entscheidungen.md` — **eine** neue Entscheidung am Ende: `E-MYS-50 · Ergebnis veröffentlichen
-   (M37; A10)`. **Frage:** Wie verfasst die Leitung einen öffentlichen Ergebnistext, wie hängt er an
-   der Initiative, und welche Antwortcodes entstehen? **Wahl:** `POST
-   /api/mys/v1/initiativen/{initiativeId}/ergebnis` hinter dem Sitzungsfilter; Pflicht sind `text`,
-   `vorschau_bestaetigt_am` und `idempotenz_schluessel`; nur die Leitung; erlaubt bei `aktiv` und
-   `abgeschlossen`, `geschlossen` → `409`; der Ergebnisbeitrag entsteht über den vorhandenen
-   Beitragsweg (`BeitragAblaeufe.AnlegenAsync`, E29-Reihenfolge sichern → indexieren →
-   veröffentlichen) und erbt **Art und Ort des Ursprungsbeitrags**; seine Kennung steht in
-   `initiative.ergebnis_beitrag_id`; höchstens **ein** Ergebnisbeitrag je Initiative — Wiederholung
-   mit demselben Schlüssel und Text → `200` mit derselben Kennung, anderer Schlüssel oder Text →
-   `409` (spätere Textänderung läuft über `PATCH /api/mys/v1/beitraege/{beitrag_id}`); RWI-Ausfall →
-   `503` und **kein** `ergebnis_beitrag_id`, eine Wiederholung holt die Veröffentlichung nach;
-   Antwort `201` mit `{initiative_id, beitrag_id, neu}` bei neuer Kennung, sonst `200` mit demselben
-   Inhalt. **Begründung:** M37 verlangt einen eigenen öffentlichen Ergebnistext; § 2 der
-   Schnittstellendatei führt die Zeile bereits; E-MYS-34 legt fest, dass nur die Leitung und keine
-   automatische Veröffentlichung interner Texte erfolgt; der vorhandene Beitragsweg statt eines
-   zweiten Wegs (V2, E-MYS-42). **Verworfen:** einen eigenen Speicherort für den Ergebnistext neben
-   `beitrag`; Ergebnisbeitrag ohne Vorschau-Bestätigung; mehrere Ergebnisbeiträge je Initiative;
-   Erlauben bei `geschlossen`; Ableiten von Art oder Ort aus der Initiative statt aus dem
-   Ursprungsbeitrag.
-4. `datastructure.md` — **eine** Zeile: in § 48 (Offene Punkte Teil 4) steht `INITIATIVE-03` noch
-   auf `[OFF]`, obwohl E-MYS-34 sie entschieden hat. Stand auf **`[ENT]`** setzen und den Verweis
-   auf `E-MYS-34` in der Empfehlungsspalte ergänzen; der Satz am Ende von § 49, der `INITIATIVE-01
-   bis INITIATIVE-03` als offen führt, wird entsprechend auf `INITIATIVE-01 und INITIATIVE-02`
-   berichtigt. Sonst keine Zeile dieser Datei ändern (keine Datenänderung, keine neue Spalte).
-5. `tests/Mys.Tests/InitiativeErgebnisEndpunktTests.cs` — **neu**, echter HTTP-Lauf über
+     `gruppe.MapGet("/beitraege", PinnwandAsync);` — **ohne** `SitzungFilter`, damit Gäste lesen können
+     (README § 3 „Lesen ohne Konto“).
+   - **Ein** neuer Handler `PinnwandAsync(HttpContext http, MysDb db, PinnwandAblaeufe pinnwand,
+     CancellationToken cancellationToken)` in `FuehreAus`: `ort_id` aus der Abfrage lesen und als Guid
+     parsen (fehlt oder unparsebar → `ProblemHelfer.Fehler(http, 400, "eingabe", …)`); `limit` optional
+     (Standard 20, Grenzen 1–50, sonst `400`); `vor_veroeffentlicht_am` und `vor_beitrag_id` nur
+     **gemeinsam** (einer allein → `400`); die optionale Sitzung auslesen (Cookie wie im `SitzungFilter`,
+     gültige Sitzung → `KontoId`, sonst `null`); den Ablauf aufrufen und
+     `Results.Json(antwort, statusCode: 200)` liefern. `ArgumentOutOfRangeException` des Ablaufs auf
+     `400` abbilden.
+   - **Ein** neuer Helfer für die optionale Sitzung (eigene Methode, damit die vorhandenen schreibenden
+     Handler unberührt bleiben) — Muster aus `Sitzung.cs`; fehlende/ungültige Sitzung ergibt `null`.
+   - Sonst unverändert.
+4. `docs/entscheidungen.md` — **eine** neue Entscheidung am Ende: `E-MYS-51 · Pinnwand lesen (M05, M12,
+   M13; A2)`. **Frage:** Woher liest mys die Pinnwand eines Ortes, wer darf lesen, und wie wird „Ältere
+   laden“ ohne Doppeleinträge gelöst? **Wahl:** `GET /api/mys/v1/beitraege?ort_id=&limit=&
+   vor_veroeffentlicht_am=&vor_beitrag_id=`; **öffentlich** (kein Sitzungsfilter, Gäste lesen — README
+   § 3 „Lesen ohne Konto“), eine vorhandene gültige Sitzung verstärkt die Ausblendung (Sperrfilter);
+   Pflicht `ort_id`, `limit` 1–50 (Standard 20); Keyset über `(veroeffentlicht_am, beitrag_id)`
+   (neueste zuerst, kein Offset); Antwort `{ beitraege: [ { beitrag_id, art, text, anzeigename,
+   veroeffentlicht_am, elternbeitrag_id } ], vor: { veroeffentlicht_am, beitrag_id } | null }`;
+   gelesen wird aus der **eigenen Ablage** (`BeitragRepository.PinnwandAsync`), der Anzeigename kommt
+   aus `konto`. **Begründung:** Jeder öffentliche Beitrag der Instanz liegt auch in mys; der RWI-Feed
+   (`GET /api/v1/feed`) führt nur `{guid, url}` **ohne Text** und ohne Keyset-Grenze (RWI-Vertrag v1,
+   gelesen `~/webprojects/rwi/docs/02-api-vertrag.md`, Abschnitt `GET /api/v1/feed`; README § 5.4), ein
+   Feed-Abruf brächte in Stufe 1 keinen zusätzlichen Inhalt, aber einen zusätzlichen Ausfallpfad; das
+   entspricht M01 („bei RWI-Ausfall bleiben bekannte Ortsbeiträge über die mys-Datenbank lesbar“).
+   **Verworfen:** die Pinnwand über den RWI-Feed zu holen; Offset-Pagination; Sortierung nach
+   `erstellt_am` statt `veroeffentlicht_am` (maßgeblich ist die E29-Veröffentlichungszeit, A2 „neueste
+   zuerst“); den Text serverseitig zu kürzen (der Browser kürzt die Anzeige, U2/U3).
+5. `docs/01-mys-schnittstelle.md` — **eine** neue Zeile in § 2 (die übrigen Zeilen unverändert):
+   Vorgang **Pinnwand lesen** | `GET /api/mys/v1/beitraege?ort_id=&limit=&vor_veroeffentlicht_am=&
+   vor_beitrag_id=` (bestätigt, E-MYS-51) | Aufrufer Gast/Nachbar | Recht: keine | Eingabe `ort_id`,
+   `limit` (1–50), Keyset des letzten Eintrags | Erfolg `200`; `{beitraege, vor}`, veröffentlichte
+   Beiträge des Ortes, neueste zuerst | Wiederholung: wiederholbar, Keyset ohne Doppeleinträge | Fehler
+   `400` | Sichtbarkeit öffentlich | Hinweisbereich `board`.
+6. `tests/Mys.Tests/PinnwandEndpunktTests.cs` — **neu**, echter HTTP-Lauf über
    `WebApplicationFactory<Program>` (Muster `TerminwahlFreigabeEndpunktTests.cs`): Schema-Anwendung,
-   Ort/Konto/Beitrag/Initiative über die vorhandenen Abläufe bzw. Endpunkte, RWI-Ersatz. Fälle:
-   - **Beispiel:** Leitung, aktive Initiative, gültiger Text + `vorschau_bestaetigt_am` +
-     `idempotenz_schluessel` → `201`, `neu=true`, `beitrag_id`; der Ergebnisbeitrag ist
-     `zustand = veroeffentlicht`, trägt **genau** den übergebenen Text sowie `art` und `ort_id` des
-     Ursprungsbeitrags; `initiative.ergebnis_beitrag_id` ist genau diese Kennung.
-   - **Wiederholung:** zweiter Aufruf mit demselben Schlüssel und Text → `200`, `neu=false`,
-     dieselbe `beitrag_id`; in der Datenbank weiterhin genau zwei Beiträge (Ursprung + Ergebnis).
-   - **Weiterverwenden:** danach `POST /api/mys/v1/initiativen/{initiative_id}/abschliessen` mit
-     `ergebnisBeitragId` → `200`, `zustand = abgeschlossen` (der Ergebnisbeitrag ist ein eigener,
-     veröffentlichter Beitrag der Leitung, E-MYS-34).
-   - **Gegenbeispiele:** ohne Sitzung → `401`; einfaches Mitglied (nicht Leitung) → `403`;
-     unbekannte Initiative → `404`; `vorschau_bestaetigt_am` fehlt → `400`; Text zu kurz → `400`;
-     `idempotenz_schluessel` fehlt → `400`; geschlossene Initiative → `409`; zweiter Aufruf mit
-     **anderem** Schlüssel oder Text → `409` und weiterhin genau ein Ergebnisbeitrag; RWI-Ausfall
-     (RWI-Ersatz meldet Ausfall) → `503` und `ergebnis_beitrag_id` bleibt leer.
-   - **Abgrenzung:** kein SignalR (wie in `TerminwahlFreigabeEndpunktTests`: kein Typ der
-     Web-Assembly mit Namensende `Hub`).
+   Ort/Konten/Beiträge über die vorhandenen Abläufe bzw. Endpunkte, RWI-Ersatz. Fälle:
+   - **Beispiel:** mehrere veröffentlichte Beiträge eines Ortes, Gast ohne Cookie → `200`; Liste
+     enthält nur veröffentlichte Beiträge, **neueste zuerst**, je Zeile `beitrag_id`, `art`, `text`,
+     `anzeigename`; `vor` ist das Keyset des letzten Eintrags.
+   - **Ältere laden:** zweiter Aufruf mit dem gelieferten `vor` → `200`, keine Doppeleinträge, keine
+     Lücke; Gesamtzahl über beide Seiten = Anzahl veröffentlichter Beiträge.
+   - **Keine Vorschau:** ein unveröffentlichter und ein widerrufener Beitrag desselben Ortes erscheinen
+     nicht.
+   - **Moderation:** ein per Moderationsentscheidung `ausblenden` ausgeblendeter Beitrag fehlt.
+   - **Sperre:** mit Sitzung des blockierenden Kontos fehlt der Beitrag des blockierten Verfassers;
+     für den Gast (ohne Sitzung) ist er sichtbar.
+   - **Gegenbeispiele:** `ort_id` fehlt → `400`; `ort_id` unparsebar → `400`; `limit=0` oder `limit=51`
+     → `400`; nur `vor_veroeffentlicht_am` ohne `vor_beitrag_id` (und umgekehrt) → `400`; fremder Ort
+     ohne Beiträge → `200` mit leerer Liste und `vor = null`.
+   - **Abgrenzung:** kein SignalR (wie in `TerminwahlFreigabeEndpunktTests`: kein Typ der Web-Assembly
+     mit Namensende `Hub`) und kein RWI-Aufruf (der RWI-Ersatz meldet keine Aufrufe).
 
 **Abnahme (jeder Fall Beispiel und Gegenbeispiel):**
 
 | Fall | Beispiel | Gegenbeispiel |
 |---|---|---|
-| Endpunkt | `POST …/ergebnis` als Leitung → `201` | gleicher Aufruf ohne Sitzung → `401` |
-| Recht | Leitung → Erfolg | Mitglied ohne Leitung → `403` |
-| Vorschau | `vorschau_bestaetigt_am` gesetzt → Erfolg | leer → `400` |
-| Text und Schlüssel | gültiger Text + Schlüssel → Erfolg | Text zu kurz oder Schlüssel leer → `400` |
-| Wiederholung | gleicher Schlüssel und Text → `200`, derselbe Beitrag | anderer Schlüssel oder Text → `409`, kein zweiter Ergebnisbeitrag |
-| Zustand | `aktiv` → Erfolg; `abgeschlossen` → Erfolg | `geschlossen` → `409` |
-| Ausfall | RWI ansprechbar → Erfolg | RWI-Ausfall → `503`, `ergebnis_beitrag_id` leer |
-| Öffentlichkeit | Ergebnisbeitrag veröffentlicht, Art/Ort vom Ursprungsbeitrag | keine internen Angaben, kein zweiter Weg |
+| Endpunkt | `GET …/beitraege?ort_id=…` als Gast → `200` | `ort_id` fehlt → `400` |
+| Inhalt | nur veröffentlichte Beiträge, neueste zuerst | unveröffentlichter/widerrufener fehlt |
+| Ältere laden | Keyset liefert die nächste Seite ohne Dublette | halbes Keyset → `400` |
+| Anzeigename | je Zeile Anzeigename aus `konto` | kein zweiter Weg, keine Konto-Kennung im Ergebnis |
+| Moderation/Sperre | ausgeblendeter Beitrag und blockierter Verfasser fehlen | leere Liste → `200`, `vor = null` |
+| Grenzen | `limit` im Bereich 1–50 | `limit=0`/`limit=51` → `400` |
+| Öffentlichkeit | Lesen ohne Konto möglich | kein RWI-Aufruf, kein SignalR |
 
 **Ausgeschlossen:** kein SignalR, keine Oberfläche/Vorlage, keine neue Tabelle (keine Änderung an
-`db/mys-schema.sql` und keine Änderung an den Aufräum-Blöcken der Tests), keine Migration beim
-Start, keine Veröffentlichung im Netz, keine Änderung an `uistructure.md`, `abbildung-rwi.md`,
-`README.md`, `docs/01-mys-schnittstelle.md` oder am RWI, kein Eingriff in andere Endpunktdateien
-außer `InitiativeEndpunkte.cs`, keine Änderung an bestehenden Abläufen (`AbschliessenAsync`,
-`WeiterfuehrenAsync`, `SchliessenAsync` bleiben unverändert), keine Git-Befehle. Nur bei echt
-offener fachlicher Frage selbst entscheiden und in `docs/entscheidungen.md` protokollieren.
+`db/mys-schema.sql` und keine Änderung an den Aufräum-Blöcken der Tests), kein `GET /api/mys/v1/meta`,
+keine Filter nach Art oder Zeitraum, keine Ortssuche/„Orte in der Nähe“, keine Migration beim Start,
+keine Veröffentlichung im Netz, keine Änderung an `uistructure.md`, `abbildung-rwi.md`, `README.md`
+oder am RWI, kein Eingriff in andere Endpunktdateien außer `BeitragEndpunkte.cs`, keine Änderung an
+bestehenden Abläufen oder an `BeitragRepository.PinnwandAsync`, keine Git-Befehle. Nur bei echt offener
+fachlicher Frage selbst entscheiden und in `docs/entscheidungen.md` protokollieren.
 
 **Prüfung am Ende:** `dotnet build Mys.slnx`; `dotnet test --solution Mys.slnx` mit eigener
-Prüfdatenbank (`MYS_TEST_CONNECTION`, Container `mys-db`, Port 5435). Scheitert das Sammelkommando an
-der Handshake-Stufe, die Testassembly direkt ausführen
+Prüfdatenbank (`MYS_TEST_CONNECTION`, Container `mys-mys-db-1`, Port 5435). Die Rolle `mys` in der
+Prüfdatenbank hat oft kein nutzbares Passwort — vor dem Lauf selbst setzen:
+`docker exec mys-mys-db-1 psql -U mys -d postgres -c "ALTER USER mys PASSWORD '<wert>';"` und genau
+diesen Wert in `MYS_TEST_CONNECTION` verwenden (`Host=127.0.0.1;Port=5435;Database=mys_test;Username=mys;Password=<wert>`).
+Scheitert das Sammelkommando an der Handshake-Stufe, die Testassembly direkt ausführen
 (`dotnet tests/Mys.Tests/bin/Debug/net10.0/Mys.Tests.dll -noColor`) und beide Ausgaben melden.
-Ausgelassene Tests getrennt melden. Bericht in `BERICHT.md` mit Kennung **MYS-05C-10**, danach Stopp.
+Ausgelassene Tests getrennt melden. Bericht in `BERICHT.md` mit Kennung **MYS-06-01**, danach Stopp.

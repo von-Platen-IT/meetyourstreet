@@ -350,6 +350,13 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
 - **Begründung:** M36 („Die Leitung bestätigt einen Termin, zunächst intern. Eine Veröffentlichung erfordert eine gesonderte Vorschau und Bestätigung ohne Namen oder Stimmen“), § 42 (`termin_freigabe` mit `vorschau_bestaetigt_am`), § 29 (`termin.beitrag_id` verlangt den Beitragsweg). Ein zweiter Weg würde Sichtbarkeit und Karte auseinanderlaufen lassen (E-MYS-42).
 - **Verworfen:** Freigabe ohne Vorschau-Bestätigung; Freigabe bei offener oder verworfener Wahl; mehrere Termine je Wahl; einen zweiten Anlegeweg neben `TerminAblaeufe` (verletzt E29/E-MYS-42); den Ort aus der Initiative statt aus der bestätigten Ortszugehörigkeit ableiten (weicht von E-MYS-42 ab).
 
+## 26.12.2026 · E-MYS-51 · Pinnwand lesen (M05, M12, M13; A2)
+
+- **Frage:** Woher liest mys die Pinnwand eines Ortes, wer darf lesen, und wie wird „Ältere laden“ ohne Doppeleinträge gelöst?
+- **Wahl:** `GET /api/mys/v1/beitraege?ort_id=&limit=&vor_veroeffentlicht_am=&vor_beitrag_id=`; **öffentlich** (kein Sitzungsfilter, Gäste lesen — README § 3 „Lesen ohne Konto“), eine vorhandene gültige Sitzung verstärkt die Ausblendung (Sperrfilter); Pflicht `ort_id`, `limit` 1–50 (Standard 20); Keyset über `(veroeffentlicht_am, beitrag_id)` (neueste zuerst, kein Offset); Antwort `{ beitraege: [ { beitrag_id, art, text, anzeigename, veroeffentlicht_am, elternbeitrag_id } ], vor: { veroeffentlicht_am, beitrag_id } | null }`; gelesen wird aus der **eigenen Ablage** (`BeitragRepository.PinnwandAsync`), der Anzeigename kommt aus `konto`.
+- **Begründung:** Jeder öffentliche Beitrag der Instanz liegt auch in mys; der RWI-Feed (`GET /api/v1/feed`) führt nur `{guid, url}` **ohne Text** und ohne Keyset-Grenze (RWI-Vertrag v1, gelesen `~/webprojects/rwi/docs/02-api-vertrag.md`, Abschnitt `GET /api/v1/feed`; README § 5.4), ein Feed-Abruf brächte in Stufe 1 keinen zusätzlichen Inhalt, aber einen zusätzlichen Ausfallpfad; das entspricht M01 („bei RWI-Ausfall bleiben bekannte Ortsbeiträge über die mys-Datenbank lesbar“).
+- **Verworfen:** die Pinnwand über den RWI-Feed zu holen; Offset-Pagination; Sortierung nach `erstellt_am` statt `veroeffentlicht_am` (maßgeblich ist die E29-Veröffentlichungszeit, A2 „neueste zuerst“); den Text serverseitig zu kürzen (der Browser kürzt die Anzeige, U2/U3).
+
 ## 26.12.2026 · E-MYS-50 · Ergebnis veröffentlichen (M37; A10)
 
 - **Frage:** Wie verfasst die Leitung einen öffentlichen Ergebnistext, wie hängt er an der Initiative, und welche Antwortcodes entstehen?

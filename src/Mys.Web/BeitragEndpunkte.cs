@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
 using ItKuemmerer.MeetYourStreet.Core;
 using ItKuemmerer.MeetYourStreet.Data;
@@ -35,6 +36,14 @@ public sealed record BeitragBearbeitenAntwort(
     [property: JsonPropertyName("zustand")] string Zustand,
     [property: JsonPropertyName("bearbeitet_am")] DateTimeOffset? BearbeitetAm);
 
+public sealed record PinnwandVor(
+    [property: JsonPropertyName("veroeffentlicht_am")] DateTimeOffset VeroeffentlichtAm,
+    [property: JsonPropertyName("beitrag_id")] Guid BeitragId);
+
+public sealed record PinnwandAntwort(
+    [property: JsonPropertyName("beitraege")] IReadOnlyList<PinnwandZeile> Beitraege,
+    [property: JsonPropertyName("vor")] PinnwandVor? Vor);
+
 /// <summary>
 /// HTTP-Endpunkt fuer das Anlegen eines Aushangs (M06, E29; docs/01-mys-schnittstelle.md § 2).
 /// Basis /api/mys/v1. Die Rechtepruefung sitzt im Dienst (V4); die Kernregeln werden ueber
@@ -57,6 +66,10 @@ public static class BeitragEndpunkte
 
         gruppe.MapPost("/beitraege", AnlegenAsync)
             .AddEndpointFilter<SitzungFilter>();
+
+        // Oeffentlich lesbar (README § 3 "Lesen ohne Konto"); eine vorhandene gueltige Sitzung
+        // verstaerkt die Ausblendung (Sperrfilter), ist aber nicht Pflicht (E-MYS-51).
+        gruppe.MapGet("/beitraege", PinnwandAsync);
 
         gruppe.MapPost("/beitraege/{beitragId:guid}/antworten", AntwortenAsync)
             .AddEndpointFilter<SitzungFilter>();
@@ -273,6 +286,109 @@ public static class BeitragEndpunkte
                 ergebnis.Zustand ?? BeitragRegeln.ZustandVeroeffentlicht,
                 ergebnis.BearbeitetAm));
         });
+    }
+
+    private static async Task<IResult> PinnwandAsync(
+        HttpContext http,
+        MysDb db,
+        PinnwandAblaeufe pinnwand,
+        CancellationToken cancellationToken)
+    {
+        return await FuehreAus(http, async () =>
+        {
+            var ortWert = http.Request.Query["ort_id"].ToString();
+            if (string.IsNullOrWhiteSpace(ortWert)
+                || !Guid.TryParse(ortWert, out var ortId)
+                || ortId == Guid.Empty)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 400, "eingabe", "Ungueltige Eingabe",
+                    "ort_id fehlt oder ist ungueltig.");
+            }
+
+            var limit = 20;
+            var limitWert = http.Request.Query["limit"].ToString();
+            if (!string.IsNullOrWhiteSpace(limitWert))
+            {
+                if (!int.TryParse(limitWert, NumberStyles.Integer, CultureInfo.InvariantCulture, out limit)
+                    || limit < 1 || limit > 50)
+                {
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "limit muss zwischen 1 und 50 liegen.");
+                }
+            }
+
+            var vorAmWert = http.Request.Query["vor_veroeffentlicht_am"].ToString();
+            var vorIdWert = http.Request.Query["vor_beitrag_id"].ToString();
+            var hatVorAm = !string.IsNullOrWhiteSpace(vorAmWert);
+            var hatVorId = !string.IsNullOrWhiteSpace(vorIdWert);
+            if (hatVorAm != hatVorId)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 400, "eingabe", "Ungueltige Eingabe",
+                    "vor_veroeffentlicht_am und vor_beitrag_id sind nur gemeinsam gueltig.");
+            }
+
+            DateTimeOffset? vorAm = null;
+            Guid? vorId = null;
+            if (hatVorAm)
+            {
+                if (!DateTimeOffset.TryParse(
+                        vorAmWert, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var gelesenAm)
+                    || !Guid.TryParse(vorIdWert, out var gelesenId))
+                {
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "Das Keyset ist ungueltig.");
+                }
+
+                vorAm = gelesenAm;
+                vorId = gelesenId;
+            }
+
+            var leserKontoId = await OptionaleKontoIdAsync(http, db);
+            var ergebnis = await pinnwand.PinnwandLesenAsync(
+                ortId, limit, vorAm, vorId, leserKontoId, cancellationToken);
+
+            var vor = ergebnis.VorVeroeffentlichtAm is DateTimeOffset vorAmOut
+                && ergebnis.VorBeitragId is Guid vorIdOut
+                ? new PinnwandVor(vorAmOut, vorIdOut)
+                : null;
+
+            return Results.Json(
+                new PinnwandAntwort(ergebnis.Beitraege, vor),
+                statusCode: StatusCodes.Status200OK);
+        });
+    }
+
+    /// <summary>
+    /// Liest die optionale Sitzung fuer den offenen Pinnwand-Endpunkt (E-MYS-51). Eine fehlende
+    /// oder ungueltige Sitzung gilt als Gast (<c>null</c>); die vorhandenen schreibenden Handler
+    /// bleiben unberuehrt.
+    /// </summary>
+    private static async Task<Guid?> OptionaleKontoIdAsync(HttpContext http, MysDb db)
+    {
+        if (!http.Request.Cookies.TryGetValue(SitzungCookie.Name, out var schluessel)
+            || string.IsNullOrEmpty(schluessel))
+        {
+            return null;
+        }
+
+        var sitzung = await new SitzungRepository(db).LadenNachSchluesselAsync(schluessel);
+        if (sitzung is null
+            || !SitzungRegeln.IstGueltig(sitzung.GueltigBis, sitzung.WiderrufenAm, DateTimeOffset.UtcNow))
+        {
+            return null;
+        }
+
+        var konto = await new KontoRepository(db).LadenAsync(sitzung.KontoId);
+        if (konto is null || !KontoRegeln.DarfAnmelden(konto.Zustand))
+        {
+            return null;
+        }
+
+        return konto.KontoId;
     }
 
     private static SitzungKontext SitzungKontextAus(HttpContext http) =>
