@@ -1,7 +1,7 @@
 # Rückmeldung von Zoo Code
 
 Kennung: MYS-05C-07
-Status: AUSSTEHEND
+Status: IN_ARBEIT
 
 Geänderte Dateien:
 - (nach der Arbeit ausfüllen)
