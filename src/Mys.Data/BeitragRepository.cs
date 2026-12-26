@@ -565,7 +565,7 @@ public sealed class BeitragRepository
     }
 
     /// <summary>
-    /// Entfernt abgelaufene Idempotenz-Nachweise (gueltig_bis <= jetzt, IDEMPOTENZ-01).
+    /// Entfernt abgelaufene Idempotenz-Nachweise (gueltig_bis kleiner oder gleich jetzt, IDEMPOTENZ-01).
     /// </summary>
     public async Task<int> AnlegeSchutzBereinigenAsync(DateTimeOffset jetzt)
     {
