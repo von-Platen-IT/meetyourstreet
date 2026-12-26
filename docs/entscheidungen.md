@@ -36,3 +36,17 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
 - **Wahl:** Der Aufrufer liefert eine Gerätekennung; der Kern speichert sie als gekürzten SHA-256-Wert. Keine IP-Adresse, keine Rohdaten des Geräts.
 - **Begründung:** datensparsam (README § 8.4); vorhandene Hash-Technik (`TokenHasher`) wird wiederverwendet.
 - **Verworfen:** IP-Adresse oder vollständiger Nutzeragent.
+
+## 26.12.2026 · E-MYS-06 · Sitzungsübertragung im Web (WP-03, Teil 3)
+
+- **Frage:** Wie wird die Sitzung zwischen Browser und Dienst übertragen?
+- **Wahl:** Als httpOnly-Cookie `mys_sitzung` mit dem Sitzungsschlüssel; `SameSite=Lax`, `Secure` nur in Produktion. Serverseitig wird nur gegen `sitzung.schluessel_hash` geprüft (vorhanden, nicht widerrufen, nicht abgelaufen). Abmelden löscht das Cookie; „angemeldet bleiben" über die Gültigkeitsdauer der Sitzung (M04).
+- **Begründung:** Ein httpOnly-Cookie ist nach dem Neuladen noch da (M04), lässt sich nicht per Skript auslesen und passt zu README § 3.9 („keine Sitzungsdaten in dauerhaftem JavaScript-Speicher", private Antworten `Cache-Control: no-store`). Der Klartext-Schlüssel wird nie gespeichert, nur sein Hash.
+- **Verworfen:** Sitzungsschlüssel im Browserspeicher (localStorage/Session-Speicher) mit Bearer-Kopfzeile.
+
+## 26.12.2026 · E-MYS-07 · Drosselung des Anmelde- und Registrierwegs (WP-03, Teil 3)
+
+- **Frage:** Wie wird der Anmelde- und Registrierweg gegen Fehlversuche und Massenanlage geschützt?
+- **Wahl:** Netzseitig über das ASP.NET-Core-Rate-Limiting (`AddRateLimiter`), Fenster je normalisierter E-Mail und je Absender. Vorgabewerte aus der Konfiguration: Anmeldung 10 Versuche je 5 Minuten, Registrierung 5 je Stunde, Passwort-Reset-Anforderung 5 je Stunde; Überschreitung → HTTP 429. Im Kern kein Sperrzähler, keine neue Tabelle.
+- **Begründung:** README § 8 („Drosselung des Schreibwegs je Konto") und KONTO-03 verlangen eine netzseitige Drosselung ohne Schemaänderung; das eingebaute Verfahren von ASP.NET Core ist praktisch und einfach (V1).
+- **Verworfen:** eigener Sperrzähler in `konto`/eigene Sperrtabelle (Schemaänderung, in Stufe 1 nicht nötig).
