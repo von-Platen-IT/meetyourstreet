@@ -31,4 +31,8 @@ public static class TerminwahlRegeln
     /// <summary>Bestaetigen nur bei offener Wahl (§ 42, § 30).</summary>
     public static bool KannBestaetigen(string? zustand) =>
         zustand == ZustandOffen;
+
+    /// <summary>Freigeben nur bei bestaetigter Wahl (§ 42, M36).</summary>
+    public static bool KannFreigeben(string? zustand) =>
+        zustand == ZustandBestaetigt;
 }

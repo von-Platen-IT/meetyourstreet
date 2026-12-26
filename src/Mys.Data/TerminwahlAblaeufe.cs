@@ -8,7 +8,8 @@ public enum TerminwahlAblaufFehler
     Eingabe,
     NichtGefunden,
     Verboten,
-    Konflikt
+    Konflikt,
+    Ausfall
 }
 
 /// <summary>Ergebnis eines Terminwahl-Vorgangs (M36).</summary>

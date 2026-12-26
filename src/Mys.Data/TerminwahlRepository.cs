@@ -195,4 +195,59 @@ public sealed class TerminwahlRepository
         });
         return geaendert > 0;
     }
+
+    /// <summary>
+    /// Legt die getrennte Freigabe an. Bei bereits vorhandenem termin_id (Unique) wird
+    /// nicht eingefuegt, sondern die vorhandene Zeile zurueckgegeben; der Vorgang bleibt
+    /// idempotent.
+    /// </summary>
+    public async Task<Guid> FreigabeAnlegenAsync(TerminwahlFreigabeEintrag eintrag)
+    {
+        if (eintrag.FreigegebenAm == default)
+        {
+            eintrag.FreigegebenAm = DateTimeOffset.UtcNow;
+        }
+
+        using var connection = _db.Oeffne();
+        var neu = await connection.ExecuteScalarAsync<Guid?>(
+            """
+            INSERT INTO termin_freigabe (terminwahl_id, termin_id, freigegeben_am,
+                                         freigegeben_von_konto_id, vorschau_bestaetigt_am)
+            VALUES (@TerminwahlId, @TerminId, @FreigegebenAm,
+                    @FreigegebenVonKontoId, @VorschauBestaetigtAm)
+            ON CONFLICT (termin_id) DO NOTHING
+            RETURNING freigabe_id;
+            """, eintrag);
+        if (neu is not null)
+        {
+            return neu.Value;
+        }
+
+        var vorhanden = await connection.ExecuteScalarAsync<Guid>(
+            "SELECT freigabe_id FROM termin_freigabe WHERE termin_id = @TerminId;",
+            new { eintrag.TerminId });
+        return vorhanden;
+    }
+
+    /// <summary>Erste Freigabe zur Wahl (nach freigegeben_am), oder leer.</summary>
+    public async Task<TerminwahlFreigabeEintrag?> FreigabeZurWahlAsync(Guid terminwahlId)
+    {
+        using var connection = _db.Oeffne();
+        return await connection.QuerySingleOrDefaultAsync<TerminwahlFreigabeEintrag>(
+            """
+            SELECT * FROM termin_freigabe
+            WHERE terminwahl_id = @TerminwahlId
+            ORDER BY freigegeben_am ASC, freigabe_id ASC
+            LIMIT 1;
+            """, new { TerminwahlId = terminwahlId });
+    }
+
+    /// <summary>Freigabe zum Termin, oder leer.</summary>
+    public async Task<TerminwahlFreigabeEintrag?> FreigabeZurTerminAsync(Guid terminId)
+    {
+        using var connection = _db.Oeffne();
+        return await connection.QuerySingleOrDefaultAsync<TerminwahlFreigabeEintrag>(
+            "SELECT * FROM termin_freigabe WHERE termin_id = @TerminId;",
+            new { TerminId = terminId });
+    }
 }

@@ -1,129 +1,129 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-05C-07
+Kennung: MYS-05C-08
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-05c · Teil 7: HTTP-Endpunkte der internen Terminwahl (M36)
+## WP-05c · Teil 8: Datenhaltung und Fachlogik der getrennten Terminfreigabe (M36)
 
-Rolle: Schnittstelle (`docs/01-mys-schnittstelle.md`) und Web (Endpunkte). WP-05c Teil 1–6 sind
-abgenommen. Teil 6 hat Datenhaltung, Kernregeln und Abläufe der internen Terminwahl angelegt
-(`TerminwahlRegeln`, `TerminwahlEintrag`, `TerminwahlRepository`, `TerminwahlAblaeufe`). Dieses Paket
-legt **nur die HTTP-Endpunkte** der Terminwahl an: Vorschläge, Stimme, bestätigen, verwerfen und Lesen
-(A10, M36). **Kein** RWI-Aufruf, **kein** SignalR, **keine** Oberfläche (Vorlagen/Skripte), **keine**
-Migration beim Start, **keine** Veröffentlichung/Freigabe eines öffentlichen Termins. Die Freigabe
-(`POST /api/mys/v1/termine/{termin_id}/veroeffentlichen`) und die Frage, wie aus einer bestätigten
-Terminwahl ein interner `termin` entsteht, folgen in **Teil 8** — der `termin` verlangt nach § 29 eine
-eindeutige `beitrag_id`, das berührt den Beitragsweg (E-MYS-42) und gehört in ein eigenes Paket.
+Rolle: Datenhaltung und Kern. WP-05c Teil 1–7 sind abgenommen. Teil 6/7 haben die interne Terminwahl
+vollständig angelegt (Datenhaltung, Kernregeln, Abläufe, HTTP-Endpunkte). Dieses Paket legt **nur** die
+getrennte Freigabe (M36) als Daten- und Fachlogik an: aus einer **bestätigten** Terminwahl entsteht
+**ein** öffentlicher `termin`, festgehalten in `termin_freigabe` samt Vorschau-Bestätigung.
+**Kein** HTTP-Endpunkt, **kein** SignalR, **keine** Oberfläche, **keine** Migration beim Start,
+**keine** Veröffentlichung im Netz. Der Endpunkt folgt in Teil 9.
 
-**Vorab — genau lesen:** `docs/01-mys-schnittstelle.md` die drei Zeilen „Terminwahl: Stimme",
-„Terminwahl: bestätigen" (Pfade beibehalten); `src/Mys.Data/TerminwahlAblaeufe.cs` (Ergebnistypen
-`TerminwahlAblaufFehler`, `TerminwahlAblaufErgebnis`, `TerminwahlSummenErgebnis`,
-`TerminwahlLesenErgebnis` und die Methoden); `src/Mys.Web/InitiativeEndpunkte.cs` und
-`src/Mys.Web/TerminEndpunkte.cs` (Muster: `MapGroup(Basis)`, `no-store`-Filter, `SitzungFilter`,
-`SitzungKontextAus`, `FuehreAus`, `ProblemHelfer.Fehler`); `src/Mys.Web/DependencyInjection.cs`
-(`MapMysApi`); `README.md` M36 und A10 (§ 6.2); `datastructure.md` § 42 (maßgeblich für Feldnamen —
-hier **keine** Änderung).
+**Vorab — genau lesen:** `datastructure.md` § 42 (maßgeblich, **keine** Änderung) und § 29;
+`src/Mys.Data/TerminwahlEintrag.cs` (`TerminwahlFreigabeEintrag`); `src/Mys.Data/TerminwahlRepository.cs`
+(Muster `WahlAnlegenAsync`, `VorschlagAnlegenAsync`, `BestaetigenAsync`); `src/Mys.Core/TerminwahlRegeln.cs`;
+`src/Mys.Data/TerminwahlAblaeufe.cs` (Muster `BestaetigenAsync`, `IstLeitungAsync`, Ergebnistypen);
+`src/Mys.Data/TerminAblaeufe.cs` (`AnlegenAsync`, `TerminAnlegenErgebnis`, `TerminAblaufFehler`);
+`src/Mys.Data/InitiativeRepository.cs` (`LesenAsync`, `AktivesMitgliedAsync`); `src/Mys.Data/BeitragRepository.cs`
+(`LesenAsync`); `tests/Mys.Tests/TerminwahlAblaeufeTests.cs` (Prüfmuster: Schema-Anwendung, DROP-Liste,
+Ort/Konto/Beitrag/Initiative über die vorhandenen Abläufe).
 
 **Erlaubte Änderungen (nur diese Dateien):**
 
-- `src/Mys.Web/TerminwahlEndpunkte.cs` — **neu**, Muster `InitiativeEndpunkte.cs`.
-  `public static class TerminwahlEndpunkte`, `public const string Basis = "/api/mys/v1"`.
-  `Map(IEndpointRouteBuilder)`: `MapGroup(Basis)` mit demselben `no-store`-Filter; **fünf** Endpunkte,
-  **alle** mit `.AddEndpointFilter<SitzungFilter>()`:
-  - `POST /api/mys/v1/initiativen/{initiativeId:guid}/terminwahl/vorschlaege` → Leitung.
-  - `PUT /api/mys/v1/terminwahl/{terminwahlId:guid}/stimmen/{vorschlagId:guid}` → aktives Mitglied.
-  - `POST /api/mys/v1/terminwahl/{terminwahlId:guid}/bestaetigen` → Leitung.
-  - `POST /api/mys/v1/terminwahl/{terminwahlId:guid}/verwerfen` → Leitung.
-  - `GET /api/mys/v1/terminwahl/{terminwahlId:guid}` → aktives Mitglied.
-  Anfrage-/Antwort-Records als `sealed record`, jedes Feld mit `[property: JsonPropertyName("...")]`
-  in snake_case (wie in `TerminEndpunkte.cs`):
-  - `TerminwahlVorschlaegeAnfrage(IReadOnlyList<TerminwahlVorschlagAnfrage>? Vorschlaege)`;
-    `TerminwahlVorschlagAnfrage(DateTimeOffset? BeginnAm, DateTimeOffset? EndeAm, string? Zeitzone)`.
-  - `TerminwahlStimmeAnfrage(string? Stimme)`.
-  - `TerminwahlBestaetigenAnfrage(Guid? GewaehlterVorschlagId)`.
-  - `TerminwahlAntwort(Guid TerminwahlId)` (Vorschläge und Stimme).
-  - `TerminwahlZustandAntwort(Guid TerminwahlId, string Zustand, DateTimeOffset? BestaetigtAm, Guid? GewaehlterVorschlagId)` (bestätigen und verwerfen).
-  - `TerminwahlLesenAntwort(Guid TerminwahlId, Guid InitiativeId, string Zustand, DateTimeOffset ErstelltAm, DateTimeOffset? BestaetigtAm, Guid? GewaehlterVorschlagId, IReadOnlyList<TerminwahlVorschlagAntwort> Vorschlaege, IReadOnlyList<TerminwahlSummeAntwort> Summen)`;
-    `TerminwahlVorschlagAntwort(Guid VorschlagId, DateTimeOffset BeginnAm, DateTimeOffset EndeAm, string Zeitzone)`;
-    `TerminwahlSummeAntwort(Guid VorschlagId, int Ja, int Nein)`.
-  Ablauf: jede Methode liest `SitzungKontextAus(http)` und ruft **nur** den passenden Ablauf auf
-  (keine Kernregel im Web nachbauen, V2). Eine private Hilfsmethode bildet die Ablauffehler zentral ab:
-  `Eingabe` → `400` (`type` „eingabe"); `NichtGefunden` → `404`; `Verboten` → `403`; `Konflikt` → `409`
-  (je `ProblemHelfer.Fehler` mit kurzem Satz in einfacher Sprache). Erfolg:
-  - Vorschläge → `200` mit `TerminwahlAntwort` (eine vorhandene offene Wahl wird weiterverwendet — **kein** `201`).
-  - Stimme → `200` mit `TerminwahlAntwort`.
-  - bestätigen → `200` mit `TerminwahlZustandAntwort` („bestaetigt").
-  - verwerfen → `200` mit `TerminwahlZustandAntwort` („verworfen").
-  - lesen → `200` mit `TerminwahlLesenAntwort`.
-  Private Regel: `TerminwahlAblaeufeAus(MysDb db) => new(new TerminwahlRepository(db), new InitiativeRepository(db));`.
-  **Kein** SignalR, **kein** RWI-Aufruf.
-- `src/Mys.Web/DependencyInjection.cs` — **eine** Zeile in `MapMysApi` nach `TerminEndpunkte.Map(endpoints);`:
-  `TerminwahlEndpunkte.Map(endpoints);`. Sonst unverändert.
-- `docs/01-mys-schnittstelle.md` — **drei** neue Zeilen in der Vorgangstabelle nach „Terminwahl: bestätigen",
-  im vorhandenen Spaltenformat, als Vorschlag gekennzeichnet:
-  - „Terminwahl: Vorschläge" — `POST /api/mys/v1/initiativen/{initiative_id}/terminwahl/vorschlaege` |
-    Leitung | nur Leitung | zwei oder mehr Vorschläge (Beginn, Ende, Zeitzone) | `200`; Wahl `offen`,
-    Vorschläge angelegt | erneuter Aufruf nutzt die offene Wahl | `400`, `401`, `403`, `404` | intern | `poll`.
-  - „Terminwahl: verwerfen" — `POST /api/mys/v1/terminwahl/{terminwahl_id}/verwerfen` | Leitung |
-    nur Leitung | — | `200`; `zustand = verworfen` | wiederholtes Verwerfen idempotent |
-    `400`, `401`, `403`, `404`, `409` | intern | `poll`.
-  - „Terminwahl: lesen" — `GET /api/mys/v1/terminwahl/{terminwahl_id}` | Mitglied | nur Mitglieder der
-    Initiative | — | `200`; Wahl, Vorschläge, interne Summen | wiederholbar | `401`, `403`, `404` |
-    Summen nur für die Gruppe | `poll`.
-  Dazu **ein** Satz unter der Tabelle, dass diese drei Zeilen aus E-MYS-47 stammen.
+- `src/Mys.Core/TerminwahlRegeln.cs` — **eine** neue Methode:
+  `public static bool KannFreigeben(string? zustand) => zustand == ZustandBestaetigt;`
+  (Nur eine bestätigte Wahl darf freigegeben werden; `offen` und `verworfen` nie.) Sonst unverändert.
+- `src/Mys.Data/TerminwahlAblaeufe.cs` — **nur** das Enum `TerminwahlAblaufFehler` um **einen** Wert
+  `Ausfall` erweitern (additiv), damit die Freigabe einen RWI-Ausfall aus dem Terminweg melden kann.
+  Sonst unverändert; die vorhandenen `switch`-Ausdrücke in `TerminwahlEndpunkte.cs` fangen den neuen
+  Wert über ihren Standardzweig ab (keine Änderung dort nötig).
+- `src/Mys.Data/TerminwahlRepository.cs` — **drei** neue Methoden (SQL auf `termin_freigabe`,
+  Namenszuordnung wie vorhanden):
+  - `public async Task<Guid> FreigabeAnlegenAsync(TerminwahlFreigabeEintrag eintrag)` — INSERT in
+    `termin_freigabe` (`freigabe_id, terminwahl_id, termin_id, freigegeben_am,
+    freigegeben_von_konto_id, vorschau_bestaetigt_am`); bei bereits vorhandenem `termin_id` (Unique)
+    wird nicht eingefügt, sondern die vorhandene Zeile zurückgegeben (`ON CONFLICT (termin_id)
+    DO NOTHING` plus Nachlesen) — der Vorgang bleibt idempotent.
+  - `public async Task<TerminwahlFreigabeEintrag?> FreigabeZurWahlAsync(Guid terminwahlId)` — erste
+    Freigabe zur Wahl (nach `freigegeben_am`).
+  - `public async Task<TerminwahlFreigabeEintrag?> FreigabeZurTerminAsync(Guid terminId)`.
+  Sonst unverändert.
+- `src/Mys.Data/TerminwahlFreigabeAblaeufe.cs` — **neu**. `public sealed class TerminwahlFreigabeAblaeufe`.
+  - Ergebnistyp: `public sealed record TerminwahlFreigabeErgebnis(TerminwahlAblaufFehler? Fehler,
+    Guid? TerminwahlId, Guid? TerminId, bool Neu);`
+  - Konstruktor: `TerminwahlFreigabeAblaeufe(TerminwahlRepository terminwahlen,
+    InitiativeRepository initiativen, TerminAblaeufe termine)`.
+  - `public async Task<TerminwahlFreigabeErgebnis> FreigebenAsync(Guid terminwahlId, Guid kontoId,
+    Guid ortId, string? titel, string? beschreibung, DateTimeOffset? vorschauBestaetigtAm)`:
+    1. `Eingabe`, wenn `terminwahlId`, `kontoId` oder `ortId` leer ist oder `vorschauBestaetigtAm`
+       leer/`null` ist.
+    2. Wahl lesen → fehlt: `NichtGefunden`.
+    3. Nur die Leitung der Initiative (`AktivesMitgliedAsync` + `InitiativeRegeln.LeitungGueltig`);
+       sonst `Verboten`.
+    4. `TerminwahlRegeln.KannFreigeben(wahl.Zustand)` sonst `Konflikt`.
+    5. Gewählten Vorschlag lesen (`wahl.GewaehlterVorschlagId`); fehlt oder gehört zu einer anderen
+       Wahl → `Konflikt`.
+    6. Bereits vorhandene Freigabe (`FreigabeZurWahlAsync`): **idempotent** denselben `termin_id`
+       liefern (`Neu=false`), **kein** zweiter Termin.
+    7. Öffentlichen Termin über `TerminAblaeufe.AnlegenAsync` anlegen: `kontoId`, `ortId`,
+       `sichtbarkeit = TerminRegeln.SichtbarkeitOeffentlich`, `titel`/`beschreibung` (nur öffentliche
+       Angaben — **keine** Namen, Stimmen oder internen Texte), `beginn = vorschlag.BeginnAm`,
+       `ende = vorschlag.EndeAm`, `zeitzone = vorschlag.Zeitzone`, `ganztaegig = false`,
+       `kostenlos = null`, `veranstalter = null`,
+       `idempotenzSchluessel = "terminwahl-freigabe:" + terminwahlId`.
+       `TerminAblaufFehler` abbilden: `Eingabe/Verboten/NichtGefunden/Konflikt` → gleichnamiger
+       `TerminwahlAblaufFehler`, `Ausfall` → `TerminwahlAblaufFehler.Ausfall`; bei `Keiner` weiter.
+    8. `termin_freigabe` anlegen: `FreigegebenAm = DateTimeOffset.UtcNow`,
+       `FreigegebenVonKontoId = kontoId`, `VorschauBestaetigtAm = vorschauBestaetigtAm.Value`.
+    9. Ergebnis `(null, terminwahlId, terminId, Neu)`.
+  - **Kein** RWI-Aufruf in dieser Klasse, **kein** SignalR. Der öffentliche Termin läuft ausschließlich
+    über den vorhandenen Termin-/Beitragsweg (§ 29); die Karte folgt dort (E29), nicht hier.
 - `docs/entscheidungen.md` — **eine** neue Entscheidung am Ende:
-  `E-MYS-47 · HTTP-Endpunkte der internen Terminwahl (M36; A10)`.
-  **Frage:** Welche HTTP-Endpunkte bekommt die interne Terminwahl, wer ruft sie auf, und wie werden die
-  Ablauffehler auf Antwortcodes abgebildet?
-  **Wahl:** Fünf Endpunkte in `src/Mys.Web/TerminwahlEndpunkte.cs` (Vorschläge
-  `POST /initiativen/{id}/terminwahl/vorschlaege` = Leitung; Stimme
-  `PUT /terminwahl/{id}/stimmen/{vorschlag_id}` = aktives Mitglied; bestätigen
-  `POST /terminwahl/{id}/bestaetigen` = Leitung; verwerfen `POST /terminwahl/{id}/verwerfen` = Leitung;
-  lesen `GET /terminwahl/{id}` = aktives Mitglied). Fehler: Eingabe→`400`, NichtGefunden→`404`,
-  Verboten→`403`, Konflikt→`409`. Vorschläge liefern `200` (die offene Wahl wird weiterverwendet).
-  Rechte und Fachregeln bleiben in den Abläufen; das Web ruft sie nur auf.
-  **Begründung:** Die Schnittstellentabelle nennt Stimme und bestätigen; ohne Vorschlags-Endpunkt kann
-  per Schnittstelle keine Wahl entstehen, ohne Lese-Endpunkt die Gruppe ihre Vorschläge und Summen nicht
-  sehen (M36 „Nur die Gruppe sieht die Summen"); die zwei zusätzlichen Zeilen schließen diese Lücke.
-  Die Abbildung folgt den vorhandenen Endpunktmustern (`InitiativeEndpunkte`, `TerminEndpunkte`).
-  **Verworfen:** Vorschläge in den Bestätigungs-Endpunkt zu legen (vermischt zwei Rechte und zwei
-  Vorgänge); Vorschläge erst beim ersten Stimmen anzulegen (kein Vorschlag ohne Leitung); alle
-  Ablauffehler auf `400` zu ziehen (verliert `403`/`404`/`409`).
-- `tests/Mys.Tests/TerminwahlEndpunktTests.cs` — **neu**, echter HTTP-Lauf über
-  `WebApplicationFactory<Program>` und die Prüfdatenbank (Muster `TerminEndpunktTests.cs`: je Rolle ein
-  angemeldetes Konto/Sitzung anlegen, `TestVersandNaht`/`TestRwiZugriff` ersetzen). Fälle (Beispiel und
-  Gegenbeispiel aus Teil 6, über HTTP):
-  - Vorschläge: Leitung, zwei gültige Vorschläge → `200`, Wahl `offen`; nur ein Vorschlag → `400`;
-    Mitglied/ohne Sitzung → `403`/`401`.
-  - Stimme: aktives Mitglied `ja` → `200`; Nicht-Mitglied → `403`; Vorschlag einer fremden Wahl → `400`;
-    ungültige Stimme → `400`; zweite Stimme überschreibt.
-  - bestätigen: Leitung → `200`, `zustand = bestaetigt`; fremder Vorschlag → `400`; anderer Vorschlag
-    nach bestätigt → `409`; Nicht-Leitung → `403`.
-  - verwerfen: Leitung → `200`, `zustand = verworfen`; Stimme danach → `400`.
-  - lesen: Mitglied erhält Vorschläge und Summen; Nicht-Mitglied → `403`; unbekannte Kennung → `404`.
-  - Abgrenzung: `TestRwiZugriff` wird nicht aufgerufen (Zähler bleibt leer).
+  `E-MYS-48 · Getrennte Terminfreigabe: aus einer bestätigten Terminwahl wird ein öffentlicher Termin (M36)`.
+  **Frage:** Wie entsteht aus einer bestätigten Terminwahl ein öffentlicher Termin, wer darf freigeben,
+  und wie bleibt die Freigabe von internen Angaben getrennt?
+  **Wahl:** Nur die Leitung gibt frei, und nur bei `zustand = bestaetigt`. Die Freigabe legt **einen**
+  öffentlichen `termin` über den vorhandenen `TerminAblaeufe.AnlegenAsync` an (Sichtbarkeit `oeffentlich`,
+  Beginn/Ende/Zeitzone aus dem gewählten Vorschlag, Ort = bestätigte Ortszugehörigkeit des Kontos) und
+  hält ihn in `termin_freigabe` fest (`vorschau_bestaetigt_am`, `freigegeben_von_konto_id`). Eine
+  gesonderte Vorschau-Bestätigung ist Pflicht (`vorschau_bestaetigt_am` leer → `Eingabe`). Eine
+  Terminwahl wird höchstens einmal freigegeben (erste Freigabe gewinnt; Wiederholung liefert denselben
+  Termin). Namen, Stimmen und interne Texte gelangen nicht in den Termin.
+  **Begründung:** M36 („Die Leitung bestätigt einen Termin, zunächst intern. Eine Veröffentlichung
+  erfordert eine gesonderte Vorschau und Bestätigung ohne Namen oder Stimmen“), § 42 (`termin_freigabe`
+  mit `vorschau_bestaetigt_am`), § 29 (`termin.beitrag_id` verlangt den Beitragsweg). Ein zweiter Weg
+  würde Sichtbarkeit und Karte auseinanderlaufen lassen (E-MYS-42).
+  **Verworfen:** Freigabe ohne Vorschau-Bestätigung; Freigabe bei offener oder verworfener Wahl; mehrere
+  Termine je Wahl; einen zweiten Anlegeweg neben `TerminAblaeufe` (verletzt E29/E-MYS-42); den Ort aus
+  der Initiative statt aus der bestätigten Ortszugehörigkeit ableiten (weicht von E-MYS-42 ab).
+- `tests/Mys.Tests/TerminwahlFreigabeTests.cs` — **neu**, echter Datenlauf (Muster
+  `TerminwahlAblaeufeTests.cs`: `MYS_TEST_CONNECTION`, Schema-Anwendung, DROP-Liste, Ort/Konto/Beitrag/
+  Initiative über die vorhandenen Abläufe). `TerminwahlFreigabeAblaeufe` mit `TerminAblaeufe` bauen;
+  `BeitragAblaeufe` mit **`null`-RWI**
+  (`new BeitragAblaeufe(new BeitragRepository(db), new OrtRepository(db), null, null)`) und
+  `new TerminAblaeufe(db, beitragAblaeufe, new TerminRepository(db))`. Fälle:
+  - Beispiel: Leitung, zwei Vorschläge, bestätigen, dann freigeben → kein Fehler, `Neu=true`, Termin
+    über `TerminRepository.LesenAsync` lesbar, `termin_freigabe` vorhanden, Zeitraum = gewählter
+    Vorschlag, `vorschau_bestaetigt_am` gesetzt.
+  - Gegenbeispiel: offene Wahl → `Konflikt`; Nicht-Leitung → `Verboten`; unbekannte Wahl →
+    `NichtGefunden`; `vorschauBestaetigtAm` fehlt → `Eingabe`; zweite Freigabe → `Neu=false`, **derselbe**
+    `termin_id`, keine zweite Freigabezeile; der Termin trägt keinen internen Text (nur Titel/Beschreibung).
+  - Abgrenzung: kein RWI-Aufruf (der Aufbau verwendet `null` statt `IRwiZugriff`).
 
 **Abnahme (jeder Fall Beispiel und Gegenbeispiel):**
 
 | Fall | Beispiel | Gegenbeispiel |
 |---|---|---|
-| Vorschläge | Leitung, zwei gültige Vorschläge → `200`, Wahl `offen` | ein Vorschlag → `400`; kein Recht → `403` |
-| Stimme | aktives Mitglied `ja` → `200` | Nicht-Mitglied → `403`; fremde Wahl → `400` |
-| bestätigen | Leitung → `200`, `bestaetigt` | fremd → `400`; anderer nach bestätigt → `409` |
-| verwerfen | Leitung → `200`, `verworfen` | Stimme danach → `400` |
-| lesen | Mitglied → `200` mit Vorschlägen und Summen | Nicht-Mitglied → `403` |
-| Fehlerbild | ungültige Kennung → `404`; ungültige Eingabe → `400` | alle Fehler auf einen Code → unzulässig |
-| Abgrenzung | kein RWI-Aufruf, kein SignalR, keine Oberfläche | Freigabe/Veröffentlichung nicht enthalten (Teil 8) |
+| Freigabe | Leitung, `bestaetigt`, Vorschau bestätigt → Termin, `termin_freigabe` | offene Wahl → `409`; Nicht-Leitung → `403` |
+| Vorschau | `vorschau_bestaetigt_am` gesetzt → Erfolg | leer → `400` |
+| Wiederholung | zweite Freigabe → derselbe Termin, `Neu=false` | zweiter Termin oder zweite Freigabezeile → unzulässig |
+| Trennung | Termin ohne Namen/Stimmen, nur Titel/Zeitraum | interner Text oder Stimme im Termin → unzulässig |
+| Ort/Zeitraum | Ort = bestätigte Ortszugehörigkeit, Zeit = gewählter Vorschlag | fremder Zeitraum/Ort → unzulässig |
+| Fehlerbild | unbekannte Wahl → `404`; Vorschau fehlt → `400` | alle Fehler auf einen Code → unzulässig |
+| Abgrenzung | kein RWI-Aufruf | Endpunkt/SignalR nicht enthalten (Teil 9) |
 
-**Ausgeschlossen:** kein RWI-Aufruf, kein SignalR, kein Hintergrunddienst/Timer, keine Migration beim
-Start, keine Oberfläche/Vorlagen, keine Änderung an `datastructure.md`, `db/mys-schema.sql`,
-`uistructure.md`, `abbildung-rwi.md`, `README.md`, an bestehenden Dateien in `src/Mys.Core`/`src/Mys.Data`,
-an `src/Mys.Web/*Endpunkte.cs` außer der einen Zeile in `DependencyInjection.cs`, keine neuen Tabellen
-(daher **keine** Änderung an den Aufräum-Blöcken in `tests/Mys.Tests/*.cs`), keine
-Freigabe/Veröffentlichung. Nur bei einer echt offenen fachlichen Frage selbst entscheiden und in
-`docs/entscheidungen.md` protokollieren.
+**Ausgeschlossen:** kein HTTP-Endpunkt, kein SignalR, kein Hintergrunddienst/Timer, keine Migration beim
+Start, keine Oberfläche/Vorlage, keine Änderung an `datastructure.md`, `db/mys-schema.sql`,
+`uistructure.md`, `abbildung-rwi.md`, `README.md`, `docs/01-mys-schnittstelle.md`, an bestehenden Dateien
+in `src/Mys.Core`/`src/Mys.Data` (außer den oben genannten Ergänzungen), an `src/Mys.Web/*`, keine neuen
+Tabellen (daher **keine** Änderung an den Aufräum-Blöcken der Tests), keine Veröffentlichung/Freigabe im
+Netz. Nur bei einer echt offenen fachlichen Frage selbst entscheiden und in `docs/entscheidungen.md`
+protokollieren.
 
-**Prüfung am Ende:** `dotnet build Mys.slnx`; `dotnet test --solution Mys.slnx` mit eigener
-Prüfdatenbank (`MYS_TEST_CONNECTION`, Container `mys-db`, Port 5435). Ausgelassene Tests getrennt melden.
-Bericht in `BERICHT.md` mit Kennung **MYS-05C-07**, danach Stopp.
+**Prüfung am Ende:** `dotnet build Mys.slnx`; `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank
+(`MYS_TEST_CONNECTION`, Container `mys-db`, Port 5435). Ausgelassene Tests getrennt melden.
+Bericht in `BERICHT.md` mit Kennung **MYS-05C-08**, danach Stopp.
