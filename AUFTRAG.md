@@ -1,55 +1,45 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-05A-05
+Kennung: MYS-05B-01
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-05a · Teil 5: Endpunkte des privaten Kontaktwegs und Ausblenden privater Nachrichten (M23, M26, M27)
+## WP-05b · Teil 1: Nachbarschaftshilfe und Zusagen — Kernregeln, Tabellen und Abläufe (M32, M34)
 
-Rolle: Schnittstellen (HTTP), Datenhaltung/Zugriff. WP-05a Teil 4 (MYS-05A-04) ist abgenommen. Jetzt fehlen die HTTP-Endpunkte des privaten Kontaktwegs (M23: Kontaktanfragen, Gespräch, Nachrichten) und die Wirkung einer Moderationsentscheidung `ausblenden` auf private Nachrichten (M26). **Kein** SignalR, **kein** RWI-Aufruf, **keine** Oberfläche und keine Vorlage (folgt mit WP-06), **keine** neue Tabelle. Die Datenmodelle und Abläufe aus Teil 1 (`PrivatAblaeufe.cs`) und Teil 2/3 (`MeldeAblaeufe.cs`, `ModerationsAblaeufe.cs`, `SichtbarkeitsAblaeufe.cs`) bleiben unverändert; die Löschfristen bleiben offen (GESPRAECH-01, GESPRAECH-02).
+Rolle: Kern-Regeln, Datenhaltung/Zugriff. WP-05a (MYS-05A-01 bis -05) ist abgenommen; damit sind gemeinsamer Raum, Meldungen, Sperren, Moderation und der private Kontaktweg fertig. Jetzt beginnt **WP-05b** (Nachbarschaftshilfe und Zusagen, M32, M34) mit den Daten: den zwei Tabellen `hilfegesuch` und `zusage`, den Kernregeln und den Abläufen. **Kein** HTTP-Endpunkt, **keine** Route, **keine** Oberfläche, **kein** SignalR, **kein** RWI-Aufruf, **keine** Initiative und keine Terminwahl (folgen mit WP-05c). Die Tabellen `hilfegesuch` und `zusage` sind in `datastructure.md` § 28 bzw. § 41 bereits vollständig definiert; es entsteht keine weitere Tabelle.
 
-**Vorab — Schritt 0:** Es entsteht **keine** neue Tabelle. Prüfe mit `grep -rn "DROP TABLE" tests/`, dass die vorhandenen Listen unverändert bleiben (keine Ergänzung nötig).
+**Vorab — Schritt 0:** Es entstehen genau zwei neue Tabellen. Prüfe mit `grep -rn "DROP TABLE" tests/`, dass die vorhandenen `DROP TABLE`-Listen in allen Testdateien stehen; ergänze sie je Datei um `hilfegesuch` und `zusage` mit `CASCADE` (Reihenfolge vor `beitrag`, `konto`).
 
 **Erlaubte Änderungen (nur diese Dateien):**
-- `src/Mys.Web/KontaktEndpunkte.cs` — **neu**. Endpunkte unter `/api/mys/v1` nach dem Muster von `MeldeEndpunkte.cs` (Sitzungsfilter, `Cache-Control: no-store` für private Antworten, Problem Details). Kein SignalR, kein RWI.
-- `src/Mys.Web/DependencyInjection.cs` — nur `MapMysApi` um `KontaktEndpunkte.Map(endpoints);` ergänzen.
-- `src/Mys.Data/NachrichtRepository.cs` — die lesenden Abfragen (`VerlaufAsync`, `NachholenAsync`, `AusschnittAsync`) um die aktive Ausblendung erweitern (siehe Vorgabe). Keine zweite, abweichende Signatur einer vorhandenen Methode.
-- `src/Mys.Data/KontaktanfrageRepository.cs` — nur falls noch nicht vorhanden: **eine** lesende Methode für eigene Kontaktanfragen (eingehend und ausgehend) ergänzen. Keine zweite Signatur einer vorhandenen Methode.
-- `src/Mys.Data/GespraechRepository.cs` — nur falls nötig für `GET /gespraeche`: **eine** lesende Methode für eigene aktive Gespräche samt letzter Sequenz ergänzen.
-- `tests/Mys.Tests/KontaktEndpunktTests.cs` — **neu**. Im Stil von `MeldeEndpunktTests.cs` (echter Host über `WebApplicationFactory`). Decke die Prüfläufe der Abnahme ab.
-- `docs/01-mys-schnittstelle.md` — § 2: die Zeilen „Kontakt anfragen“, „Kontakt annehmen“ und „Kontakt ablehnen“ unverändert lassen und die fehlenden Vorgänge ergänzen: „Kontakt zurückziehen“, „Eigene Kontaktanfragen“ (`GET`), „Eigene Gespräche“ (`GET`), „Nachricht senden“, „Nachricht bearbeiten“, „Nachricht löschen“, „Nachrichtenverlauf/Nachholen“, „Gespräch beenden“. § 4 unverändert. § 7: die Zeilen API-01 und API-04 für diese Vorgänge als bestätigt kennzeichnen (übrige Vorschläge offen lassen). Keine anderen Abschnitte. Keine Änderung an § 5, § 6, § 8.
-- `datastructure.md` — **nur** § 48: die Schlusszeile über die offenen Punkte korrigieren, weil GESPRAECH-03 bereits `[ENT]` ist, in der Form „Offene Punkte sind als GESPRAECH-01 und GESPRAECH-02, INITIATIVE-01 bis INITIATIVE-03, TERMINWAHL-01 und MELDUNG-01 geführt und mit `[OFF]` markiert; GESPRAECH-03 ist entschieden (`[ENT]`, E-MYS-24).“ Sonst keine Änderung.
-- `docs/privat-teil5-protokoll.md` — **neu**. Beispiel und Gegenbeispiel je Fall, Nachweis mit Zahlen, keine Zugangsdaten.
+- `db/mys-schema.sql` — die zwei Tabellen `hilfegesuch` und `zusage` nach `datastructure.md` § 28 und § 41 ergänzen: Spalten, fachliche Typen (`uuid`, `timestamptz`), Primärschlüssel, Eindeutigkeit (`hilfegesuch.beitrag_id`; aktive Zusage je `(beitrag_id, konto_id)`), Fremdverweise (`beitrag`, `konto`), sinnvolle Indizes für die offene Hilfe-Liste und die Zusageliste. Sonst keine Änderung am Schema.
+- `src/Mys.Core/HilfeRegeln.cs` — **neu**, im Stil von `PrivatRegeln.cs`: Standskonstanten (`gesucht`, `hilfe_gefunden`, `erledigt`), Übergangsprüfung und eine reine Sichtbarkeitsregel (nur `gesucht` in der offenen Liste). Kein Datenbank- oder Oberflächenbezug (V2).
+- `src/Mys.Core/ZusageRegeln.cs` — **neu**, im Stil von `PrivatRegeln.cs`: Zustandskonstanten (`zugesagt`, `zurueckgezogen`) und die reine Regel, dass nur die Organisation (Verfasser des Beitrags) die Zusageliste liest. Kein Datenbank- oder Oberflächenbezug (V2).
+- `src/Mys.Data/HilfegesuchRepository.cs` — **neu**: Anlegen (je Beitrag höchstens eines), Lesen, offene Liste (`stand = 'gesucht'`), optimistisches Setzen des Standes (nur bei passendem Ausgangsstand).
+- `src/Mys.Data/ZusageRepository.cs` — **neu**: Zusagen/Umschalten je `(beitrag_id, konto_id)` (keine zweite Zeile), Lesen, Liste je Beitrag.
+- `src/Mys.Data/HilfeAblaeufe.cs` — **neu**: `HilfeAblaeufe` mit Eröffnen (nur aus einem eigenen, veröffentlichten Beitrag), Stand setzen (hilfe_gefunden), erledigen, wiedereröffnen und Rücknahme; Ergebnistypen frei.
+- `src/Mys.Data/ZusageAblaeufe.cs` — **neu**: `ZusageAblaeufe` mit zusagen und zurücknehmen; Ergebnistypen frei.
+- `tests/Mys.Tests/HilfeZusageTests.cs` — **neu**: echte Prüfdatenbank wie `PrivatTests.cs`, deckt die Prüfläufe der Abnahme ab.
+- `tests/Mys.Tests/*.cs` (vorhanden) — nur die `DROP TABLE`-Listen nach Schritt 0; sonst unverändert.
+- `docs/hilfe-teil1-protokoll.md` — **neu**. Beispiel und Gegenbeispiel je Fall, Nachweis mit Zahlen, keine Zugangsdaten.
 
-**Ausgeschlossen:** kein SignalR; keine Oberfläche und keine Vorlage; keine Änderung an `uistructure.md`, `README.md`, `abbildung-rwi.md`, `docs/entscheidungen.md`; keine Änderung am RWI-Projekt; kein `IRwiZugriff`-Aufruf; keine neue Tabelle; keine Änderung an den beitrag-/nachricht-Zuständen (§ 26, § 39); keine Änderung an `db/mys-schema.sql`; keine Löschfrist erfinden.
+**Ausgeschlossen:** kein HTTP-Endpunkt, keine Route, kein Sitzungsfilter; keine Oberfläche und keine Vorlage; keine Änderung an `uistructure.md`, `README.md`, `abbildung-rwi.md`, `docs/entscheidungen.md`, `docs/01-mys-schnittstelle.md`; keine Änderung am RWI-Projekt; kein `IRwiZugriff`-Aufruf; keine Tabelle außer `hilfegesuch` und `zusage`; keine Initiative-, Terminwahl- oder Termintabellen; keine neue Löschfrist erfinden.
 
-**Fachliche Vorgabe (entschieden, `[ENT]`, E-MYS-27, E-MYS-28):**
-- **Endpunkte** (Basis `/api/mys/v1`, JSON, Problem Details; Sitzung als httpOnly-Cookie `mys_sitzung`, V4; alle Rechte prüft der Dienst bei jedem Zugriff, die Kernregeln werden über `PrivatAblaeufe` aufgerufen, nicht im Web nachgebaut (V2)):
-  1. `POST /kontaktanfragen` — Kontakt anfragen; Recht: gültige Sitzung + bestätigte Ortszugehörigkeit; Eingabe Empfänger-Konto, optional Bezug-Beitrag, optional `hinweis` (kein freier Nachrichtentext, M23); `201` mit `kontaktanfrage_id`; eine doppelte Betätigung erzeugt keine zweite offene Anfrage; eine aktive Sperre verhindert die Anfrage.
-  2. `POST /kontaktanfragen/{id}/annehmen` — nur der Empfänger; `200`; Gespräch entsteht.
-  3. `POST /kontaktanfragen/{id}/ablehnen` — nur der Empfänger; `200`.
-  4. `POST /kontaktanfragen/{id}/zurueckziehen` — nur der Absender; `200`.
-  5. `GET /kontaktanfragen` — nur eigene Kontaktanfragen (eingehend und ausgehend, offen); `200`; keine fremde Anfrage.
-  6. `GET /gespraeche` — nur eigene aktive Gespräche samt letzter Sequenz; `200`.
-  7. `POST /gespraeche/{id}/nachrichten` — Recht: aktiver Teilnehmer; Eingabe Text + `idempotenz_schluessel`; `201`; abweichender Inhalt zum Schlüssel → `409`.
-  8. `PATCH /nachrichten/{id}` — nur der Absender; `200`.
-  9. `DELETE /nachrichten/{id}` — nur der Absender; `204` (idempotent).
-  10. `GET /gespraeche/{id}/nachrichten?vorSequenz=&nachSequenz=&limit=` — Recht: aktiver Teilnehmer; `200` mit Liste; gelöschte Nachrichten als Platzhalter ohne Text; `403` für Nicht-Teilnehmer (ein bekannter Verweis öffnet kein fremdes Gespräch, M27).
-  11. `POST /gespraeche/{id}/beenden` — Recht: aktiver Teilnehmer; `200`.
-  `401` ohne gültige Sitzung; `403` ohne bestätigte Ortszugehörigkeit bzw. als Nicht-Teilnehmer, ohne Inhalt preiszugeben; `404` bei unbekannter Kennung.
-- **Ausblenden privater Nachrichten (M26).** Trifft eine **aktive** Moderationsentscheidung `ausblenden` (`gueltig_bis IS NULL`) eine entschiedene Meldung mit `ziel_art = 'nachricht'` und `ziel_id = nachricht_id`, liefern `VerlaufAsync`/`NachholenAsync`/`AusschnittAsync` den `text` dieser Nachricht nicht (Platzhalter wie bei einer gelöschten Nachricht); die `sequenz` bleibt erhalten, es entsteht keine Lücke. `nachricht` erhält kein neues Feld; die Wirkung wird beim Lesen abgeleitet.
+**Fachliche Vorgabe (entschieden, `[ENT]`, E-MYS-29, E-MYS-30):**
+- **Nachbarschaftshilfe (M34, § 28, § 30).** Ein Hilfegesuch hängt an genau einem eigenen Beitrag (`beitrag_id` eindeutig; `suchende_konto_id` = Verfasser des Beitrags). Es wird nur aus einem **eigenen**, veröffentlichten Beitrag eröffnet; ein zweiter Eröffnungsversuch zum selben Beitrag ist kein Fehler, sondern liefert dasselbe Hilfegesuch (idempotent über die Eindeutigkeit). Nur die suchende Person stellt den Stand um: `gesucht` → `hilfe_gefunden` → `erledigt`; Rücknahme `hilfe_gefunden` → `gesucht`; Wiederöffnen `erledigt` → `gesucht`. `geschlossen_am` wird bei `erledigt` gesetzt, `wiedereroeffnet_am` bei der Rückkehr von `erledigt` auf `gesucht`; `stand_geaendert_am` wird bei jeder Änderung gesetzt. **Nur `gesucht` erscheint in der offenen Liste.** „Ich helfe“ ist eine Kontaktanfrage nach M23 (bereits gebaut) und wird **nicht** im Hilfegesuch gespeichert; die helfende Person wird nicht öffentlich genannt.
+- **Zusagen (M32, § 41).** Eine Zusage hängt an einem Beitrag. Je `(beitrag_id, konto_id)` gibt es **eine** Zeile; doppelte Betätigung erzeugt keine zweite Zusage. Rücknahme setzt `zustand = zurueckgezogen` und `zurueckgezogen_am`; erneutes Zusagen setzt dieselbe Zeile wieder auf `zugesagt` (kein zweites Duplikat). Nur die Organisation liest die Zusageliste; bis zur Initiative (WP-05c) ist das der **Verfasser des Beitrags** (`beitrag.verfasser_konto_id`). Eine Zusage öffnet weder Gruppe noch Privatgespräch und ist kein Gruppenbeitritt.
 
 **Schritte:**
-1. Voraussetzungen lesen: `AGENTS.md`; README § 7.2 (M23, M26, M27); `datastructure.md` § 37–39, § 44, § 48; `docs/01-mys-schnittstelle.md` § 2, § 4, § 7; `docs/melde-teil4-protokoll.md` und `docs/privat-teil1-protokoll.md` als Stilvorbild; `src/Mys.Data/PrivatAblaeufe.cs`.
+1. Voraussetzungen lesen: `AGENTS.md`; `datastructure.md` § 28, § 30 (Hilfegesuch), § 41, § 45, § 48; README § 7.2 (M32, M34); `src/Mys.Core/PrivatRegeln.cs`, `src/Mys.Data/PrivatAblaeufe.cs` und `tests/Mys.Tests/PrivatTests.cs` als Stilvorbild; `docs/privat-teil1-protokoll.md` als Vorbild für das Protokoll.
 2. Zuerst einen gezielten fehlschlagenden Test zeigen, dann minimal umsetzen, erneut prüfen.
 3. `dotnet build Mys.slnx` und `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank (Container `mys-db`, Port 5435) ausführen und die Zahlen melden (übersprungene getrennt).
 
-**Abnahme:** Bisherige 145 Tests bleiben grün; neue Tests grün:
-- Kontaktanfrage nur mit gültiger Sitzung und bestätigter Ortszugehörigkeit (`401`/`403`); annehmen/ablehnen nur der Empfänger, zurückziehen nur der Absender (`403` sonst); eine doppelte Betätigung erzeugt keine zweite offene Anfrage; eine aktive Sperre verhindert die Anfrage.
-- Nachricht senden/bearbeiten/löschen nur als aktiver Teilnehmer; ein Außenstehender erhält `403`, auch mit bekannter Kennung; gelöschte Nachrichten bleiben als Platzhalter in der Sequenz.
-- `GET /kontaktanfragen` und `GET /gespraeche` liefern nur eigene Vorgänge (Gegenprobe: fremde bleiben unsichtbar).
-- Ausblenden wirkt: nach einer Entscheidung `ausblenden` zu einer gemeldeten Nachricht liefern Verlauf und Nachholen den Text nicht mehr (Platzhalter), die Sequenz bleibt; ohne Entscheidung bleibt der Text sichtbar (Gegenprobe).
-- Kein `IRwiZugriff`-Aufruf in diesem Paket; keine neue Tabelle.
+**Abnahme:** Bisherige 151 Tests bleiben grün; neue Tests grün:
+- Hilfegesuch nur aus einem **eigenen**, veröffentlichten Beitrag; ein fremder Beitrag wird abgewiesen. Ein zweiter Eröffnungsversuch zum selben Beitrag erzeugt kein zweites Hilfegesuch.
+- Nur die suchende Person ändert den Stand; ein Dritter wird abgewiesen. Die Übergänge `gesucht` → `hilfe_gefunden` → `erledigt`, die Rücknahme (`hilfe_gefunden` → `gesucht`) und das Wiederöffnen (`erledigt` → `gesucht`) setzen die richtigen Zeitpunkte.
+- Offene Liste: nur `stand = 'gesucht'` erscheint; `hilfe_gefunden` und `erledigt` erscheinen nicht (Gegenprobe).
+- Zusage: doppelte Betätigung erzeugt keine zweite Zusage; Rücknahme setzt `zustand = zurueckgezogen`; erneutes Zusagen reaktiviert dieselbe Zeile ohne Duplikat.
+- Zusageliste: nur der Verfasser des Beitrags (Organisation) sieht sie; ein Dritter sieht sie nicht (Gegenprobe).
+- Kein `IRwiZugriff`-Aufruf in diesem Paket; keine Tabelle außer `hilfegesuch` und `zusage`.
 Keine anderen Dateien geändert.
 
 Kurzbericht gemäß AGENTS.md. Keine Folgeaufträge, dann Stopp.

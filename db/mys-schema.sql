@@ -460,4 +460,43 @@ CREATE TABLE moderationsentscheidung (
     gueltig_bis          timestamptz
 );
 
+-- ---------------------------------------------------------------------------
+-- hilfegesuch: Stand eines Hilfegesuchs (datastructure.md Teil 3 § 28; M34)
+-- ---------------------------------------------------------------------------
+CREATE TABLE hilfegesuch (
+    hilfegesuch_id        uuid PRIMARY KEY DEFAULT uuidv7(),
+    beitrag_id            uuid NOT NULL UNIQUE REFERENCES beitrag (beitrag_id),
+    suchende_konto_id     uuid NOT NULL REFERENCES konto (konto_id),
+    stand                 text NOT NULL CHECK (stand IN ('gesucht', 'hilfe_gefunden', 'erledigt')),
+    eroeffnet_am          timestamptz NOT NULL,
+    stand_geaendert_am    timestamptz NOT NULL,
+    geschlossen_am        timestamptz,
+    wiedereroeffnet_am    timestamptz,
+    hinweis               text,
+    -- Bei erledigt ist geschlossen_am gesetzt.
+    CHECK (stand <> 'erledigt' OR geschlossen_am IS NOT NULL)
+);
+
+-- Suchweg: offene Hilfegesuche (datastructure.md § 31).
+CREATE INDEX ix_hilfegesuch_offen ON hilfegesuch (stand, eroeffnet_am, hilfegesuch_id);
+
+-- ---------------------------------------------------------------------------
+-- zusage: Teilnahmezusagen (datastructure.md Teil 4 § 41; M32)
+-- ---------------------------------------------------------------------------
+CREATE TABLE zusage (
+    zusage_id            uuid PRIMARY KEY DEFAULT uuidv7(),
+    beitrag_id           uuid NOT NULL REFERENCES beitrag (beitrag_id),
+    konto_id             uuid NOT NULL REFERENCES konto (konto_id),
+    zustand              text NOT NULL CHECK (zustand IN ('zugesagt', 'zurueckgezogen')),
+    zugesagt_am          timestamptz NOT NULL,
+    zurueckgezogen_am    timestamptz,
+    -- Bei zurueckgezogen ist zurueckgezogen_am gesetzt.
+    CHECK (zustand <> 'zurueckgezogen' OR zurueckgezogen_am IS NOT NULL)
+);
+
+-- Eindeutig: eine Zeile je (beitrag_id, konto_id); doppelte Betoetigung erzeugt keine zweite Zusage.
+CREATE UNIQUE INDEX ux_zusage_beitrag_konto ON zusage (beitrag_id, konto_id);
+-- Suchweg: Zusageliste eines Beitrags (datastructure.md § 45).
+CREATE INDEX ix_zusage_beitrag ON zusage (beitrag_id, zustand, konto_id);
+
 COMMIT;
