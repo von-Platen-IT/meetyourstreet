@@ -22,7 +22,7 @@ PROTOKOLL = pathlib.Path.home() / "mys-ipc" / "auto.log"
 HALT = pathlib.Path.home() / "mys-ipc" / "HALT"
 SOCKET = pathlib.Path.home() / "mys-ipc" / "zoo.sock"
 HELFER = BASIS / "scripts" / "zoo_ipc.py"
-TAGESGRENZE = 12
+TAGESGRENZE = 40
 
 
 def kopf(name):
