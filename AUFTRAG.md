@@ -1,91 +1,88 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-06-05
+Kennung: MYS-06-06
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-06 · Teil 5: Einzelnen Beitrag samt Antworten lesen (M07, M08; A3) — `GET /api/mys/v1/beitraege/{beitrag_id}`
+## WP-06 · Teil 6: Eigenes Konto lesen (M03, M04, M05-Kopf; A1/A2/A6) — `GET /api/mys/v1/konto`
 
-Rolle: Web/Datenhaltung. Teil 4 (Zustand im Kopf, MYS-06-04) ist abgenommen. A3 „Beitrag“ braucht den
-**festen Permalink** eines Aushangs (M07) samt seinem **chronologischen Antwortverlauf** (M08). Die
-fachliche Festlegung steht in **E-MYS-55** (`docs/entscheidungen.md`, dort bereits protokolliert —
-**nicht** ändern).
+Rolle: Daten + Web. Teil 5 (Einzelner Beitrag samt Antworten, MYS-06-05) ist abgenommen. Die
+öffentlichen Leseendpunkte für A2 stehen (`GET /beitraege`, `GET /orte`, `GET /orte/{id}/nachbarn`,
+`GET /meta`). Vor der Oberfläche fehlt noch der **Kopf für den angemeldeten Fall**: nach dem Neuladen
+(M04) braucht die Oberfläche den eigenen **Anzeigenamen** (M05 je Zeile), den **Heim-Ort** und den
+**Ortszugehörigkeits-Zustand** (M03 im Kopf sichtbar). Diese Angaben stecken nur in der Tabelle
+`konto`; dafür gibt es bisher **keinen** Leseweg (`GET /api/mys/v1/konto` fehlt). Die fachliche
+Festlegung steht in **E-MYS-56** (`docs/entscheidungen.md`, dort bereits protokolliert — **nicht**
+ändern). E-MYS-54 bleibt: der Heimatort kommt **nicht** in `/meta`.
 
-Das ist **keine** Schema- und **keine** Migrationsänderung und **keine** neue Tabelle.
+**Kein** SignalR, **keine** Oberfläche/Vorlage, **keine** neue Tabelle (daher **keine** Änderung an
+`db/mys-schema.sql` und **keine** Änderung an den Aufräum-Blöcken der Tests), **keine** Migration,
+**keine** Änderung an `/meta`, **keine** Veröffentlichung im Netz, **kein** RWI-Aufruf, **keine**
+Änderung am RWI.
 
 **Vorab — genau lesen:**
 
-- `src/Mys.Web/BeitragEndpunkte.cs` — das Muster: die vorhandene Gruppe `Basis`, der `no-store`-Filter,
-  `FuehreAus`, `ProblemHelfer.Fehler`, `Results.Json`, die öffentliche `MapGet("/beitraege", PinnwandAsync)`
-  **ohne** `SitzungFilter`, `OptionaleKontoIdAsync`.
-- `src/Mys.Data/PinnwandAblaeufe.cs` — Muster für einen lesenden Ablauf (Anzeigename aus `konto`, kein
-  Schreibweg).
-- `src/Mys.Data/BeitragRepository.cs` — `PinnwandAsync` (Veröffentlicht-Filter, Moderations-/Sperrfilter
-  per `NOT EXISTS`), `LesenAsync`.
-- `src/Mys.Data/DependencyInjection.cs` — dort sind die Abläufe registriert (`PinnwandAblaeufe`).
-- `db/mys-schema.sql` Tabelle `beitrag` (Spalten `veroeffentlicht_am`, `bearbeitet_am`,
-  `elternbeitrag_id`, `ort_id`, `verfasser_konto_id`, `zustand`; Index `ix_beitrag_antworten`).
-- `README.md` M07/M08 (§ 7.2); `uistructure.md` § 5 (A3, besonders § 5.2 Ziff. 2/4, § 5.5, § 5.7);
-  `docs/01-mys-schnittstelle.md` § 2.
+- `src/Mys.Web/KontoEndpunkte.cs` — die Gruppe `Basis` (`/api/mys/v1/konto`), der `no-store`-Filter,
+  `SitzungFilter`, `SitzungKontextAus(http)` (liefert u. a. `Konto.KontoId`), `FuehreAus`,
+  `ProblemHelfer.Fehler`. Muster „gültige Sitzung“ vs. „kein Recht“.
+- `src/Mys.Data/KontoRepository.cs` — `LadenAsync(Guid kontoId)` liefert `KontoEintrag` (u. a.
+  `Anzeigename`, `OrtId`, `OrtszugehoerigkeitStatus`, `Zustand`).
+- `src/Mys.Data/OrtRepository.cs` — `LesenAsync(Guid ortId)` liefert den Ortsnamen (Muster:
+  `BeitragVerlaufAblaeufe.OrtsnameAsync`).
+- `src/Mys.Data/KontoEintrag.cs`; `db/mys-schema.sql` Tabelle `konto` (Spalten `anzeigename`,
+  `ort_id`, `ortszugehoerigkeit_status`, `zustand`).
+- `uistructure.md` § 6.5/§ 7.5 (A1/A6 binden an `/api/mys/v1/konto`), § 4.5 (A2-Kopf);
+  `README.md` § 7.2 M03/M04/M05; `docs/01-mys-schnittstelle.md` § 2.
 - RWI: **kein Aufruf**, keine Änderung.
 
 **Erlaubte Änderungen (nur diese Dateien):**
 
-1. `src/Mys.Data/BeitragRepository.cs` — **ergänzen** (bestehende Methoden unverändert): eine Lesemethode
-   für den ganzen Verlauf, z. B. `VerlaufAsync(Guid beitragId, Guid? leserKontoId = null)`, die (a) über
-   `elternbeitrag_id` den Verlaufskopf findet und (b) den Kopf samt allen veröffentlichten Nachfahren
-   liefert — Kindsuche über `elternbeitrag_id` (rekursive Abfrage oder Index `ix_beitrag_antworten`).
-   Moderations- und Sperrfilter **unverändert wie in `PinnwandAsync`** (`NOT EXISTS … moderations-
-   entscheidung/meldung … 'ausblenden'`; `NOT EXISTS … sperre`). Kein gelöschter/widerrufener Text und
-   kein ausgeblendeter Text verlässt die Abfrage.
-2. `src/Mys.Data/BeitragVerlaufAblaeufe.cs` — **neu**: ein lesender Ablauf nach dem Muster von
-   `PinnwandAblaeufe` (kein Schreibweg, kein RWI, kein SignalR). Er liefert ein Ergebnisrecord mit dem
-   Kopf und den chronologisch **aufsteigend** nach `(veroeffentlicht_am, beitrag_id)` sortierten
-   Antworten; ergänzt je Zeile den `anzeigename` aus `konto` und den `ort`-Namen aus `ort`. Ist der Kopf
-   nicht `veroeffentlicht` (oder gar nicht vorhanden) → Ergebnis „nicht gefunden“; fehlender Verfasser
-   oder Ort ergeben `null`, ohne abzubrechen.
-3. `src/Mys.Data/DependencyInjection.cs` — **eine Zeile** in `AddMysData`, neben
-   `services.AddSingleton<PinnwandAblaeufe>();`: `services.AddSingleton<BeitragVerlaufAblaeufe>();`.
-4. `src/Mys.Web/BeitragEndpunkte.cs` — **ergänzen**: ein Weg
-   `gruppe.MapGet("/beitraege/{beitragId:guid}", EinzelbeitragAsync)` **ohne** `SitzungFilter` (öffentlich;
-   eine vorhandene gültige Sitzung verstärkt nur die Ausblendung, `OptionaleKontoIdAsync`). Antwort `200`
-   mit
-   `{ beitrag: { beitrag_id, art, text, anzeigename, veroeffentlicht_am, bearbeitet_am, ort_id, ort,
-   elternbeitrag_id }, antworten: [ { beitrag_id, elternbeitrag_id, art, text, anzeigename,
-   veroeffentlicht_am, bearbeitet_am }, … ] }`; `beitrag` = Verlaufskopf; unbekannt/Entwurf/widerrufen/
-   gelöscht/ausgeblendeter Kopf → `404` (`nicht_gefunden`). Kein SignalR, keine Zählungen, kein
-   RWI-Aufruf. Die neue `MapGet`-Zeile **nach** der vorhandenen `MapGet("/beitraege", …)`. Die anderen
-   Wege (`POST`, `PATCH`, `DELETE`, `…/antworten`) bleiben unverändert.
-5. `docs/01-mys-schnittstelle.md` — in § 2 **eine neue Zeile** „Beitrag lesen (Permalink)“ zwischen
-   „Pinnwand lesen“ und „Bearbeiten“: Endpunkt `GET /api/mys/v1/beitraege/{beitrag_id}`
-   **(bestätigt, E-MYS-55)**; Aufrufer Gast/Nachbar; Recht keines; Erfolg `200; { beitrag, antworten }`,
-   Antworten chronologisch aufsteigend; `404` bei unbekannt/nicht veröffentlicht; öffentlich; `board`.
-   Sonst nichts ändern.
-6. `tests/Mys.Tests/BeitragVerlaufEndpunktTests.cs` — **neu**, echter HTTP-Lauf über
-   `WebApplicationFactory<Program>` (Muster `BeitragEndpunktTests.cs`): Schema anwenden, veröffentlichten
-   Aushang mit zwei Antworten anlegen, Gegenfälle. **Keine neue Tabelle** → **keine** Änderung an den
-   Aufräum-Blöcken der übrigen Testdateien.
+1. `src/Mys.Data/KontoAblaeufe.cs` — **ergänzen** (vorhandene Methoden unverändert): eine **lesende**
+   Methode `KontoLesenAsync(Guid kontoId)`, die `KontoEintrag` lädt, den Ortsnamen über
+   `OrtRepository.LesenAsync` ergänzt und ein Ergebnisrecord liefert (Konto-Id, Anzeigename, Ort-Id,
+   Ort-Name, Ortszugehörigkeit-Status, Zustand). Ein **fehlender** Ort ergibt `ort = null` (und
+   `ort_id = null`), **ohne** abzubrechen. Kein Schreibweg, kein RWI, kein SignalR. Ist der Ablauf
+   heute anders benannt/aufgeteilt, hier passend einordnen — keine zweite Ablaufklasse für dieselbe
+   Sache (V2).
+2. `src/Mys.Web/KontoEndpunkte.cs` — **ergänzen**: der Weg `gruppe.MapGet("", EigenesKontoAsync)`,
+   sodass der Endpunkt **genau** `GET /api/mys/v1/konto` ist (nicht `…/konto/`), **mit**
+   `AddEndpointFilter<SitzungFilter>()`. Antwort `200` mit
+   `{ konto_id, anzeigename, ort_id, ort, ortszugehoerigkeit_status, zustand }` (nur eigenes Konto;
+   fehlender Ort → `ort`/`ort_id` `null`). Ohne gültige Sitzung `401` (wie die übrigen konto-Wege).
+   Kein fremdes Konto, kein RWI, kein SignalR, kein Passwort/keine E-Mail im Ergebnis. Die vorhandenen
+   Wege (`POST`, `DELETE`, `GET /sitzungen`) bleiben unverändert.
+3. `docs/01-mys-schnittstelle.md` — in § 2 **eine neue Zeile** „Eigenes Konto lesen“ bei den
+   Konto-Zeilen: Endpunkt `GET /api/mys/v1/konto` **(bestätigt, E-MYS-56)**; Aufrufer Nachbar; Recht
+   nur eigenes Konto (gültige Sitzung); Eingabe —; Erfolg `200; { konto_id, anzeigename, ort_id, ort,
+   ortszugehoerigkeit_status, zustand }`; wiederholbar; Fehler `401`; Sichtbarkeit nur eigenes Konto;
+   Hinweisbereich —. Sonst nichts ändern.
+4. `uistructure.md` — **Nachtrag** (U0, **als erstes**): in § 6.5 und § 7.5 je ein Satz, dass der Kopf
+   bzw. „Mein Konto“ den eigenen Anzeigenamen, den Heim-Ort und den Ortszugehörigkeits-Zustand aus
+   `GET /api/mys/v1/konto` bezieht; in § 4.5 (A2-Kopf) ebenso. Sonst nichts ändern.
+5. `tests/Mys.Tests/KontoLesenEndpunktTests.cs` — **neu**, echter HTTP-Lauf über
+   `WebApplicationFactory<Program>` (Muster `KontoEndpunktTests.cs` / `BeitragVerlaufEndpunktTests.cs`):
+   Schema anwenden, Registrierung + Bestätigung + Anmeldung, dann `GET /api/mys/v1/konto`.
+   **Keine neue Tabelle** → **keine** Änderung an den Aufräum-Blöcken der übrigen Testdateien.
 
 **Abnahme (jeder Fall Beispiel und Gegenbeispiel):**
 
 | Fall | Beispiel | Gegenbeispiel |
 |---|---|---|
-| Permalink lesen | veröffentlichter Aushang mit zwei Antworten → `200`; `beitrag.beitrag_id` = Wurzelkennung; `antworten` chronologisch **aufsteigend**, `elternbeitrag_id` gesetzt | unbekannte Kennung → `404`; Entwurf (`zustand <> veroeffentlicht`) → `404` |
-| Antwort-Permalink | Antwort-Kennung angefragt → `beitrag` ist die **Wurzel**, die angefragte Antwort steht in `antworten` | kein Vermischen zweier Verläufe (nur der Verlauf der angefragten Wurzel) |
-| Öffentlichkeit | Gast ohne Sitzung (kein Cookie) liest → `200`; kein Sitzungszwang | Kopf durch Moderationsentscheidung `ausblenden` verdeckt → `404`; ausgeblendete oder entwurfene Antwort fehlt in `antworten`, ihr Text erscheint nirgends |
-| Abgrenzung | kein gelöschter/widerrufener Text und kein Name im Ergebnis; `bearbeitet_am` `null` bei unbearbeitet | `IRwiZugriff`/`IRwiErreichbarkeit` unberührt; kein Schreibweg; `POST/PATCH/DELETE`-Zeilen unverändert; keine Schema-/Migrationsänderung |
+| Konto lesen | angemeldeter Nachbar mit Ort → `200`; `anzeigename`, `ort_id`, `ort` (Name), `ortszugehoerigkeit_status`, `zustand` gesetzt | ohne Cookie → `401`; nach `POST /api/mys/v1/konto/abmeldung` (Cookie weg) → `401` |
+| Nur eigenes | Name/Ort stammen aus dem Konto der Sitzung | ein zweites Konto sieht **seinen** Anzeigenamen, nie den des ersten; keine fremde `konto_id` |
+| Fehlender Ort | Konto ohne `ort_id` → `ort` `null`, kein Abbruch, `200` | leerer Anzeigename → kein Absturz |
+| Abgrenzung | kein Passwort, keine E-Mail, kein Hash im Ergebnis; kein RWI-Aufruf; keine Zählungen | `/meta` unverändert (`{ mys, rwi }`); `POST`/`DELETE`-Zeilen unverändert; keine Schema-/Migrationsänderung |
 
 **Ausgeschlossen:** kein SignalR, keine Oberfläche/Vorlage, keine neue Tabelle, keine Schema- oder
-Migrationsänderung, keine Änderung an anderen Endpunktdateien als `BeitragEndpunkte.cs` (einzige Ausnahme:
-die eine Zeile in `src/Mys.Data/DependencyInjection.cs`), keine Änderung an `README.md`,
-`uistructure.md`, `datastructure.md`, `abbildung-rwi.md` oder `docs/entscheidungen.md`, keine
+Migrationsänderung, keine Änderung an anderen Endpunktdateien als `KontoEndpunkte.cs`, keine Änderung
+an `README.md`, `datastructure.md`, `abbildung-rwi.md` oder `docs/entscheidungen.md`, keine
 Git-Befehle. Nur bei echt offener fachlicher Frage selbst entscheiden und in `docs/entscheidungen.md`
 protokollieren.
 
 **Prüfung am Ende:** `dotnet build Mys.slnx`; `dotnet test --solution Mys.slnx` mit eigener
-Prüfdatenbank (`MYS_TEST_CONNECTION`, Container `mys-mys-db-1`, Port 5435). Die Rolle `mys` hat oft kein
-nutzbares Passwort — vor dem Lauf selbst setzen:
+Prüfdatenbank (`MYS_TEST_CONNECTION`, Container `mys-mys-db-1`, Port 5435). Die Rolle `mys` hat oft
+kein nutzbares Passwort — vor dem Lauf selbst setzen:
 `docker exec mys-mys-db-1 psql -U mys -d postgres -c "ALTER USER mys PASSWORD '<wert>';"` und genau
-diesen Wert in `MYS_TEST_CONNECTION` verwenden. Ausgelassene Tests getrennt melden. Derzeit sind 292
+diesen Wert in `MYS_TEST_CONNECTION` verwenden. Ausgelassene Tests getrennt melden. Derzeit sind 296
 Prüffälle grün; die neuen kommen hinzu.
-Bericht in `BERICHT.md` mit Kennung **MYS-06-05**, danach Stopp.
+Bericht in `BERICHT.md` mit Kennung **MYS-06-06**, danach Stopp.
