@@ -954,7 +954,7 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 | GESPRAECH-03 | Dauer und Aufhebung einer Blockierung | `[ENT]` | unbefristet bis Aufhebung; sofortige Wirkung (E-MYS-24) | WP-05a |
 | INITIATIVE-01 | Löschfristen für Gruppeninhalte (E25) | `[OFF]` | Frist in der Betriebsdokumentation festlegen | WP-05c, WP-09 |
 | INITIATIVE-02 | Leitungswechsel: genaue Zustimmung | `[OFF]` | Zustimmung der Leitung und der Gruppe; sonst Gruppe schließen | WP-05c |
-| INITIATIVE-03 | Abschluss und Ergebnisbeitrag: Sichtbarkeit | `[OFF]` | öffentlicher Ergebnisbeitrag nur nach ausdrücklicher Freigabe | WP-05c |
+| INITIATIVE-03 | Abschluss und Ergebnisbeitrag: Sichtbarkeit | `[ENT]` | öffentlicher Ergebnisbeitrag nur nach ausdrücklicher Freigabe (E-MYS-34) | WP-05c |
 | TERMINWAHL-01 | Stimmberechtigung und Quorum | `[ENT]` | nur Mitglieder; die Leitung bestätigt; keine automatische Mehrheit/kein Quorum (E-MYS-46) | WP-05c |
 | MELDUNG-01 | Moderationsrechte und Rollen (E14) | `[ENT]` | Moderationsrecht ist die aktive Rolle `moderator` über `rolle`/`konto_rolle` (`gueltig_bis IS NULL`), geprüft mit `RolleRepository.RollenJeKontoAsync`; nur Berechtigte (E-MYS-25) | WP-05a |
 
@@ -962,7 +962,7 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 
 - Jede Spalte der Tabellen `kontaktanfrage`, `gespraech`, `gespraech_teilnehmer`, `nachricht`, `initiative`, `initiative_mitglied`, `zusage`, `terminwahl`, `terminwahl_vorschlag`, `terminwahl_stimme`, `termin_freigabe`, `meldung`, `sperre`, `moderationsentscheidung` ist einzeln beschrieben.
 - Je Bereich ein Beispiel und ein Gegenbeispiel vorhanden.
-- Offene Punkte sind als GESPRAECH-01 und GESPRAECH-02, INITIATIVE-01 bis INITIATIVE-03, TERMINWAHL-01 und MELDUNG-01 geführt und mit `[OFF]` markiert; GESPRAECH-03 ist entschieden (`[ENT]`, E-MYS-24).
+- Offene Punkte sind als GESPRAECH-01 und GESPRAECH-02, INITIATIVE-01 und INITIATIVE-02, TERMINWAHL-01 und MELDUNG-01 geführt und mit `[OFF]` markiert; GESPRAECH-03 ist entschieden (`[ENT]`, E-MYS-24).
 - Rechte beim Lesen und Schreiben sowie vor SignalR-Hinweisen geprüft; Nachrichten ohne Lücken oder Doppelungen nachladbar; keine Lesebestätigung, keine Anwesenheitsüberwachung; keine privaten Inhalte im RWI.
 - Kein SQL, keine Migration, keine Programmierung.
 - Gegenprobe in beide Richtungen erfolgt in WP-01/WP-05: keine Spalte im SQL, die hier fehlt, und keine Spalte hier, die im SQL fehlt.

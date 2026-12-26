@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using ItKuemmerer.MeetYourStreet.Core;
 using ItKuemmerer.MeetYourStreet.Data;
 using Microsoft.AspNetCore.Builder;
@@ -11,6 +12,16 @@ public sealed record InitiativeGruendenAnfrage(Guid? UrsprungBeitragId, string? 
 public sealed record InitiativeAbschliessenAnfrage(Guid? ErgebnisBeitragId);
 
 public sealed record InitiativeAntwort(Guid InitiativeId);
+
+public sealed record InitiativeErgebnisAnfrage(
+    [property: JsonPropertyName("text")] string? Text,
+    [property: JsonPropertyName("vorschau_bestaetigt_am")] DateTimeOffset? VorschauBestaetigtAm,
+    [property: JsonPropertyName("idempotenz_schluessel")] string? IdempotenzSchluessel);
+
+public sealed record InitiativeErgebnisAntwort(
+    [property: JsonPropertyName("initiative_id")] Guid InitiativeId,
+    [property: JsonPropertyName("beitrag_id")] Guid BeitragId,
+    [property: JsonPropertyName("neu")] bool Neu);
 
 public sealed record InitiativeZustandAntwort(
     Guid InitiativeId,
@@ -46,6 +57,8 @@ public static class InitiativeEndpunkte
         gruppe.MapPost("/initiativen/{initiativeId:guid}/abschliessen", AbschliessenAsync)
             .AddEndpointFilter<SitzungFilter>();
         gruppe.MapPost("/initiativen/{initiativeId:guid}/weiterfuehren", WeiterfuehrenAsync)
+            .AddEndpointFilter<SitzungFilter>();
+        gruppe.MapPost("/initiativen/{initiativeId:guid}/ergebnis", ErgebnisAsync)
             .AddEndpointFilter<SitzungFilter>();
     }
 
@@ -234,6 +247,64 @@ public static class InitiativeEndpunkte
                 "Nur die Leitung kann die Initiative weiterfuehren.");
         });
     }
+
+    private static async Task<IResult> ErgebnisAsync(
+        Guid initiativeId,
+        InitiativeErgebnisAnfrage? anfrage,
+        HttpContext http,
+        MysDb db,
+        BeitragAblaeufe beitragAblaeufe,
+        CancellationToken cancellationToken)
+    {
+        return await FuehreAus(http, async () =>
+        {
+            var kontext = SitzungKontextAus(http);
+            var ergebnis = await ErgebnisAblaeufeAus(db, beitragAblaeufe).ErgebnisVeroeffentlichenAsync(
+                initiativeId,
+                kontext.Konto.KontoId,
+                anfrage?.Text,
+                anfrage?.VorschauBestaetigtAm,
+                anfrage?.IdempotenzSchluessel,
+                cancellationToken);
+            if (ergebnis.Fehler is not null)
+            {
+                return ErgebnisFehlerAus(http, ergebnis.Fehler);
+            }
+
+            var beitragId = ergebnis.BeitragId!.Value;
+            var antwort = new InitiativeErgebnisAntwort(initiativeId, beitragId, ergebnis.Neu);
+            return ergebnis.Neu
+                ? Results.Created($"{Basis}/beitraege/{beitragId}", antwort)
+                : Results.Ok(antwort);
+        });
+    }
+
+    private static IResult ErgebnisFehlerAus(HttpContext http, InitiativeErgebnisFehler? fehler) => fehler switch
+    {
+        InitiativeErgebnisFehler.Eingabe => ProblemHelfer.Fehler(
+            http, 400, "eingabe", "Ungueltige Eingabe",
+            "Die Eingabe ist ungueltig."),
+        InitiativeErgebnisFehler.NichtGefunden => ProblemHelfer.Fehler(
+            http, 404, "initiative_nicht_gefunden", "Initiative nicht gefunden",
+            "Die Initiative besteht nicht."),
+        InitiativeErgebnisFehler.Verboten => ProblemHelfer.Fehler(
+            http, 403, "kein_recht", "Kein Recht",
+            "Nur die Leitung kann das Ergebnis veroeffentlichen."),
+        InitiativeErgebnisFehler.Konflikt => ProblemHelfer.Fehler(
+            http, 409, "ergebnis_konflikt", "Ergebnis Konflikt",
+            "Der Vorgang ist im aktuellen Zustand nicht moeglich."),
+        InitiativeErgebnisFehler.Ausfall => ProblemHelfer.Fehler(
+            http, 503, "dienst_nicht_verfuegbar", "Dienst nicht verfuegbar",
+            "Der oeffentliche Ergebnisbeitrag konnte nicht angelegt werden."),
+        _ => ProblemHelfer.Fehler(
+            http, 400, "eingabe", "Ungueltige Eingabe",
+            "Die Eingabe ist ungueltig.")
+    };
+
+    private static InitiativeErgebnisAblaeufe ErgebnisAblaeufeAus(
+        MysDb db, BeitragAblaeufe beitragAblaeufe) =>
+        new(new InitiativeRepository(db, new GespraechRepository(db)),
+            new BeitragRepository(db), beitragAblaeufe);
 
     private static async Task<InitiativeZustandAntwort> ZustandAntwortAsync(MysDb db, Guid initiativeId)
     {
