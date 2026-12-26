@@ -1,6 +1,6 @@
 # MeetYourStreet · uistructure.md
 
-**Fassung:** 0.9 · **Stand:** 26.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
+**Fassung:** 0.10 · **Stand:** 26.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
 
 **Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3 und A6 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
 
@@ -332,7 +332,7 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 
 ### 7.5 Datenbindungen
 
-- **Anzeigename:** Anzeige des aktuellen Namens; Änderung über den Konto-Endpunkt; Fehler werden in einfacher Sprache gezeigt.
+- **Anzeigename:** Anzeige des aktuellen Namens; Änderung über `POST /api/mys/v1/konto/anzeigename` mit `Anzeigename`; der Dienst trimmt den Namen serverseitig; Antwort `204` oder `400` (leerer Name); Fehler werden in einfacher Sprache gezeigt.
 - **Wohnortwechsel:** `POST /api/mys/v1/konto/wohnort` mit neuer Ort (`NeueOrtId`) und optionalem Weg; Antwort `200` mit Konto- und Bestätigungskennung.
 - **Ortszugehörigkeit bestätigen:** `POST /api/mys/v1/konto/ortsbestaetigung` mit Bestätigung und Ort (`BestaetigungId`, `OrtId`); Antwort `204` oder `400` (Bestätigung ungültig oder abgelaufen).
 - **Erscheinungsbild:** örtliche Wahl (U5), kein Konto-Endpunkt nötig; bleibt erhalten.
@@ -401,7 +401,7 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 | UI-04 | Zeitachse als Filter in A2 oder eigene Ansicht | `[VOR]` | Filter in A2; eigene Ansicht erst bei Bedarf | WP-06 |
 | UI-05 | „Danke“ ohne Speicherung | `[VOR]` | lokale persönliche Rückmeldung ohne öffentlichen Zähler | WP-06 |
 | UI-06 | Genaue Fehlermeldungen in einfacher Sprache | `[VOR]` | M16-Muster; technischer Code klein darunter | WP-06 |
-| UI-07 | Endpunkt zum Ändern des Anzeigenamens | `[OFF]` | in einem Folgeauftrag festlegen; A6 zeigt und ändert den Namen, der Endpunkt ist in `MYS-03-03` nicht enthalten | WP-06 |
+| UI-07 | Endpunkt zum Ändern des Anzeigenamens | `[ENT]` | `POST /api/mys/v1/konto/anzeigename` in `MYS-03-05` festgelegt; A6 zeigt und ändert den Namen ohne offene Endpunktlücke | — |
 | UI-08 | Art der einfachen Bestätigung vor Kontolöschung | `[VOR]` | Eingabe eines Bestätigungswortes; Knopf nicht vorausgewählt | WP-06 |
 | UI-09 | Anzeige der Gerätekennung in der Sitzungsliste | `[VOR]` | Gerätekennung und zuletzt gesehen; keine Standortdaten | WP-06 |
 
@@ -412,6 +412,7 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 - A1 ist M02–M04, M27 und M46 (Installation) zugeordnet; A6 ist M02–M04, M15, M19 und M45 (Rechtewechsel), M48 (Fremdeinbau) zugeordnet.
 - Die Rechtewechsel-Folge (M45) für A6 ist ausdrücklich behandelt: nach Abmelden, Sperre oder Sitzungsende sind keine alten Kontodaten mehr sichtbar.
 - A1 und A6 binden an die Endpunkte aus `MYS-03-03` unter `/api/mys/v1/konto` und an die Sitzung als httpOnly-Cookie `mys_sitzung` (E-MYS-06); die Endpunkte werden nicht umbenannt.
+- A6 steht ohne offene Endpunktlücke da: der Anzeigename ist über `POST /api/mys/v1/konto/anzeigename` (Erfolg `204`, Fehler `400`) gebunden; UI-07 ist `[ENT]`.
 - Kein Widerspruch zu A2/A3.
 - RWI-Ausfall, unterbrochene Echtzeit und fehlendes Netz sind getrennt behandelt.
 - Neue Beiträge ohne Sprung der Leseposition; gelöschte Elternbeiträge ohne Namen und Text, Antworten erhalten.

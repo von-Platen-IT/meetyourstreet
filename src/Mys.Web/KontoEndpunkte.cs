@@ -21,6 +21,8 @@ public sealed record PasswortResetBestaetigenAnfrage(string? Token, string? Neue
 
 public sealed record WohnortAnfrage(Guid NeueOrtId, string? Weg);
 
+public sealed record AnzeigenameAnfrage(string? Anzeigename);
+
 public sealed record OrtsbestaetigungAnfrage(Guid BestaetigungId, Guid OrtId);
 
 public sealed record RegistrierungAntwort(Guid KontoId, Guid BestaetigungId);
@@ -71,6 +73,8 @@ public static class KontoEndpunkte
             .RequireRateLimiting(Drosselung.PasswortReset);
         gruppe.MapPost("/passwort-reset/bestaetigen", PasswortResetBestaetigenAsync);
         gruppe.MapPost("/wohnort", WohnortAsync)
+            .AddEndpointFilter<SitzungFilter>();
+        gruppe.MapPost("/anzeigename", AnzeigenameAendernAsync)
             .AddEndpointFilter<SitzungFilter>();
         gruppe.MapPost("/ortsbestaetigung", OrtsbestaetigungAsync)
             .AddEndpointFilter<SitzungFilter>();
@@ -296,6 +300,28 @@ public static class KontoEndpunkte
                 : ProblemHelfer.Fehler(
                     http, 400, "token_ungueltig", "Token ungueltig",
                     "Der Token ist abgelaufen, verbraucht oder unbekannt.");
+        });
+    }
+
+    private static async Task<IResult> AnzeigenameAendernAsync(
+        AnzeigenameAnfrage anfrage,
+        HttpContext http,
+        KontoRepository konten,
+        CancellationToken cancellationToken)
+    {
+        return await FuehreAus(http, async () =>
+        {
+            var name = anfrage.Anzeigename?.Trim();
+            if (string.IsNullOrEmpty(name))
+            {
+                return ProblemHelfer.Fehler(
+                    http, 400, "eingabe", "Ungueltige Eingabe",
+                    "Der Anzeigename darf nicht leer sein.");
+            }
+
+            var kontext = SitzungKontextAus(http);
+            await konten.AktualisiereAnzeigenameAsync(kontext.Konto.KontoId, name, cancellationToken);
+            return Results.NoContent();
         });
     }
 

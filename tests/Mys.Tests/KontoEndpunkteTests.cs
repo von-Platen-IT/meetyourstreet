@@ -481,4 +481,60 @@ public class KontoEndpunkteTests
         Assert.Equal(ortB, konto!.OrtId);
         Assert.Equal(KontoRegeln.OrtszugehoerigkeitBestaetigt, konto.OrtszugehoerigkeitStatus);
     }
+
+    [Fact]
+    public async Task AnzeigenameAendernUeberEndpunkt()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (kontoId, _) = await RegistriereUeberEndpunktAsync(app, ortId);
+        var cookie = await MeldeAnAsync(app);
+
+        var aenderung = await app.Client.SendAsync(MitCookie(HttpMethod.Post, $"{Basis}/anzeigename", cookie,
+            new { anzeigename = "  Anna Neu  " }));
+        Assert.Equal(HttpStatusCode.NoContent, aenderung.StatusCode);
+
+        var konto = await new KontoRepository(Db()).LadenAsync(kontoId);
+        Assert.NotNull(konto);
+        Assert.Equal("Anna Neu", konto!.Anzeigename);
+    }
+
+    [Fact]
+    public async Task AnzeigenameLeerLiefert400()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (kontoId, _) = await RegistriereUeberEndpunktAsync(app, ortId);
+        var cookie = await MeldeAnAsync(app);
+
+        var leer = await app.Client.SendAsync(MitCookie(HttpMethod.Post, $"{Basis}/anzeigename", cookie,
+            new { anzeigename = "   " }));
+        Assert.Equal(HttpStatusCode.BadRequest, leer.StatusCode);
+
+        var konto = await new KontoRepository(Db()).LadenAsync(kontoId);
+        Assert.NotNull(konto);
+        Assert.Equal("Anna", konto!.Anzeigename);
+    }
+
+    [Fact]
+    public async Task AnzeigenameOhneSitzungLiefert401()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var ohneSitzung = await app.Client.PostAsJsonAsync($"{Basis}/anzeigename",
+            new { anzeigename = "Anna Neu" });
+        Assert.Equal(HttpStatusCode.Unauthorized, ohneSitzung.StatusCode);
+    }
 }

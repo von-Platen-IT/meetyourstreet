@@ -50,3 +50,10 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
 - **Wahl:** Netzseitig über das ASP.NET-Core-Rate-Limiting (`AddRateLimiter`), Fenster je normalisierter E-Mail und je Absender. Vorgabewerte aus der Konfiguration: Anmeldung 10 Versuche je 5 Minuten, Registrierung 5 je Stunde, Passwort-Reset-Anforderung 5 je Stunde; Überschreitung → HTTP 429. Im Kern kein Sperrzähler, keine neue Tabelle.
 - **Begründung:** README § 8 („Drosselung des Schreibwegs je Konto") und KONTO-03 verlangen eine netzseitige Drosselung ohne Schemaänderung; das eingebaute Verfahren von ASP.NET Core ist praktisch und einfach (V1).
 - **Verworfen:** eigener Sperrzähler in `konto`/eigene Sperrtabelle (Schemaänderung, in Stufe 1 nicht nötig).
+
+## 26.12.2026 · E-MYS-08 · UI-07 Anzeigename ändern (fehlender Endpunkt)
+
+- **Frage:** A6 „Mein Konto" soll den Anzeigenamen ändern (M15; `datastructure.md` § 14: `anzeigename` änderbar), aber Teil 3 (`MYS-03-03`) hat dafür keinen Endpunkt gebaut; UI-07 stand auf `[OFF]`.
+- **Wahl:** Kleiner Folgeauftrag `MYS-03-05` legt `POST /api/mys/v1/konto/anzeigename` an (Sitzungspflicht über `SitzungFilter`, nach Trim leerer Name → `400`, Erfolg → `204`), dazu eine Repository-Methode und zwei Tests; danach UI-07 in `uistructure.md` auf `[ENT]`.
+- **Begründung:** Der Anzeigename ist laut Datenmodell änderbar und laut Auftrag `MYS-03-04` Teil von A6; ohne Endpunkt bleibt die Ansicht unvollständig. Keine Schemaänderung nötig (Spalte existiert bereits), daher ein reines Code-Paket.
+- **Verworfen:** den Endpunkt erst in WP-06 nachziehen (die Ansicht bliebe länger unvollständig) oder den Anzeigenamen fest schreiben (widerspricht M15 und `datastructure.md` § 14).

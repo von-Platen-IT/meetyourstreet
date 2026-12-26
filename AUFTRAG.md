@@ -1,21 +1,30 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-03-04
+Kennung: MYS-03-05
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-03 · Konto, Teil 4: Oberfläche definieren (nur `uistructure.md`, kein Vorlagencode)
+## WP-03 · Konto, Teil 5: Anzeigename ändern — fehlender Endpunkt (Code) und Oberflächenbindung
 
-Rolle: Oberfläche. Die Teile 1–3 (`MYS-03-01` Datenhaltung/Regeln, `MYS-03-02` Abläufe im Kern, `MYS-03-03` HTTP-Endpunkte und Anmeldung) sind abgenommen. Teil 4 legt **vor** der Umsetzung die beiden Konto-Ansichten im Detail fest, die in § 3 bisher nur als Übersichtszeile stehen: **A1 Ankommen** (Registrierung abschließen, E-Mail bestätigen, Anmelden, Passwort-Reset) und **A6 Mein Konto** (Anzeigename, Ort/Zugehörigkeit, Erscheinungsbild, Sitzungen und Abmelden, Wohnortwechsel, Kontolöschung). Vorbild ist der WP-00c-Abschnitt zu A2 (§ 4) und A3 (§ 5). Weiterhin **keine** Vorlagen, Skripte, Programmierung oder erfundenen Prüfsummen (U0, U1).
+Rolle: Datenhaltung, Schnittstellen und Oberfläche. Teil 4 (`MYS-03-04`) hat A6 „Mein Konto" in `uistructure.md` definiert und dabei offen gemeldet (UI-07), dass Teil 3 keinen Endpunkt zum Ändern des Anzeigenamens gebaut hat. `datastructure.md` § 14 führt `anzeigename` ausdrücklich als „änderbar" (M15). Diese Lücke wird jetzt geschlossen: ein kleiner Endpunkt samt Datenzugriff und Test, danach die Bindung in `uistructure.md` festziehen.
 
-**Erlaubte Änderungen:** nur `uistructure.md` — neue Detailabschnitte für A1 und A6 nach dem Muster von § 4 und § 5; die Fassung/Stand-Zeile; § 7 geplante Gegenproben um Konto-Fälle ergänzen; § 8 offene Entscheidungen fortschreiben; § 9 Abnahme erweitern. **Sonst nichts** — kein Quelltext, keine Vorlage, keine Stildatei, kein `README.md`, kein `datastructure.md`, keine Änderung am RWI.
+**Erlaubte Änderungen (nur diese Dateien):**
+- `src/Mys.Data/KontoRepository.cs` — neue Methode `AktualisiereAnzeigenameAsync(Guid kontoId, string anzeigename, CancellationToken)` (UPDATE auf `konto.anzeigename`; keine Schemaänderung, keine neue Spalte).
+- `src/Mys.Web/KontoEndpunkte.cs` — neue Route `POST /api/mys/v1/konto/anzeigename` mit `SitzungFilter`, Anfrage-Record `AnzeigenameAnfrage(string? Anzeigename)`; nach Trim leerer Name → `400`; Erfolg → `204`; ohne gültige Sitzung über `SitzungFilter` abgewiesen.
+- `tests/Mys.Tests/KontoEndpunkteTests.cs` — je ein Test für Erfolg (`204`, Wert tatsächlich geändert) und Gegenfall (leerer Name `400`; ohne gültige Sitzung abgewiesen).
+- `uistructure.md` — § 7.5 Anzeigename auf den neuen Endpunkt (Erfolg `204`, Fehler `400`) binden; UI-07 in § 10 von `[OFF]` auf `[ENT]` setzen; § 11 Abnahme um die Zeile ergänzen, dass A6 ohne offene Endpunktlücke dasteht; Fassung und Stand fortschreiben.
+- `docs/entscheidungen.md` — **nicht** ändern; E-MYS-08 ist dort bereits eingetragen.
 
-**Bindung an den tatsächlichen Stand:** Die Ansichten binden an die in `MYS-03-03` gebauten Endpunkte (Basis `/api/mys/v1/konto`: `POST /registrierung`, `POST /bestaetigung`, `POST /anmeldung`, `POST /abmeldung`, `POST /abmeldung/alle`, `GET /sitzungen`, `POST /passwort-reset`, `POST /passwort-reset/bestaetigen`, `POST /wohnort`, `POST /ortsbestaetigung`, `DELETE /konto`) und an die Sitzung als httpOnly-Cookie `mys_sitzung` (E-MYS-06). Diese Endpunkte sind der feste Stand; die Beschreibung darf sie nicht umbenennen.
+**Ausgeschlossen:** keine Schemaänderung (`datastructure.md` und `db/mys-schema.sql` bleiben unangetastet — die Spalte existiert, nur der Wert wird geändert); kein Anzeigename im RWI; keine weitere Ansicht; keine Vorlagen, Skripte oder Prüfsummen in `uistructure.md`; keine Zugangsdaten; kein `README.md`, kein `abbildung-rwi.md`; keine Änderung am RWI.
+
+**Fachliche Vorgabe (entschieden, E-MYS-08):** Der Name wird serverseitig getrimmt; leer oder nur Leerzeichen → `400`. Ein Höchstmaß wird nicht erfunden (die Spalte ist `Text` ohne Längengrenze in `datastructure.md` § 14). Der Endpunkt nutzt `SitzungFilter` wie `/wohnort` und ändert ausschließlich das eigene Konto (`konto_id` aus dem Sitzungskontext).
 
 **Schritte:**
-1. **A1 Ankommen — Detail** (Muster § 4/§ 5): Zweck und Zugriff (Gast, ohne Konto lesbar, kein Zwang); Skizze für schmale Bildschirme (320–430 CSS-Pixel); Unterschiede am Rechner; Reihenfolge und Aktionen (Konto anlegen, E-Mail bestätigen, anmelden, Passwort-Reset anfordern und abschließen, „angemeldet bleiben", abmelden); Datenbindungen je Handlung an die Endpunkte aus Teil 3; Rechte und Sichtbarkeit; die vier Zustände leer/lädt/Fehler/gefüllt (U4); Tastatur, Fokus, Kontrast, Sichtbarkeit (U9). Einfache deutsche Beschriftungen (U6).
-2. **A6 Mein Konto — Detail:** Zweck und Zugriff (Nachbar mit gültiger Sitzung; V4); Anzeigename und Ort ändern (Wohnortwechsel über `POST /wohnort`, Ortszugehörigkeit bestätigen über `POST /ortsbestaetigung`); Erscheinungsbild hell/dunkel (U5, örtliche Wahl ohne Kontozwang); Sitzungsliste mit Geräten und Abmelden bzw. „alle Sitzungen abmelden" (`GET /sitzungen`, `POST /abmeldung`, `POST /abmeldung/alle`); Kontolöschung (`DELETE /konto`) mit deutlicher Warnung und einfacher Bestätigung ohne versehentliches Auslösen; die vier Zustände; Tastatur/Fokus/Kontrast/Sichtbarkeit.
-3. **Zugehörigkeit prüfen:** Jede Ansicht den M-Anforderungen aus § 3 zuordnen — A1: M02–M04, M27 (und M46 Installation); A6: M02–M04, M15, M19 (und M45 Rechtewechsel, M48 Fremdeinbau). Die Rechtewechsel-Folge (M45) für A6 ausdrücklich behandeln: nach Abmelden, Sperre oder Sitzungsende sind keine alten Kontodaten mehr sichtbar.
-4. **§ 9 Abnahme fortschreiben:** A1 und A6 sind mit Zweck, Zugriff, Skizze schmal, Unterschieden am Rechner, Reihenfolge und Aktionen, Datenbindungen, Rechten und Sichtbarkeit, vier Zuständen sowie Tastatur/Fokus/Kontrast/Sichtbarkeit beschrieben und M43–M48 zugeordnet; kein Widerspruch zu A2/A3; keine Vorlagen, keine Skripte, keine erfundenen Prüfsummen.
+1. Voraussetzungen prüfen: `datastructure.md` § 14 (`anzeigename` änderbar), `KontoRepository.AktualisiereOrtAsync` als Muster, `KontoEndpunkte`-Gruppe als Muster.
+2. Zuerst einen gezielt fehlschlagenden Test zeigen (Name ändern → noch nicht möglich), dann Methode und Route minimal umsetzen, erneut prüfen.
+3. `dotnet build Mys.slnx` und `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank ausführen und die Zahlen melden.
+4. `uistructure.md` wie oben fortschreiben.
+
+**Abnahme:** Alle bisherigen Konto-Endpunkt-Tests weiter grün; neue Tests grün (Erfolg `204` mit tatsächlich geändertem Wert; leerer Name `400`; ohne Sitzung abgewiesen); `anzeigename` in der Datenbank per Stichprobe tatsächlich geändert; `uistructure.md` § 7.5 nennt den Endpunkt, UI-07 steht auf `[ENT]`; keine anderen Dateien geändert.
 
 Kurzbericht gemäß AGENTS.md. Keine Folgeaufträge, dann Stopp.

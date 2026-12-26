@@ -179,6 +179,18 @@ public sealed class KontoRepository
             });
     }
 
+    public async Task AktualisiereAnzeigenameAsync(
+        Guid kontoId,
+        string anzeigename,
+        CancellationToken cancellationToken = default)
+    {
+        using var connection = _db.Oeffne();
+        await connection.ExecuteAsync(new CommandDefinition(
+            "UPDATE konto SET anzeigename = @Anzeigename WHERE konto_id = @KontoId;",
+            new { KontoId = kontoId, Anzeigename = anzeigename },
+            cancellationToken: cancellationToken));
+    }
+
     public async Task AktualisiereOrtAsync(Guid kontoId, Guid ortId, string ortszugehoerigkeitStatus)
     {
         using var connection = _db.Oeffne();

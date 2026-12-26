@@ -1,9 +1,9 @@
 # Rückmeldung von Zoo Code
 
-Kennung: MYS-03-04
+Kennung: MYS-03-05
 Status: FERTIG
 
-Geänderte Dateien: uistructure.md (Fassung 0.9, Stand 26.12.2026; neue § 6 A1 Ankommen und § 7 A6 Mein Konto im Detail; Folgeabschnitte auf § 8–§ 11 umnummeriert; § 9 Gegenproben um Konto-Fälle 5–10 ergänzt; § 10 offene Entscheidungen UI-07–UI-09; § 11 Abnahme erweitert)
-Prüfung und Ergebnis: Endpunkte aus MYS-03-03 (KontoEndpunkte.cs, Sitzung.cs) gegen die Datenbindungen abgeglichen; alle 11 Endpunkte unter /api/mys/v1/konto und Cookie mys_sitzung korrekt benannt; M43–M48-Zuordnung und M45-Rechtewechsel für A6 ausdrücklich behandelt; keine Vorlagen, Skripte oder Prüfsummen; kein Widerspruch zu A2/A3.
-Noch nicht geprüft: Geräteproben (geplant in WP-06); Endpunkt zum Ändern des Anzeigenamens fehlt in MYS-03-03 und ist als UI-07 offen gemeldet.
-Blockierende Frage: keine
+Geänderte Dateien: `src/Mys.Data/KontoRepository.cs`, `src/Mys.Web/KontoEndpunkte.cs`, `tests/Mys.Tests/KontoEndpunkteTests.cs`, `uistructure.md`
+Prüfung und Ergebnis: Fehlschlagender Test zuerst gezeigt (3 neue Tests, 3 fehlgeschlagen mit 404). Danach umgesetzt. `dotnet build Mys.slnx`: 0 Warnungen, 0 Fehler. `dotnet test --solution Mys.slnx` mit `MYS_TEST_CONNECTION` auf `mys_test`: 55 gesamt, 55 erfolgreich, 0 fehlgeschlagen, 0 übersprungen. Neue Tests: Erfolg `204` mit getrimmtem Wert in der DB, leerer Name `400` mit unverändertem Wert, ohne Sitzung `401`.
+Noch nicht geprüft: keine Geräteproben (nicht Teil dieses Pakets).
+Blockierende Frage: keine.
