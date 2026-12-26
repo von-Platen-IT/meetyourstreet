@@ -19,6 +19,20 @@ Das Modell benötigt Dateizugriff auf diesen Rechner. Fehlt er, **anhalten** –
 
 Ein neuer Zoo-Code-Dialog kennt die Abmachung eventuell noch nicht. Einmal schreiben: „Lies `AGENTS.md`, Abschnitt Übergabe per Datei, und befolge ihn. Weiter.“ Nur verwenden, wenn ein Auftrag startbereit ist.
 
+## Automatik (Stufe 1–3)
+
+| Teil | Ort | Wirkung |
+|---|---|---|
+| Wächter | Hermes-Cronjob `mys Prüfung`, alle 10 Min. | prüft nur bei geändertem Status (`FERTIG`, `BLOCKIERT`); gleicher Stand → kein Modellaufruf |
+| Prüfung | derselbe Job | legt neuen Auftrag an oder nur eine Entscheidungsfrage vor |
+| Weiter | VM-Skript `scripts/zoo_auto_weiter.py`, Crontab jede Minute | sendet „Weiter“ an Zoo Code, **nur** wenn `AUFTRAG.md` `Freigabe: BEREIT` **und** `Auto-Weiter: JA` trägt, `BERICHT.md` dieselbe Kennung mit `Status: AUSSTEHEND` hat und die Kennung noch nicht gestartet wurde |
+| Sicherung | `scripts/git-autocommit.sh`, alle 5 Min. | commitet jede Änderung |
+
+- `Auto-Weiter: JA` setzt Hermes nur, wenn keine Entscheidung offen ist und die Prüfung belastbar ist. Bei offener Frage bleibt die Zeile weg; dann startet nichts automatisch.
+- Notbremse: Datei `~/mys-ipc/HALT` anlegen (stoppt „Weiter“), Hermes-Job pausieren (stoppt die Prüfung). Tagesgrenze 12 automatische Starts, Protokoll `~/mys-ipc/auto.log`.
+- Die Schnittstelle nutzt die eingebaute Zoo-Code-IPC (Unix-Socket `~/mys-ipc/zoo.sock`), aktiv nur, wenn VS Code mit `ROO_CODE_IPC_SOCKET_PATH` gestartet wurde (Desktop-Verknüpfung `~/.local/share/applications/code_code.desktop` und `~/.config/environment.d/`). Ohne laufendes VS Code mit dieser Umgebung tut die Automatik nichts.
+- Ein Modellwechsel, Neustart von VS Code oder ein geschlossenes Fenster brechen die Kette nicht; sie läuft erst weiter, wenn obige Bedingungen wieder erfüllt sind.
+
 ## Welcher Stand gilt?
 
 `AGENTS.md` ist der verbindliche Projektvertrag. Hermes schreibt `AUFTRAG.md` und legt die leere Vorlage `BERICHT.md` an. Zoo Code aktualisiert den Bericht. Beide Dateien müssen genau dieselbe aktuelle Kennung haben. Die Kennung wird nie wiederverwendet.
