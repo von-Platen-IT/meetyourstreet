@@ -1,0 +1,110 @@
+using Dapper;
+using ItKuemmerer.MeetYourStreet.Core;
+
+namespace ItKuemmerer.MeetYourStreet.Data;
+
+public sealed class BestaetigungRepository
+{
+    private readonly MysDb _db;
+
+    public BestaetigungRepository(MysDb db)
+    {
+        _db = db;
+    }
+
+    /// <summary>
+    /// Legt eine Bestaetigung an. Ein neuer Token fuer denselben Zweck macht den alten ungueltig.
+    /// Der Token wird nur als Hash gespeichert.
+    /// </summary>
+    public async Task<BestaetigungEintrag> AnlegenAsync(
+        Guid kontoId,
+        Guid? ortId,
+        string zweck,
+        string? weg,
+        string? token,
+        string? kennzeichen,
+        DateTimeOffset gueltigBis,
+        string? hinweis = null,
+        DateTimeOffset? erstelltAm = null)
+    {
+        if (!KontoRegeln.IstZweck(zweck))
+        {
+            throw new ArgumentException("Unbekannter Zweck.", nameof(zweck));
+        }
+
+        if (zweck == KontoRegeln.ZweckOrtszugehoerigkeit && (ortId is null || ortId == Guid.Empty))
+        {
+            throw new ArgumentException("Ortsbestaetigung braucht ort_id.", nameof(ortId));
+        }
+
+        var jetzt = erstelltAm ?? DateTimeOffset.UtcNow;
+        var tokenHash = token is null ? null : TokenHasher.Hashe(token);
+
+        using var connection = _db.Oeffne();
+        using var tx = connection.BeginTransaction();
+
+        await connection.ExecuteAsync(
+            """
+            UPDATE konto_bestaetigung SET gueltig_bis = @Jetzt
+            WHERE konto_id = @KontoId AND zweck = @Zweck
+              AND verbraucht_am IS NULL AND gueltig_bis > @Jetzt;
+            """, new { KontoId = kontoId, Zweck = zweck, Jetzt = jetzt }, tx);
+
+        var id = await connection.ExecuteScalarAsync<Guid>(
+            """
+            INSERT INTO konto_bestaetigung (konto_id, ort_id, zweck, weg, token_hash, kennzeichen,
+                                            gueltig_bis, erstellt_am, hinweis)
+            VALUES (@KontoId, @OrtId, @Zweck, @Weg, @TokenHash, @Kennzeichen,
+                    @GueltigBis, @ErstelltAm, @Hinweis)
+            RETURNING bestaetigung_id;
+            """, new
+            {
+                KontoId = kontoId,
+                OrtId = ortId,
+                Zweck = zweck,
+                Weg = weg,
+                TokenHash = tokenHash,
+                Kennzeichen = kennzeichen,
+                GueltigBis = gueltigBis,
+                ErstelltAm = jetzt,
+                Hinweis = hinweis
+            }, tx);
+
+        tx.Commit();
+
+        return new BestaetigungEintrag
+        {
+            BestaetigungId = id,
+            KontoId = kontoId,
+            OrtId = ortId,
+            Zweck = zweck,
+            Weg = weg,
+            TokenHash = tokenHash,
+            Kennzeichen = kennzeichen,
+            GueltigBis = gueltigBis,
+            ErstelltAm = jetzt,
+            Hinweis = hinweis
+        };
+    }
+
+    /// <summary>
+    /// Verbraucht eine Bestaetigung ueber den Token. Abgelaufene, verbrauchte oder unbekannte
+    /// Token liefern null; ein Token ist einmalig verwendbar.
+    /// </summary>
+    public async Task<BestaetigungEintrag?> VerbrauchenAsync(string token, DateTimeOffset? jetzt = null)
+    {
+        if (string.IsNullOrEmpty(token))
+        {
+            return null;
+        }
+
+        var hash = TokenHasher.Hashe(token);
+        using var connection = _db.Oeffne();
+        return await connection.QuerySingleOrDefaultAsync<BestaetigungEintrag>(
+            """
+            UPDATE konto_bestaetigung SET verbraucht_am = @Jetzt
+            WHERE token_hash = @TokenHash AND verbraucht_am IS NULL AND gueltig_bis > @Jetzt
+            RETURNING *;
+            """, new { TokenHash = hash, Jetzt = jetzt ?? DateTimeOffset.UtcNow });
+    }
+}

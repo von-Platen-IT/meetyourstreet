@@ -11,4 +11,9 @@
     <PackageReference Include="ItKuemmerer.Rwi.Core" Version="0.1.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Etabliertes ASP.NET-Core-Verfahren fuer Passwort-Hashing (PasswordHasher). -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
 </Project>

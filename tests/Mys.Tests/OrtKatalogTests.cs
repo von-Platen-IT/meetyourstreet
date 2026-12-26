@@ -29,7 +29,8 @@ public class OrtKatalogTests
 
     private static async Task SchemaAnwendenAsync(NpgsqlConnection connection)
     {
-        await connection.ExecuteAsync("DROP TABLE IF EXISTS ort_quelle, ort_nachbar, ort_plz, ort CASCADE;");
+        await connection.ExecuteAsync(
+            "DROP TABLE IF EXISTS konto_extern, konto_rolle, rolle, sitzung, konto_bestaetigung, konto, ort_quelle, ort_nachbar, ort_plz, ort CASCADE;");
         await connection.ExecuteAsync("DROP FUNCTION IF EXISTS mys_ort_plz_land_pruefen() CASCADE;");
         await connection.ExecuteAsync(Schema());
     }

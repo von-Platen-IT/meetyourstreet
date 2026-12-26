@@ -13,6 +13,11 @@ public static class DependencyInjection
             ?? throw new InvalidOperationException("ConnectionStrings:Mys fehlt.");
         services.AddSingleton(new MysDb(connectionString));
         services.AddSingleton<OrtRepository>();
+        services.AddSingleton<KontoRepository>();
+        services.AddSingleton<SitzungRepository>();
+        services.AddSingleton<BestaetigungRepository>();
+        services.AddSingleton<RolleRepository>();
+        services.AddSingleton<KontoExternRepository>();
         return services;
     }
 }

@@ -1,5 +1,5 @@
 -- MeetYourStreet · db/mys-schema.sql
--- Ausfuehrbare Form von datastructure.md (Teil 1: Ortskatalog).
+-- Ausfuehrbare Form von datastructure.md (Teil 1: Ortskatalog, Teil 2: Konten).
 -- PostgreSQL 19; uuidv7() ist nativ verfuegbar (geprueft am 24.12.2026).
 -- Gegenprobe in beide Richtungen: jede Spalte in datastructure.md und hier.
 
@@ -120,5 +120,134 @@ CREATE TABLE ort_quelle (
 -- Eindeutig: (quelle, quell_schluessel) fuer aktive Zuordnungen.
 CREATE UNIQUE INDEX ux_ort_quelle_aktiv ON ort_quelle (quelle, quell_schluessel) WHERE gueltig_bis IS NULL;
 CREATE INDEX ix_ort_quelle_quelle_schluessel ON ort_quelle (quelle, quell_schluessel);
+
+-- ---------------------------------------------------------------------------
+-- konto: Konto (datastructure.md Teil 2 § 14)
+-- ---------------------------------------------------------------------------
+CREATE TABLE konto (
+    konto_id                    uuid PRIMARY KEY DEFAULT uuidv7(),
+    betriebsart                 text NOT NULL CHECK (betriebsart IN ('eigenstaendig', 'wirt')),
+    email                       text,
+    email_normalisiert          text,
+    email_bestaetigt_am         timestamptz,
+    anzeigename                 text,
+    passwort_hash               text,
+    passwort_geaendert_am       timestamptz,
+    sicherheits_stempel         text,
+    ort_id                      uuid REFERENCES ort (ort_id),
+    ortszugehoerigkeit_status   text CHECK (ortszugehoerigkeit_status IN ('unbestaetigt', 'bestaetigt', 'abgelehnt')),
+    zustand                     text NOT NULL CHECK (zustand IN ('aktiv', 'gesperrt', 'geloescht')),
+    gesperrt_am                 timestamptz,
+    sperrgrund                  text,
+    geloescht_am                timestamptz,
+    erstellt_am                 timestamptz NOT NULL,
+    zuletzt_angemeldet_am       timestamptz,
+    -- Pflichtfelder, solange das Konto nicht geloescht ist.
+    CHECK (zustand = 'geloescht' OR anzeigename IS NOT NULL),
+    CHECK (zustand = 'geloescht' OR sicherheits_stempel IS NOT NULL),
+    CHECK (zustand = 'geloescht' OR ort_id IS NOT NULL),
+    CHECK (zustand = 'geloescht' OR ortszugehoerigkeit_status IS NOT NULL),
+    -- Lokale Konten brauchen E-Mail und Passwort-Hash, solange sie nicht geloescht sind.
+    CHECK (zustand = 'geloescht' OR betriebsart <> 'eigenstaendig'
+        OR (email IS NOT NULL AND email_normalisiert IS NOT NULL
+            AND passwort_hash IS NOT NULL AND passwort_geaendert_am IS NOT NULL)),
+    -- Bei wirt bleibt der Passwort-Hash leer; E-Mail-Bestaetigung gibt es dort nicht.
+    CHECK (betriebsart = 'eigenstaendig' OR passwort_hash IS NULL),
+    CHECK (betriebsart = 'eigenstaendig' OR passwort_geaendert_am IS NULL),
+    CHECK (betriebsart = 'eigenstaendig' OR email_bestaetigt_am IS NULL),
+    -- Sperre und Loeschung nur im passenden Zustand.
+    CHECK (gesperrt_am IS NULL OR zustand = 'gesperrt'),
+    CHECK (sperrgrund IS NULL OR zustand = 'gesperrt'),
+    CHECK ((zustand = 'geloescht') = (geloescht_am IS NOT NULL))
+);
+
+-- E-Mail eindeutig nur fuer lokale Konten, soweit nicht leer (M02).
+CREATE UNIQUE INDEX ux_konto_email_normalisiert
+    ON konto (email_normalisiert)
+    WHERE betriebsart = 'eigenstaendig' AND email_normalisiert IS NOT NULL;
+-- Suchweg: Nachbarn eines Ortes (bestaetigte Ortszugehoerigkeit).
+CREATE INDEX ix_konto_ort_status ON konto (ort_id, ortszugehoerigkeit_status);
+
+-- ---------------------------------------------------------------------------
+-- konto_bestaetigung: laufende Bestaetigungen (datastructure.md Teil 2 § 15)
+-- ---------------------------------------------------------------------------
+CREATE TABLE konto_bestaetigung (
+    bestaetigung_id uuid PRIMARY KEY DEFAULT uuidv7(),
+    konto_id        uuid NOT NULL REFERENCES konto (konto_id),
+    ort_id          uuid REFERENCES ort (ort_id),
+    zweck           text NOT NULL CHECK (zweck IN ('email_bestaetigung', 'passwort_reset', 'ortszugehoerigkeit')),
+    weg             text CHECK (weg IS NULL OR weg IN ('buergschaft', 'postkarte', 'muendlich', 'email')),
+    token_hash      text,
+    kennzeichen     text,
+    gueltig_bis     timestamptz NOT NULL,
+    verbraucht_am   timestamptz,
+    erstellt_am     timestamptz NOT NULL,
+    hinweis         text,
+    -- Ortsbestaetigung ist an die ort_id gebunden.
+    CHECK (zweck <> 'ortszugehoerigkeit' OR ort_id IS NOT NULL)
+);
+
+-- Token-Hash eindeutig, soweit nicht leer.
+CREATE UNIQUE INDEX ux_konto_bestaetigung_token_hash
+    ON konto_bestaetigung (token_hash)
+    WHERE token_hash IS NOT NULL;
+CREATE INDEX ix_konto_bestaetigung_konto_zweck ON konto_bestaetigung (konto_id, zweck);
+
+-- ---------------------------------------------------------------------------
+-- sitzung: angemeldete Sitzungen je Geraet (datastructure.md Teil 2 § 16)
+-- ---------------------------------------------------------------------------
+CREATE TABLE sitzung (
+    sitzung_id          uuid PRIMARY KEY DEFAULT uuidv7(),
+    konto_id            uuid NOT NULL REFERENCES konto (konto_id),
+    schluessel_hash     text NOT NULL,
+    geraet_kennung      text,
+    erstellt_am         timestamptz NOT NULL,
+    zuletzt_gesehen_am  timestamptz NOT NULL,
+    gueltig_bis         timestamptz NOT NULL,
+    widerrufen_am       timestamptz,
+    widerrufen_grund    text
+);
+
+CREATE UNIQUE INDEX ux_sitzung_schluessel_hash ON sitzung (schluessel_hash);
+CREATE INDEX ix_sitzung_konto_erstellt ON sitzung (konto_id, erstellt_am);
+
+-- ---------------------------------------------------------------------------
+-- rolle und konto_rolle: Rechte und Rollen (datastructure.md Teil 2 § 17)
+-- ---------------------------------------------------------------------------
+CREATE TABLE rolle (
+    rolle_id      uuid PRIMARY KEY DEFAULT uuidv7(),
+    name          text NOT NULL,
+    beschreibung  text
+);
+
+CREATE UNIQUE INDEX ux_rolle_name ON rolle (name);
+
+CREATE TABLE konto_rolle (
+    konto_id    uuid NOT NULL REFERENCES konto (konto_id),
+    rolle_id    uuid NOT NULL REFERENCES rolle (rolle_id),
+    gueltig_von timestamptz NOT NULL,
+    gueltig_bis timestamptz,
+    PRIMARY KEY (konto_id, rolle_id, gueltig_von)
+);
+
+CREATE INDEX ix_konto_rolle_konto_gueltig ON konto_rolle (konto_id, gueltig_bis);
+
+-- ---------------------------------------------------------------------------
+-- konto_extern: externe Kennung fuer fremde Benutzerverwaltungen (§ 18)
+-- ---------------------------------------------------------------------------
+CREATE TABLE konto_extern (
+    konto_extern_id uuid PRIMARY KEY DEFAULT uuidv7(),
+    konto_id        uuid NOT NULL REFERENCES konto (konto_id),
+    quelle          text NOT NULL,
+    externe_kennung text NOT NULL,
+    gueltig_von     timestamptz NOT NULL,
+    gueltig_bis     timestamptz
+);
+
+-- Eindeutig: (quelle, externe_kennung) fuer aktive Zuordnungen.
+CREATE UNIQUE INDEX ux_konto_extern_aktiv
+    ON konto_extern (quelle, externe_kennung)
+    WHERE gueltig_bis IS NULL;
+CREATE INDEX ix_konto_extern_quelle_kennung ON konto_extern (quelle, externe_kennung);
 
 COMMIT;
