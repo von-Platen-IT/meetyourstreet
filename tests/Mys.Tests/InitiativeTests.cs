@@ -558,7 +558,7 @@ public class InitiativeTests
         var repository = new InitiativeRepository(new MysDb(ConnectionString()), new GespraechRepository(new MysDb(ConnectionString())));
         var aktiv = await repository.AktivesMitgliedAsync(initiativeId, b);
         Assert.Null(aktiv);
-        Assert.False(InitiativeRegeln.DarfLesenUndSchreiben(InitiativeRegeln.ZustandAktiv, aktiv?.GueltigBis));
+        Assert.False(InitiativeRegeln.DarfLesenUndSchreiben(InitiativeRegeln.ZustandAktiv, aktiv is not null));
     }
 
     [Fact]

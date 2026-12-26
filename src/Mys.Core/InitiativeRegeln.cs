@@ -58,8 +58,8 @@ public static class InitiativeRegeln
     /// Lesen und Schreiben im Gruppenraum nur bei aktiver Mitgliedschaft (gueltig_bis leer)
     /// und nicht geschlossener Initiative (M33). Eine Zusage ist kein Beitritt (M32).
     /// </summary>
-    public static bool DarfLesenUndSchreiben(string? zustand, DateTimeOffset? mitgliedGueltigBis) =>
-        zustand != ZustandGeschlossen && mitgliedGueltigBis is null;
+    public static bool DarfLesenUndSchreiben(string? zustand, bool aktiveMitgliedschaft) =>
+        zustand != ZustandGeschlossen && aktiveMitgliedschaft;
 
     /// <summary>Leitung nur mit der Rolle `leitung` (M33).</summary>
     public static bool DarfLeitung(string? rolle) =>
