@@ -163,32 +163,34 @@ public class MetaEndpunktTests
         await SchemaAnwendenAsync(connection);
 
         Environment.SetEnvironmentVariable("MeetYourStreet__Heimatadresse", "https://example.test");
+        var vorher = Environment.GetEnvironmentVariable("ConnectionStrings__Mys");
         var kaputt = "Host=127.0.0.1;Port=1;Database=mys_test;Username=mys;Password=kaputt;Timeout=1";
+        Environment.SetEnvironmentVariable("ConnectionStrings__Mys", kaputt);
 
-        await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        try
         {
-            builder.UseEnvironment("Testing");
-            builder.ConfigureAppConfiguration((_, config) =>
+            await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             {
-                config.AddInMemoryCollection(new Dictionary<string, string?>
+                builder.UseEnvironment("Testing");
+                builder.ConfigureServices(services =>
                 {
-                    ["ConnectionStrings:Mys"] = kaputt
+                    services.RemoveAll<IRwiErreichbarkeit>();
+                    services.AddSingleton<IRwiErreichbarkeit>(new TestRwiErreichbarkeit());
                 });
             });
-            builder.ConfigureServices(services =>
+
+            using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
             {
-                services.RemoveAll<IRwiErreichbarkeit>();
-                services.AddSingleton<IRwiErreichbarkeit>(new TestRwiErreichbarkeit());
+                HandleCookies = false,
+                AllowAutoRedirect = false
             });
-        });
 
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+            await GetAsync(client, $"{Basis}/meta", HttpStatusCode.ServiceUnavailable);
+        }
+        finally
         {
-            HandleCookies = false,
-            AllowAutoRedirect = false
-        });
-
-        await GetAsync(client, $"{Basis}/meta", HttpStatusCode.ServiceUnavailable);
+            Environment.SetEnvironmentVariable("ConnectionStrings__Mys", vorher);
+        }
     }
 
     [Fact]
