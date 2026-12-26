@@ -303,4 +303,100 @@ CREATE UNIQUE INDEX ux_beitrag_rwi_kennung
     ON beitrag (rwi_kennung)
     WHERE rwi_kennung IS NOT NULL;
 
+-- ---------------------------------------------------------------------------
+-- kontaktanfrage: Kontaktanfrage nach M23 (datastructure.md Teil 4 § 37)
+-- ---------------------------------------------------------------------------
+CREATE TABLE kontaktanfrage (
+    kontaktanfrage_id  uuid PRIMARY KEY DEFAULT uuidv7(),
+    von_konto_id       uuid NOT NULL REFERENCES konto (konto_id),
+    an_konto_id        uuid NOT NULL REFERENCES konto (konto_id),
+    bezug_beitrag_id   uuid REFERENCES beitrag (beitrag_id),
+    zustand            text NOT NULL CHECK (zustand IN ('offen', 'angenommen', 'abgelehnt', 'zurueckgezogen', 'beendet')),
+    erstellt_am        timestamptz NOT NULL,
+    beantwortet_am     timestamptz,
+    beendet_am         timestamptz,
+    hinweis            text,
+    -- Absender und Empfaenger sind verschieden.
+    CHECK (von_konto_id <> an_konto_id),
+    -- Beantwortet ist gesetzt, sobald angenommen oder abgelehnt wurde.
+    CHECK (zustand NOT IN ('angenommen', 'abgelehnt') OR beantwortet_am IS NOT NULL),
+    -- Beendet ist gesetzt, sobald beendet wurde.
+    CHECK (zustand <> 'beendet' OR beendet_am IS NOT NULL)
+);
+
+-- Eindeutig: aktive (offene) Anfrage je (von_konto_id, an_konto_id, bezug_beitrag_id).
+-- COALESCE macht auch einen leeren Bezug eindeutig (NULL waere sonst mehrfach erlaubt).
+CREATE UNIQUE INDEX ux_kontaktanfrage_offen
+    ON kontaktanfrage (von_konto_id, an_konto_id, COALESCE(bezug_beitrag_id, '00000000-0000-0000-0000-000000000000'::uuid))
+    WHERE zustand = 'offen';
+-- Suchwege (datastructure.md § 45).
+CREATE INDEX ix_kontaktanfrage_an ON kontaktanfrage (an_konto_id, zustand, erstellt_am, kontaktanfrage_id);
+CREATE INDEX ix_kontaktanfrage_von ON kontaktanfrage (von_konto_id, zustand, erstellt_am, kontaktanfrage_id);
+
+-- ---------------------------------------------------------------------------
+-- gespraech und gespraech_teilnehmer (datastructure.md Teil 4 § 38)
+-- ---------------------------------------------------------------------------
+CREATE TABLE gespraech (
+    gespraech_id        uuid PRIMARY KEY DEFAULT uuidv7(),
+    art                 text NOT NULL CHECK (art IN ('einzel', 'gruppe')),
+    kontaktanfrage_id   uuid REFERENCES kontaktanfrage (kontaktanfrage_id),
+    -- Fremdverweis auf initiative folgt mit WP-05c, sobald die Tabelle angelegt ist.
+    initiative_id       uuid,
+    zustand             text NOT NULL CHECK (zustand IN ('aktiv', 'beendet', 'geloescht')),
+    erstellt_am         timestamptz NOT NULL,
+    beendet_am          timestamptz,
+    -- Einzelgespraech nur mit Kontaktanfrage, Gruppe nur mit Initiative.
+    CHECK ((art = 'einzel' AND kontaktanfrage_id IS NOT NULL AND initiative_id IS NULL)
+        OR (art = 'gruppe' AND initiative_id IS NOT NULL AND kontaktanfrage_id IS NULL)),
+    CHECK (zustand <> 'beendet' OR beendet_am IS NOT NULL)
+);
+
+-- Eindeutig: kontaktanfrage_id (Einzelgespraech) und initiative_id (Gruppenraum), soweit nicht leer.
+CREATE UNIQUE INDEX ux_gespraech_kontaktanfrage
+    ON gespraech (kontaktanfrage_id)
+    WHERE kontaktanfrage_id IS NOT NULL;
+CREATE UNIQUE INDEX ux_gespraech_initiative
+    ON gespraech (initiative_id)
+    WHERE initiative_id IS NOT NULL;
+CREATE INDEX ix_gespraech_initiative ON gespraech (initiative_id);
+
+CREATE TABLE gespraech_teilnehmer (
+    gespraech_id    uuid NOT NULL REFERENCES gespraech (gespraech_id),
+    konto_id        uuid NOT NULL REFERENCES konto (konto_id),
+    rolle           text NOT NULL CHECK (rolle IN ('mitglied', 'leitung')),
+    gueltig_von     timestamptz NOT NULL,
+    gueltig_bis     timestamptz,
+    ausgetreten_am  timestamptz,
+    PRIMARY KEY (gespraech_id, konto_id, gueltig_von)
+);
+
+-- Suchweg: Gespraeche eines Kontos (datastructure.md § 45).
+CREATE INDEX ix_gespraech_teilnehmer_konto ON gespraech_teilnehmer (konto_id, gueltig_bis);
+
+-- ---------------------------------------------------------------------------
+-- nachricht: Nachricht in einem Gespraech (datastructure.md Teil 4 § 39)
+-- ---------------------------------------------------------------------------
+CREATE TABLE nachricht (
+    nachricht_id          uuid PRIMARY KEY DEFAULT uuidv7(),
+    gespraech_id          uuid NOT NULL REFERENCES gespraech (gespraech_id),
+    absender_konto_id     uuid NOT NULL REFERENCES konto (konto_id),
+    text                  text,
+    gesendet_am           timestamptz NOT NULL,
+    bearbeitet_am         timestamptz,
+    geloescht_am          timestamptz,
+    zustand               text NOT NULL CHECK (zustand IN ('gesendet', 'bearbeitet', 'geloescht')),
+    idempotenz_schluessel text NOT NULL,
+    sequenz               integer NOT NULL CHECK (sequenz >= 1),
+    -- Text ist Pflicht, solange die Nachricht nicht geloescht ist.
+    CHECK (zustand = 'geloescht' OR (text IS NOT NULL AND char_length(text) > 0)),
+    -- Beim Loeschen wird der Text geleert und geloescht_am gesetzt.
+    CHECK (zustand <> 'geloescht' OR (text IS NULL AND geloescht_am IS NOT NULL)),
+    -- Bearbeitet setzt bearbeitet_am.
+    CHECK (zustand <> 'bearbeitet' OR bearbeitet_am IS NOT NULL)
+);
+
+-- Eindeutig: (gespraech_id, sequenz) und (absender_konto_id, idempotenz_schluessel).
+CREATE UNIQUE INDEX ux_nachricht_sequenz ON nachricht (gespraech_id, sequenz);
+CREATE UNIQUE INDEX ux_nachricht_idempotenz ON nachricht (absender_konto_id, idempotenz_schluessel);
+
 COMMIT;

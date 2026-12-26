@@ -1,7 +1,7 @@
 # Rückmeldung von Zoo Code
 
 Kennung: MYS-05A-01
-Status: AUSSTEHEND
+Status: IN_ARBEIT
 
 Geänderte Dateien:
 

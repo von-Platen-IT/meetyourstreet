@@ -30,7 +30,7 @@ public class KontoTests
     private static async Task SchemaAnwendenAsync(NpgsqlConnection connection)
     {
         await connection.ExecuteAsync(
-            "DROP TABLE IF EXISTS beitrag, konto_extern, konto_rolle, rolle, sitzung, konto_bestaetigung, konto, ort_quelle, ort_nachbar, ort_plz, ort CASCADE;");
+            "DROP TABLE IF EXISTS nachricht, gespraech_teilnehmer, gespraech, kontaktanfrage, beitrag, konto_extern, konto_rolle, rolle, sitzung, konto_bestaetigung, konto, ort_quelle, ort_nachbar, ort_plz, ort CASCADE;");
         await connection.ExecuteAsync("DROP FUNCTION IF EXISTS mys_ort_plz_land_pruefen() CASCADE;");
         await connection.ExecuteAsync(Schema());
     }
