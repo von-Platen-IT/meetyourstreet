@@ -98,7 +98,7 @@ public sealed class TerminRepository
 
     /// <summary>
     /// Oeffentliche Termine eines Ortes, die das Fenster ueberlappen
-    /// (beginn_am < bisUtc und ende_am > vonUtc), naechster Beginn zuerst
+    /// (beginn_am kleiner bisUtc und ende_am groesser vonUtc), naechster Beginn zuerst
     /// (datastructure.md § 29, § 31: beginn_am aufsteigend, dann termin_id).
     /// </summary>
     public async Task<IReadOnlyList<TerminEintrag>> ListeOeffentlicherAsync(
