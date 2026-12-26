@@ -1,3 +1,5 @@
+using ItKuemmerer.MeetYourStreet.Core.Rwi;
+using ItKuemmerer.MeetYourStreet.Web.Rwi;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Routing;
@@ -12,6 +14,16 @@ public static class DependencyInjection
     {
         services.AddSingleton<SitzungFilter>();
         services.AddRateLimiter(options => Drosselung.Konfiguriere(options, configuration));
+
+        // Die Naht wird nur verdrahtet, wenn eine taugliche RWI-Adresse gesetzt ist (E-MYS-09).
+        // Fehlt sie, startet mys trotzdem; erst WP-05 braucht die Naht.
+        var rwiAdresse = configuration["MeetYourStreet:RwiAdresse"];
+        if (Uri.TryCreate(rwiAdresse, UriKind.Absolute, out var basis)
+            && (basis.Scheme == Uri.UriSchemeHttp || basis.Scheme == Uri.UriSchemeHttps))
+        {
+            services.AddSingleton<IRwiZugriff>(_ => new HttpRwiZugriff(new HttpClient { BaseAddress = basis }));
+        }
+
         return services;
     }
 
