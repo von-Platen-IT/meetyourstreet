@@ -3,15 +3,24 @@ using ItKuemmerer.MeetYourStreet.Core.Rwi;
 
 namespace ItKuemmerer.MeetYourStreet.Data;
 
-/// <summary>Fehlerart beim Anlegen eines Aushangs (M06, E29) und beim Antworten (M08).</summary>
+/// <summary>Fehlerart beim Anlegen eines Aushangs (M06, E29), beim Antworten (M08) und beim Loeschen (M09).</summary>
 public enum BeitragAnlegenFehler
 {
     Keiner,
     Eingabe,
     Konflikt,
     Ausfall,
-    NichtGefunden
+    NichtGefunden,
+    NichtErlaubt
 }
+
+/// <summary>
+/// Ergebnis des Loeschvorgangs (M09, ZM5, IDEMPOTENZ-01): geloescht/bereits geloescht und Fehlerart.
+/// </summary>
+public sealed record BeitragLoeschenErgebnis(
+    bool Geloescht,
+    bool BereitsGeloescht,
+    BeitragAnlegenFehler Fehler);
 
 /// <summary>
 /// Ergebnis des Anlegevorgangs (M06, E29): Kennung, neu/wiederholt, veroeffentlicht/gesichert
@@ -345,5 +354,48 @@ public sealed class BeitragAblaeufe
                 beitragId, BeitragRegeln.WiderrufStatusFehlgeschlagen, jetzt),
             _ => false
         };
+    }
+
+    /// <summary>
+    /// Loescht einen eigenen Beitrag (M09, ZM5, IDEMPOTENZ-01): laedt den Beitrag, prueft den
+    /// Verfasser, entfernt Text und Verfasserzuordnung und sichert den Anlegeschluessel befristet.
+    /// Bereits widerrufen/geloescht meldet Erfolg ohne Aenderung. Danach wird der RWI-Widerruf
+    /// ueber WiderrufenAsync nachgeholt.
+    /// </summary>
+    public async Task<BeitragLoeschenErgebnis> LoeschenAsync(
+        Guid beitragId,
+        Guid verfasserKontoId,
+        CancellationToken cancellationToken = default)
+    {
+        if (beitragId == Guid.Empty || verfasserKontoId == Guid.Empty)
+        {
+            return new BeitragLoeschenErgebnis(false, false, BeitragAnlegenFehler.Eingabe);
+        }
+
+        var beitrag = await _beitraege.LesenAsync(beitragId);
+        if (beitrag is null)
+        {
+            return new BeitragLoeschenErgebnis(false, false, BeitragAnlegenFehler.NichtGefunden);
+        }
+
+        if (beitrag.Zustand is BeitragRegeln.ZustandWiderrufen or BeitragRegeln.ZustandGeloescht)
+        {
+            return new BeitragLoeschenErgebnis(false, true, BeitragAnlegenFehler.Keiner);
+        }
+
+        if (beitrag.VerfasserKontoId != verfasserKontoId)
+        {
+            return new BeitragLoeschenErgebnis(false, false, BeitragAnlegenFehler.NichtErlaubt);
+        }
+
+        var jetzt = DateTimeOffset.UtcNow;
+        var geloescht = await _beitraege.LoeschenAsync(beitragId, jetzt);
+        if (!geloescht)
+        {
+            return new BeitragLoeschenErgebnis(false, false, BeitragAnlegenFehler.NichtGefunden);
+        }
+
+        await WiderrufenAsync(beitragId, cancellationToken);
+        return new BeitragLoeschenErgebnis(true, false, BeitragAnlegenFehler.Keiner);
     }
 }

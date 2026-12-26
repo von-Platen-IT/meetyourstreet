@@ -304,6 +304,17 @@ CREATE UNIQUE INDEX ux_beitrag_rwi_kennung
     WHERE rwi_kennung IS NOT NULL;
 
 -- ---------------------------------------------------------------------------
+-- anlege_schutz: befristeter Idempotenz-Nachweis nach Entfernen der Verfasserzuordnung
+-- (datastructure.md § 26, IDEMPOTENZ-01)
+-- ---------------------------------------------------------------------------
+CREATE TABLE anlege_schutz (
+    idempotenz_schluessel  text PRIMARY KEY,
+    gueltig_bis            timestamptz NOT NULL
+);
+
+CREATE INDEX ix_anlege_schutz_gueltig_bis ON anlege_schutz (gueltig_bis);
+
+-- ---------------------------------------------------------------------------
 -- kontaktanfrage: Kontaktanfrage nach M23 (datastructure.md Teil 4 § 37)
 -- ---------------------------------------------------------------------------
 CREATE TABLE kontaktanfrage (

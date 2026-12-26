@@ -108,6 +108,21 @@ public sealed class BeitragRepository
 
                 return vorhanden.BeitragId;
             }
+
+            // IDEMPOTENZ-01: befristeter Nachweis nach Entfernen der Verfasserzuordnung.
+            var geschuetzt = await connection.ExecuteScalarAsync<bool>(
+                """
+                SELECT EXISTS (
+                    SELECT 1 FROM anlege_schutz
+                    WHERE idempotenz_schluessel = @IdempotenzSchluessel
+                      AND gueltig_bis > @Jetzt
+                );
+                """, new { beitrag.IdempotenzSchluessel, Jetzt = DateTimeOffset.UtcNow });
+
+            if (geschuetzt)
+            {
+                throw new BeitragKonfliktException("Idempotenzschluessel ist bereits vergeben.");
+            }
         }
 
         return await connection.ExecuteScalarAsync<Guid>(
@@ -480,5 +495,83 @@ public sealed class BeitragRepository
         }, tx);
 
         tx.Commit();
+    }
+
+    /// <summary>
+    /// Loescht einen Beitrag (M09, ZM5, IDEMPOTENZ-01): Widerruf mit Entfernen von Text und
+    /// Verfasserzuordnung, befristeter Idempotenz-Nachweis in anlege_schutz (24 Stunden).
+    /// In einer Transaktion. Bereits widerrufen/geloescht bleibt unveraendert (idempotent).
+    /// </summary>
+    public async Task<bool> LoeschenAsync(Guid beitragId, DateTimeOffset jetzt)
+    {
+        using var connection = _db.Oeffne();
+        using var tx = connection.BeginTransaction();
+
+        var beitrag = await connection.QuerySingleOrDefaultAsync<BeitragEintrag>(
+            "SELECT * FROM beitrag WHERE beitrag_id = @BeitragId FOR UPDATE;",
+            new { BeitragId = beitragId }, tx);
+
+        if (beitrag is null)
+        {
+            return false;
+        }
+
+        if (beitrag.Zustand is BeitragRegeln.ZustandWiderrufen or BeitragRegeln.ZustandGeloescht)
+        {
+            tx.Commit();
+            return true;
+        }
+
+        if (!string.IsNullOrWhiteSpace(beitrag.IdempotenzSchluessel))
+        {
+            await connection.ExecuteAsync(
+                """
+                INSERT INTO anlege_schutz (idempotenz_schluessel, gueltig_bis)
+                VALUES (@Schluessel, @GueltigBis)
+                ON CONFLICT (idempotenz_schluessel)
+                DO UPDATE SET gueltig_bis = EXCLUDED.gueltig_bis;
+                """, new
+            {
+                Schluessel = beitrag.IdempotenzSchluessel,
+                GueltigBis = jetzt.AddHours(24)
+            }, tx);
+        }
+
+        var widerrufStatus = string.IsNullOrWhiteSpace(beitrag.RwiKennung)
+            ? BeitragRegeln.WiderrufStatusNichtErforderlich
+            : BeitragRegeln.WiderrufStatusAusstehend;
+
+        await connection.ExecuteAsync(
+            """
+            UPDATE beitrag
+            SET zustand = @Zustand,
+                text = NULL,
+                verfasser_konto_id = NULL,
+                widerrufen_am = @Jetzt,
+                widerruf_status = @WiderrufStatus,
+                idempotenz_schluessel = NULL,
+                zuletzt_geaendert_am = @Jetzt
+            WHERE beitrag_id = @BeitragId;
+            """, new
+        {
+            BeitragId = beitragId,
+            Zustand = BeitragRegeln.ZustandWiderrufen,
+            Jetzt = jetzt,
+            WiderrufStatus = widerrufStatus
+        }, tx);
+
+        tx.Commit();
+        return true;
+    }
+
+    /// <summary>
+    /// Entfernt abgelaufene Idempotenz-Nachweise (gueltig_bis <= jetzt, IDEMPOTENZ-01).
+    /// </summary>
+    public async Task<int> AnlegeSchutzBereinigenAsync(DateTimeOffset jetzt)
+    {
+        using var connection = _db.Oeffne();
+        return await connection.ExecuteAsync(
+            "DELETE FROM anlege_schutz WHERE gueltig_bis <= @Jetzt;",
+            new { Jetzt = jetzt });
     }
 }
