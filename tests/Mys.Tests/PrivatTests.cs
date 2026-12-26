@@ -299,7 +299,12 @@ public class PrivatTests
             new { Id = anfrage.KontaktanfrageId });
         Assert.Equal(PrivatRegeln.KontaktanfrageZurueckgezogen, zustand);
 
-        var gespraechId = await GespraechStartenAsync(a, b, beitragId);
+        // Nach Ruecknahme ist A -> B blockiert; der Richtungswechsel B -> A startet das Gespraech.
+        var anfrage2 = await ablauf.StellenAsync(b, a, beitragId);
+        Assert.Equal(KontaktAblaufStatus.Erfolg, anfrage2.Status);
+        var angenommen = await ablauf.AnnehmenAsync(anfrage2.KontaktanfrageId!.Value, a);
+        Assert.Equal(KontaktAblaufStatus.Erfolg, angenommen.Status);
+        var gespraechId = angenommen.GespraechId!.Value;
         var nachrichten = NachrichtAblaeufe();
         var gesendet = await nachrichten.SendenAsync(gespraechId, a, "Hallo Bernd!", "s-1");
         Assert.Equal(NachrichtAblaufStatus.Erfolg, gesendet.Status);
