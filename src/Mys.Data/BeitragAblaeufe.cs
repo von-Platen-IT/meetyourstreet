@@ -23,6 +23,15 @@ public sealed record BeitragLoeschenErgebnis(
     BeitragAnlegenFehler Fehler);
 
 /// <summary>
+/// Ergebnis der Bearbeitung des Beitragstexts (E-MYS-40): geaendert, Zustand, bearbeitet_am und Fehlerart.
+/// </summary>
+public sealed record BeitragBearbeitenErgebnis(
+    bool Geaendert,
+    string? Zustand,
+    DateTimeOffset? BearbeitetAm,
+    BeitragAnlegenFehler Fehler);
+
+/// <summary>
 /// Ergebnis des Anlegevorgangs (M06, E29): Kennung, neu/wiederholt, veroeffentlicht/gesichert
 /// und Fehlerart.
 /// </summary>
@@ -397,5 +406,59 @@ public sealed class BeitragAblaeufe
 
         await WiderrufenAsync(beitragId, cancellationToken);
         return new BeitragLoeschenErgebnis(true, false, BeitragAnlegenFehler.Keiner);
+    }
+
+    /// <summary>
+    /// Aendert nur den Text eines eigenen Beitrags (E-MYS-40). Widerrufene/geloeschte Beitraege
+    /// gelten als nicht gefunden (Text und Verfasserzuordnung sind dort entfernt, ZM5).
+    /// Gleicher Text ist idempotent: kein Schreiben, bearbeitet_am bleibt der gespeicherte Wert.
+    /// Kein RWI-Aufruf (die Indexkarte traegt keinen Text).
+    /// </summary>
+    public async Task<BeitragBearbeitenErgebnis> BearbeitenAsync(
+        Guid beitragId,
+        Guid verfasserKontoId,
+        string? text,
+        CancellationToken cancellationToken = default)
+    {
+        if (beitragId == Guid.Empty || verfasserKontoId == Guid.Empty)
+        {
+            return new BeitragBearbeitenErgebnis(false, null, null, BeitragAnlegenFehler.Eingabe);
+        }
+
+        if (!BeitragRegeln.IstTextGueltig(text))
+        {
+            return new BeitragBearbeitenErgebnis(false, null, null, BeitragAnlegenFehler.Eingabe);
+        }
+
+        var beitrag = await _beitraege.LesenAsync(beitragId);
+        if (beitrag is null)
+        {
+            return new BeitragBearbeitenErgebnis(false, null, null, BeitragAnlegenFehler.NichtGefunden);
+        }
+
+        if (beitrag.Zustand is BeitragRegeln.ZustandWiderrufen or BeitragRegeln.ZustandGeloescht)
+        {
+            return new BeitragBearbeitenErgebnis(false, null, null, BeitragAnlegenFehler.NichtGefunden);
+        }
+
+        if (beitrag.VerfasserKontoId != verfasserKontoId)
+        {
+            return new BeitragBearbeitenErgebnis(false, null, null, BeitragAnlegenFehler.NichtErlaubt);
+        }
+
+        if (beitrag.Text == text)
+        {
+            return new BeitragBearbeitenErgebnis(
+                false, beitrag.Zustand, beitrag.BearbeitetAm, BeitragAnlegenFehler.Keiner);
+        }
+
+        var jetzt = DateTimeOffset.UtcNow;
+        var geaendert = await _beitraege.BearbeitenAsync(beitragId, verfasserKontoId, text!, jetzt);
+        if (!geaendert)
+        {
+            return new BeitragBearbeitenErgebnis(false, null, null, BeitragAnlegenFehler.NichtGefunden);
+        }
+
+        return new BeitragBearbeitenErgebnis(true, beitrag.Zustand, jetzt, BeitragAnlegenFehler.Keiner);
     }
 }

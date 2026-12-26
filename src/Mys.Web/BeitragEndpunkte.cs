@@ -27,6 +27,14 @@ public sealed record BeitragAntwortAntwort(
     [property: JsonPropertyName("zustand")] string Zustand,
     [property: JsonPropertyName("veroeffentlicht_am")] DateTimeOffset? VeroeffentlichtAm);
 
+public sealed record BeitragBearbeitenAnfrage(
+    [property: JsonPropertyName("text")] string? Text);
+
+public sealed record BeitragBearbeitenAntwort(
+    [property: JsonPropertyName("beitrag_id")] Guid BeitragId,
+    [property: JsonPropertyName("zustand")] string Zustand,
+    [property: JsonPropertyName("bearbeitet_am")] DateTimeOffset? BearbeitetAm);
+
 /// <summary>
 /// HTTP-Endpunkt fuer das Anlegen eines Aushangs (M06, E29; docs/01-mys-schnittstelle.md § 2).
 /// Basis /api/mys/v1. Die Rechtepruefung sitzt im Dienst (V4); die Kernregeln werden ueber
@@ -54,6 +62,9 @@ public static class BeitragEndpunkte
             .AddEndpointFilter<SitzungFilter>();
 
         gruppe.MapDelete("/beitraege/{beitragId:guid}", LoeschenAsync)
+            .AddEndpointFilter<SitzungFilter>();
+
+        gruppe.MapPatch("/beitraege/{beitragId:guid}", BearbeitenAsync)
             .AddEndpointFilter<SitzungFilter>();
     }
 
@@ -218,6 +229,49 @@ public static class BeitragEndpunkte
             // E-MYS-38/E-MYS-39: auch bei RWI-Ausfall 204; der Widerruf bleibt ausstehend
             // und wird vom Abgleichlauf nachgeholt.
             return Results.NoContent();
+        });
+    }
+
+    private static async Task<IResult> BearbeitenAsync(
+        Guid beitragId,
+        BeitragBearbeitenAnfrage? anfrage,
+        HttpContext http,
+        BeitragAblaeufe ablaeufe,
+        CancellationToken cancellationToken)
+    {
+        return await FuehreAus(http, async () =>
+        {
+            var kontext = SitzungKontextAus(http);
+
+            // E-MYS-40: keine Pruefung von KontoRegeln.DarfSchreiben; der Verfasser darf seinen
+            // Text berichtigen, auch wenn die Ortszugehoerigkeit entzogen wurde.
+            var ergebnis = await ablaeufe.BearbeitenAsync(
+                beitragId,
+                kontext.Konto.KontoId,
+                anfrage?.Text,
+                cancellationToken);
+
+            switch (ergebnis.Fehler)
+            {
+                case BeitragAnlegenFehler.NichtErlaubt:
+                    return ProblemHelfer.Fehler(
+                        http, 403, "nicht_erlaubt", "Nicht erlaubt",
+                        "Nur der Verfasser darf seinen Beitrag bearbeiten.");
+                case BeitragAnlegenFehler.NichtGefunden:
+                    return ProblemHelfer.Fehler(
+                        http, 404, "nicht_gefunden", "Nicht gefunden",
+                        "Der Beitrag ist unbekannt.");
+                case BeitragAnlegenFehler.Eingabe:
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "Text (10 bis 2000 Zeichen) ist Pflicht.");
+            }
+
+            // Kein RWI-Aufruf: die Indexkarte traegt keinen Text.
+            return Results.Ok(new BeitragBearbeitenAntwort(
+                beitragId,
+                ergebnis.Zustand ?? BeitragRegeln.ZustandVeroeffentlicht,
+                ergebnis.BearbeitetAm));
         });
     }
 

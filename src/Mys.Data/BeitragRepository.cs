@@ -565,6 +565,36 @@ public sealed class BeitragRepository
     }
 
     /// <summary>
+    /// Aendert nur den Text eines eigenen, nicht widerrufenen/geloeschten Beitrags (E-MYS-40).
+    /// Setzt bearbeitet_am und zuletzt_geaendert_am. Rueckgabe true, wenn eine Zeile geaendert wurde.
+    /// </summary>
+    public async Task<bool> BearbeitenAsync(
+        Guid beitragId,
+        Guid verfasserKontoId,
+        string text,
+        DateTimeOffset jetzt)
+    {
+        using var connection = _db.Oeffne();
+        var geaendert = await connection.ExecuteAsync(
+            """
+            UPDATE beitrag
+            SET text = @Text,
+                bearbeitet_am = @Jetzt,
+                zuletzt_geaendert_am = @Jetzt
+            WHERE beitrag_id = @BeitragId
+              AND verfasser_konto_id = @VerfasserKontoId
+              AND zustand NOT IN ('widerrufen', 'geloescht');
+            """, new
+        {
+            BeitragId = beitragId,
+            VerfasserKontoId = verfasserKontoId,
+            Text = text,
+            Jetzt = jetzt
+        });
+        return geaendert > 0;
+    }
+
+    /// <summary>
     /// Entfernt abgelaufene Idempotenz-Nachweise (gueltig_bis kleiner oder gleich jetzt, IDEMPOTENZ-01).
     /// </summary>
     public async Task<int> AnlegeSchutzBereinigenAsync(DateTimeOffset jetzt)
