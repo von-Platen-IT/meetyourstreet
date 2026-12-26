@@ -427,9 +427,7 @@ public class BeitragEndpunktTests
     [Fact]
     public void KeinSignalRInBeitragEndpunkten()
     {
-        var typ = Type.GetType("ItKuemmerer.MeetYourStreet.Web.BeitragEndpunkte");
-        Assert.NotNull(typ);
-        var felder = typ!.GetFields(
+        var felder = typeof(BeitragEndpunkte).GetFields(
             BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static);
         Assert.DoesNotContain(felder, f =>
             f.FieldType.Name.Contains("Hub", StringComparison.OrdinalIgnoreCase)

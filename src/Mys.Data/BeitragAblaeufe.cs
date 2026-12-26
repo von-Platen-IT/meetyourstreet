@@ -3,6 +3,25 @@ using ItKuemmerer.MeetYourStreet.Core.Rwi;
 
 namespace ItKuemmerer.MeetYourStreet.Data;
 
+/// <summary>Fehlerart beim Anlegen eines Aushangs (M06, E29).</summary>
+public enum BeitragAnlegenFehler
+{
+    Keiner,
+    Eingabe,
+    Konflikt,
+    Ausfall
+}
+
+/// <summary>
+/// Ergebnis des Anlegevorgangs (M06, E29): Kennung, neu/wiederholt, veroeffentlicht/gesichert
+/// und Fehlerart.
+/// </summary>
+public sealed record BeitragAnlegenErgebnis(
+    Guid? BeitragId,
+    bool Neu,
+    bool Veroeffentlicht,
+    BeitragAnlegenFehler Fehler);
+
 /// <summary>
 /// Ablauf WP-05 Teil 2: den gesicherten Beitrag indexieren (E29, E-MYS-11 bis E-MYS-13).
 /// Der Zustand bleibt unveroeffentlicht; Veroeffentlichen folgt in Teil 3.
@@ -24,6 +43,98 @@ public sealed class BeitragAblaeufe
         _orte = orte;
         _rwi = rwi;
         _heimatadresse = heimatadresse;
+    }
+
+    /// <summary>
+    /// Legt einen Aushang an (M06, E29): prueft Text und Art, sichert lokal, indexiert und
+    /// veroeffentlicht. Der Ort ist die bestaetigte Ortszugehoerigkeit des Kontos. Derselbe
+    /// idempotenz_schluessel mit demselben Inhalt liefert denselben Beitrag (wiederholt);
+    /// abweichender Inhalt ist ein Konflikt. Bei RWI-Ausfall bleibt der Beitrag lokal gesichert
+    /// (unveroeffentlicht/nicht_indexiert) und der Abgleichlauf holt die Veroeffentlichung nach.
+    /// </summary>
+    public async Task<BeitragAnlegenErgebnis> AnlegenAsync(
+        Guid verfasserKontoId,
+        Guid ortId,
+        string? art,
+        string? text,
+        string? idempotenzSchluessel,
+        CancellationToken cancellationToken = default)
+    {
+        if (verfasserKontoId == Guid.Empty || ortId == Guid.Empty)
+        {
+            return new BeitragAnlegenErgebnis(null, false, false, BeitragAnlegenFehler.Eingabe);
+        }
+
+        if (string.IsNullOrWhiteSpace(art))
+        {
+            return new BeitragAnlegenErgebnis(null, false, false, BeitragAnlegenFehler.Eingabe);
+        }
+
+        if (!BeitragRegeln.IstTextGueltig(text))
+        {
+            return new BeitragAnlegenErgebnis(null, false, false, BeitragAnlegenFehler.Eingabe);
+        }
+
+        if (string.IsNullOrWhiteSpace(idempotenzSchluessel))
+        {
+            return new BeitragAnlegenErgebnis(null, false, false, BeitragAnlegenFehler.Eingabe);
+        }
+
+        var jetzt = DateTimeOffset.UtcNow;
+        var eintrag = new BeitragEintrag
+        {
+            VerfasserKontoId = verfasserKontoId,
+            OrtId = ortId,
+            Art = art,
+            Text = text,
+            Zustand = BeitragRegeln.ZustandUnveroeffentlicht,
+            VeroeffentlichungsStatus = BeitragRegeln.VeroeffentlichungsStatusNichtIndexiert,
+            IdempotenzSchluessel = idempotenzSchluessel,
+            ErstelltAm = jetzt,
+            ZuletztGeaendertAm = jetzt
+        };
+
+        Guid beitragId;
+        try
+        {
+            beitragId = await _beitraege.SichernAsync(eintrag);
+        }
+        catch (BeitragKonfliktException)
+        {
+            return new BeitragAnlegenErgebnis(null, false, false, BeitragAnlegenFehler.Konflikt);
+        }
+
+        var gespeichert = await _beitraege.LesenAsync(beitragId);
+        var neu = gespeichert is not null
+            && gespeichert.ErstelltAm.ToUnixTimeMilliseconds() == jetzt.ToUnixTimeMilliseconds();
+
+        if (gespeichert is not null && gespeichert.Zustand == BeitragRegeln.ZustandVeroeffentlicht)
+        {
+            return new BeitragAnlegenErgebnis(beitragId, neu, true, BeitragAnlegenFehler.Keiner);
+        }
+
+        bool indexiert;
+        try
+        {
+            indexiert = await IndexierenAsync(beitragId, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return new BeitragAnlegenErgebnis(beitragId, neu, false, BeitragAnlegenFehler.Ausfall);
+        }
+
+        if (!indexiert)
+        {
+            return new BeitragAnlegenErgebnis(beitragId, neu, false, BeitragAnlegenFehler.Ausfall);
+        }
+
+        var veroeffentlicht = await VeroeffentlichenAsync(beitragId);
+        if (!veroeffentlicht)
+        {
+            return new BeitragAnlegenErgebnis(beitragId, neu, false, BeitragAnlegenFehler.Ausfall);
+        }
+
+        return new BeitragAnlegenErgebnis(beitragId, neu, true, BeitragAnlegenFehler.Keiner);
     }
 
     /// <summary>

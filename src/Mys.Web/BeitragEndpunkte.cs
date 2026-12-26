@@ -1,0 +1,125 @@
+using System.Text.Json.Serialization;
+using ItKuemmerer.MeetYourStreet.Core;
+using ItKuemmerer.MeetYourStreet.Data;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+
+namespace ItKuemmerer.MeetYourStreet.Web;
+
+public sealed record BeitragAnlegenAnfrage(
+    [property: JsonPropertyName("text")] string? Text,
+    [property: JsonPropertyName("art")] string? Art,
+    [property: JsonPropertyName("idempotenz_schluessel")] string? IdempotenzSchluessel);
+
+public sealed record BeitragAnlegenAntwort(
+    [property: JsonPropertyName("beitrag_id")] Guid BeitragId,
+    [property: JsonPropertyName("zustand")] string Zustand,
+    [property: JsonPropertyName("veroeffentlicht_am")] DateTimeOffset? VeroeffentlichtAm);
+
+/// <summary>
+/// HTTP-Endpunkt fuer das Anlegen eines Aushangs (M06, E29; docs/01-mys-schnittstelle.md § 2).
+/// Basis /api/mys/v1. Die Rechtepruefung sitzt im Dienst (V4); die Kernregeln werden ueber
+/// den Ablauf aufgerufen, nicht im Web nachgebaut (V2). Der Ort ist die bestaetigte
+/// Ortszugehoerigkeit des Kontos, kein freies Ortsfeld. Kein SignalR, kein RWI-Aufruf im Web.
+/// </summary>
+public static class BeitragEndpunkte
+{
+    public const string Basis = "/api/mys/v1";
+
+    public static void Map(IEndpointRouteBuilder endpoints)
+    {
+        var gruppe = endpoints.MapGroup(Basis)
+            .AddEndpointFilter(async (context, next) =>
+            {
+                // Private Antworten duerfen nicht zwischengespeichert werden (README § 3.9).
+                context.HttpContext.Response.Headers.CacheControl = "no-store";
+                return await next(context);
+            });
+
+        gruppe.MapPost("/beitraege", AnlegenAsync)
+            .AddEndpointFilter<SitzungFilter>();
+    }
+
+    private static async Task<IResult> AnlegenAsync(
+        BeitragAnlegenAnfrage? anfrage,
+        HttpContext http,
+        MysDb db,
+        BeitragAblaeufe ablaeufe,
+        CancellationToken cancellationToken)
+    {
+        return await FuehreAus(http, async () =>
+        {
+            var kontext = SitzungKontextAus(http);
+            if (!KontoRegeln.DarfSchreiben(kontext.Konto.Zustand, kontext.Konto.OrtszugehoerigkeitStatus))
+            {
+                return ProblemHelfer.Fehler(
+                    http, 403, "nicht_bestaetigt", "Nicht bestaetigt",
+                    "Ein Aushang erfordert eine bestaetigte Ortszugehoerigkeit.");
+            }
+
+            if (kontext.Konto.OrtId is null || kontext.Konto.OrtId == Guid.Empty)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 403, "nicht_bestaetigt", "Nicht bestaetigt",
+                    "Dem Konto ist kein Ort zugeordnet.");
+            }
+
+            var ergebnis = await ablaeufe.AnlegenAsync(
+                kontext.Konto.KontoId,
+                kontext.Konto.OrtId.Value,
+                anfrage?.Art,
+                anfrage?.Text,
+                anfrage?.IdempotenzSchluessel,
+                cancellationToken);
+
+            switch (ergebnis.Fehler)
+            {
+                case BeitragAnlegenFehler.Eingabe:
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "Text (10 bis 2000 Zeichen), Art und idempotenz_schluessel sind Pflicht.");
+                case BeitragAnlegenFehler.Konflikt:
+                    return ProblemHelfer.Fehler(
+                        http, 409, "beitrag_konflikt", "Beitrag besteht bereits",
+                        "Der idempotenz_schluessel ist mit abweichendem Inhalt belegt.");
+                case BeitragAnlegenFehler.Ausfall:
+                    return Results.Json(
+                        new BeitragAnlegenAntwort(
+                            ergebnis.BeitragId!.Value,
+                            BeitragRegeln.ZustandUnveroeffentlicht,
+                            null),
+                        statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+
+            var gelesen = await new BeitragRepository(db).LesenAsync(ergebnis.BeitragId!.Value);
+            return Results.Json(
+                new BeitragAnlegenAntwort(
+                    ergebnis.BeitragId.Value,
+                    gelesen?.Zustand ?? BeitragRegeln.ZustandVeroeffentlicht,
+                    gelesen?.VeroeffentlichtAm),
+                statusCode: ergebnis.Neu
+                    ? StatusCodes.Status201Created
+                    : StatusCodes.Status200OK);
+        });
+    }
+
+    private static SitzungKontext SitzungKontextAus(HttpContext http) =>
+        (SitzungKontext)http.Items[SitzungFilter.ItemSchluessel]!;
+
+    private static async Task<IResult> FuehreAus(HttpContext http, Func<Task<IResult>> aktion)
+    {
+        try
+        {
+            return await aktion();
+        }
+        catch (ArgumentException ex)
+        {
+            return ProblemHelfer.Fehler(http, 400, "eingabe", "Ungueltige Eingabe", ex.Message);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ProblemHelfer.Fehler(http, 400, "vorgang_nicht_moeglich", "Vorgang nicht moeglich", ex.Message);
+        }
+    }
+}

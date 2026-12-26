@@ -34,6 +34,7 @@ public static class DependencyInjection
         KontaktEndpunkte.Map(endpoints);
         HilfeEndpunkte.Map(endpoints);
         InitiativeEndpunkte.Map(endpoints);
+        BeitragEndpunkte.Map(endpoints);
         return endpoints;
     }
 }
