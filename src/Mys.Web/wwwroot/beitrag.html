@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="de" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Beitrag</title>
+  <link rel="stylesheet" href="/lib/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div x-data="beitrag" x-cloak>
+    <header class="border-bottom">
+      <div class="container py-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <a class="btn btn-outline-secondary" href="/">Zurück zur Nachbarschaft</a>
+          <h1 class="h4 mb-0">Beitrag</h1>
+          <span class="badge text-bg-secondary" x-text="ort ? ort.name : 'Ort wählen'"></span>
+          <span class="badge" :class="meta.mys ? 'text-bg-success' : 'text-bg-danger'"
+                x-text="meta.mys ? 'mys erreichbar' : 'mys nicht erreichbar'"></span>
+          <span class="badge" :class="meta.rwi ? 'text-bg-success' : 'text-bg-warning'"
+                x-text="meta.rwi ? 'RWI erreichbar' : 'RWI nicht erreichbar'"></span>
+          <button type="button" class="btn btn-outline-primary ms-auto"
+                  @click="weiterempfehlen()">Weiterempfehlen</button>
+          <button type="button" class="btn btn-outline-secondary"
+                  @click="themaWechseln()" x-text="dunkel ? 'Hell' : 'Dunkel'"></button>
+        </div>
+        <div class="small text-body-secondary mt-1" x-show="konto"
+             x-text="konto ? 'Angemeldet als ' + (konto.anzeigename || '') : ''"></div>
+      </div>
+    </header>
+
+    <main class="container py-3">
+      <div class="alert alert-warning" role="status" x-show="meta && !meta.rwi">
+        Der Finder ist gerade nicht erreichbar. Bekannte Ortsbeiträge bleiben lesbar.
+      </div>
+
+      <div class="alert alert-info" role="status" x-show="kopiert">
+        Die Adresse wurde kopiert.
+      </div>
+      <div class="mb-3" x-show="adresseZeigen">
+        <label class="form-label" for="weiterempfehlen-adresse">Adresse zum Weiterempfehlen</label>
+        <input id="weiterempfehlen-adresse" type="text" class="form-control" readonly
+               :value="adresse" @focus="$event.target.select()">
+      </div>
+
+      <section aria-live="polite">
+        <p class="text-body-secondary" x-show="zustand === 'laedt'">Beitrag wird geladen …</p>
+
+        <div class="alert alert-danger" role="alert" x-show="zustand === 'fehler'">
+          <p class="mb-1" x-text="fehlerText"></p>
+          <p class="small mb-2" x-text="fehlerCode ? 'Technischer Code: ' + fehlerCode : ''"></p>
+          <button type="button" class="btn btn-outline-danger" @click="erneutVersuchen()">Erneut versuchen</button>
+        </div>
+
+        <div class="alert alert-secondary" role="status" x-show="zustand === 'unbekannt'">
+          <p class="mb-1" x-text="fehlerText"></p>
+          <p class="small mb-2" x-text="fehlerCode ? 'Technischer Code: ' + fehlerCode : ''"></p>
+          <a class="btn btn-outline-secondary" href="/">Zurück zur Nachbarschaft</a>
+        </div>
+
+        <div x-show="zustand === 'gefuellt'">
+          <article class="card mb-3">
+            <div class="card-body">
+              <div class="d-flex flex-wrap gap-2 small text-body-secondary">
+                <span class="badge text-bg-light" x-text="beitrag ? beitrag.art : ''"></span>
+                <span x-text="beitrag ? zeitText(beitrag.veroeffentlicht_am) : ''"></span>
+                <span x-text="beitrag ? (beitrag.anzeigename || 'Unbekannt') : ''"></span>
+                <span x-show="beitrag && beitrag.bearbeitet_am">bearbeitet</span>
+              </div>
+              <p class="mb-1 beitrag-text" x-text="beitrag ? beitrag.text : ''"></p>
+              <div class="small text-body-secondary mt-2">
+                <span x-text="beitrag ? (istFremderOrt() ? 'aus ' + (beitrag.ort || '') : (beitrag.ort || '')) : ''"></span>
+              </div>
+            </div>
+          </article>
+
+          <section class="mb-3">
+            <h2 class="h5">Antworten</h2>
+            <p class="text-body-secondary" x-show="antworten.length === 0">
+              Dieser Beitrag hat noch keine Antworten.
+            </p>
+            <ul class="list-group" x-show="antworten.length > 0">
+              <template x-for="a in antworten" :key="a.beitrag_id">
+                <li class="list-group-item">
+                  <div class="d-flex flex-wrap gap-2 small text-body-secondary">
+                    <span x-text="a.anzeigename || 'Unbekannt'"></span>
+                    <span x-text="zeitText(a.veroeffentlicht_am)"></span>
+                    <span x-show="a.bearbeitet_am">bearbeitet</span>
+                  </div>
+                  <p class="mb-0 beitrag-text" x-text="a.text"></p>
+                </li>
+              </template>
+            </ul>
+          </section>
+
+          <section class="mb-3">
+            <h2 class="h5">Aktionen</h2>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Antworten <span class="small">(folgt)</span></button>
+              <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Ich helfe <span class="small">(folgt)</span></button>
+              <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Ich mache mit <span class="small">(folgt)</span></button>
+              <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Beitritt <span class="small">(folgt)</span></button>
+              <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Privater Kontakt <span class="small">(folgt)</span></button>
+              <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Danke <span class="small">(folgt)</span></button>
+              <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Melden <span class="small">(folgt)</span></button>
+              <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Blockieren <span class="small">(folgt)</span></button>
+              <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Bearbeiten <span class="small">(folgt)</span></button>
+              <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Löschen <span class="small">(folgt)</span></button>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-top py-3">
+      <div class="container small text-body-secondary">Beitrag</div>
+    </footer>
+  </div>
+
+  <script src="/app.js" defer></script>
+  <script src="/beitrag.js" defer></script>
+  <script src="/lib/bootstrap/bootstrap.bundle.min.js" defer></script>
+  <script src="/lib/alpinejs/alpine.min.js" defer></script>
+</body>
+</html>

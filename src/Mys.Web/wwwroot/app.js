@@ -1,4 +1,4 @@
-/* MeetYourStreet · A2 Meine Nachbarschaft (U2, U3, E-MYS-57, E-MYS-58).
+/* MeetYourStreet · gemeinsame Helfer und A2 Meine Nachbarschaft (U2, U3, E-MYS-57, E-MYS-58, E-MYS-59).
    Der Browser zeigt und schickt nur; Regeln und Rechte prueft der Dienst.
    Kein Einfuegen von Fremdtext als Auszeichnung, keine absoluten Adressen. */
 (function () {
@@ -6,6 +6,7 @@
 
   var ORT_SCHLUESSEL = 'mys.ort';
   var THEMA_SCHLUESSEL = 'mys.thema';
+  var API_BASIS = '/api/mys/v1';
 
   function leseOrt() {
     try {
@@ -103,6 +104,21 @@
     });
   }
 
+  window.Mys = {
+    API_BASIS: API_BASIS,
+    leseOrt: leseOrt,
+    speichereOrt: speichereOrt,
+    leseThema: leseThema,
+    speichereThema: speichereThema,
+    setzeThema: setzeThema,
+    tagBeginn: tagBeginn,
+    tagEnde: tagEnde,
+    alsIso: alsIso,
+    textAnfang: textAnfang,
+    zeitText: zeitText,
+    fehlerAus: fehlerAus
+  };
+
   document.addEventListener('alpine:init', function () {
     Alpine.data('nachbarschaft', function () {
       return {
@@ -129,9 +145,9 @@
         dunkel: false,
 
         async init() {
-          this.dunkel = leseThema() === 'dark';
-          setzeThema(this.dunkel ? 'dark' : 'light');
-          this.ort = leseOrt();
+          this.dunkel = Mys.leseThema() === 'dark';
+          Mys.setzeThema(this.dunkel ? 'dark' : 'light');
+          this.ort = Mys.leseOrt();
           await this.metaLaden();
           await this.kontoLaden();
           if (this.ort) {
@@ -143,7 +159,7 @@
 
         async metaLaden() {
           try {
-            var antwort = await fetch('/api/mys/v1/meta', { headers: { 'Accept': 'application/json' } });
+            var antwort = await fetch(Mys.API_BASIS + '/meta', { headers: { 'Accept': 'application/json' } });
             if (antwort.ok) {
               var daten = await antwort.json();
               this.meta = { mys: daten.mys === true, rwi: daten.rwi === true };
@@ -157,13 +173,13 @@
 
         async kontoLaden() {
           try {
-            var antwort = await fetch('/api/mys/v1/konto', { headers: { 'Accept': 'application/json' } });
+            var antwort = await fetch(Mys.API_BASIS + '/konto', { headers: { 'Accept': 'application/json' } });
             if (antwort.ok) {
               var daten = await antwort.json();
               this.konto = daten;
               if (daten.ort_id && daten.ort) {
                 this.ort = { ort_id: daten.ort_id, name: daten.ort };
-                speichereOrt(this.ort);
+                Mys.speichereOrt(this.ort);
               }
             } else {
               this.konto = null;
@@ -202,11 +218,11 @@
           }
 
           try {
-            var antwort = await fetch('/api/mys/v1/beitraege?' + parameter.toString(), {
+            var antwort = await fetch(Mys.API_BASIS + '/beitraege?' + parameter.toString(), {
               headers: { 'Accept': 'application/json' }
             });
             if (!antwort.ok) {
-              var fehler = await fehlerAus(antwort);
+              var fehler = await Mys.fehlerAus(antwort);
               this.fehlerText = fehler.text;
               this.fehlerCode = fehler.code;
               this.zustand = 'fehler';
@@ -238,12 +254,12 @@
         zeitraumBerechnen() {
           var jetzt = new Date();
           if (this.zeitachse === 'heute') {
-            return { von: alsIso(tagBeginn(jetzt)), bis: alsIso(tagEnde(jetzt)) };
+            return { von: Mys.alsIso(Mys.tagBeginn(jetzt)), bis: Mys.alsIso(Mys.tagEnde(jetzt)) };
           }
           if (this.zeitachse === '7tage') {
-            var start = tagBeginn(jetzt);
+            var start = Mys.tagBeginn(jetzt);
             start.setDate(start.getDate() - 6);
-            return { von: alsIso(start), bis: alsIso(tagEnde(jetzt)) };
+            return { von: Mys.alsIso(start), bis: Mys.alsIso(Mys.tagEnde(jetzt)) };
           }
           if (this.zeitachse === 'zeitraum') {
             var von = this.vonDatum ? new Date(this.vonDatum + 'T00:00:00') : null;
@@ -251,10 +267,10 @@
             if (bis) {
               bis.setDate(bis.getDate() + 1);
             }
-            return { von: alsIso(von), bis: alsIso(bis) };
+            return { von: Mys.alsIso(von), bis: Mys.alsIso(bis) };
           }
           if (this.zeitachse === 'aelter') {
-            return { von: null, bis: alsIso(tagBeginn(jetzt)) };
+            return { von: null, bis: Mys.alsIso(Mys.tagBeginn(jetzt)) };
           }
           return { von: null, bis: null };
         },
@@ -287,8 +303,8 @@
         themaWechseln() {
           this.dunkel = !this.dunkel;
           var thema = this.dunkel ? 'dark' : 'light';
-          setzeThema(thema);
-          speichereThema(thema);
+          Mys.setzeThema(thema);
+          Mys.speichereThema(thema);
         },
 
         async ortSuchen() {
@@ -307,11 +323,11 @@
             parameter.set('name', wert);
           }
           try {
-            var antwort = await fetch('/api/mys/v1/orte?' + parameter.toString(), {
+            var antwort = await fetch(Mys.API_BASIS + '/orte?' + parameter.toString(), {
               headers: { 'Accept': 'application/json' }
             });
             if (!antwort.ok) {
-              var fehler = await fehlerAus(antwort);
+              var fehler = await Mys.fehlerAus(antwort);
               this.suchFehler = fehler.text;
               return;
             }
@@ -331,7 +347,7 @@
           }
           this.nachbarnGeladen = true;
           try {
-            var antwort = await fetch('/api/mys/v1/orte/' + encodeURIComponent(this.ort.ort_id) + '/nachbarn', {
+            var antwort = await fetch(Mys.API_BASIS + '/orte/' + encodeURIComponent(this.ort.ort_id) + '/nachbarn', {
               headers: { 'Accept': 'application/json' }
             });
             if (!antwort.ok) {
@@ -350,7 +366,7 @@
             return;
           }
           this.ort = { ort_id: ort.ort_id, name: ort.name || '' };
-          speichereOrt(this.ort);
+          Mys.speichereOrt(this.ort);
           this.ortWechseln = false;
           this.suchErgebnis = [];
           this.suchWert = '';
@@ -371,11 +387,11 @@
         },
 
         textAnfang(text) {
-          return textAnfang(text);
+          return Mys.textAnfang(text);
         },
 
         zeitText(iso) {
-          return zeitText(iso);
+          return Mys.zeitText(iso);
         }
       };
     });

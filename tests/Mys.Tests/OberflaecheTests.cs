@@ -53,7 +53,9 @@ public class OberflaecheTests
     {
         "/",
         "/app.css",
-        "/app.js"
+        "/app.js",
+        "/beitrag.html",
+        "/beitrag.js"
     };
 
     [Fact]
@@ -110,8 +112,32 @@ public class OberflaecheTests
             Assert.DoesNotContain("Orsbeck", inhalt, StringComparison.OrdinalIgnoreCase);
         }
 
-        var js = await app.Client.GetStringAsync("/app.js");
-        Assert.DoesNotContain("innerHTML", js, StringComparison.Ordinal);
+        foreach (var pfad in EigenePfade)
+        {
+            var inhalt = await app.Client.GetStringAsync(pfad);
+            Assert.DoesNotContain("innerHTML", inhalt, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task BeitragsseiteWirdAusgeliefertUndUnbekannterBeitragIst404()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var seite = await app.Client.GetAsync("/beitrag.html");
+        Assert.Equal(HttpStatusCode.OK, seite.StatusCode);
+        Assert.Equal("text/html", seite.Content.Headers.ContentType?.MediaType);
+
+        var html = await seite.Content.ReadAsStringAsync();
+        Assert.Contains("Beitrag", html);
+        Assert.Contains("Zurück zur Nachbarschaft", html);
+        Assert.Contains("Antworten", html);
+
+        var skript = await app.Client.GetAsync("/beitrag.js");
+        Assert.Equal(HttpStatusCode.OK, skript.StatusCode);
+
+        var unbekannt = await app.Client.GetAsync($"/api/mys/v1/beitraege/{Guid.NewGuid()}");
+        Assert.Equal(HttpStatusCode.NotFound, unbekannt.StatusCode);
     }
 
     [Fact]

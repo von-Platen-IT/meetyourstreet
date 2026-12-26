@@ -97,7 +97,7 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 4. **Hinweisstreifen:** „Neue Beiträge anzeigen“ (ohne Sprung der Leseposition) · bei RWI-Ausfall der RWI-Hinweis · bei unterbrochener Echtzeit der Echtzeitstatus.
 5. **Liste:** je Beitrag Art, Zeit, Anzeigename, Textanfang; ein Griff öffnet A3. „Ältere laden“ am Ende.
 6. **Schreiben:** ein gemeinsamer Knopf „Schreiben“ öffnet A4 mit passender Vorauswahl.
-7. **Ort ohne Konto (E-MYS-57):** Der angezeigte Ort ist der im Browser gemerkte Ort (`localStorage`), gewählt über die Ortssuche oder „Orte in der Nähe“; bei gültiger Sitzung gilt der Heim-Ort aus `GET /api/mys/v1/konto` und überschreibt den gemerkten Ort. Ist kein Ort gemerkt, zeigt A2 den Zustand „Ort wählen“ und lädt keine Beiträge; es gibt keinen serverseitigen Standardort und keinen Ersatzwert (A5).
+7. **Ort ohne Konto (E-MYS-57):** Der angezeigte Ort ist der im Browser gemerkte Ort (`localStorage`), gewählt über die Ortssuche oder „Orte in der Nähe“; bei gültiger Sitzung gilt der Heim-Ort aus `GET /api/mys/v1/konto` und überschreibt den gemerkten Ort. Ist kein Ort gemerkt, zeigt A2 den Zustand „Ort wählen“ und lädt keine Beiträge; es gibt keinen serverseitigen Standardort und keinen Ersatzwert (A5). Bei fremdem Ort erscheint der Hinweis „Du schaust in <Ortsname> hinein“ samt Knopf „Zurück zu meinem Ort“ (M10).
 
 ### 4.3 Unterschiede am Rechner
 
@@ -166,6 +166,7 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 4. **Antworten:** chronologisch; öffentliche Antworten mit Anzeigename und Text; gelöschte Elternbeiträge als neutraler Platzhalter ohne Namen und Text, Antworten bleiben erhalten.
 5. **Weitere Aktionen:** „Privater Kontakt“ (M23), „Melden“ (M25), „Blockieren“ (M25), „Bearbeiten“/„Löschen“ nur beim eigenen Beitrag.
 6. **Empfängerkreis:** vor dem Senden ausdrücklich „Öffentlich für alle“, „Nur für Mitglieder“ oder Name des Gegenübers.
+7. **Sichtbar-abgeschaltet bis zum eigenen Paket:** Die schreibenden Aktionen aus § 5.2/§ 5.4 (Antworten, Hauptaktion, Beitritt, privater Kontakt, Melden, Blockieren, Bearbeiten, Löschen, „Danke“) erscheinen sichtbar, aber abgeschaltet mit dem Zusatz „folgt“ — ohne Ziel und ohne Aufruf. Nur „Weiterempfehlen“ ist bedienbar.
 
 ### 5.3 Unterschiede am Rechner
 
@@ -187,9 +188,11 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 | 8 | „Melden“ / „Blockieren“ | Vertrauliche Meldung; Blockieren wirkt sofort (M25) |
 | 9 | „Bearbeiten“ / „Löschen“ | Nur eigener Beitrag; Löschen entfernt Text und Verfasserzuordnung (M09, ZM5) |
 
+Bis zu ihren Paketen erscheinen die schreibenden Aktionen aus dieser Tabelle (2–5, 7–9) sichtbar, aber abgeschaltet mit dem Zusatz „folgt“ — ohne Ziel und ohne Aufruf; nur „Weiterempfehlen“ (6) ist bedienbar.
+
 ### 5.5 Datenbindungen
 
-- **Beitrag:** fester Permalink; Art, Zeit, Anzeigename, Text, Ort, Herkunft, Bearbeitungshinweis.
+- **Beitrag:** fester Permalink; Art, Zeit, Anzeigename, Text, Ort, Herkunft, Bearbeitungshinweis. Die feste Adresse ist `/beitrag.html?id=<beitrag_id>` (Abfrageparameter, kein Pfadsegment; E-MYS-59). Die gemeinsamen Helfer liegen einmal in `app.js` unter `window.Mys`; die Seitenkomponenten liegen in `app.js` (A2) und `beitrag.js` (A3); `beitrag.html` lädt `app.js` und `beitrag.js` (E-MYS-59).
 - **Antworten:** chronologisch; `elternbeitrag_id`; gelöschter Elternbeitrag als neutraler Platzhalter ohne Namen und Text.
 - **Thema:** optionale Zuordnung (M14); Themenseite listet das Bündel über alle Orte.
 - **Hilfegesuch:** Stand `gesucht`, `hilfe_gefunden`, `erledigt`; nur `gesucht` in der offenen Liste; keine öffentliche Nennung der helfenden Person (M34).
