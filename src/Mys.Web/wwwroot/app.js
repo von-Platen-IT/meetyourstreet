@@ -1,6 +1,6 @@
 /* MeetYourStreet · A2 Meine Nachbarschaft (U2, U3, E-MYS-57, E-MYS-58).
    Der Browser zeigt und schickt nur; Regeln und Rechte prueft der Dienst.
-   Kein innerHTML mit Fremdtext, keine absoluten Adressen. */
+   Kein Einfuegen von Fremdtext als Auszeichnung, keine absoluten Adressen. */
 (function () {
   'use strict';
 

@@ -1,16 +1,48 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting.StaticWebAssets;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Primitives;
 
 namespace ItKuemmerer.MeetYourStreet.Web;
 
 /// <summary>
-/// Liefert die statischen Oberflaechen-Dateien aus wwwroot aus (E-MYS-58, V2, V5).
-/// Kein Serverzustand, keine Razor-Seiten; Mys.Api verdrahtet nur.
+/// Liefert die statischen Oberflaechen-Dateien aus wwwroot der Bibliothek unter dem
+/// Wurzelpfad aus (E-MYS-58, V2, V5). Kein Serverzustand, keine Razor-Seiten;
+/// Mys.Api verdrahtet nur.
 /// </summary>
 public static class MysOberflaeche
 {
+    private const string InhaltsPraefix = "_content/ItKuemmerer.MeetYourStreet.Web";
+
     public static void Verdrahte(WebApplication app)
     {
-        app.UseDefaultFiles();
-        app.UseStaticFiles();
+        // Die statischen Webinhalte der Bibliothek liegen im Static-Web-Assets-Manifest
+        // unter _content/<Assembly>. Fuer die Oberflaeche werden sie am Wurzelpfad
+        // angeboten, damit /, /app.css, /app.js und /lib/... erreichbar sind.
+        StaticWebAssetsLoader.UseStaticWebAssets(app.Environment, app.Configuration);
+        var provider = new UnterpfadFileProvider(app.Environment.WebRootFileProvider, InhaltsPraefix);
+        app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = provider });
+        app.UseStaticFiles(new StaticFileOptions { FileProvider = provider });
+    }
+
+    private sealed class UnterpfadFileProvider : IFileProvider
+    {
+        private readonly IFileProvider _inner;
+        private readonly string _praefix;
+
+        public UnterpfadFileProvider(IFileProvider inner, string praefix)
+        {
+            _inner = inner;
+            _praefix = praefix.TrimEnd('/') + "/";
+        }
+
+        public IFileInfo GetFileInfo(string subpath) =>
+            _inner.GetFileInfo(_praefix + subpath.TrimStart('/'));
+
+        public IDirectoryContents GetDirectoryContents(string subpath) =>
+            _inner.GetDirectoryContents(_praefix + subpath.TrimStart('/'));
+
+        public IChangeToken Watch(string filter) =>
+            _inner.Watch(_praefix + filter.TrimStart('/'));
     }
 }
