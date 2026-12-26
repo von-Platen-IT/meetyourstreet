@@ -52,6 +52,9 @@ public static class BeitragEndpunkte
 
         gruppe.MapPost("/beitraege/{beitragId:guid}/antworten", AntwortenAsync)
             .AddEndpointFilter<SitzungFilter>();
+
+        gruppe.MapDelete("/beitraege/{beitragId:guid}", LoeschenAsync)
+            .AddEndpointFilter<SitzungFilter>();
     }
 
     private static async Task<IResult> AnlegenAsync(
@@ -176,6 +179,45 @@ public static class BeitragEndpunkte
                 statusCode: ergebnis.Neu
                     ? StatusCodes.Status201Created
                     : StatusCodes.Status200OK);
+        });
+    }
+
+    private static async Task<IResult> LoeschenAsync(
+        Guid beitragId,
+        HttpContext http,
+        BeitragAblaeufe ablaeufe,
+        CancellationToken cancellationToken)
+    {
+        return await FuehreAus(http, async () =>
+        {
+            var kontext = SitzungKontextAus(http);
+
+            // E-MYS-39: keine Pruefung von KontoRegeln.DarfSchreiben; der Verfasser darf seinen
+            // Beitrag entfernen, auch wenn die Ortszugehoerigkeit entzogen wurde.
+            var ergebnis = await ablaeufe.LoeschenAsync(
+                beitragId,
+                kontext.Konto.KontoId,
+                cancellationToken);
+
+            switch (ergebnis.Fehler)
+            {
+                case BeitragAnlegenFehler.NichtErlaubt:
+                    return ProblemHelfer.Fehler(
+                        http, 403, "nicht_erlaubt", "Nicht erlaubt",
+                        "Nur der Verfasser darf seinen Beitrag loeschen.");
+                case BeitragAnlegenFehler.NichtGefunden:
+                    return ProblemHelfer.Fehler(
+                        http, 404, "nicht_gefunden", "Nicht gefunden",
+                        "Der Beitrag ist unbekannt.");
+                case BeitragAnlegenFehler.Eingabe:
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "Die Beitragskennung ist ungueltig.");
+            }
+
+            // E-MYS-38/E-MYS-39: auch bei RWI-Ausfall 204; der Widerruf bleibt ausstehend
+            // und wird vom Abgleichlauf nachgeholt.
+            return Results.NoContent();
         });
     }
 
