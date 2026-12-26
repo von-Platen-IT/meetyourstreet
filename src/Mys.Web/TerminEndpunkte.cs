@@ -1,8 +1,10 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
 using ItKuemmerer.MeetYourStreet.Core;
 using ItKuemmerer.MeetYourStreet.Data;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 
 namespace ItKuemmerer.MeetYourStreet.Web;
@@ -56,8 +58,11 @@ public sealed record TerminAntwort(
     [property: JsonPropertyName("erstellt_am")] DateTimeOffset ErstelltAm,
     [property: JsonPropertyName("zuletzt_geaendert_am")] DateTimeOffset ZuletztGeaendertAm);
 
+public sealed record TerminListeAntwort(
+    [property: JsonPropertyName("termine")] IReadOnlyList<TerminAntwort> Termine);
+
 /// <summary>
-/// HTTP-Endpunkte fuer den oeffentlichen Ortskalender (M35; E-MYS-42 bis E-MYS-44).
+/// HTTP-Endpunkte fuer den oeffentlichen Ortskalender (M35; E-MYS-42 bis E-MYS-45).
 /// Basis /api/mys/v1. Die Rechtepruefung sitzt im Dienst (V4); die Kernregeln
 /// werden ueber die Ablaeufe aufgerufen, nicht im Web nachgebaut (V2).
 /// Kein SignalR, kein RWI-Aufruf im Web.
@@ -76,12 +81,86 @@ public static class TerminEndpunkte
                 return await next(context);
             });
 
+        gruppe.MapGet("/termine", ListeAsync)
+            .AddEndpointFilter<SitzungFilter>();
         gruppe.MapPost("/termine", AnlegenAsync)
             .AddEndpointFilter<SitzungFilter>();
         gruppe.MapPatch("/termine/{terminId:guid}", BearbeitenAsync)
             .AddEndpointFilter<SitzungFilter>();
         gruppe.MapPost("/termine/{terminId:guid}/absagen", AbsagenAsync)
             .AddEndpointFilter<SitzungFilter>();
+    }
+
+    private static async Task<IResult> ListeAsync(
+        [FromQuery(Name = "ort_id")] Guid? ortId,
+        [FromQuery(Name = "von")] string? von,
+        [FromQuery(Name = "bis")] string? bis,
+        [FromQuery(Name = "zeitzone")] string? zeitzone,
+        HttpContext http,
+        MysDb db,
+        CancellationToken cancellationToken)
+    {
+        return await FuehreAus(http, async () =>
+        {
+            if (ortId is null || ortId == Guid.Empty)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 400, "eingabe", "Ungueltige Eingabe",
+                    "ort_id ist Pflicht und muss eine gueltige Kennung sein.");
+            }
+
+            var zone = string.IsNullOrWhiteSpace(zeitzone) ? "Europe/Berlin" : zeitzone;
+            if (!TerminRegeln.IstZeitzoneGueltig(zone))
+            {
+                return ProblemHelfer.Fehler(
+                    http, 400, "eingabe", "Ungueltige Eingabe",
+                    "Die Zeitzone ist unbekannt.");
+            }
+
+            var hatVon = !string.IsNullOrWhiteSpace(von);
+            var hatBis = !string.IsNullOrWhiteSpace(bis);
+            if (hatVon != hatBis)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 400, "eingabe", "Ungueltige Eingabe",
+                    "von und bis sind gemeinsam oder gar nicht anzugeben.");
+            }
+
+            var tz = TimeZoneInfo.FindSystemTimeZoneById(zone);
+            DateOnly vonDatum;
+            DateOnly bisDatum;
+            if (!hatVon)
+            {
+                vonDatum = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, tz).DateTime);
+                bisDatum = vonDatum;
+            }
+            else
+            {
+                if (!DateOnly.TryParseExact(von, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out vonDatum)
+                    || !DateOnly.TryParseExact(bis, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out bisDatum))
+                {
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "von und bis muessen im Format JJJJ-MM-TT angegeben werden.");
+                }
+
+                if (bisDatum < vonDatum)
+                {
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "bis darf nicht vor von liegen.");
+                }
+            }
+
+            var vonLokal = vonDatum.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
+            var bisLokal = bisDatum.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
+            var vonUtc = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(vonLokal, tz), TimeSpan.Zero);
+            var bisUtc = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(bisLokal, tz), TimeSpan.Zero);
+
+            var liste = await new TerminRepository(db).ListeOeffentlicherAsync(
+                ortId.Value, vonUtc, bisUtc);
+            return Results.Ok(new TerminListeAntwort(liste.Select(Mappe).ToList()));
+        });
     }
 
     private static async Task<IResult> AnlegenAsync(

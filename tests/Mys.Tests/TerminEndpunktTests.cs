@@ -471,4 +471,256 @@ public class TerminEndpunktTests
         Assert.Equal(abgesagtAm, nachher!.AbgesagtAm);
         Assert.Equal("Veranstalter krank", nachher.AbsageGrund);
     }
+
+    private static async Task<HttpResponseMessage> ListeAsync(
+        TestAnwendung app,
+        string? cookie,
+        Guid? ortId,
+        string? von = null,
+        string? bis = null,
+        string? zeitzone = null)
+    {
+        var teile = new List<string>();
+        if (ortId is not null)
+        {
+            teile.Add($"ort_id={ortId}");
+        }
+
+        if (von is not null)
+        {
+            teile.Add($"von={von}");
+        }
+
+        if (bis is not null)
+        {
+            teile.Add($"bis={bis}");
+        }
+
+        if (zeitzone is not null)
+        {
+            teile.Add($"zeitzone={zeitzone}");
+        }
+
+        var pfad = $"{Basis}/termine" + (teile.Count > 0 ? "?" + string.Join("&", teile) : string.Empty);
+        return await app.Client.SendAsync(MitCookie(HttpMethod.Get, pfad, cookie));
+    }
+
+    private static async Task<List<JsonElement>> TermineAusAsync(HttpResponseMessage antwort)
+    {
+        var json = await antwort.Content.ReadAsStringAsync();
+        using var dokument = JsonDocument.Parse(json);
+        return dokument.RootElement.GetProperty("termine").EnumerateArray().Select(e => e.Clone()).ToList();
+    }
+
+    [Fact]
+    public async Task TageslisteUndAndererOrt()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+        var andererOrtId = await OrtAnlegenAsync("2813787", "Heinsberg");
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (_, cookieA) = await RegistriereUndMeldeAnAsync(app, ortId, "a@example.de");
+        var (_, cookieB) = await RegistriereUndMeldeAnAsync(app, andererOrtId, "b@example.de");
+
+        // 16:00 Ortszeit Europe/Berlin (Sommerzeit UTC+2) = 14:00 UTC.
+        var beginn = new DateTimeOffset(2026, 7, 1, 14, 0, 0, TimeSpan.Zero);
+        var (terminId, _) = await TerminAnlegenAsync(app, cookieA, TerminBody(
+            beginn: beginn, ende: beginn.AddHours(2)));
+        var (andererTerminId, _) = await TerminAnlegenAsync(app, cookieB, TerminBody(
+            beginn: beginn, ende: beginn.AddHours(2)));
+
+        // Beispiel: Termin am 01.07. um 16:00 Ortszeit -> 200, enthalten.
+        var antwort = await ListeAsync(app, cookieA, ortId, "2026-07-01", "2026-07-01");
+        Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
+        var termine = await TermineAusAsync(antwort);
+        Assert.Contains(termine, t => t.GetProperty("termin_id").GetGuid() == terminId);
+
+        // Gegenbeispiel: Termin eines anderen Ortes -> nicht enthalten.
+        Assert.DoesNotContain(termine, t => t.GetProperty("termin_id").GetGuid() == andererTerminId);
+    }
+
+    [Fact]
+    public async Task UeberMitternachtUndFolgetag()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (_, cookieA) = await RegistriereUndMeldeAnAsync(app, ortId, "a@example.de");
+
+        // 23:00-01:00 Ortszeit ueber die Tagesgrenze 01.07. -> 02.07. (21:00-23:00 UTC).
+        var beginn = new DateTimeOffset(2026, 7, 1, 21, 0, 0, TimeSpan.Zero);
+        var (terminId, _) = await TerminAnlegenAsync(app, cookieA, TerminBody(
+            beginn: beginn, ende: beginn.AddHours(2)));
+
+        // Termin am Folgetag 03.07. 10:00 Ortszeit (08:00 UTC).
+        var folgeBeginn = new DateTimeOffset(2026, 7, 3, 8, 0, 0, TimeSpan.Zero);
+        var (folgeTerminId, _) = await TerminAnlegenAsync(app, cookieA, TerminBody(
+            beginn: folgeBeginn, ende: folgeBeginn.AddHours(1)));
+
+        // Beispiel: an beiden Tagen enthalten.
+        var tag1 = await TermineAusAsync(await ListeAsync(app, cookieA, ortId, "2026-07-01", "2026-07-01"));
+        Assert.Contains(tag1, t => t.GetProperty("termin_id").GetGuid() == terminId);
+        var tag2 = await TermineAusAsync(await ListeAsync(app, cookieA, ortId, "2026-07-02", "2026-07-02"));
+        Assert.Contains(tag2, t => t.GetProperty("termin_id").GetGuid() == terminId);
+
+        // Gegenbeispiel: Termin am Folgetag -> am Vortag nicht enthalten.
+        Assert.DoesNotContain(tag1, t => t.GetProperty("termin_id").GetGuid() == folgeTerminId);
+    }
+
+    [Fact]
+    public async Task AbendterminMorgensUndStandardHeute()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (_, cookieA) = await RegistriereUndMeldeAnAsync(app, ortId, "a@example.de");
+
+        var tz = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+        var heute = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, tz).Date;
+        var abendLokal = new DateTime(heute.Year, heute.Month, heute.Day, 20, 0, 0, DateTimeKind.Unspecified);
+        var abendUtc = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(abendLokal, tz), TimeSpan.Zero);
+        var (terminId, _) = await TerminAnlegenAsync(app, cookieA, TerminBody(
+            beginn: abendUtc, ende: abendUtc.AddHours(2)));
+
+        // Beispiel: fehlende Zeitangaben -> heutiger Tag (Standard), Abendtermin enthalten.
+        var antwort = await ListeAsync(app, cookieA, ortId);
+        Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
+        var termine = await TermineAusAsync(antwort);
+        Assert.Contains(termine, t => t.GetProperty("termin_id").GetGuid() == terminId);
+    }
+
+    [Fact]
+    public async Task SichtbarkeitUndAbsageSichtbar()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (_, cookieA) = await RegistriereUndMeldeAnAsync(app, ortId, "a@example.de");
+
+        var beginn = new DateTimeOffset(2026, 7, 1, 14, 0, 0, TimeSpan.Zero);
+        var (oeffentlichId, _) = await TerminAnlegenAsync(app, cookieA, TerminBody(
+            beginn: beginn, ende: beginn.AddHours(1), sichtbarkeit: "oeffentlich"));
+        var (internId, _) = await TerminAnlegenAsync(app, cookieA, TerminBody(
+            beginn: beginn, ende: beginn.AddHours(1), sichtbarkeit: "intern"));
+        var (abgesagtId, _) = await TerminAnlegenAsync(app, cookieA, TerminBody(
+            beginn: beginn, ende: beginn.AddHours(1), sichtbarkeit: "oeffentlich"));
+
+        var absage = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/termine/{abgesagtId}/absagen", cookieA,
+            new { absage_grund = "Veranstalter krank" }));
+        Assert.Equal(HttpStatusCode.OK, absage.StatusCode);
+
+        var termine = await TermineAusAsync(await ListeAsync(app, cookieA, ortId, "2026-07-01", "2026-07-01"));
+
+        // Beispiel: oeffentlich enthalten; Gegenbeispiel: intern nicht enthalten.
+        Assert.Contains(termine, t => t.GetProperty("termin_id").GetGuid() == oeffentlichId);
+        Assert.DoesNotContain(termine, t => t.GetProperty("termin_id").GetGuid() == internId);
+
+        // Beispiel: Absage sichtbar mit Zustand und Grund.
+        var abgesagt = termine.Single(t => t.GetProperty("termin_id").GetGuid() == abgesagtId);
+        Assert.Equal("abgesagt", abgesagt.GetProperty("zustand").GetString());
+        Assert.Equal("Veranstalter krank", abgesagt.GetProperty("absage_grund").GetString());
+    }
+
+    [Fact]
+    public async Task SortierungNaechsterBeginnUndTerminId()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (_, cookieA) = await RegistriereUndMeldeAnAsync(app, ortId, "a@example.de");
+
+        var frueh = new DateTimeOffset(2026, 7, 1, 6, 0, 0, TimeSpan.Zero);
+        var spaet = new DateTimeOffset(2026, 7, 1, 8, 0, 0, TimeSpan.Zero);
+        var (spaetId, _) = await TerminAnlegenAsync(app, cookieA, TerminBody(
+            beginn: spaet, ende: spaet.AddHours(1)));
+        var (fruehId, _) = await TerminAnlegenAsync(app, cookieA, TerminBody(
+            beginn: frueh, ende: frueh.AddHours(1)));
+
+        // Beispiel: naechster Beginn zuerst.
+        var termine = await TermineAusAsync(await ListeAsync(app, cookieA, ortId, "2026-07-01", "2026-07-01"));
+        Assert.Equal(fruehId, termine[0].GetProperty("termin_id").GetGuid());
+        Assert.Equal(spaetId, termine[1].GetProperty("termin_id").GetGuid());
+
+        // Gegenbeispiel: gleicher Beginn -> nach termin_id aufsteigend.
+        var gleich = new DateTimeOffset(2026, 7, 2, 10, 0, 0, TimeSpan.Zero);
+        var (gleichA, _) = await TerminAnlegenAsync(app, cookieA, TerminBody(
+            beginn: gleich, ende: gleich.AddHours(1)));
+        var (gleichB, _) = await TerminAnlegenAsync(app, cookieA, TerminBody(
+            beginn: gleich, ende: gleich.AddHours(1)));
+        var gleichTermine = await TermineAusAsync(
+            await ListeAsync(app, cookieA, ortId, "2026-07-02", "2026-07-02"));
+        var ids = gleichTermine.Select(t => t.GetProperty("termin_id").GetGuid()).ToList();
+        Assert.Equal(ids.OrderBy(id => id).ToList(), ids);
+        Assert.Contains(gleichA, ids);
+        Assert.Contains(gleichB, ids);
+    }
+
+    [Fact]
+    public async Task EingabeGrenzenLesen()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (_, cookieA) = await RegistriereUndMeldeAnAsync(app, ortId, "a@example.de");
+
+        // Gegenbeispiel: nur von gesetzt -> 400.
+        var nurVon = await ListeAsync(app, cookieA, ortId, von: "2026-07-01");
+        Assert.Equal(HttpStatusCode.BadRequest, nurVon.StatusCode);
+
+        // Gegenbeispiel: zeitzone Mars/Base -> 400.
+        var zeitzone = await ListeAsync(app, cookieA, ortId, "2026-07-01", "2026-07-01", "Mars/Base");
+        Assert.Equal(HttpStatusCode.BadRequest, zeitzone.StatusCode);
+
+        // Gegenbeispiel: bis < von -> 400.
+        var rueckwaerts = await ListeAsync(app, cookieA, ortId, "2026-07-02", "2026-07-01");
+        Assert.Equal(HttpStatusCode.BadRequest, rueckwaerts.StatusCode);
+
+        // Gegenbeispiel: ungueltiges ort_id -> 400.
+        var ungueltig = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/termine?ort_id=keine-guid&von=2026-07-01&bis=2026-07-01", cookieA));
+        Assert.Equal(HttpStatusCode.BadRequest, ungueltig.StatusCode);
+
+        // Gegenbeispiel: ort_id fehlt -> 400.
+        var ohneOrt = await ListeAsync(app, cookieA, null, "2026-07-01", "2026-07-01");
+        Assert.Equal(HttpStatusCode.BadRequest, ohneOrt.StatusCode);
+    }
+
+    [Fact]
+    public async Task ZugriffOhneUndMitSitzung()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (_, cookieA) = await RegistriereUndMeldeAnAsync(app, ortId, "a@example.de");
+
+        // Gegenbeispiel: ohne Sitzung -> 401.
+        var ohne = await ListeAsync(app, null, ortId, "2026-07-01", "2026-07-01");
+        Assert.Equal(HttpStatusCode.Unauthorized, ohne.StatusCode);
+
+        // Beispiel: gueltige Sitzung -> 200.
+        var mit = await ListeAsync(app, cookieA, ortId, "2026-07-01", "2026-07-01");
+        Assert.Equal(HttpStatusCode.OK, mit.StatusCode);
+    }
 }

@@ -1,112 +1,103 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-05C-04
+Kennung: MYS-05C-05
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-05c · Teil 4: Öffentlicher Ortskalender — Vorgänge anlegen, bearbeiten, absagen (M35)
+## WP-05c · Teil 5: Öffentlicher Ortskalender — Tagesliste und Zeitraum lesen (A11, M17, M35)
 
-Voraussetzung: WP-05c Teil 1–3 sind abgenommen. Tabelle `termin` (`datastructure.md` §29),
-`TerminRegeln` (Kern) und `TerminRepository` (Daten) bestehen bereits. Dieses Paket legt die drei
-HTTP-Vorgänge der M35-Zeile an: „Termin anlegen“ (`POST /api/mys/v1/termine`), „Termin bearbeiten“
-(`PATCH /api/mys/v1/termine/{termin_id}`), „Termin absagen“ (`POST /api/mys/v1/termine/{termin_id}/absagen`).
-**Kein** SignalR, **keine** Oberfläche, **kein** neues Tabellenfeld, **keine** Terminwahl/Gruppe,
-**keine** Änderung an `datastructure.md` und `uistructure.md`.
+Voraussetzung: WP-05c Teil 1–4 sind abgenommen. Tabelle `termin` (§29), `TerminRepository`
+(Daten, inkl. `ListeOeffentlicherAsync`) und die Schreibvorgänge aus Teil 4 bestehen bereits.
+Dieses Paket ergänzt den **lesenden** Vorgang der M35-Zeile: die öffentliche Tagesliste (A11) und
+die Zeitraum-Abfrage (heute/Wochenende/Zeitraum) in Ortszeit. **Kein** Schreiben, **kein** SignalR,
+**keine** Oberfläche, **keine** Terminwahl/Gruppe, **keine** Warnungen aus dem RWI,
+**kein neues Tabellenfeld**, **keine** Änderung an `datastructure.md` und `uistructure.md`.
 
-**Vorab — genau lesen:** `README.md` M35 (`Vorgänge anlegen/bearbeiten/absagen`, Ortszeit, überlappende
-Termine, nächster Beginn zuerst, Änderungen ersetzen den Eintrag, Absagen am alten Verweis sichtbar) und
-M17; `datastructure.md` §29 (Felder, Tabellenregeln) und §30 (Übergang `geplant` → `bestaetigt` →
-`abgesagt`/`vergangen`); `docs/01-mys-schnittstelle.md` §2, Zeilen „Termin anlegen“/„Termin
-bearbeiten“/„Termin absagen“ (Aufrufer, Recht, Eingabe, Erfolg, Wiederholung, Fehler, Sichtbarkeit);
-`uistructure.md` A11; `docs/entscheidungen.md` E-MYS-39, E-MYS-40 (Recht und Idempotenz beim
-Beitrag), E-MYS-41 (Tabelle `termin`); die vorhandenen Muster `src/Mys.Web/HilfeEndpunkte.cs`,
-`src/Mys.Web/BeitragEndpunkte.cs`, `src/Mys.Data/HilfeAblaeufe.cs`, `src/Mys.Data/BeitragAblaeufe.cs`.
-§29 bleibt maßgeblich — **kein** neues Feld, **keine** parallele Tabelle.
+**Vorab — genau lesen:** `README.md` M35 und M17 (Zeile „Was läuft gerade?“); `datastructure.md` §29
+(Felder; „Zeiträume und Zeitzonen“: `beginn_am < Zeitraumende` und `ende_am > Zeitraumbeginn`,
+nächster Beginn zuerst) und §31 (Index `termin(ort_id, sichtbarkeit, beginn_am, termin_id)`,
+Sortierung); `docs/01-mys-schnittstelle.md` §2; `uistructure.md` A11; `docs/entscheidungen.md`
+E-MYS-41, E-MYS-44 (Lesevorgang hierhin vertagt) und die neue E-MYS-45; die vorhandenen Muster
+`src/Mys.Web/HilfeEndpunkte.cs` (Listen-GET), `src/Mys.Data/TerminRepository.cs`,
+`src/Mys.Web/TerminEndpunkte.cs`.
 
 **Erlaubte Änderungen (nur diese Dateien):**
 
-- `src/Mys.Data/TerminAblaeufe.cs` — **neu** (Vorbild `HilfeAblaeufe.cs`/`InitiativeAblaeufe.cs`).
-  Nimmt `MysDb`, `BeitragAblaeufe` und `TerminRepository` entgegen. Drei Vorgänge, jeder ein
-  Ergebnis-Record (`TerminAnlegenErgebnis`, `TerminBearbeitenErgebnis`, `TerminAbsagenErgebnis`) mit
-  den nötigen Kennungen und einem Fehler-Aufzählungswert (Muster `BeitragAnlegenFehler`: `Eingabe`,
-  `NichtGefunden`, `Verboten`, `Konflikt`):
-  - `AnlegenAsync(kontoId, ortId, sichtbarkeit, titel, beschreibung, beginn, ende, zeitzone,
-    ganztaegig, kostenlos, veranstalter, idempotenzSchluessel)` — legt **zuerst den Terminbeitrag**
-    über den bestehenden `BeitragAblaeufe.AnlegenAsync`-Weg an (`art = "Termin"`, `text` =
-    `beschreibung`, sonst `titel`; `idempotenz_schluessel` gehört dem Beitrag — E29 bleibt dort, kein
-    neuer RWI-Aufruf), **danach** die `termin`-Zeile mit derselben `beitrag_id` über
-    `TerminRepository.AnlegenAsync`. Beide Schritte in **einer** Datenbanktransaktion
-    (`connection.BeginTransaction`), damit bei Abbruch kein Terminbeitrag ohne Termin bleibt.
-    Regeln aus `TerminRegeln` anwenden. `ort_id` ist der Ort des Kontos (nicht frei wählbar). Das
-    Ergebnis trägt `TerminId` und `BeitragId`.
-  - `BearbeitenAsync(terminId, kontoId, titel, beschreibung, beginn, ende, zeitzone, ganztaegig,
-    kostenlos, veranstalter, sichtbarkeit)` — nur der **Verfasser** des Terminbeitrags
-    (`beitrag.verfasser_konto_id`); unbekannte/bereits widerrufene oder gelöschte Beiträge →
-    `NichtGefunden` (wie E-MYS-40); fremdes Konto → `Verboten`. Setzt die Felder über
-    `TerminRepository.BearbeitenAsync`. **Kein** RWI-Aufruf (die Karte trägt keinen Text, E-MYS-40).
-  - `AbsagenAsync(terminId, kontoId, absageGrund)` — nur der **Verfasser**; setzt `zustand =
-    abgesagt`, `abgesagt_am = jetzt`, `absage_grund` über `TerminRepository.ZustandSetzenAsync`;
-    wiederholte Absage idempotent (bereits `abgesagt` → Erfolg ohne Änderung); **kein** RWI-Aufruf;
-    der Eintrag bleibt lesbar (M35).
-  - `BeitragAblaeufe` unverändert lassen (nur aufrufen). `TerminRepository` unverändert lassen (nur
-    aufrufen); fehlt eine nötige Methode, ist sie dort zu ergänzen, nicht in einem neuen Repository.
-- `src/Mys.Web/TerminEndpunkte.cs` — **neu** (Vorbild `HilfeEndpunkte.cs`): statische Klasse mit
-  `Basis = "/api/mys/v1"`, `Map(IEndpointRouteBuilder)`, `CacheControl: no-store` am Gruppenfilter
-  und `SitzungFilter` an allen drei Endpunkten. Endpunkte und Antwortcodes genau nach der
-  Schnittstelle:
-  - `POST /termine` — Recht wie beim Beitragsanlegen: `KontoRegeln.DarfSchreiben(...)` und vorhandene
-    `OrtId`, sonst `403`; Erfolg `201` mit `{ termin_id, beitrag_id }`; gleicher
-    `idempotenz_schluessel` + gleicher Inhalt → `200` mit demselben Termin; abweichender Inhalt →
-    `409`; ungültige Eingabe (Titel, Zeitraum, Zeitzone, Sichtbarkeit, fehlender Schlüssel) → `400`;
-    RWI-Ausfall wie beim Beitrag → `503` (Terminbeitrag unveröffentlicht gesichert, kein zweiter
-    Termin).
-  - `PATCH /termine/{termin_id}` — Verfasser; Erfolg `200` mit dem ersetzten Eintrag; fremdes Konto
-    → `403`; unbekannt → `404`; ungültige Eingabe → `400`.
-  - `POST /termine/{termin_id}/absagen` — Verfasser; Erfolg `200`; fremdes Konto → `403`; unbekannt
-    → `404`; wiederholte Absage idempotent `200`.
-  Antwort-Records als `sealed record` mit den Feldnamen der Schnittstelle. Keine Kernregeln im Web
-  nachbauen (V2) — alles über `TerminAblaeufe`/`TerminRegeln`. Kein SignalR.
-- `src/Mys.Web/DependencyInjection.cs` — **eine** Zeile `TerminEndpunkte.Map(endpoints);` neben den
-  bestehenden Aufrufen. Sonst unverändert.
-- `docs/01-mys-schnittstelle.md` — nur die drei Termin-Zeilen um den Vermerk `(bestätigt, E-MYS-43)`
-  ergänzen, falls das der vorhandenen Schreibweise entspricht; **keine** neue Zeile, kein neuer
-  Vorgang. Sonst unverändert.
-- `docs/entscheidungen.md` — **neue** Entscheidungen am Ende, je mit Datum, Frage, Wahl, Begründung,
-  verworfener Alternative:
-  - `E-MYS-42 · Termin eines Ortes anlegen` — der Endpunkt legt zuerst den Terminbeitrag (Art
-    „Termin“) über den bestehenden Beitragsweg an, dann die `termin`-Zeile mit dieser `beitrag_id`;
-    `idempotenz_schluessel` gehört dem Beitrag; ein Feld `beitrag_id` in der Eingabe gibt es nicht.
-    Verworfen: einen vorhandenen Beitrag als Eingabe verlangen (der Vorgang „Termin anlegen“ der
-    Schnittstelle nennt kein `beitrag_id`); zwei getrennte Aufrufe (halb angelegter Termin bei
-    Abbruch).
-  - `E-MYS-43 · Recht bei Termin bearbeiten/absagen` — im öffentlichen Ortskalender (M35) ist der
-    **Verfasser** berechtigt; „Leitung“ gehört zur Gruppenterminwahl (M36), deren Tabellen noch
-    fehlen. Verworfen: eine Leitung über eine Gruppe herleiten (der Ortskalender hat keine Gruppe);
-    die Ortszugehörigkeit verlangen (blockierte die Berichtigung, vgl. E-MYS-40).
-  - `E-MYS-44 · Kein Lesen in diesem Paket` — die öffentliche Tagesliste (A11) bekommt **keine**
-    eigene GET-Zeile in diesem Paket; sie folgt mit dem Lese- und Suchpaket. Verworfen: jetzt eine
-    GET-Zeile erfinden (kein Vorgang der M35-Zeile).
-- `tests/Mys.Tests/TerminEndpunktTests.cs` — **neu** (Vorbild `InitiativeEndpunktTests.cs`:
-  `WebApplicationFactory<Program>` gegen die Prüfdatenbank, Konto anlegen/bestätigen/anmelden, Ort
-  anlegen). Jeder Fall der Abnahmetabelle als Beispiel **und** Gegenbeispiel.
+- `src/Mys.Web/TerminEndpunkte.cs` — den neuen Lese-Endpunkt ergänzen (statische Klasse, `Basis`,
+  Gruppenfilter mit `CacheControl: no-store` bleiben). Neuer Antwort-Record `TerminListeAntwort`
+  (`termine` als Liste des vorhandenen `TerminAntwort`) als `sealed record`.
+- `src/Mys.Data/TerminRepository.cs` — nur falls nötig eine reine Lesemethode ergänzen;
+  `ListeOeffentlicherAsync` besteht bereits und wird genutzt. Bestehende Schreibmethoden unverändert.
+- `docs/01-mys-schnittstelle.md` — **eine** neue Zeile im Bereich der Terminvorgänge:
+  „Öffentlicher Ortskalender (Tagesliste/Zeitraum)“ mit `GET /api/mys/v1/termine` (bestätigt,
+  E-MYS-45). Sonst unverändert.
+- `docs/entscheidungen.md` — **neue** Entscheidung `E-MYS-45` am Ende (Datum, Frage, Wahl, Begründung,
+  verworfene Alternative) gemäß unten; zusätzlich **eine** Zeile, die die Formulierung in E-MYS-42 zur
+  Transaktion richtig stellt (siehe „Korrektur“).
+- `src/Mys.Data/TerminAblaeufe.cs` — **nur** den Satz im Klassenkommentar von `AnlegenAsync`, der
+  „in einer Datenbanktransaktion“ behauptet, gemäß „Korrektur“ berichtigen. Keine Verhaltensänderung.
+- `tests/Mys.Tests/TerminEndpunktTests.cs` — neue Fälle für den Lese-Endpunkt (je Zeile der
+  Abnahmetabelle Beispiel und Gegenbeispiel).
+
+**Der Lese-Endpunkt (genau so):**
+
+`GET /api/mys/v1/termine?ort_id={guid}&von={JJJJ-MM-TT}&bis={JJJJ-MM-TT}&zeitzone={IANA}`
+- `SitzungFilter` an diesem Endpunkt (gültige Sitzung genügt; **keine** Ortszugehörigkeit nötig).
+- `ort_id` Pflicht. `von`/`bis` sind lokale Daten; fehlen **beide** → der heutige Tag in `zeitzone`.
+  Nur einer gesetzt oder `bis < von` → `400`. Ungültiges `ort_id` → `400`.
+- `zeitzone` optional, Standard `Europe/Berlin`; ungültig → `400` (über `TerminRegeln.IstZeitzoneGueltig`).
+- Fenster in UTC über die IANA-Zeitzone (`TimeZoneInfo`): `von` 00:00 bis `bis`+1 Tag 00:00 **in
+  Ortszeit**. Zurückgegeben werden öffentliche Termine, die das Fenster **überlappen**
+  (`beginn_am < Fensterende` und `ende_am > Fensteranfang`) über `ListeOeffentlicherAsync`.
+- Sortierung: `beginn_am` aufsteigend, dann `termin_id` aufsteigend (§29/§31).
+- Antwort `200` mit `{ "termine": [ … ] }`; je Eintrag `TerminAntwort` (bereits vorhanden). Abgesagte
+  Termine erscheinen mit `zustand = "abgesagt"` und `absage_grund` (M35: Absage am alten Verweis
+  sichtbar). Nur `sichtbarkeit = "oeffentlich"`.
+- `401` ohne Sitzung; `400` bei ungültiger Eingabe. **Kein** RWI-Aufruf, **kein** SignalR.
+
+**E-MYS-45 (in `docs/entscheidungen.md` zu protokollieren):**
+
+- **Frage:** Wie liest die öffentliche Tagesliste (A11/M17) die Termine des Ortskalenders (M35) — über
+  eine Tages-/Zeitraum-Abfrage in Ortszeit oder über eine Momentaufnahme („jetzt“)?
+- **Wahl:** `GET /api/mys/v1/termine` mit `ort_id`, lokalem `von`/`bis` (Standard: heute) und optionaler
+  `zeitzone` (Standard `Europe/Berlin`); der Dienst rechnet das Fenster in UTC um und liefert
+  überlappende öffentliche Termine, nächster Beginn zuerst, abgesagte inklusive (`absage_grund`). Eine
+  gültige Sitzung genügt; kein RWI-Aufruf. Nur lesend.
+- **Begründung:** §29 verlangt die Zeitraum-Abfrage in Ortszeit und überlappende Termine, M35 nennt
+  heute/Wochenende/Zeitraum, M17 „ein heute Abend beginnender Termin erscheint bereits morgens“. Eine
+  Momentaufnahme („jetzt“) erfasst einen abends beginnenden Termin morgens nicht.
+- **Verworfen:** nur `now` liefern (Tagesabfrage fehlte); eine Monatsansicht (A11 will eine Tagesliste);
+  die Zeitzone je Ort aus der Tabelle ableiten (§29 führt keine Orts-Zeitzone — das wäre eine
+  `datastructure.md`-Änderung und gehört in ein eigenes Paket).
+
+**Korrektur (klein, mit diesem Paket):** Der Bericht zu Teil 4 und der Klassenkommentar von
+`TerminAblaeufe.AnlegenAsync` behaupten, Beitrag und Termin liefen „in einer Datenbanktransaktion“.
+Tatsächlich läuft die Terminzeile über `TerminRepository.AnlegenMitTransaktionAsync`, während der
+Terminbeitrag über den unveränderten `BeitragAblaeufe.AnlegenAsync` (eigene Verbindung) gesichert wird;
+bei Abbruch entfernt der Code einen neu angelegten Beitrag über `BeitragAblaeufe.LoeschenAsync`, und
+ein bei hartem Abbruch zurückgebliebener Terminbeitrag ohne Termin heilt über einen erneuten Aufruf mit
+demselben `idempotenz_schluessel` nach (derselbe Beitrag, dann entsteht der Termin). Den Satz in
+E-MYS-42 und den Klassenkommentar so richtig stellen. **Keine** Verhaltensänderung am Code.
 
 **Abnahme (jeder Fall Beispiel und Gegenbeispiel):**
 
 | Fall | Beispiel | Gegenbeispiel |
 |---|---|---|
-| Anlegen | gültige Sitzung + bestätigte Ortszugehörigkeit, gültige Felder → `201` mit `termin_id`/`beitrag_id`; beide Zeilen lesbar, `sichtbarkeit = oeffentlich` | Konto ohne bestätigte Ortszugehörigkeit → `403` |
-| Idempotenz | gleicher `idempotenz_schluessel` + gleicher Inhalt → `200`, derselbe Termin, kein zweiter | gleicher Schlüssel, abweichender Inhalt → `409` |
-| Eingabe | `ende > beginn`, gültige Zeitzone → `201` | `ende = beginn` oder Zeitzone `Mars/Base` → `400` |
-| Bearbeiten | Verfasser ändert Titel und Zeiten → `200`, Felder ersetzt, `zuletzt_geaendert_am` neuer | fremdes Konto → `403`; unbekannte `termin_id` → `404` |
-| Absagen | Verfasser → `200`; `zustand = abgesagt`, `abgesagt_am` gesetzt, Grund lesbar | fremdes Konto → `403`; unbekannte `termin_id` → `404` |
-| Absage sichtbar (M35) | nach der Absage liefert `LesenAsync` den Eintrag samt `absage_grund` | — |
-| Wiederholung | zweite Absage → `200`, keine zweite Wirkung | — |
+| Tagesliste | Termin am 01.07. um 16:00 Ortszeit → `GET …?ort_id=&von=2026-07-01&bis=2026-07-01` → `200`, Termin enthalten | Termin eines anderen Ortes → nicht enthalten |
+| Überlappung/über Mitternacht | Termin 23:00–01:00 über die Tagesgrenze → an beiden Tagen enthalten | Termin am Folgetag → am Vortag nicht enthalten |
+| Abendtermin morgens | Abendtermin des Tages → ab der Tagesliste des Morgens enthalten (Tagesfenster, nicht „jetzt“) | — |
+| Sichtbarkeit | `sichtbarkeit = oeffentlich` → enthalten | `sichtbarkeit = intern` → nicht enthalten |
+| Absage sichtbar | abgesagter Termin → `zustand = abgesagt`, `absage_grund` gesetzt | — |
+| Sortierung | zwei Termine → nächster Beginn zuerst | gleicher Beginn → nach `termin_id` |
+| Eingabe | fehlende Zeitangaben → heutiger Tag (Standard) | nur `von` gesetzt → `400`; `zeitzone = Mars/Base` → `400` |
+| Zugriff | ohne Sitzung → `401` | gültige Sitzung → `200` |
 
-**Ausgeschlossen:** keine GET-Zeile, kein SignalR/Hintergrunddienst, keine Terminwahl (`terminwahl`,
-`thema`), keine Änderung an `README.md`, `uistructure.md`, `abbildung-rwi.md`, `datastructure.md`,
-`src/Mys.Core`, `db/mys-schema.sql` und den bestehenden Testdateien. Nur bei einer echt offenen
-fachlichen Frage selbst entscheiden und in `docs/entscheidungen.md` protokollieren.
+**Ausgeschlossen:** kein Schreiben am Termin, kein SignalR/Hintergrunddienst, keine Terminwahl
+(`terminwahl`, `thema`), keine Warnungen/`now` aus dem RWI, keine Änderung an `README.md`,
+`uistructure.md`, `abbildung-rwi.md`, `datastructure.md`, `db/mys-schema.sql`, `src/Mys.Core` und an
+`BeitragAblaeufe.cs`. Nur bei einer echt offenen fachlichen Frage selbst entscheiden und in
+`docs/entscheidungen.md` protokollieren — sonst nichts erfinden.
 
 **Prüfung am Ende:** `dotnet build Mys.slnx`; `dotnet test --solution Mys.slnx` mit eigener
 Prüfdatenbank (`MYS_TEST_CONNECTION`, Container `mys-db`, Port 5435). Ausgelassene Tests getrennt
-melden. Bericht in `BERICHT.md` mit Kennung **MYS-05C-04**, danach Stopp.
+melden. Bericht in `BERICHT.md` mit Kennung **MYS-05C-05**, danach Stopp.

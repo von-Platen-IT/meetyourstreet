@@ -296,7 +296,8 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
 ## 26.12.2026 · E-MYS-42 · Termin eines Ortes anlegen
 
 - **Frage:** Wie entsteht ein Termin im öffentlichen Ortskalender (M35) — aus einem vorhandenen Beitrag oder durch einen eigenen Anlegevorgang?
-- **Wahl:** Der Endpunkt `POST /api/mys/v1/termine` legt zuerst den Terminbeitrag (Art „Termin“) über den bestehenden Beitragsweg (`BeitragAblaeufe.AnlegenAsync`) an, dann die `termin`-Zeile mit dieser `beitrag_id` (`TerminRepository.AnlegenAsync`). Der `idempotenz_schluessel` gehört dem Beitrag; ein Feld `beitrag_id` in der Eingabe gibt es nicht. Der Ort ist die bestätigte Ortszugehörigkeit des Kontos. Beide Schritte laufen in einer Datenbanktransaktion; bei Abbruch wird ein neu angelegter Beitrag entfernt.
+- **Wahl:** Der Endpunkt `POST /api/mys/v1/termine` legt zuerst den Terminbeitrag (Art „Termin“) über den bestehenden Beitragsweg (`BeitragAblaeufe.AnlegenAsync`) an, dann die `termin`-Zeile mit dieser `beitrag_id` (`TerminRepository.AnlegenMitTransaktionAsync`). Der `idempotenz_schluessel` gehört dem Beitrag; ein Feld `beitrag_id` in der Eingabe gibt es nicht. Der Ort ist die bestätigte Ortszugehörigkeit des Kontos. Die `termin`-Zeile läuft über `TerminRepository.AnlegenMitTransaktionAsync`, der Terminbeitrag über den unveränderten `BeitragAblaeufe.AnlegenAsync` (eigene Verbindung); bei Abbruch entfernt der Code einen neu angelegten Beitrag über `BeitragAblaeufe.LoeschenAsync`, und ein bei hartem Abbruch zurückgebliebener Terminbeitrag ohne Termin heilt über einen erneuten Aufruf mit demselben `idempotenz_schluessel` nach (derselbe Beitrag, dann entsteht der Termin).
+- **Korrektur (MYS-05C-05):** Die frühere Formulierung „Beide Schritte laufen in einer Datenbanktransaktion“ war unzutreffend; richtiggestellt wie in der Wahl beschrieben, ohne Verhaltensänderung.
 - **Begründung:** Der Vorgang „Termin anlegen“ der Schnittstelle nennt kein `beitrag_id`; § 29 verlangt je Terminbeitrag höchstens einen Termin. Der bestehende Beitragsweg trägt E29 (sichern, indexieren, veröffentlichen) und die Idempotenz; ein zweiter Weg würde die Karte und die Sichtbarkeit auseinanderlaufen lassen.
 - **Verworfen:** einen vorhandenen Beitrag als Eingabe verlangen (der Vorgang nennt kein `beitrag_id`); zwei getrennte Aufrufe (halb angelegter Termin bei Abbruch).
 
@@ -313,3 +314,10 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
 - **Wahl:** Nein — die öffentliche Tagesliste (A11) bekommt **keine** eigene GET-Zeile in diesem Paket; sie folgt mit dem Lese- und Suchpaket. Dieses Paket legt nur die drei Schreibvorgänge an.
 - **Begründung:** Die M35-Zeile nennt „Vorgänge anlegen/bearbeiten/absagen“; ein Lesevorgang ist nicht Teil des Auftrags. Die vorhandene `TerminRepository.ListeOeffentlicherAsync` bleibt ungenutzt, bis das Lese- und Suchpaket sie verdrahtet.
 - **Verworfen:** jetzt eine GET-Zeile erfinden (kein Vorgang der M35-Zeile).
+
+## 26.12.2026 · E-MYS-45 · Öffentlicher Ortskalender — Tagesliste und Zeitraum lesen (A11, M17, M35)
+
+- **Frage:** Wie liest die öffentliche Tagesliste (A11/M17) die Termine des Ortskalenders (M35) — über eine Tages-/Zeitraum-Abfrage in Ortszeit oder über eine Momentaufnahme („jetzt“)?
+- **Wahl:** `GET /api/mys/v1/termine` mit `ort_id`, lokalem `von`/`bis` (Standard: heute) und optionaler `zeitzone` (Standard `Europe/Berlin`); der Dienst rechnet das Fenster in UTC um und liefert überlappende öffentliche Termine, nächster Beginn zuerst, abgesagte inklusive (`absage_grund`). Eine gültige Sitzung genügt; kein RWI-Aufruf. Nur lesend.
+- **Begründung:** §29 verlangt die Zeitraum-Abfrage in Ortszeit und überlappende Termine, M35 nennt heute/Wochenende/Zeitraum, M17 „ein heute Abend beginnender Termin erscheint bereits morgens“. Eine Momentaufnahme („jetzt“) erfasst einen abends beginnenden Termin morgens nicht.
+- **Verworfen:** nur `now` liefern (Tagesabfrage fehlte); eine Monatsansicht (A11 will eine Tagesliste); die Zeitzone je Ort aus der Tabelle ableiten (§29 führt keine Orts-Zeitzone — das wäre eine `datastructure.md`-Änderung und gehört in ein eigenes Paket).

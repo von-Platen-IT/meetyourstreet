@@ -57,8 +57,13 @@ public sealed class TerminAblaeufe
     /// <summary>
     /// Legt zuerst den Terminbeitrag ueber den bestehenden Beitragsweg an (Art "Termin",
     /// Text = Beschreibung, sonst Titel; der idempotenz_schluessel gehoert dem Beitrag),
-    /// danach die termin-Zeile mit derselben beitrag_id. Beide Schritte laufen in einer
-    /// Datenbanktransaktion; bei Abbruch wird ein neu angelegter Beitrag entfernt.
+    /// danach die termin-Zeile mit derselben beitrag_id. Die termin-Zeile laeuft ueber
+    /// TerminRepository.AnlegenMitTransaktionAsync, der Terminbeitrag ueber den
+    /// unveraenderten BeitragAblaeufe.AnlegenAsync (eigene Verbindung); bei Abbruch wird
+    /// ein neu angelegter Beitrag ueber BeitragAblaeufe.LoeschenAsync entfernt. Ein bei
+    /// hartem Abbruch zurueckgebliebener Terminbeitrag ohne Termin heilt ueber einen
+    /// erneuten Aufruf mit demselben idempotenz_schluessel nach (derselbe Beitrag, dann
+    /// entsteht der Termin).
     /// Derselbe Schluessel mit demselben Inhalt liefert denselben Termin; abweichender
     /// Inhalt ist ein Konflikt. Bei RWI-Ausfall bleibt der Terminbeitrag unveroeffentlicht
     /// gesichert; der Termin wird trotzdem angelegt und die Antwort meldet Ausfall.
