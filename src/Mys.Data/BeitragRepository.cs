@@ -317,12 +317,16 @@ public sealed class BeitragRepository
     /// <summary>
     /// Pinnwand eines Ortes: nur veroeffentlichte Beitraege, neueste zuerst (M05).
     /// Keyset-Pagination ueber (veroeffentlicht_am, beitrag_id), kein Offset.
+    /// Ausblenden im gemeinsamen Raum (M25, M26; E-MYS-26): ein Beitrag fehlt, wenn die
+    /// lesende Person den Verfasser blockiert hat oder eine aktive Moderationsentscheidung
+    /// ausblenden vorliegt. Gäste (leserKontoId = null) erhalten nur die moderative Ausblendung.
     /// </summary>
     public async Task<IReadOnlyList<BeitragEintrag>> PinnwandAsync(
         Guid ortId,
         DateTimeOffset? vorVeroeffentlichtAm,
         Guid? vorBeitragId,
-        int limit)
+        int limit,
+        Guid? leserKontoId = null)
     {
         if (limit <= 0)
         {
@@ -335,22 +339,50 @@ public sealed class BeitragRepository
         {
             var erste = await connection.QueryAsync<BeitragEintrag>(
                 """
-                SELECT * FROM beitrag
-                WHERE ort_id = @OrtId AND zustand = 'veroeffentlicht'
-                ORDER BY veroeffentlicht_am DESC, beitrag_id DESC
+                SELECT b.* FROM beitrag b
+                WHERE b.ort_id = @OrtId AND b.zustand = 'veroeffentlicht'
+                  AND NOT EXISTS (
+                      SELECT 1 FROM moderationsentscheidung me
+                      JOIN meldung m ON m.meldung_id = me.meldung_id
+                      WHERE me.entscheidung = 'ausblenden'
+                        AND me.gueltig_bis IS NULL
+                        AND m.ziel_art = 'beitrag'
+                        AND m.ziel_id = b.beitrag_id
+                  )
+                  AND (CAST(@LeserKontoId AS uuid) IS NULL OR NOT EXISTS (
+                      SELECT 1 FROM sperre s
+                      WHERE s.sperrer_konto_id = @LeserKontoId
+                        AND s.gesperrtes_konto_id = b.verfasser_konto_id
+                        AND s.gueltig_bis IS NULL
+                  ))
+                ORDER BY b.veroeffentlicht_am DESC, b.beitrag_id DESC
                 LIMIT @Limit;
-                """, new { OrtId = ortId, Limit = limit });
+                """, new { OrtId = ortId, Limit = limit, LeserKontoId = leserKontoId });
             return erste.AsList();
         }
 
         var naechste = await connection.QueryAsync<BeitragEintrag>(
             """
-            SELECT * FROM beitrag
-            WHERE ort_id = @OrtId AND zustand = 'veroeffentlicht'
-              AND (veroeffentlicht_am, beitrag_id) < (@VorAm, @VorId)
-            ORDER BY veroeffentlicht_am DESC, beitrag_id DESC
+            SELECT b.* FROM beitrag b
+            WHERE b.ort_id = @OrtId AND b.zustand = 'veroeffentlicht'
+              AND (b.veroeffentlicht_am, b.beitrag_id) < (@VorAm, @VorId)
+              AND NOT EXISTS (
+                  SELECT 1 FROM moderationsentscheidung me
+                  JOIN meldung m ON m.meldung_id = me.meldung_id
+                  WHERE me.entscheidung = 'ausblenden'
+                    AND me.gueltig_bis IS NULL
+                    AND m.ziel_art = 'beitrag'
+                    AND m.ziel_id = b.beitrag_id
+              )
+              AND (CAST(@LeserKontoId AS uuid) IS NULL OR NOT EXISTS (
+                  SELECT 1 FROM sperre s
+                  WHERE s.sperrer_konto_id = @LeserKontoId
+                    AND s.gesperrtes_konto_id = b.verfasser_konto_id
+                    AND s.gueltig_bis IS NULL
+              ))
+            ORDER BY b.veroeffentlicht_am DESC, b.beitrag_id DESC
             LIMIT @Limit;
-            """, new { OrtId = ortId, VorAm = vorVeroeffentlichtAm, VorId = vorBeitragId, Limit = limit });
+            """, new { OrtId = ortId, VorAm = vorVeroeffentlichtAm, VorId = vorBeitragId, Limit = limit, LeserKontoId = leserKontoId });
         return naechste.AsList();
     }
 
