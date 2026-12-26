@@ -33,11 +33,6 @@ public static class MeldeRegeln
             return false;
         }
 
-        if (von == nach)
-        {
-            return true;
-        }
-
         return von switch
         {
             MeldungOffen => nach is MeldungGeprueft or MeldungEntschieden,
