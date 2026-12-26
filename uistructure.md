@@ -121,6 +121,7 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 ### 4.5 Datenbindungen
 
 - **Zustand im Kopf:** `GET /api/mys/v1/meta` (M01) — mys und RWI erreichbar; Hinweis bei RWI-Ausfall.
+- **Eigenes Konto im Kopf:** Der Kopf (A2) bezieht den eigenen Anzeigenamen, den Heim-Ort und den Ortszugehörigkeits-Zustand aus `GET /api/mys/v1/konto` (E-MYS-56).
 - **Pinnwand:** Beiträge des gewählten Ortes mit Art, Zeit, Anzeigename, Textanfang; Filter nach Art und Zeitraum; „Ältere laden“ über den letzten Eintrag (Keyset, keine Doppeleinträge).
 - **Orte:** Ortssuche nach PLZ oder Ortsname; „Orte in der Nähe“ aus dem Ortskatalog (M10, M11).
 - **Echtzeit:** SignalR-Endpunkt `realtime` (README § 3.8); Ereignis `Changed` mit Bereich `board`; keine Texte, Namen oder Kennungen im Hinweis. Erst nach erfolgreicher Speicherung und Veröffentlichung (E29).
@@ -260,6 +261,7 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 ### 6.5 Datenbindungen
 
 - **Konto anlegen:** `POST /api/mys/v1/konto/registrierung` mit E-Mail, Passwort, Anzeigename und Ort (`OrtId`); Antwort `201` mit Konto- und Bestätigungskennung. Fehler `400` (Eingabe/Ort fehlt) und `409` (E-Mail bereits vergeben) werden in einfacher Sprache gezeigt.
+- **Eigenes Konto lesen:** Der Kopf (A1/A2) bezieht den eigenen Anzeigenamen, den Heim-Ort und den Ortszugehörigkeits-Zustand aus `GET /api/mys/v1/konto` (E-MYS-56).
 - **E-Mail bestätigen:** `POST /api/mys/v1/konto/bestaetigung` mit Token; Antwort `204` oder `400` (Token ungültig, abgelaufen oder verbraucht).
 - **Anmelden:** `POST /api/mys/v1/konto/anmeldung` mit E-Mail, Passwort und optionaler Gerätekennung; Antwort `200` mit Konto-, Sitzungskennung und Gültigkeit; Sitzung als httpOnly-Cookie `mys_sitzung` (E-MYS-06). Fehler `401` wird allgemein gehalten („E-Mail oder Passwort ist falsch, oder das Konto ist gesperrt“).
 - **Abmelden:** `POST /api/mys/v1/konto/abmeldung`; Antwort `204`, Cookie wird gelöscht.
@@ -332,6 +334,7 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 
 ### 7.5 Datenbindungen
 
+- **Eigenes Konto lesen:** „Mein Konto“ (A6) bezieht den eigenen Anzeigenamen, den Heim-Ort und den Ortszugehörigkeits-Zustand aus `GET /api/mys/v1/konto` (E-MYS-56).
 - **Anzeigename:** Anzeige des aktuellen Namens; Änderung über `POST /api/mys/v1/konto/anzeigename` mit `Anzeigename`; der Dienst trimmt den Namen serverseitig; Antwort `204` oder `400` (leerer Name); Fehler werden in einfacher Sprache gezeigt.
 - **Wohnortwechsel:** `POST /api/mys/v1/konto/wohnort` mit neuer Ort (`NeueOrtId`) und optionalem Weg; Antwort `200` mit Konto- und Bestätigungskennung.
 - **Ortszugehörigkeit bestätigen:** `POST /api/mys/v1/konto/ortsbestaetigung` mit Bestätigung und Ort (`BestaetigungId`, `OrtId`); Antwort `204` oder `400` (Bestätigung ungültig oder abgelaufen).

@@ -7,6 +7,14 @@ namespace ItKuemmerer.MeetYourStreet.Data;
 /// E-Mail-Bestaetigung, Passwort-Reset, Wohnortwechsel, Sperre, Loeschung, Abmelden).
 /// Nutzt die Repositories und die Versandnaht des Kerns (KONTO-04).
 /// </summary>
+public sealed record KontoLesenErgebnis(
+    Guid KontoId,
+    string? Anzeigename,
+    Guid? OrtId,
+    string? Ort,
+    string? OrtszugehoerigkeitStatus,
+    string Zustand);
+
 public sealed class KontoAblaeufe : IKontoAblaeufe
 {
     private static readonly TimeSpan EmailBestaetigungGueltigkeit = TimeSpan.FromHours(24);
@@ -17,18 +25,63 @@ public sealed class KontoAblaeufe : IKontoAblaeufe
     private readonly KontoRepository _konten;
     private readonly SitzungRepository _sitzungen;
     private readonly BestaetigungRepository _bestaetigungen;
+    private readonly OrtRepository? _orte;
     private readonly IVersandNaht _versand;
 
     public KontoAblaeufe(
         KontoRepository konten,
         SitzungRepository sitzungen,
         BestaetigungRepository bestaetigungen,
-        IVersandNaht versand)
+        IVersandNaht versand,
+        OrtRepository? orte = null)
     {
         _konten = konten;
         _sitzungen = sitzungen;
         _bestaetigungen = bestaetigungen;
         _versand = versand;
+        _orte = orte;
+    }
+
+    /// <summary>
+    /// Liest das eigene Konto samt Ortsname (E-MYS-56). Ein fehlender Ort ergibt
+    /// ort = null und ort_id = null, ohne abzubrechen. Kein Schreibweg, kein RWI.
+    /// </summary>
+    public async Task<KontoLesenErgebnis?> KontoLesenAsync(
+        Guid kontoId,
+        CancellationToken cancellationToken = default)
+    {
+        var konto = await _konten.LadenAsync(kontoId);
+        if (konto is null)
+        {
+            return null;
+        }
+
+        Guid? ortId = konto.OrtId;
+        string? ortName = null;
+        if (ortId is Guid id && id != Guid.Empty)
+        {
+            var ort = _orte is null ? null : await _orte.LesenAsync(id);
+            if (ort is null)
+            {
+                ortId = null;
+            }
+            else
+            {
+                ortName = ort.Name;
+            }
+        }
+        else
+        {
+            ortId = null;
+        }
+
+        return new KontoLesenErgebnis(
+            konto.KontoId,
+            konto.Anzeigename,
+            ortId,
+            ortName,
+            konto.OrtszugehoerigkeitStatus,
+            konto.Zustand);
     }
 
     public async Task<RegistrierungErgebnis> RegistrierungAbschliessenAsync(

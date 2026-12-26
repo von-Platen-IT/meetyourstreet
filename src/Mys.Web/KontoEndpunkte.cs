@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using ItKuemmerer.MeetYourStreet.Core;
 using ItKuemmerer.MeetYourStreet.Data;
 using Microsoft.AspNetCore.Builder;
@@ -40,6 +41,14 @@ public sealed record SitzungAntwort(
 
 public sealed record WohnortAntwort(Guid KontoId, Guid BestaetigungId);
 
+public sealed record EigenesKontoAntwort(
+    [property: JsonPropertyName("konto_id")] Guid KontoId,
+    [property: JsonPropertyName("anzeigename")] string? Anzeigename,
+    [property: JsonPropertyName("ort_id")] Guid? OrtId,
+    [property: JsonPropertyName("ort")] string? Ort,
+    [property: JsonPropertyName("ortszugehoerigkeit_status")] string? OrtszugehoerigkeitStatus,
+    [property: JsonPropertyName("zustand")] string Zustand);
+
 /// <summary>
 /// HTTP-Endpunkte der Konto-Ablaeufe aus Teil 2 (Basis /api/mys/v1/konto).
 /// Die Kernregeln werden ueber IKontoAblaeufe aufgerufen, nicht im Web nachgebaut (V2).
@@ -66,6 +75,8 @@ public static class KontoEndpunkte
         gruppe.MapPost("/abmeldung", AbmeldungAsync)
             .AddEndpointFilter<SitzungFilter>();
         gruppe.MapPost("/abmeldung/alle", AlleAbmeldungAsync)
+            .AddEndpointFilter<SitzungFilter>();
+        gruppe.MapGet("", EigenesKontoAsync)
             .AddEndpointFilter<SitzungFilter>();
         gruppe.MapGet("/sitzungen", SitzungenAsync)
             .AddEndpointFilter<SitzungFilter>();
@@ -215,6 +226,34 @@ public static class KontoEndpunkte
             await ablaeufe.AlleAbmeldenAsync(kontext.Konto.KontoId, cancellationToken);
             SitzungCookie.Loesche(http, environment.IsProduction());
             return Results.NoContent();
+        });
+    }
+
+    private static async Task<IResult> EigenesKontoAsync(
+        HttpContext http,
+        IKontoAblaeufe ablaeufe,
+        CancellationToken cancellationToken)
+    {
+        return await FuehreAus(http, async () =>
+        {
+            var kontext = SitzungKontextAus(http);
+            var kontoAblaeufe = ablaeufe as KontoAblaeufe
+                ?? throw new InvalidOperationException("KontoAblaeufe nicht verfuegbar.");
+            var ergebnis = await kontoAblaeufe.KontoLesenAsync(kontext.Konto.KontoId, cancellationToken);
+            if (ergebnis is null)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 404, "konto_nicht_gefunden", "Konto nicht gefunden",
+                    "Das Konto besteht nicht mehr.");
+            }
+
+            return Results.Ok(new EigenesKontoAntwort(
+                ergebnis.KontoId,
+                ergebnis.Anzeigename,
+                ergebnis.OrtId,
+                ergebnis.Ort,
+                ergebnis.OrtszugehoerigkeitStatus,
+                ergebnis.Zustand));
         });
     }
 
