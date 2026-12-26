@@ -956,7 +956,7 @@ Dieser Teil definiert Einzelgespräche, Kontaktanfragen, Initiativen, Gruppenrau
 
 - Jede Spalte der Tabellen `kontaktanfrage`, `gespraech`, `gespraech_teilnehmer`, `nachricht`, `initiative`, `initiative_mitglied`, `zusage`, `terminwahl`, `terminwahl_vorschlag`, `terminwahl_stimme`, `termin_freigabe`, `meldung`, `sperre`, `moderationsentscheidung` ist einzeln beschrieben.
 - Je Bereich ein Beispiel und ein Gegenbeispiel vorhanden.
-- Offene Punkte sind als GESPRAECH-01 bis GESPRAECH-03, INITIATIVE-01 bis INITIATIVE-03, TERMINWAHL-01 und MELDUNG-01 geführt und mit `[OFF]` markiert.
+- Offene Punkte sind als GESPRAECH-01 und GESPRAECH-02, INITIATIVE-01 bis INITIATIVE-03, TERMINWAHL-01 und MELDUNG-01 geführt und mit `[OFF]` markiert; GESPRAECH-03 ist entschieden (`[ENT]`, E-MYS-24).
 - Rechte beim Lesen und Schreiben sowie vor SignalR-Hinweisen geprüft; Nachrichten ohne Lücken oder Doppelungen nachladbar; keine Lesebestätigung, keine Anwesenheitsüberwachung; keine privaten Inhalte im RWI.
 - Kein SQL, keine Migration, keine Programmierung.
 - Gegenprobe in beide Richtungen erfolgt in WP-01/WP-05: keine Spalte im SQL, die hier fehlt, und keine Spalte hier, die im SQL fehlt.
