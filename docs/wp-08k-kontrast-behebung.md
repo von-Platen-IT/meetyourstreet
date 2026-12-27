@@ -51,7 +51,7 @@ Alle Paare halten nach der Berichtigung AA; die Prüfliste endet grün (0 fehlge
 ## 5. Testlauf
 
 - `dotnet build Mys.slnx`: 0 Warnungen, 0 Fehler.
-- `dotnet test --solution Mys.slnx`: siehe Bericht (Zahlen im Abschlussbericht).
+- `dotnet test --solution Mys.slnx` (eigene Prüfdatenbank, Container `mys-mys-db-1`, Port 5435): **391 gesamt / 391 erfolgreich / 0 fehlgeschlagen / 0 übersprungen** (Dauer 6m 02s). Der bisher einzige Durchfall `KontrastTests.KontrastPaareHaltenAA` ist grün. Die neuen Paare `.btn-outline-danger` (hell und dunkel) laufen innerhalb dieses Testfalls; die Gesamtzahl bleibt daher 391.
 
 ## 6. Grenzen
 
