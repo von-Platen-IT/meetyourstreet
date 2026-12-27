@@ -98,3 +98,50 @@ Keine Zugangsdaten in diesem Protokoll.
 - Die Weiterleitung ist öffentlich und ohne Personenbezug (E30); private Objekte erhalten keine Zeile und werden nicht umgeleitet.
 - Die Umleitung ist kein RWI-Schreibweg (P1, E22); das RWI wird nicht angerührt.
 - Kein Eingriff ins RWI, kein RWI-Quelltext, kein fremdes Projekt, keine Git-Befehle.
+
+---
+
+# MeetYourStreet · Prüfprotokoll WP-09d (MYS-08-08)
+
+**Datum:** 27.12.2026 · **Paket:** WP-09d · **Rolle:** Nachweis + Dokument · **Datenbank:** eigene Probe-Datenbank `mys_fremd` (Container `mys-probe-db`, Port 5436)
+
+Keine Zugangsdaten in diesem Protokoll.
+
+## 1. Umfang
+
+- `docs/06-betrieb-fuer-fremde.md` § 8: veralteten Satz „geplant und noch nicht vorhanden" durch den tatsächlichen Stand ersetzt (`tools/Mys.Umzug/` vorhanden, eigener Aufruf, kein Startvorgang; Weiterleitungstabelle wird vom Umzugslauf mitgeschrieben, der Dienst liefert sie mit 301 auf die neue Adresse aus, E-MYS-115); Überschrift ohne „(geplant)".
+- `docs/06-betrieb-fuer-fremde.md` § 2: fehlende Angabe zur Prüfdatenbank nachgetragen (`MYS_TEST_CONNECTION`, eigene leere Prüfdatenbank, Meldung `MYS_TEST_CONNECTION fehlt.`).
+- `docs/08-abnahmeprotokoll.md` § 1: Zeile NFA-11 von `offen` auf `belegt` gesetzt.
+- `docs/entscheidungen.md`: E-MYS-116 vorhanden, nur geprüft, nicht doppelt angelegt.
+- Kein Programmcode, keine neue Tabelle, kein Git-Befehl.
+
+## 2. Echte Fremdinstallation (NFA-11)
+
+Kopie des Quellordners per `rsync -a --exclude bin --exclude obj --exclude .git` nach `~/mys-verbraucherprobe/fremdinstallation/mys`. Eigene Datenbank `mys_fremd` und `mys_fremd_test`, eigener Container `mys-probe-db` (Präfix `mys-probe-`, Port 5436; nicht `mys-mys-db-1`, nicht Port 5435). Nach der Prüfung Container gestoppt und entfernt.
+
+| Schritt | Anleitung | Ergebnis |
+|---|---|---|
+| § 2 bauen | `dotnet build Mys.slnx` | 0 Warnungen, 0 Fehler |
+| § 2 prüfen | `dotnet test --solution Mys.slnx` | **387 gesamt, 387 erfolgreich, 0 fehlgeschlagen, 0 übersprungen** (7m 52s) mit `MYS_TEST_CONNECTION` auf `mys_fremd_test` |
+| § 3 Ortskatalog | `tools/Mys.Ortskatalog --land DE --dump .geodaten/DE-dump.zip --zip .geodaten/DE-zip.zip --schema` | Schema angewendet; 222.364 Orte, 23.295 `ort_plz`, 4.445.336 `ort_nachbar`-Zeilen; Dauer 328,8 s |
+| § 4 Heimatadresse | `MeetYourStreet__Heimatadresse=http://127.0.0.1:5099` | gesetzt |
+| § 5 Betreiberangaben | `MeetYourStreet__Betreiber__Name/Anschrift/Impressum/Kontakt` | gesetzt (nur Probeangaben) |
+| § 7 starten | `dotnet run --project src/Mys.Api` | „Now listening on: http://127.0.0.1:5099", „Application started" |
+
+## 3. Belege
+
+- **Startseite:** `GET http://127.0.0.1:5099/` → **HTTP 200**, 13.442 Bytes, `<title>Meine Nachbarschaft</title>`.
+- **Kopfzustand:** `GET /api/mys/v1/meta` → **HTTP 200**, `{"mys":true,"rwi":false}` (mys verfügbar; RWI mangels `MeetYourStreet__RwiAdresse` erwartungsgemäß nicht erreichbar).
+- **Ort aus dem Katalog lesbar:** `GET /api/mys/v1/orte?land=DE&name=Berlin` → **HTTP 200**, sechs Treffer mit `ort_id`, `land` `DE`, `name` `Berlin`.
+- **Gegenprobe Regel A5:** Start **ohne** `MeetYourStreet__Heimatadresse` → Dienst verweigert den Start mit der Meldung wörtlich: `MeetYourStreet:Heimatadresse fehlt. Der Dienst verweigert den Start (A5).` (Unhandled `System.InvalidOperationException` aus `Heimatadresse.Pruefe`).
+
+## 4. Rückfrage-Prüfung (NFA-11)
+
+Die Anleitung reichte bis auf **eine** Stelle aus: § 2 nannte `dotnet test --solution Mys.slnx` ohne die nötige Umgebungsvariable `MYS_TEST_CONNECTION`; ohne sie bricht der Testlauf mit `MYS_TEST_CONNECTION fehlt.` ab. Diese Stelle wurde in `docs/06-betrieb-fuer-fremde.md` § 2 nachgebessert (eigene leere Prüfdatenbank, Variable, Meldung). Alle übrigen Schritte (§ 1, § 3–§ 7) waren ohne Rückfrage ausführbar.
+
+## 5. Unberührte Projekte
+
+- `git -C ~/webprojects/mys status --short`: leer.
+- `git -C ~/webprojects/buergerlobby status --short`: leer.
+- `git -C ~/webprojects/rwi status --short`: leer.
+- Kein Eingriff ins RWI, kein RWI-Quelltext, kein fremdes Projekt.

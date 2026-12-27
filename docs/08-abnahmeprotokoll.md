@@ -20,7 +20,7 @@
 | NFA-08 | Keine Geheimnisse im Repo: keine Zugangsdaten, keine `.env`; Vorlage `.env.example` eingecheckt | `.env.example` vorhanden; `.gitignore` schließt `.env` aus | belegt | Keine Zugangsdaten im Projektordner. |
 | NFA-09 | Fehler: immer verständliche Meldung mit Vorschlag; nie ein leerer Bildschirm | `docs/01-mys-schnittstelle.md` § 1 (Problem Details, M16-Muster); `docs/wp-06-pruefprotokoll.md` (M16-Gegenproben je Ansicht) | belegt | Technischer Code klein darunter. |
 | NFA-10 | Oberfläche Deutsch in einfacher Sprache; Bezeichner und Befehle englisch | `uistructure.md` U6; `tests/Mys.Tests/OberflaecheTests.cs` (deutsche Beschriftungen der Ansichten) | belegt | Bezeichner im Quelltext englisch. |
-| NFA-11 | Fremdbetrieb: Installation nach `docs/06-betrieb-fuer-fremde.md` gelingt ohne Rückfrage; keine Angabe über uns im Programm | — | **offen** | `docs/06-betrieb-fuer-fremde.md` existiert noch nicht; entsteht in WP-09 (E-MYS-111). |
+| NFA-11 | Fremdbetrieb: Installation nach `docs/06-betrieb-fuer-fremde.md` gelingt ohne Rückfrage; keine Angabe über uns im Programm | `docs/wp-09-pruefprotokoll.md` Abschnitt WP-09d (echte Fremdinstallation in Kopie: Bau 0/0, Tests 387/387, Ortskatalog DE, Startseite 200, `meta` `{"mys":true,"rwi":false}`, Ort `Berlin` lesbar, A5-Gegenprobe; eine Lücke in § 2 nachgebessert) | belegt | Installation nach der Anleitung gelang ohne Rückfrage; eine fehlende Angabe zu `MYS_TEST_CONNECTION` in § 2 wurde nachgetragen. |
 
 ## 2. Muss-Anforderungen der Stufe 1 (M01–M20)
 
