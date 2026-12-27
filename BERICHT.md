@@ -1,9 +1,9 @@
 # Rückmeldung von Zoo Code
 
-Kennung: MYS-08-02
+Kennung: MYS-08-03
 Status: FERTIG
 
-Geänderte Dateien: `src/Mys.Web/DependencyInjection.cs`, `src/Mys.Web/Oberflaeche.cs`, `src/Mys.Web/wwwroot/index.html`, `tests/Mys.Tests/OberflaecheTests.cs`, `uistructure.md` (UI-10), `messungen/messlauf.sh`, `messungen/nfa-03-erste-anzeige-komprimiert.sh`, `messungen/nfa-03-erste-anzeige-komprimiert.md`, `messungen/nfa-01-pinnwand-limit50.sh`, `messungen/nfa-01-pinnwand-limit50.md`, `messungen/rohausgabe.txt`, `messungen/api.log`, `BERICHT.md`
-Prüfung und Ergebnis: `dotnet build Mys.slnx -c Release` 0 Warnungen/0 Fehler; `dotnet test --solution Mys.slnx -c Release` mit Prüf-DB `mys_test`: 377 gesamt, 377 erfolgreich, 0 fehlgeschlagen, 0 übersprungen. Messlauf: NFA-03 komprimiert 80.652 Bytes / 0,51–0,52 s (Soll ≤ 200 KB / ≤ 1 s erreicht), `Content-Encoding: br` belegt, unkomprimiert 317.890 Bytes / 5,01 s; NFA-01 `limit=50` 38,0–52,7 ms, `limit=51` HTTP 400; NFA-04 unverändert eingehalten.
-Noch nicht geprüft: Echter Browser (nur Prüffälle und curl-Messung); RWI-Anteil NFA-01 offen (RWI-Webdienst läuft nicht).
-Blockierende Frage: –
+Geänderte Dateien: docs/08-abnahmeprotokoll.md (neu), BERICHT.md
+Prüfung und Ergebnis: Kopfzeile Fassung 0.8 · 27.12.2026 · WP-08c; Tabellen über alle NFA-01–NFA-11 und M01–M20; jede Zeile mit Beleg oder `offen` mit Grund. Stichprobe: NFA-01/NFA-03 aus den Messdateien, NFA-04 aus `OberflaecheTests.AusgelieferteDateienTragenKeineAdresseUndKeineBetreiberangabe` und `messungen/nfa-04-fremde-server.md`, M01 aus `MetaEndpunktTests.KopfzustandBeispielUndGegenbeispiel` wörtlich in den Quellen gefunden. Keine Codeänderung; `dotnet build`/`dotnet test` nicht ausgeführt (laut Auftrag nicht erforderlich).
+Noch nicht geprüft: NFA-01 RWI-Anteil, NFA-02, NFA-05, NFA-11, M20 als `offen` mit Grund geführt.
+Blockierende Frage: keine

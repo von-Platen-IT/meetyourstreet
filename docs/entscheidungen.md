@@ -1490,3 +1490,10 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
 - **Wahl:** Im Paket `MYS-08-02` NFA-01 zusätzlich mit `?limit=50` (größte zulässige Seite) messen und die Spanne beider Größen berichten; `limit=51` muss 400 liefern.
 - **Begründung:** Die größte zulässige Seite ist der Worst Case der Pinnwand; die Aussage „bei 1.000 Beiträgen eines Ortes" wird so belastbarer, ohne die Anwendung zu ändern.
 - **Verworfen:** eine Seitengröße über 50 zulassen (die Schnittstelle begrenzt bewusst); die Standardseite als ausreichenden Beleg ansehen.
+
+## 27.12.2026 · E-MYS-111 · WP-08b abgenommen; NFA-03 erreicht; Abnahmeprotokoll als zwei Teile (WP-08c/d)
+
+- **Frage:** `MYS-08-02` (WP-08b) hat NFA-03 erreicht und neu gemessen. Wie geht es weiter, und wie wird das Abnahmeprotokoll zugeschnitten?
+- **Wahl:** WP-08b gilt als **bestanden** (eigene Gegenprobe: `dotnet build` 0/0, `dotnet test` 377/377, Messlauf selbst reproduziert — komprimiert 80.652 Bytes / 0,51–0,52 s, `Content-Encoding: br`; unkomprimiert 317.890 Bytes / 5,01 s; NFA-04 unverändert). Das Abnahmeprotokoll (WP-08c) wird in **zwei Teilen** geführt: **MYS-08-03** = NFA-01–NFA-11 und Stufe-1-Muss M01–M20; **MYS-08-04** = M21–M48 und Abnahmeempfehlung. Je Anforderung Beleg (Unterlage/Abschnitt/Prüffall/Datei), Stand (`belegt`/`offen` mit Grund); echte Browser-/Geräteproben und NFA-02/NFA-11 offen geführt. Danach WP-09 (Fremdbetrieb/Umzug, `docs/06-betrieb-fuer-fremde.md`).
+- **Begründung:** Kleine Schritte, je Paket ein prüfbarer Nachweis (README § 9 „Kleine Schritte"); die Zahlen aus WP-08a/b sind frisch und werden belegt zitiert. NFA-02 (200 Leser) bleibt ohne Lasttest offen; NFA-11 setzt `docs/06-betrieb-fuer-fremde.md` voraus, das erst WP-09 liefert.
+- **Verworfen:** das Abnahmeprotokoll in einer Runde (großer Kontext, Hängerrisiko, erfundene Belege); NFA-03 weiter als verfehlt führen (durch WP-08b behoben); WP-09 vor dem Protokoll (README § 9 Reihenfolge).

@@ -1,41 +1,38 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-08-02
+Kennung: MYS-08-03
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-08b · Auslieferung verkleinern, NFA-03 erreichen und neu messen (NFA-03; Nebenprobe NFA-01)
+## WP-08c · Abnahmeprotokoll Teil 1: NFA-01–NFA-11 und Muss M01–M20
 
-Rolle: Änderung + Messung. **MYS-08-01 ist geprüft und bestanden** (Umfang eingehalten, Bau selbst nachgefahren 0/0, Bericht ehrlich). Der Messlauf hat **NFA-03 verfehlt**: 452.119 Bytes ohne Bilder, 7,02–7,04 s bei 50.000 Bytes/s (Soll ≤ 200 KB und ≤ 1 s). Dieses Paket bringt NFA-03 in Ordnung und misst neu. **Kein Umbau der Oberfläche** — kleinste Mittel zuerst, das Verhalten im Browser bleibt vollständig (der Echtzeit-Hinweis kommt weiterhin).
+Rolle: **Dokument + Nachweis**. **MYS-08-02 ist geprüft und bestanden** (Umfang eingehalten, Bau selbst nachgefahren 0/0 Warnungen und Fehler, Prüflauf selbst nachgefahren 377/377, Messlauf NFA-03 selbst reproduziert: 80.652 Bytes komprimiert / 0,51–0,52 s, `Content-Encoding: br`; NFA-04 unverändert). Dieses Paket beginnt das **Abnahmeprotokoll** (README § 9 WP-08, E-MYS-111). **Kein Programmcode, keine Schemaänderung, kein Umbau** — nur eine neue Protokolldatei.
 
-Entscheidungen E-MYS-109 und E-MYS-110 in `docs/entscheidungen.md` sind Grundlage.
+Entscheidungen E-MYS-109, E-MYS-110 und E-MYS-111 in `docs/entscheidungen.md` sind Grundlage.
 
 ### Ziel
 
-1. **Antwortkompression** (Brotli/Gzip) für die statisch ausgelieferten Startseitendateien einschalten — mit Rahmenwerk-Mitteln (kein neues Fremdpaket, keine fremde Adresse; NFA-04 muss eingehalten bleiben).
-2. **Nicht zur ersten Anzeige nötige Skripte erst nach der ersten Anzeige laden**: SignalR/Echtzeit (die Hinweis-Funktion bleibt!) und Bootstrap-Bundle, sofern die Startseite es nicht wirklich braucht.
-3. Erst **wenn 1 und 2 nicht reichen**, die Startseite selbst verkleinern (z. B. Bootstrap-CSS für die Startseite durch eine kleine eigene Anzeige-CSS ersetzen). Dann `uistructure.md` UI-02 mitziehen.
+Lege `docs/08-abnahmeprotokoll.md` an, Kopfzeile (Fassung 0.8 · 27.12.2026 · WP-08c), und führe darin **Teil 1** als Tabelle:
+
+1. **NFA-01–NFA-11** (README § 7.1): je Anforderung — Kurztext, **Beleg** (Unterlage/Abschnitt, Prüffallname, Datei oder Messdatei mit **konkreter Fundstelle**), **Stand** (`belegt` / `offen` **mit Grund**), Bemerkung.
+   - NFA-01 und NFA-03 aus `messungen/nfa-01-pinnwand-limit50.md` und `messungen/nfa-03-erste-anzeige-komprimiert.md` belegen (Zahlen aus `MYS-08-01`/`MYS-08-02`, komprimiert gemessen). NFA-01-RWI-Anteil **offen** mit Grund (RWI-Webdienst läuft nicht). NFA-02 **offen** mit Grund (Ausbaustufe, kein Lasttest in Stufe 1). NFA-04 über den Prüffall `AusgelieferteDateienTragenKeineAdresseUndKeineBetreiberangabe` und `messungen/nfa-04-fremde-server.md` belegen. NFA-06 gegen `uistructure.md` UI-02 (örtliche Fassungen, Prüfsummen). NFA-05, NFA-07–NFA-11: belegen, wo belegbar; **was nur mit einer Person oder echter Installation geht, ausdrücklich als `offen` mit Grund führen** (NFA-11 erst nach WP-09 `docs/06-betrieb-fuer-fremde.md`, das es noch nicht gibt).
+2. **Muss-Anforderungen der Stufe 1, M01–M20** (README § 7.2): je Zeile wie oben; Beleg über die vorhandenen Prüffälle in `tests/Mys.Tests/` (Name nennen) und die maßgeblichen Stellen in `datastructure.md`/`uistructure.md`/`docs/01-mys-schnittstelle.md`. Wo eine Anforderung nur über eine echte Browser-/Geräteprobe abnehmbar ist, `offen` mit Grund.
+
+**Nur vorhandene Belege nennen. Kein erfundener Prüffall, keine erfundene Fundstelle, keine Zahl ohne Quelle.** Wird eine Anforderung nicht belegt, steht `offen` dort — das ist ausdrücklich zulässig und erwünscht. Die Abschnitte M21–M48 folgen als Teil 2 (MYS-08-04).
 
 ### Regeln (verbindlich)
 
-- **Ehrlich und komprimiert messen:** `curl --compressed` (bzw. `Accept-Encoding: gzip, br`), weiterhin `curl --limit-rate 50000`, **5 Läufe**, Spanne berichten, Grund nennen. Skriptkopf mit Aufbau und Reproduktionsbefehl; das Skript muss beim zweiten Aufruf erneut durchlaufen (Prüfstand vorher neu aufsetzen).
-- **Kompression belegen:** den `Content-Encoding`-Kopf der Antwort zeigen; Bytes **komprimiert und unkomprimiert** nennen.
-- **Kein Schönrechnen:** Wird ein Ziel gerissen, den Ist-Wert offen nennen und den Grund nennen.
-- **Nebenzahl NFA-01 (billig):** zusätzlich mit `?limit=50` (größte zulässige Seite; die Schnittstelle begrenzt `limit` auf 1..50) messen und die Spanne berichten; `limit=51` muss 400 liefern.
-- Die örtlichen Bibliotheksdateien bleiben inhaltlich unverändert; falls vorkomprimierte Beidateien (`*.br`/`*.gz`) abgelegt werden, sind sie in `uistructure.md` UI-02 zu listen.
+- Nur die Dateien aus „Erlaubte Änderungen" ändern. Kein Code, keine neue Tabelle, keine Änderung an `src/`, `tests/`, `datastructure.md`, `uistructure.md`, `README.md`, `abbildung-rwi.md`, `docs/01-mys-schnittstelle.md`, `db/`, `artifacts/`, `messungen/`, am RWI oder an der Verbraucherkopie.
+- Belegangaben **wörtlich aus dem Projekt** (Dateiname + Abschnitt + Prüffallname). Kennungen M-/NFA-Nummern gegen die Quellenzeile halten.
+- Geräte-/Browserproben nur mit echtem Ergebnis als `belegt`; sonst `offen`.
+- Keine Geheimnisse, keine echten Daten, keine fremde Betreiberadresse in der Protokolldatei.
 
 ### Erlaubte Änderungen
 
-`src/` (nur Auslieferung der Startseite: Kompressionseinschaltung, Ladezeitpunkt der Skripte), `src/Mys.Web/wwwroot/` (Skripte erst nach der ersten Anzeige laden; falls nötig eine kleine eigene CSS), `uistructure.md` (UI-02 mitziehen), `tests/Mys.Tests/` (je Änderung ein Prüffall), `messungen/` (neue Dateien), `BERICHT.md`.
-
-**Keine** Änderung an `README.md`, `datastructure.md`, `db/`, `docs/01-mys-schnittstelle.md`, `artifacts/`, an Paketversionen, an der Verbraucherkopie (`~/mys-verbraucherprobe/buergerlobby`) oder am RWI. Keine neuen Tabellen, keine Schemaänderung.
+`docs/08-abnahmeprotokoll.md` (neu), `BERICHT.md`.
 
 ### Abnahme
 
-- `messungen/nfa-03-erste-anzeige-komprimiert.md` mit: Aufbau, Reproduktionsbefehl, Rohausgabe (5 Läufe, Spanne), `Content-Encoding`-Beleg (komprimiert **und** unkomprimiert), Ist-Soll-Vergleich, ehrliche Lesart. Das zugehörige Skript liegt daneben.
-- `dotnet build Mys.slnx` grün (0 Warnungen, 0 Fehler) **und** `dotnet test --solution Mys.slnx` mit eigener Prüf-DB grün (Stand 375 erfolgreich, 0 Fehler — die Zahl steigt mit neuen Prüffällen; die Aufräum-Blöcke bleiben gleich). Werden neue Tabellen angelegt, bekommt **jeder** `DROP … CASCADE`-Block in `tests/Mys.Tests/*.cs` einen Eintrag.
-- NFA-04 bleibt eingehalten (keine fremde Adresse in den ausgelieferten Startseitendateien).
-- Die Startseite im Browser funktioniert unverändert (auch der Echtzeit-Hinweis); dafür ein Prüffall.
-- Keine Geheimnisse, keine echten Daten, keine fremde Betreiberadresse in den Messdateien.
-
-Kurzbericht gemäß AGENTS.md. Keine Folgeaufträge, dann Stopp.
+- `docs/08-abnahmeprotokoll.md` vorhanden, Kopfzeile vollständig, Tabelle über **alle** NFA-01–NFA-11 **und** M01–M20; jede Zeile mit Beleg oder `offen` mit Grund; keine erfundene Fundstelle (Stichprobe: drei Zeilen müssen sich in der genannten Stelle wörtlich wiederfinden).
+- Keine Codeänderung; `dotnet build`/`dotnet test` sind dafür nicht erforderlich (werden sie ausgeführt, Ergebnis melden).
+- Kurzbericht gemäß AGENTS.md. Keine Folgeaufträge, dann Stopp.
