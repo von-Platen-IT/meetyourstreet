@@ -29,6 +29,11 @@ dotnet build Mys.slnx
 dotnet test --solution Mys.slnx
 ```
 
+Die Tests brauchen eine **eigene, leere Prüfdatenbank**; sie legen das Schema selbst an und räumen
+ihre Tabellen wieder ab. Die Verbindungszeichenfolge kommt aus der Umgebungsvariable
+`MYS_TEST_CONNECTION` (nicht aus `ConnectionStrings__Mys`), damit die Tests nicht die Datenbank der
+Instanz berühren. Fehlt sie, bricht der Testlauf mit `MYS_TEST_CONNECTION fehlt.` ab.
+
 Der Start erfolgt über das Projekt `src/Mys.Api`:
 
 ```
