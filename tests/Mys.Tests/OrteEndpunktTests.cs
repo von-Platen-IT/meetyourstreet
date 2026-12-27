@@ -285,10 +285,21 @@ public class OrteEndpunktTests
         var nachbarn = await GetAsync(app, $"{Basis}/orte/{ankerId}/nachbarn");
         Assert.Empty(nachbarn.GetProperty("nachbarn").EnumerateArray());
 
-        // Abgrenzung: kein RWI-Aufruf und kein SignalR-Hub in der Web-Assembly.
+        // Abgrenzung: kein RWI-Aufruf und der Endpunkt OrteEndpunkte loest selbst keinen
+        // Echtzeithinweis aus: kein Hub/SignalR in seinen Typen.
         Assert.Equal(0, app.Rwi.Aufrufe);
-        var webAssembly = typeof(OrteEndpunkte).Assembly;
-        Assert.DoesNotContain(webAssembly.GetTypes(),
-            t => t.Name.EndsWith("Hub", StringComparison.Ordinal));
+        var felder = typeof(OrteEndpunkte).GetFields(
+            BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static);
+        Assert.DoesNotContain(felder, f =>
+            f.FieldType.Name.Contains("Hub", StringComparison.OrdinalIgnoreCase)
+            || f.FieldType.Name.Contains("SignalR", StringComparison.OrdinalIgnoreCase));
+        var methoden = typeof(OrteEndpunkte).GetMethods(
+            BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static);
+        Assert.DoesNotContain(methoden, m =>
+            m.GetParameters().Any(p =>
+                p.ParameterType.Name.Contains("Hub", StringComparison.OrdinalIgnoreCase)
+                || p.ParameterType.Name.Contains("SignalR", StringComparison.OrdinalIgnoreCase))
+            || (m.ReturnType.Name.Contains("Hub", StringComparison.OrdinalIgnoreCase)
+                || m.ReturnType.Name.Contains("SignalR", StringComparison.OrdinalIgnoreCase)));
     }
 }

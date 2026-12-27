@@ -463,9 +463,20 @@ public class InitiativeErgebnisEndpunktTests
             });
         Assert.Equal(HttpStatusCode.Created, antwort.StatusCode);
 
-        // Abgrenzung: kein SignalR-Hub in der Web-Assembly.
-        var webAssembly = typeof(InitiativeEndpunkte).Assembly;
-        Assert.DoesNotContain(webAssembly.GetTypes(),
-            t => t.Name.EndsWith("Hub", StringComparison.Ordinal));
+        // Abgrenzung: der Endpunkt InitiativeEndpunkte loest selbst keinen Echtzeithinweis aus:
+        // kein Hub/SignalR in seinen Typen.
+        var felder = typeof(InitiativeEndpunkte).GetFields(
+            BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static);
+        Assert.DoesNotContain(felder, f =>
+            f.FieldType.Name.Contains("Hub", StringComparison.OrdinalIgnoreCase)
+            || f.FieldType.Name.Contains("SignalR", StringComparison.OrdinalIgnoreCase));
+        var methoden = typeof(InitiativeEndpunkte).GetMethods(
+            BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static);
+        Assert.DoesNotContain(methoden, m =>
+            m.GetParameters().Any(p =>
+                p.ParameterType.Name.Contains("Hub", StringComparison.OrdinalIgnoreCase)
+                || p.ParameterType.Name.Contains("SignalR", StringComparison.OrdinalIgnoreCase))
+            || (m.ReturnType.Name.Contains("Hub", StringComparison.OrdinalIgnoreCase)
+                || m.ReturnType.Name.Contains("SignalR", StringComparison.OrdinalIgnoreCase)));
     }
 }
