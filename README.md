@@ -807,7 +807,7 @@ Die Nummern bleiben bei einem Stufenwechsel erhalten. Maßgeblich ist die Übers
 | Nr. | Anforderung | Ziel / Beleg |
 |---|---|---|
 | NFA-01 | **Antwortzeit Pinnwand** | ≤ 300 ms im mys-Anteil bei 1.000 Beiträgen eines Ortes; RWI-Aufruf ≤ 150 ms. Messlauf, Spanne berichten |
-| NFA-02 | **Ausbaustufe** | 200 gleichzeitige Leser, 20 Beitragseingänge je Sekunde. Belegt später |
+| NFA-02 | **Ausbaustufe** | 200 gleichzeitige Leser, 20 Beitragseingänge je Sekunde. Belegt (WP-08g; `docs/08-abnahmeprotokoll.md` § 1) |
 | NFA-03 | **Erste Anzeige** | ≤ 1 s, ≤ 200 KB ausgeliefert (ohne Bilder), auf einer langsamen Leitung. Ausgeliefert = auf der Leitung; komprimiert gemessen ([ENT] E-MYS-109) |
 | NFA-04 | **Keine fremden Server** | Kein Aufruf an einen Dritten: kein CDN, keine fremde Schriftart, keine Statistik, kein Zählpixel. Prüfbar: Netzwerkliste beim Laden ist leer bis auf die eigene Adresse |
 | NFA-05 | **Bedienbarkeit** | Tastatur, Kontrast AA, ≥ 16 px, Ziele ≥ 44 px, keine Maus-Abhängigkeit; Abnahme mit einer Person ohne Chat-Erfahrung |
