@@ -21,9 +21,11 @@ mkdir -p "$(dirname "$KOPIE")"
 rsync -a --delete --exclude bin --exclude obj --exclude .git "$REPO/" "$KOPIE/"
 
 docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
+# WP-08f (MYS-08-10): Probeaufbau fuer 200 gleichzeitige Verbindungen bemessen.
+# Postgres-Grenze max_connections auf 300 heben (Vorgabe 100).
 docker run -d --name "$CONTAINER" \
   -e POSTGRES_DB="$DB" -e POSTGRES_USER=mys -e POSTGRES_PASSWORD=mys_last_lokal \
-  -p "127.0.0.1:$PORT:5432" postgres:19 >/dev/null
+  -p "127.0.0.1:$PORT:5432" postgres:19 -c max_connections=300 >/dev/null
 
 # Das offizielle postgres-Image startet beim ersten Lauf einen temporaeren Server
 # (initdb), faehrt ihn herunter und startet dann den eigentlichen Server. Deshalb
@@ -53,7 +55,8 @@ dotnet build "$KOPIE/Mys.slnx" -c Release > messungen/lasttest-build.log 2>&1
 
 export MeetYourStreet__Heimatadresse="$BASIS"
 export ASPNETCORE_URLS="$BASIS"
-export ConnectionStrings__Mys="Host=127.0.0.1;Port=$PORT;Database=$DB;Username=mys;Password=mys_last_lokal"
+# WP-08f (MYS-08-10): Npgsql-Verbindungspool passend heben (Vorgabe Max Pool Size 100).
+export ConnectionStrings__Mys="Host=127.0.0.1;Port=$PORT;Database=$DB;Username=mys;Password=mys_last_lokal;Maximum Pool Size=250"
 unset MeetYourStreet__RwiAdresse || true
 
 API_PID=""

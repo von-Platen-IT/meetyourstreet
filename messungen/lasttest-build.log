@@ -2,8 +2,8 @@
   Alle Projekte sind für die Wiederherstellung auf dem neuesten Stand.
   Mys.Core -> /home/bernd/mys-verbraucherprobe/lasttest/mys/src/Mys.Core/bin/Release/net10.0/Mys.Core.dll
   Mys.Data -> /home/bernd/mys-verbraucherprobe/lasttest/mys/src/Mys.Data/bin/Release/net10.0/Mys.Data.dll
-  Mys.Web -> /home/bernd/mys-verbraucherprobe/lasttest/mys/src/Mys.Web/bin/Release/net10.0/Mys.Web.dll
   Mys.Ortskatalog -> /home/bernd/mys-verbraucherprobe/lasttest/mys/tools/Mys.Ortskatalog/bin/Release/net10.0/Mys.Ortskatalog.dll
+  Mys.Web -> /home/bernd/mys-verbraucherprobe/lasttest/mys/src/Mys.Web/bin/Release/net10.0/Mys.Web.dll
   Mys.Umzug -> /home/bernd/mys-verbraucherprobe/lasttest/mys/tools/Mys.Umzug/bin/Release/net10.0/Mys.Umzug.dll
   Mys.Api -> /home/bernd/mys-verbraucherprobe/lasttest/mys/src/Mys.Api/bin/Release/net10.0/Mys.Api.dll
   Mys.Tests -> /home/bernd/mys-verbraucherprobe/lasttest/mys/tests/Mys.Tests/bin/Release/net10.0/Mys.Tests.dll
@@ -12,4 +12,4 @@ Der Buildvorgang wurde erfolgreich ausgeführt.
     0 Warnung(en)
     0 Fehler
 
-Verstrichene Zeit 00:00:04.39
+Verstrichene Zeit 00:00:03.91
