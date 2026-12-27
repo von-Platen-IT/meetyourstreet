@@ -1,39 +1,38 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-08-07
+Kennung: MYS-08-08
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-09c · Dienst-seitige Auslieferung der Weiterleitung
+## WP-09d · Echte Fremdinstallation nach der Betriebsanleitung
 
-Rolle: **Programm + Nachweis**. **MYS-08-06 ist geprüft und bestanden**: `datastructure.md` § 50 (Tabelle `weiterleitung`, 5 Spalten) und `db/mys-schema.sql` (`CREATE TABLE weiterleitung`, Primärschlüssel `alte_adresse`, Fremdverweis `beitrag_id` auf `beitrag`, Index `ix_weiterleitung_beitrag`) sind deckungsgleich; `src/Mys.Data/Umzug/` (`UmzugAblauf` mit den sechs Schritten aus README § 5.6, RWI-Ansprache nur über `IRwiZugriff`); `tools/Mys.Umzug/` (`--alt/--neu/--connection-env/--rwi-adresse/--probelauf/--help`, Eintrag unter `/tools/` in `Mys.slnx`); `tests/Mys.Tests/UmzugTests.cs` (ZM9 + drei Gegenproben); Selbstnachweis: `dotnet build Mys.slnx` 0 Warnungen/0 Fehler, `dotnet test --solution Mys.slnx` 381 gesamt/381 erfolgreich/0 fehlgeschlagen, `weiterleitung` in 44/44 Aufräum-Blöcken; `tools/Mys.Umzug --help` nennt alle Schalter. Dieses Paket setzt **WP-09** fort: die **Auslieferung** der Weiterleitung durch den Dienst (README § 5.6 „die der Dienst eine Zeit lang bedient", E22, E-MYS-115). **Änderungen am RWI, an dessen Quelltext oder an einem fremden Projekt sind verboten.**
+Rolle: **Nachweis + Dokument**. **MYS-08-07 ist geprüft und bestanden** (WP-09c): `WeiterleitungRepository` hat den lesenden Zugriff `FindeNachAlterAdresseAsync` (Nachschlagen über den Primärschlüssel `alte_adresse`, geschrieben wird weiterhin nur im Umzugslauf); `src/Mys.Web/WeiterleitungAuslieferung.cs` antwortet auf die alte Adresse mit **301** und `Location: neue_adresse` (nur GET/HEAD, öffentlich ohne Sitzungszwang, pfadbasis-beachtet); eingehängt in `Einbau.cs` **vor** `MysOberflaeche.Verdrahte`; sechs Prüffälle; README § 5.6 auf `[ENT]`; `dotnet build` 0/0 und `dotnet test` **387/387** selbst nachgefahren. Dieses Paket schließt **WP-09** mit dem Nachweis **NFA-11**: eine Installation nach `docs/06-betrieb-fuer-fremde.md` gelingt **ohne Rückfrage**. **Änderungen am RWI, an dessen Quelltext oder an einem fremden Projekt sind verboten.**
 
 ### Ziel
 
-1. **`src/Mys.Data/Umzug/WeiterleitungRepository.cs`**: einen **lesenden** Zugriff ergänzen — `FindeNachAlterAdresseAsync(string alteAdresse)` → `WeiterleitungEintrag?` (oder `null`), Nachschlagen über den Primärschlüssel `alte_adresse`. Geschrieben wird die Tabelle weiterhin **ausschließlich** im Umzugslauf (Schritt 5).
-2. **Neue Auslieferung in `src/Mys.Web/`** (z. B. `WeiterleitungAuslieferung.cs`): trifft eine Anfrage mit ihrer **vollständigen Adresse** (Schema + Host + Pfadbasis + Pfad, gebildet aus `Request.Scheme`, `Request.Host`, `Request.PathBase`, `Request.Path`) eine Zeile in `weiterleitung.alte_adresse`, antwortet mys mit **301 Moved Permanently** und Kopfzeile `Location: neue_adresse`. Nur **GET und HEAD**; **kein Sitzungszwang** (öffentlich); eine Abfrage wird **nicht** übernommen. Jede andere Anfrage wird unverändert weitergereicht.
-3. **Einhängen** in `src/Mys.Web/Einbau.cs` in `UseMeetYourStreet` **vor** `MysOberflaeche.Verdrahte` (also vor den statischen Inhalten), damit auch die Startseite bzw. die Beitragsadresse erfasst wird. Im Einbau mit Pfadbasis wirkt die Umleitung **nur innerhalb der mys-Pfadbasis**; fremde Wirtspfade bleiben unberührt (README § 3.9).
-4. **Prüfungen** in `tests/Mys.Tests/WeiterleitungAuslieferungTests.cs` (Muster: bestehende Endpunkt-Tests über die Fabrik): eine Weiterleitung schreiben (kleiner Bestand + Umzugslauf **oder** eine direkte Zeile), dann `GET` auf die **alte** Adresse mit dem **Host der alten Heimatadresse** → **301**, `Location` = neue Adresse. Gegenproben: (a) unbekannte Adresse → **keine** Umleitung; (b) die **neue** Adresse → normale Auslieferung, keine Umleitung; (c) `POST` auf die alte Adresse → **keine** Umleitung; (d) ein Objekt ohne `weiterleitung`-Zeile (privates) → nichts wird durchgelassen.
-5. **`README.md` § 5.6**: in der Zeile zur Abhilfe (heute `[VOR]` Abhilfe: eine **Weiterleitungstabelle**) die Kennzeichnung auf `[ENT]` setzen und in einem Halbsatz die Auslieferung durch den Dienst benennen (E-MYS-115). Nur diese Zeile; keine weiteren Umfangsänderungen.
-6. **`docs/entscheidungen.md`**: E-MYS-115 ist von Hermes bereits eingetragen — nur prüfen, nicht doppelt anlegen.
+1. **Anleitung auf den Stand bringen — `docs/06-betrieb-fuer-fremde.md` § 8** ("Umzug bei Adresswechsel"): der Satz, `tools/Mys.Umzug/` und die Weiterleitungstabelle seien „**geplant und noch nicht vorhanden**", ist veraltet (sie sind seit WP-09b/WP-09c vorhanden). Ersetze ihn durch den tatsächlichen Stand: `tools/Mys.Umzug/` ist vorhanden (wie `tools/Mys.Ortskatalog` ein **eigener Aufruf**, **kein** Startvorgang), die Weiterleitungstabelle wird vom Umzugslauf mitschrieben und der **Dienst liefert sie aus** (301 auf die neue Adresse, E-MYS-115). Nur diesen Absatz ändern; keine weiteren Umfangsänderungen.
+2. **Echte Fremdinstallation nach der Anleitung** in einer **Kopie** unter `~/mys-verbraucherprobe/fremdinstallation/mys` (Kopie des mys-Quellordners per `rsync -a --exclude bin --exclude obj --exclude .git`). Eigene Datenbank `mys_fremd`, eigene Container mit Präfix `mys-probe-` und eigenem Port (nicht `mys-mys-db-1`, nicht Port 5435 — der läuft). Der Quellordner `~/webprojects/mys` (nur lesend kopieren) sowie `~/webprojects/rwi` und `~/webprojects/buergerlobby` bleiben unberührt; Nachweis über leeren `git -C ~/webprojects/mys status --short` und `git -C ~/webprojects/buergerlobby status --short`.
+3. **Die Anleitung Schritt für Schritt befolgen** und je Schritt belegen: § 2 bauen/prüfen (`dotnet build Mys.slnx`, `dotnet test --solution Mys.slnx`), § 3 Ortskatalog mit `--schema` (mindestens **ein** Land), § 4 Heimatadresse setzen, § 5 Betreiberangaben setzen, § 7 starten. Belege: die Startseite lädt unter der gesetzten Heimatadresse; `GET /api/mys/v1/meta` meldet mys und RWI wie erwartet; mindestens ein Ort aus dem Katalog ist über die Schnittstelle lesbar.
+4. **Gegenprobe Regel A5**: Start **ohne** `MeetYourStreet__Heimatadresse` → der Dienst **verweigert den Start**; die Meldung wörtlich nennen.
+5. **Rückfrage-Prüfung (NFA-11):** Notiere jede Stelle, an der die Anleitung nicht ausreichte und eine Rückfrage nötig gewesen wäre. Reichte sie durchweg aus, ist genau das der Beleg. Reichte sie an einer Stelle nicht, bessere **nur** `docs/06-betrieb-fuer-fremde.md` im nötigen Umfang nach und nenne die Stelle.
+6. **Nachweise:** Abschnitt **WP-09d** in `docs/wp-09-pruefprotokoll.md`; in `docs/08-abnahmeprotokoll.md` (§ 1) die Zeile **NFA-11** von `offen` auf **belegt** setzen mit Fundstelle; `BERICHT.md`.
+7. **`docs/entscheidungen.md`**: E-MYS-116 ist von Hermes bereits eingetragen — nur prüfen, nicht doppelt anlegen.
 
 ### Regeln (verbindlich)
 
-- Nur die Dateien aus „Erlaubte Änderungen" ändern. **Kein** Eingriff ins RWI, kein RWI-Quelltext, kein fremdes Projekt.
-- **Keine neue Tabelle** in diesem Paket. Der Aufräum-Block-Eintrag ist daher nur zu **prüfen** (die Zahl bleibt 44 Dateien mit `DROP … TABLE IF EXISTS` und 44 mit `weiterleitung`); wird wider Erwarten eine Tabelle ergänzt, gilt die alte Regel — jeder Aufräum-Block in `tests/Mys.Tests/*.cs` braucht den Eintrag.
-- Die Umleitung ist **öffentlich** und **ohne Personenbezug** (E30): die Tabelle trägt nur Adressen und die neue Kennung; **private Objekte** (Konten, Nachrichten) erhalten keine Zeile und werden nicht umgeleitet (README § 5.6).
-- Die Umleitung ist **kein** RWI-Schreibweg (P1, E22); die alte RWI-Karte bleibt widerrufen, das RWI wird nicht angerührt.
-- Nur Bezeichner, Dateien und Spalten nennen, die es wirklich gibt. Vor dem Schreiben gegen `src/Mys.Web/Einbau.cs` (`UseMeetYourStreet`), `src/Mys.Web/Oberflaeche.cs` (`MysOberflaeche.Verdrahte`), `src/Mys.Data/Umzug/WeiterleitungRepository.cs`, `src/Mys.Data/Umzug/WeiterleitungEintrag.cs`, `datastructure.md` § 50 und `Permalink.Bilde` (`{Heimatadresse}/b/{beitrag_id:D}`) prüfen.
-- Keine Geheimnisse, keine echten Betreiberangaben, keine festen Adressen im Code (A1–A5, ZM8); die Adressen kommen aus der Tabelle bzw. der Konfiguration.
-- Keine Git-Befehle.
+- Nur die Dateien aus „Erlaubte Änderungen" ändern. **Kein** Eingriff ins RWI, kein RWI-Quelltext, kein fremdes Projekt (gearbeitet wird ausschließlich in der Kopie unter `~/mys-verbraucherprobe/`).
+- **Kein** Programmcode in diesem Paket; **keine** neue Tabelle; **kein** Git-Befehl.
+- Keine Zugangsdaten, keine echten Betreiberangaben in den Dateien; Probecontainer nach der Prüfung stoppen.
+- Nur Bezeichner nennen, die es wirklich gibt. Vor dem Schreiben gegen `src/Mys.Api/Program.cs`, `tools/Mys.Ortskatalog`, `tools/Mys.Umzug`, `src/Mys.Core/Heimatadresse.cs`, `db/mys-schema.sql` und die Konfigurationsschlüssel `MeetYourStreet__Heimatadresse`, `MeetYourStreet__Betreiber__*`, `ConnectionStrings__Mys` prüfen.
 
 ### Erlaubte Änderungen
 
-`src/Mys.Data/Umzug/WeiterleitungRepository.cs`, `src/Mys.Web/WeiterleitungAuslieferung.cs` (neu), `src/Mys.Web/Einbau.cs`, `tests/Mys.Tests/`, `README.md` (nur § 5.6, die `[ENT]`-Zeile), `docs/wp-09-pruefprotokoll.md`, `BERICHT.md`.
+`docs/06-betrieb-fuer-fremde.md`, `docs/08-abnahmeprotokoll.md` (nur die Zeile NFA-11), `docs/wp-09-pruefprotokoll.md`, `BERICHT.md`; die Kopie unter `~/mys-verbraucherprobe/fremdinstallation/` (außerhalb des Repos).
 
 ### Abnahme
 
-- `dotnet build Mys.slnx` ohne Fehler, `dotnet test --solution Mys.slnx` grün — die Zahl im Bericht nennen; die vorgewiesenen Werte sind selbst nachzufahren.
-- Beleg: alte Adresse → **301** auf die neue Adresse (mit dem Host der alten Heimatadresse); unbekannte Adresse, die neue Adresse und `POST` werden **nicht** umgeleitet; private Objekte unberührt.
-- Der Umzugslauf und `--probelauf` aus MYS-08-06 bleiben unverändert (Bericht bestätigt es).
+- `docs/06-betrieb-fuer-fremde.md` § 8 beschreibt den **vorhandenen** Stand: Werkzeug und Weiterleitungstabelle vorhanden, Auslieferung durch den Dienst — **keine** „geplant"-Aussage mehr über etwas Vorhandenes.
+- NFA-11 belegt: eine Installation nach der Anleitung gelang **ohne Rückfrage**; Belege (Startseite, `GET /api/mys/v1/meta`, mindestens ein Ort lesbar; A5-Gegenprobe) genannt.
+- `docs/08-abnahmeprotokoll.md` Zeile NFA-11 auf **belegt** mit Fundstelle.
+- `~/webprojects/mys` (nur kopiert), `~/webprojects/buergerlobby` und `~/webprojects/rwi` unberührt (leerer `git status --short`).
 - Kurzbericht gemäß AGENTS.md. Keine Folgeaufträge, dann Stopp.

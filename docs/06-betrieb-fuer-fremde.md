@@ -119,7 +119,7 @@ dotnet run --project src/Mys.Api
 Der Dienst liefert die Oberfläche und die Endpunkte unter `/api/mys/v1` aus. Der Zustand im Kopf
 lässt sich über `GET /api/mys/v1/meta` prüfen.
 
-## 8. Umzug bei Adresswechsel (geplant)
+## 8. Umzug bei Adresswechsel
 
 Wechselt eine **bestehende** Instanz ihre Adresse, wird nichts am RWI geändert. Stattdessen gibt es
 einen **Umzugslauf** (README § 5.6, Entscheidung E22). Die sechs Schritte in dieser Reihenfolge:
@@ -134,9 +134,10 @@ einen **Umzugslauf** (README § 5.6, Entscheidung E22). Die sechs Schritte in di
 Konten und private Nachrichten haben keine aus einer Adresse abgeleitete Kennung und überstehen den
 Umzug unbeschadet. Umgezogen wird nur, was öffentlich ist.
 
-Das zugehörige Werkzeug `tools/Mys.Umzug/` und die **Weiterleitungstabelle** (alte Adresse → neue
-Kennung) sind **geplant und noch nicht vorhanden**. Sie sind wie `tools/Mys.Ortskatalog` ein eigener
-Aufruf und kein Startvorgang.
+Das zugehörige Werkzeug `tools/Mys.Umzug/` ist vorhanden. Es ist wie `tools/Mys.Ortskatalog` ein
+**eigener Aufruf** und **kein** Startvorgang. Der Umzugslauf schreibt die **Weiterleitungstabelle**
+(alte Adresse → neue Adresse) mit, und der **Dienst liefert sie aus**: Ein Aufruf der alten Adresse
+antwortet mit **301** auf die neue Adresse (E-MYS-115).
 
 ## 9. Fehlerhilfe
 
