@@ -1164,3 +1164,31 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
   eine eigene Anmeldung oder ein Token für den Kanal (zweiter Anmeldeweg, V4); Inhalte oder Kennungen im
   Hinweis (verrät private Vorgänge); Rundsendung an alle Verbundenen; eine Tabelle für Verbindungen
   (WP-00b verbietet sie ausdrücklich); eine Kennung im Aufruf zur Raumwahl.
+
+## 27.12.2026 · E-MYS-92 · Die Assembly-weite Hub-Abgrenzung aus der Zeit vor WP-06a wird auf die einzelnen Endpunkte eingeschränkt (M43, M45; AGENTS.md V2, V4)
+
+- **Frage:** Sechs bestehende Abgrenzungsprüfungen verbieten **jeden** Typ mit der Endung `Hub` in der
+  Assembly `Mys.Web` (`Assert.DoesNotContain(typeof(<Endpunkt>).Assembly.GetTypes(), t => t.Name.EndsWith("Hub", …))`;
+  Fundstellen: `tests/Mys.Tests/MetaEndpunktTests.cs:210`, `OrteEndpunktTests.cs:288`,
+  `TerminwahlFreigabeEndpunktTests.cs:466`, `InitiativeErgebnisEndpunktTests.cs:466`,
+  `PinnwandEndpunktTests.cs:380`, `PinnwandFilterEndpunktTests.cs:369`). MYS-06-28 baut den Echtzeitkanal
+  auftragsgemäß in `src/Mys.Web/Realtime/` und meldet deshalb **BLOCKIERT** (6 Fehlschläge, sonst grün).
+  Dürfen diese sechs Prüfungen angepasst werden?
+- **Wahl `[ENT]`:** **Ja.** Die sechs Prüfungen werden auf den **jeweiligen Endpunkt-Typ** eingeschränkt —
+  kein Feld, kein Parameter und kein Rückgabetyp der Endpunktklasse mit `Hub` oder `SignalR` im Typnamen —
+  nach dem Muster der bereits grünen `BeitragEndpunktTests.KeinSignalRInBeitragEndpunkten` und
+  `BeitragAntwortTests.KeinSignalRInBeitragAntwortEndpunkten`. Fallnamen, Fallzahl und alle übrigen
+  Zusicherungen bleiben; die Assembly-Abfrage entfällt. Der Kanal bleibt in `src/Mys.Web/Realtime/`.
+- **Begründung:** `AGENTS.md` **V2** weist SignalR ausdrücklich `Mys.Web` zu („Mys.Web liefert Endpunkte,
+  SignalR und statische Inhalte im Paket"); **V4** regelt nur, dass eine Echtzeitverbindung kein
+  Zugriffsrecht ist und SignalR nur nach erfolgreicher Speicherung hinweist. Kein Dokument des Projekts
+  verlangt eine hub-freie Assembly (geprüft mit `grep` über `AGENTS.md`, `README.md`, `plans/`, `docs/`).
+  Die Assembly-Sperre war die Abgrenzung **vor** WP-06a („noch kein SignalR") und widerspricht jetzt dem
+  Vertrag. Die Absicht der sechs Fälle — *diese* Endpunkte lösen selbst keinen Echtzeithinweis aus — bleibt
+  erhalten, der Prüfbereich wird nur auf das richtige Maß gebracht. Praktisch und einfach: kein neues
+  Projekt, kein neues Paket, keine Änderung am gebauten Kanal.
+- **Verworfen:** den Hub in eine eigene Assembly oder nach `Mys.Api` verschieben (widerspricht V2; ein neues
+  Projekt verstößt gegen V6 und bringt zusätzliche Verdrahtung); die sechs Prüfungen löschen (verliert die
+  Abgrenzung und senkt die Zahl der Prüffälle); die Assembly-Prüfung nur um die Typen unter
+  `Mys.Web.Realtime` aufweichen (dann sagt sie über die Endpunkte nichts mehr aus); die sechs Fälle dauerhaft
+  überspringen (AGENTS.md: ausgelassene Tests sind kein Bestehen).

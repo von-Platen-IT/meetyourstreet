@@ -1,109 +1,75 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-06-28
+Kennung: MYS-06-29
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-06a · Teil 1: Der Echtzeitkanal — Sitzungsanmeldung, Empfänger und der private Hinweis (M43, M45; T-01/T-05 dienstseitig)
+## WP-06a · Teil 1b: Antwort auf die blockierende Frage — die sechs Abgrenzungsprüfungen auf die Endpunkte einschränken (M43, M45; AGENTS.md V2, V4)
 
-Teil 27 (MYS-06-27) ist geprüft und übernommen: **349 Prüffälle grün** (von Hermes selbst reproduziert:
-`dotnet build Mys.slnx` 0 Warnungen/0 Fehler; `dotnet test --solution Mys.slnx` 349 gesamt, 349 erfolgreich,
-0 übersprungen). **WP-06 ist damit abgeschlossen** (Stichwortsuche M18 und Vorlage M38 sind gebaut).
+**Antwort auf die blockierende Frage aus MYS-06-28: Ja, die sechs Abgrenzungsprüfungen dürfen angepasst
+werden.** Die im Auftrag MYS-06-28 zu eng gefasste Dateiliste wird hiermit erweitert. Begründung:
+`AGENTS.md` **V2** weist SignalR ausdrücklich `Mys.Web` zu („`Mys.Web` liefert Endpunkte, SignalR und
+statische Inhalte im Paket"), **V4** regelt nur, dass eine Echtzeitverbindung kein Zugriffsrecht ist und
+SignalR nur nach erfolgreicher Speicherung hinweist. Ein Verbot von Typen mit der Endung `Hub` in der
+**ganzen** Assembly war eine Sperre für die Zeit **vor** WP-06a und widerspricht jetzt dem Vertrag. Die
+Absicht der sechs Prüfungen — *diese* Endpunkte lösen selbst keinen Echtzeithinweis aus — bleibt erhalten;
+sie wird nur auf den jeweiligen Endpunkt-Typ eingeschränkt. Die Entscheidung steht als **E-MYS-92** in
+`docs/entscheidungen.md` (dort bereits protokolliert, **nicht** ändern).
 
-Mit diesem Auftrag beginnt **WP-06a** (SignalR, M43/M45) gemäß `plans/06-echtzeit-pwa.md`. Die Entscheidung
-zur Aufteilung und zur Form des Kanals steht in **E-MYS-91** in `docs/entscheidungen.md` — dort bereits
-protokolliert, **nicht** ändern. WP-06a wird geteilt: **Teil 1 (dieses Paket)** baut den Kanal selbst
-(Anmeldung, Empfängerbestimmung, Ereignis, Rechteprüfung bei der Zustellung) und führt ihn am **privaten**
-Weg (Nachricht im Gespräch) mit dem Bereich `inbox` durch; **Teil 2** folgt danach für
-`board`/`calendar`/`poll` und füllt die Zeile API-05.
+**Nichts anderes ändern.** Der in MYS-06-28 gebaute Kanal bleibt **unverändert**: `src/Mys.Web/Realtime/`
+(`EchtzeitHub.cs`, `EchtzeitHinweise.cs`, `EchtzeitVerbindungen.cs`), `src/Mys.Web/DependencyInjection.cs`,
+`src/Mys.Web/KontaktEndpunkte.cs`, `docs/01-mys-schnittstelle.md` (Fassung 0.15),
+`tests/Mys.Tests/EchtzeitTests.cs` und `tests/Mys.Tests/Mys.Tests.csproj` werden in diesem Paket **nicht**
+angefasst. Wird dort doch eine Änderung für nötig gehalten, nicht ändern, sondern im Bericht als
+blockierende Frage melden.
 
-**Ziel (README § 3.8, M43):** REST speichert und liest; SignalR meldet **nur**, dass sich etwas geändert hat.
-Ein anmeldepflichtiger Endpunkt `realtime` relativ zur konfigurierten API-Basis (Standard
-`/api/mys/v1/realtime`). **Eine** Verbindung je geöffnetem, angemeldetem Fenster, nicht je Raum. Ereignis
-`Changed` mit genau **einem** Bereich (`inbox`, `board`, `calendar`, `poll`) und **keinen** Inhalten (keine
-Texte, Namen, Orts-, Gruppen-, Empfänger- oder Beitragskennungen). Empfänger bestimmt **allein** der Dienst
-aus gültiger Sitzung und aktuellen Rechten; keine freie Raumwahl per Kennung; Gruppen sind nur ein
-Zustellungsweg, kein Recht. Erst nach **erfolgreicher** Speicherung melden (E29). Bei Zustellfehler **nicht**
-erneut speichern.
+**Erlaubte Änderungen (nur diese sechs Dateien):**
 
-**Ziel M45 (dienstseitig):** Nach Abmeldung, Sitzungsende, Austritt oder Sperre endet die Zustellung; ein
-Verbindungsende allein genügt **nicht** für Rechteentzug — die Rechte werden bei **jeder** Zustellung erneut
-geprüft.
+1. `tests/Mys.Tests/MetaEndpunktTests.cs` — im Fall `OeffentlichkeitUndAbgrenzung`.
+2. `tests/Mys.Tests/OrteEndpunktTests.cs` — im Fall `AbgrenzungKeinSignalRKeinRwiAufruf`.
+3. `tests/Mys.Tests/TerminwahlFreigabeEndpunktTests.cs` — im Fall `AbgrenzungKeinSignalR`.
+4. `tests/Mys.Tests/InitiativeErgebnisEndpunktTests.cs` — im Fall `AbgrenzungKeinSignalR`.
+5. `tests/Mys.Tests/PinnwandEndpunktTests.cs` — im Fall `AbgrenzungKeinSignalRKeinRwiAufruf`.
+6. `tests/Mys.Tests/PinnwandFilterEndpunktTests.cs` — im Fall `ArtUndZeitraumFilterMitKeysetUndAbgrenzung`.
 
-**Erlaubte Änderungen (nur diese Dateien):**
+**Wie ändern:** Genau diese beiden Zeilen (Bezeichner je Datei angepasst)
 
-1. `src/Mys.Web/Realtime/` (**neu**) — der Kanal liegt in `Mys.Web`, **nicht** in `Mys.Api`:
-   - `EchtzeitHub` (SignalR) **ohne** vom Browser aufrufbare Schreibmethode (nur die Verbindung selbst).
-     Beim Verbinden wird die Sitzung aus dem vorhandenen Cookie `mys_sitzung` gelesen und wie in
-     `src/Mys.Web/Sitzung.cs` (`SitzungFilter`) geprüft (`LadenNachSchluesselAsync`,
-     `SitzungRegeln.IstGueltig`, `KontoRegeln.DarfAnmelden`); **keine** neue Anmeldung, **keine** Kennung
-     im Aufruf. Fehlende/ungültige Sitzung → die Verbindung wird abgelehnt.
-   - Ein Hinweisgeber (z. B. `EchtzeitHinweise`) mit einer Methode wie
-     `MeldeAsync(string bereich, IEnumerable<Guid> kontoIds)`, die `Changed` mit genau dem Feld `bereich`
-     an die Verbindungen **genau** dieser Konten sendet (Gruppe je `konto_id`), **keine** Rundsendung.
-   - **Rechteprüfung bei jeder Zustellung:** vor dem Senden prüfen, ob die Sitzung des Empfängers noch
-     gültig ist; ist sie es nicht, wird die Verbindung beendet und nichts gesendet. Ein Verbindungsende
-     allein entzieht keine Rechte.
-   - **Keine** Tabelle, **kein** zweiter Prozess (Gruppen nur im Speicher), **kein** neues Paket im Dienst
-     (der SignalR-Server liegt im Shared Framework `Microsoft.AspNetCore.App`, den `Mys.Web` bereits führt).
-2. `src/Mys.Web/DependencyInjection.cs` — `services.AddSignalR()` in `AddMysWeb` und die Zuordnung des Hubs
-   `endpoints.MapHub<EchtzeitHub>("/api/mys/v1/realtime")` in `MapMysApi` (an der vorhandenen Stelle der
-   Endpunkt-Zuordnung, relativ zur konfigurierten API-Basis); die Verdrahtung in `src/Mys.Api/Program.cs`
-   bleibt unverändert bzw. ruft nur die vorhandene Erweiterung.
-3. `src/Mys.Web/KontaktEndpunkte.cs` — nach **erfolgreicher** Speicherung einer Nachricht
-   (`NachrichtAblaufStatus.Erfolg` in `NachrichtSendenAsync`) **einmal** den Hinweis `inbox` an den
-   Empfänger auslösen (den anderen Teilnehmer des Gesprächs). Bei `Wiederholt` (idempotente Wiederholung)
-   **kein** zweiter Hinweis; bei Fehlschlag **kein** Hinweis. Der Hinweis trägt **keine** Inhalte und
-   wiederholt den Schreibvorgang **nicht**. Die Speicherlogik in `src/Mys.Data/PrivatAblaeufe.cs` bleibt
-   unverändert.
-4. `docs/01-mys-schnittstelle.md` — Kopf **Fassung 0.15**, **Stand 27.12.2026**: die Zeile „Echtzeit“ (§ 2)
-   auf **gebaut/`[ENT]`** setzen (Pfad `realtime` unter der API-Basis, Anmeldung per Sitzung, Ereignis
-   `Changed` mit **einem** Bereich, keine Inhalte, Empfänger serverseitig, erst nach Speicherung); § 5
-   (Echtzeit) um Anmeldung (Sitzung) und Rechteprüfung **je Zustellung** ergänzen und den Bereich `inbox`
-   als gebaut kennzeichnen. **API-05** bleibt für Teil 2 offen (jetzt nur `inbox` belegt); die übrigen
-   Zeilen, Wege und Antwortcodes bleiben unverändert.
-5. `tests/Mys.Tests/EchtzeitTests.cs` (**neu**) — Prüffälle mit **echter** Anlage über die Endpunkte (Muster
-   `RegistriereUeberEndpunktAsync`, `MeldeAnAsync(geraet:)`, `MitCookie` aus
-   `tests/Mys.Tests/KontoEndpunkteTests.cs`) und einem **echten** SignalR-Client über die
-   `WebApplicationFactory` (`Factory.Server.CreateHandler()` als `HttpMessageHandlerFactory`, das
-   Sitzungscookie mitgeben), je Beispiel und Gegenbeispiel:
-   - `PrivaterHinweisErreichtNurDenEmpfaenger` (T-01 dienstseitig): zwei angemeldete Sitzungen A und B, ein
-     unbeteiligtes Konto C und ein Gast; A sendet B eine Nachricht → B erhält **genau einen** `Changed` mit
-     `bereich = "inbox"`; C und der Gast erhalten **keinen** Hinweis. **Gegenbeispiel:** scheitert die
-     Speicherung (Versand-/Speicherfehler), kommt **kein** Hinweis; die Nutzlast trägt **keine** Texte,
-     Namen oder Kennungen (nur `bereich`); **keine** Lesebestätigung; ein Verbindungsversuch **ohne**
-     gültige Sitzung wird abgelehnt.
-   - `RechtewechselBeendetDieZustellung` (M45, T-05 dienstseitig): nach **Abmelden** von B erhält B
-     **keinen** weiteren Hinweis (eine danach gesendete Nachricht löst keinen Hinweis an B aus).
-     **Gegenbeispiel:** eine weiterhin gültige zweite Sitzung desselben Kontos (anderes Gerät) erhält den
-     Hinweis weiterhin; ein Verbindungsende **allein** (ohne Rechteentzug) beendet die Zustellung **nicht**.
-6. `tests/Mys.Tests/Mys.Tests.csproj` — **nur** hier ist für die Prüfung das Paket
-   `Microsoft.AspNetCore.SignalR.Client` (Fassung passend zu .NET 10, wie die vorhandenen
-   `Microsoft.AspNetCore.*`-Pakete) zulässig. **Kein** anderes Paket, **keine** Änderung an
-   `src/`-Projektdateien.
+```csharp
+var webAssembly = typeof(<Endpunktklasse>).Assembly;
+Assert.DoesNotContain(webAssembly.GetTypes(), t => t.Name.EndsWith("Hub", StringComparison.Ordinal));
+```
 
-**Abnahme (jeder Fall Beispiel und Gegenbeispiel):**
+werden durch eine Abgrenzung **auf den jeweiligen Endpunkt-Typ** ersetzt, nach dem Muster der bereits
+grünen Fälle `BeitragEndpunktTests.KeinSignalRInBeitragEndpunkten` und
+`BeitragAntwortTests.KeinSignalRInBeitragAntwortEndpunkten`: die geprüfte Endpunktklasse (z. B.
+`MetaEndpunkte`) hat **kein** Feld, **keinen** Parameter und **keinen** Rückgabetyp, dessen Typname `Hub`
+oder `SignalR` enthält. Die Kommentarzeile darüber wird entsprechend umgeschrieben („kein SignalR-Hub in
+der Web-Assembly" → „der Endpunkt <Name> löst selbst keinen Echtzeithinweis aus: kein Hub/SignalR in seinen
+Typen"). Die Assembly-Abfrage (`typeof(...).Assembly`) entfällt, sonst prüft der Fall weiter die ganze
+`Mys.Web`-Assembly.
+
+**Unverändert bleiben:** die Namen der sechs Fälle, ihre Zahl und **alle übrigen** Zusicherungen darin
+(Öffentlichkeit ohne Sitzung, kein RWI-Aufruf, `IRwiZugriff` unverändert mit drei Methoden,
+Keyset-Filter, Art- und Zeitraumfilter). Keine Prüfung wird gelöscht, umbenannt oder übersprungen. Die
+Kanalprüfung selbst bleibt ausschließlich in `tests/Mys.Tests/EchtzeitTests.cs`.
+
+**Abnahme:**
 
 | Fall | Beispiel | Gegenbeispiel |
 |---|---|---|
-| Kanal | Verbindung nur mit gültiger Sitzung; eine Verbindung je Fenster | fehlende/ungültige Sitzung → Verbindung abgelehnt; keine browser-aufrufbare Schreibmethode |
-| Empfänger (T-01) | A→B: nur B erhält **einen** `inbox`-Hinweis | C und der Gast erhalten keinen Hinweis |
-| Nutzlast | nur `Changed` mit **einem** `bereich` | keine Texte, Namen, Orts-/Gruppen-/Empfänger-/Beitragskennungen; keine Lesebestätigung |
-| Ausfall | Speicherung gelingt → Hinweis danach, genau einmal | Speicherung scheitert → kein Hinweis, kein zweites Speichern; idempotente Wiederholung → kein zweiter Hinweis |
-| Rechte (M45, T-05) | nach Abmelden/Sitzungsende kein weiterer Hinweis | weiterhin gültige Sitzung eines anderen Geräts erhält weiter; Verbindungsende allein entzieht keine Rechte |
-| Unterlagen | `docs/01` Fassung 0.15, realtime-Zeile `[ENT]`, § 5 mit Anmeldung/Rechteprüfung | keine Datei außerhalb der Liste angefasst |
-| Frühere Pakete bleiben | MYS-06-27 und alle früheren Pakete funktionieren unverändert | `datastructure.md`, `README.md`, `db/mys-schema.sql`, `abbildung-rwi.md`, `docs/entscheidungen.md`, `docs/wp-06-pruefprotokoll.md` bleiben unverändert |
+| Bau | `dotnet build Mys.slnx` — 0 Warnungen, 0 Fehler | — |
+| Prüflauf | `dotnet test --solution Mys.slnx` — **kein** Fehlschlag; die Gesamtzahl nennen (erwartet: 351 gesamt, 349 alte + 2 neue aus MYS-06-28) | kein Fall übersprungen; die Zahlen selbst nennen |
+| Abgrenzung | die sechs Fälle sind grün und prüfen die Abgrenzung weiterhin (Namen der sechs Fälle im Bericht nennen) | die sechs Fälle prüfen **nicht** mehr die Assembly `Mys.Web`, sondern nur noch ihren Endpunkt-Typ |
+| Umfang | nur die sechs Testdateien geändert | keine Datei unter `src/`, keine weitere Datei in `tests/Mys.Tests/` |
 
-**Ausgeschlossen:** keine neue Tabelle, keine Schema- oder Migrationsänderung (keine Tabelle für
-Verbindungen), kein RWI-Aufruf, keine PWA, keine Oberfläche in `wwwroot/` (das ist WP-06b), keine Änderung an
-`datastructure.md`, `README.md`, `abbildung-rwi.md`, `db/mys-schema.sql`, `docs/entscheidungen.md`,
-`docs/wp-06-pruefprotokoll.md`; keine Git-Befehle, keine fremden Server; kein Eintrag unter `scripts/`.
-Es entstehen **keine** neuen Tabellen, die Aufräum-Blöcke (`… CASCADE`) in `tests/Mys.Tests/*.cs` bleiben
-unverändert. Nur bei echt offener fachlicher Frage selbst entscheiden und in `docs/entscheidungen.md`
-protokollieren.
+**Ausgeschlossen:** keine Änderung unter `src/` (auch nicht `Mys.Web/Realtime/`), keine neue Tabelle, keine
+Schema- oder Migrationsänderung, kein neues Paket, keine Oberfläche, kein RWI-Aufruf, keine Änderung an
+`datastructure.md`, `README.md`, `db/mys-schema.sql`, `abbildung-rwi.md`, `docs/entscheidungen.md`,
+`docs/wp-06-pruefprotokoll.md`, `docs/wp-06a-pruefprotokoll.md`; keine Git-Befehle, keine fremden Server,
+kein Eintrag unter `scripts/`.
 
 **Prüfung am Ende:** `dotnet build Mys.slnx`; `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank
 (Container `mys-mys-db-1`, Port 5435). Die Rolle `mys` hat oft kein nutzbares Passwort — vor dem Lauf selbst
 setzen: `docker exec mys-mys-db-1 psql -U mys -d postgres -c "ALTER USER mys PASSWORD '<wert>';"` und genau
-diesen Wert in `MYS_TEST_CONNECTION` verwenden. Derzeit sind 349 Prüffälle grün; die neuen kommen hinzu.
-Ausgelassene Tests getrennt melden. Bericht in `BERICHT.md` mit Kennung **MYS-06-28**, danach Stopp.
+diesen Wert in `MYS_TEST_CONNECTION` verwenden. Ausgelassene Tests getrennt melden. Bericht in `BERICHT.md`
+mit Kennung **MYS-06-29**, danach Stopp.
