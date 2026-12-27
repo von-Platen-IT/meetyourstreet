@@ -1285,6 +1285,38 @@ public class OberflaecheTests
     }
 
     [Fact]
+    public async Task StartseiteWirdKomprimiertAusgeliefert()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        using var anfrage = new HttpRequestMessage(HttpMethod.Get, "/");
+        anfrage.Headers.AcceptEncoding.ParseAdd("gzip, br");
+        var antwort = await app.Client.SendAsync(anfrage);
+        Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
+        Assert.Contains(antwort.Content.Headers.ContentEncoding, e => e == "gzip" || e == "br");
+
+        var ohne = await app.Client.GetAsync("/");
+        Assert.Equal(HttpStatusCode.OK, ohne.StatusCode);
+        Assert.Empty(ohne.Content.Headers.ContentEncoding);
+    }
+
+    [Fact]
+    public async Task StartseiteLaedtEchtzeitUndBootstrapNachErsterAnzeige()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var html = await app.Client.GetStringAsync("/");
+        Assert.DoesNotContain("<script src=\"./lib/signalr/signalr.min.js\"", html);
+        Assert.DoesNotContain("<script src=\"./js/echtzeit.js\"", html);
+        Assert.DoesNotContain("<script src=\"./lib/bootstrap/bootstrap.bundle.min.js\"", html);
+        Assert.Contains("<script src=\"./lib/alpinejs/alpine.min.js\"", html);
+        Assert.Contains("./lib/signalr/signalr.min.js", html);
+        Assert.Contains("./js/echtzeit.js", html);
+        Assert.Contains("./lib/bootstrap/bootstrap.bundle.min.js", html);
+        Assert.Contains("DOMContentLoaded", html);
+    }
+
+    [Fact]
     public async Task EchtzeitAnsichtenReagierenAufBereicheUndAbgleich()
     {
         await using var app = new TestAnwendung(ConnectionString());

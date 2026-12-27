@@ -1,8 +1,10 @@
+using System.IO.Compression;
 using ItKuemmerer.MeetYourStreet.Core.Rwi;
 using ItKuemmerer.MeetYourStreet.Web.Realtime;
 using ItKuemmerer.MeetYourStreet.Web.Rwi;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,6 +17,17 @@ public static class DependencyInjection
     {
         services.AddSingleton<SitzungFilter>();
         services.AddRateLimiter(options => Drosselung.Konfiguriere(options, configuration));
+        services.AddResponseCompression(options =>
+        {
+            options.EnableForHttps = true;
+            options.Providers.Add<BrotliCompressionProvider>();
+            options.Providers.Add<GzipCompressionProvider>();
+            options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(new[]
+            {
+                "application/manifest+json",
+                "image/svg+xml"
+            });
+        });
         services.AddSignalR();
         services.AddSingleton<EchtzeitVerbindungen>();
         services.AddSingleton<EchtzeitHinweise>();

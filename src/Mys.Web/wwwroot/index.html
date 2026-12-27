@@ -236,9 +236,41 @@
   </div>
 
   <script src="./app.js" defer></script>
-  <script src="./lib/signalr/signalr.min.js" defer></script>
-  <script src="./js/echtzeit.js" defer></script>
-  <script src="./lib/bootstrap/bootstrap.bundle.min.js" defer></script>
   <script src="./lib/alpinejs/alpine.min.js" defer></script>
+  <script>
+    /* Nicht zur ersten Anzeige noetige Skripte erst danach laden (NFA-03, E-MYS-109):
+       Bootstrap-Bundle, SignalR und Echtzeit. Der Echtzeit-Hinweis bleibt erhalten. */
+    (function () {
+      function lade(pfad, danach) {
+        var s = document.createElement('script');
+        s.src = pfad;
+        s.async = false;
+        if (danach) {
+          s.onload = danach;
+        }
+        document.body.appendChild(s);
+      }
+      function nachErsterAnzeige() {
+        lade('./lib/bootstrap/bootstrap.bundle.min.js');
+        lade('./lib/signalr/signalr.min.js', function () {
+          lade('./js/echtzeit.js');
+        });
+      }
+      function starte() {
+        if (window.requestAnimationFrame) {
+          window.requestAnimationFrame(function () {
+            setTimeout(nachErsterAnzeige, 0);
+          });
+        } else {
+          setTimeout(nachErsterAnzeige, 0);
+        }
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', starte);
+      } else {
+        starte();
+      }
+    })();
+  </script>
 </body>
 </html>

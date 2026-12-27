@@ -38,6 +38,10 @@ public static class MysOberflaeche
 
     private static void HaengeOberflaecheEin(IApplicationBuilder app, IFileProvider provider)
     {
+        // Antwortkompression (Brotli/Gzip) fuer die statisch ausgelieferten Dateien
+        // (NFA-03, E-MYS-109). Rahmenwerk-Mittel, keine fremde Adresse.
+        app.UseResponseCompression();
+
         // "/" liefert index.html ausdruecklich aus, statt sich auf die
         // Verzeichnisauflistung des Wirts-WebRootFileProviders zu verlassen.
         app.Use(async (context, next) =>

@@ -1476,3 +1476,17 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
 - **Wahl:** Kein Mangel. A5 ist entschieden (README § 3.6: **kein Ersatzwert**, der Dienst verweigert den Start) und in `docs/01-mys-schnittstelle.md` § 9 als Pflichtschlüssel dokumentiert. Die Rückbaubarkeit ist über das Entfernen der drei Aufrufe belegt (`/` 200, `/verein/mys/` 404). Ein Wirtsschalter ist nicht Teil dieses Pakets.
 - **Begründung:** Die Verweigerung ist die ausdrückliche Zusage der Adressregel A5; ein stiller Start mit falscher Adresse wäre der eigentliche Fehler. WP-07 belegt die Paketierung statt sie nur anzukündigen: drei Pakete 0.1.0 (Prüfsummen reproduziert), MIT, keine Geheimnisse, kein Betreibername im Paket; Verbraucherprobe in der Kopie mit echten Statuscodes; Original unberührt (`git status` leer, `log -1` = `e42741d`); `dotnet build` 0/0 und `dotnet test` 375/375 selbst nachgefahren.
 - **Verworfen:** die Pflicht abschwächen (widerspräche A5 `[ENT]`); einen Wirtsschalter in mys ergänzen (nicht beauftragt, gehört in die Betriebsanleitung WP-09).
+
+## 27.12.2026 · E-MYS-109 · NFA-03 gemessen verfehlt → Auslieferung verkleinern (neuer WP-08b)
+
+- **Frage:** Der Messlauf `MYS-08-01` hat NFA-03 verfehlt: 452.119 Bytes ohne Bilder und 7,02–7,04 s bei 50.000 Bytes/s (Soll ≤ 200 KB und ≤ 1 s). Wie weiter?
+- **Wahl:** NFA-03 bleibt als Soll bestehen und wird **erreicht**, nicht weggeredet. Neues Paket `MYS-08-02` (WP-08b) verkleinert die Auslieferung mit den kleinsten Mitteln: (1) Antwortkompression (Brotli/Gzip) für die statisch ausgelieferten Startseitendateien mit Rahmenwerk-Mitteln, (2) nicht zur ersten Anzeige nötige Skripte (SignalR/Echtzeit, ggf. Bootstrap-Bundle) erst nach der ersten Anzeige laden, (3) erst wenn beides nicht reicht, die Startseite selbst verkleinern. Danach **komprimiert** neu messen (`curl --compressed`, 5 Läufe, Spanne). Das Abnahmeprotokoll folgt danach als **WP-08c** (die Reihenfolge aus E-MYS-106 wird damit umgestellt).
+- **Begründung:** Ein verfehltes Soll gehört repariert; Kompression ist das übliche, kleinste Mittel und dient genau dem Zweck der Anforderung (Lesbarkeit auf langsamer Leitung). `MYS-08-01` hat den Ist-Wert offen benannt — Grundlage, kein Schönrechnen. Messen ohne `Accept-Encoding` entspricht keinem echten Browser.
+- **Verworfen:** das Soll NFA-03 auf den gemessenen Wert abschwächen (Schönrechnen an Bernds Vorgabe); unkomprimiert weiter messen; Bootstrap/Alpine/SignalR aus der Oberfläche entfernen (großer Umbau, nicht nötig, nicht beauftragt).
+
+## 27.12.2026 · E-MYS-110 · NFA-01 zusätzlich mit der größten zulässigen Seite messen
+
+- **Frage:** `MYS-08-01` hat NFA-01 mit dem Standard-`limit` (20 Beiträge) gemessen; die Schnittstelle begrenzt `limit` auf 1..50, der Ort hat 1.000 veröffentlichte Beiträge.
+- **Wahl:** Im Paket `MYS-08-02` NFA-01 zusätzlich mit `?limit=50` (größte zulässige Seite) messen und die Spanne beider Größen berichten; `limit=51` muss 400 liefern.
+- **Begründung:** Die größte zulässige Seite ist der Worst Case der Pinnwand; die Aussage „bei 1.000 Beiträgen eines Ortes" wird so belastbarer, ohne die Anwendung zu ändern.
+- **Verworfen:** eine Seitengröße über 50 zulassen (die Schnittstelle begrenzt bewusst); die Standardseite als ausreichenden Beleg ansehen.
