@@ -38,3 +38,41 @@ Rückmeldung des Agenten in `BERICHT.md`; hier steht, was Hermes **selbst** nach
   E-MYS-59) sind vorhanden; § 10 blieb bewusst unverändert.
 - **Offen (kein Mangel):** Sichtprüfung im Browser (320–430 CSS-Pixel, Bildschirmtastatur,
   Hell/Dunkel) bleibt für WP-06e (`plans/06-echtzeit-pwa.md`, T-06) offen.
+
+## MYS-06-09 · A3 Antwort anlegen (M08 schreibend, M16; A3) — abgenommen am 27.12.2026
+
+- **Kopfzeilen:** `AUFTRAG.md` und `BERICHT.md` trugen dieselbe Kennung MYS-06-09; Bericht `FERTIG`,
+  blockierende Frage „keine".
+- **Änderungsumfang:** die Sicherung `24d462f` (01:00) umfasst genau `uistructure.md`,
+  `src/Mys.Web/wwwroot/beitrag.html`, `beitrag.js`, `tests/Mys.Tests/OberflaecheTests.cs` sowie
+  `AUFTRAG.md`, `BERICHT.md`, `docs/entscheidungen.md` (E-MYS-60) und dieses Protokoll;
+  `BeitragEndpunkte.cs`, `BeitragAblaeufe.cs`, `datastructure.md`, `README.md` und `abbildung-rwi.md`
+  blieben unberührt.
+- **Bau:** `dotnet build Mys.slnx` — 0 Warnungen, 0 Fehler (18,8 s), selbst ausgeführt.
+- **Prüflauf:** `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank (Container `mys-mys-db-1`,
+  Port 5435, Passwort vorher per `ALTER USER` gesetzt) — **306 gesamt, 306 erfolgreich, 0
+  fehlgeschlagen, 0 übersprungen** (3m 07s). Der Bericht nennt genau diese Zahlen; gegenüber dem
+  vorigen Stand (305) kam **eine** Prüfung hinzu
+  (`AntwortformularWirdAusgeliefertUndAntwortOhneSitzungIst401`).
+- **Gegenprobe genau ein Schreibweg:** `grep -n "method:"` über `beitrag.js` liefert **eine**
+  Fundstelle (`POST`); kein `PATCH`/`DELETE`, kein RWI-Aufruf; `BeitragEndpunkte.cs` unverändert.
+- **Gegenprobe Formular:** `beitrag.html` trägt Textfeld (`rows=4`, `minlength=10`, `maxlength=2000`),
+  „Öffentlich für alle" und „Antwort senden"; das Formular steht **unter** dem Verlauf und nur im
+  Zustand „gefüllt" (`x-show="zustand === 'gefuellt'"`); der Knopf „Antworten" in der Aktionsleiste
+  ist bedienbar (`@click="zumAntwortfeld()"`), alle übrigen Aktionen bleiben `disabled` mit „folgt".
+- **Gegenprobe Schlüssel:** `antwortSchluessel` entsteht erst beim Senden, wird bei Netzfehler **nicht**
+  zurückgesetzt (derselbe Schlüssel geht erneut mit) und nach jedem anderen Ausgang verworfen; kein
+  Zugriff auf `localStorage` in `beitrag.js`.
+- **Gegenprobe Zustände:** `201` → „Deine Antwort steht jetzt im Verlauf.", Feld geleert, Verlauf über
+  `verlaufLaden(true)` neu gelesen, ohne den Zustand auf „lädt" zurückzusetzen; `503` → „Deine Antwort
+  ist gespeichert und erscheint, sobald der Finder wieder erreichbar ist.", Code `503` klein darunter,
+  kein Neuladen; `401` → Konto verworfen, Formular dadurch sichtbar-abgeschaltet; übrige Codes über
+  `Mys.fehlerAus` mit technischem Code.
+- **Gegenprobe Wirt:** `grep -n "innerHTML\|http://\|https://"` über `beitrag.html` und `beitrag.js` —
+  **kein Treffer**; Nutzertext ausschließlich über `x-text`/`x-model`.
+- **Nachtrag gelesen:** `uistructure.md` § 5.2 Punkt 4 (Antwortformular) und Punkt 7 („Antworten" aus
+  der abgeschalteten Liste entfernt), § 5.4 („bedienbar sind ‚Antworten' (2) und ‚Weiterempfehlen' (6)",
+  Ziffernfolge auf 3–5, 7–9 angepasst), § 5.5 (Schlüsselbindung), § 5.7 (drei neue Zustände) und § 10
+  UI-01 auf `[ENT]` mit Fundstelle `docs/01-mys-schnittstelle.md` § 2 sind vorhanden.
+- **Offen (kein Mangel):** Sichtprüfung im Browser (320–430 CSS-Pixel, Bildschirmtastatur,
+  Hell/Dunkel) bleibt für WP-06e (`plans/06-echtzeit-pwa.md`, T-06).

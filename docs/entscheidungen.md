@@ -448,3 +448,48 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
   - **Fehler:** `401` (kein Konto) und fehlende bestätigte Ortszugehörigkeit → das Formular bleibt **sichtbar-abgeschaltet** mit dem Hinweis „Zum Antworten brauchst du ein Konto mit bestätigtem Ort."; `400`, `403`, `404`, `409` zeigen den Satz aus der Antwort in einfacher Sprache mit technischem Code (M16), der Text bleibt stehen. Die Vorprüfung im Browser (Konto vorhanden, `ortszugehoerigkeit_status = "bestaetigt"` aus `GET /api/mys/v1/konto`) dient **nur** der Anzeige; geprüft wird im Dienst (V4).
 - **Begründung:** M08 verlangt die Antwort am Beitrag und im Verlauf; E-MYS-37 legt Eingabe (`text`, `idempotenz_schluessel`) und Erfolg (`201` mit `beitrag_id`) fest, `docs/01-mys-schnittstelle.md` § 1 nennt den Schlüssel „global eindeutig für den Vorgang `anlegen`". `uistructure.md` § 2.3 verlangt den sichtbaren Empfängerkreis vor dem Senden, § 5.7 und M16 den einfachen Satz mit technischem Code. `crypto.randomUUID()` ist ohne Baukette verfügbar (V6) und kollisionsfrei genug; ein Schlüssel nur im laufenden Versuch verhindert sowohl Duplikate beim Wiederholen als auch verwaiste Schlüssel nach dem Neuladen. Der gesicherte, aber noch unveröffentlichte Beitrag darf **nicht** als veröffentlicht erscheinen (E29: unsichtbar vor der Veröffentlichung), und ein Fehler ohne Hinweis auf die Sicherung würde zu einem zweiten Versand verleiten.
 - **Verworfen:** den Schlüssel im `localStorage` halten (nach Neuladen doppelte oder verwaiste Schlüssel); den Text bei einem Netzfehler verwerfen (der Nutzer verlöre seine Eingabe); bei `503` einen reinen Fehler ohne Hinweis auf die Sicherung zeigen; bei `503` die Antwort als veröffentlicht darstellen; die Antwort im Browser einfügen, statt den Verlauf neu zu lesen (zwei Wahrheiten, U2); eine Auswahl des Empfängerkreises beim Antworten (M08: die Antwort ist öffentlich); einen zweiten Antwortweg neben dem vorhandenen Endpunkt.
+
+## 27.12.2026 · E-MYS-61 · Aushang schreiben in A4 (M06 schreibend; A4) und die Artenliste (E11)
+
+- **Frage:** Wie schreibt A4 einen Aushang über `POST /api/mys/v1/beitraege` (E-MYS-36), welche Arten
+  stehen zur Auswahl (E11, BEITRAG-03), und was zeigt die Ansicht bei Erfolg, bei RWI-Ausfall (`503`)
+  und ohne Berechtigung?
+- **Wahl (Artenliste, E11):** Die acht Arten aus README § 11 gelten als `[ENT]`: **Nachricht, Frage,
+  Gesuch, Biete, Verschenke, Termin, Warnung, Verloren/Gefunden** — ohne Sonderfälle, später
+  erweiterbar. Sie stehen als feste Auswahlliste in A4; der Dienst prüft unverändert nur „Art nicht
+  leer" (E-MYS-36), damit eine spätere Erweiterung keine Schemaänderung braucht.
+- **Wahl (A4):** Neue statische Seite `/schreiben.html` mit `schreiben.js` nach dem Muster von
+  E-MYS-58/59 (dieselben Helfer aus `app.js` unter `window.Mys`); A2 bekommt den bedienbaren Knopf
+  „Schreiben", der dorthin führt. Drei Angaben, mehr nicht (uistructure § 3, Zeile A4): Art (Auswahl
+  aus den acht, Pflicht), Text (10–2.000 Zeichen), sichtbarer Empfängerkreis **„Öffentlich für alle"**
+  (keine Auswahl). **Kein** Ortsfeld — der Ort ist die bestätigte Ortszugehörigkeit des Kontos
+  (E-MYS-36); **kein** Thema (Tabelle `thema` fehlt noch).
+  - **Schlüssel:** wie E-MYS-60 — je Sendeversuch eine UUID der Fassung 4 (`crypto.randomUUID()`,
+    Rückfall über `crypto.getRandomValues`), bei Netzfehler geht **derselbe** Schlüssel erneut mit,
+    nach Erfolg wird er verworfen; **kein** Schlüssel im `localStorage`.
+  - **Erfolg `201`:** Meldung „Dein Aushang steht jetzt in der Nachbarschaft.", Feld geleert, Verweis
+    „Aushang öffnen" auf `/beitrag.html?id=<beitrag_id>` (M07). Trägt die Antwort einen anderen Zustand
+    als `veroeffentlicht`, gilt der Satz des Ausfallfalls (gesichert, erscheint später) — der Beitrag
+    wird **nicht** als veröffentlicht gezeigt (E29).
+  - **RWI-Ausfall `503`:** „Dein Aushang ist gespeichert und erscheint, sobald der Finder wieder
+    erreichbar ist.", technischer Code `503` klein darunter (M16), Feld geleert; kein Verweis auf einen
+    noch unsichtbaren Beitrag.
+  - **Ohne Berechtigung (`401`/fehlende Bestätigung):** Formular **sichtbar-abgeschaltet** mit dem
+    Hinweis „Zum Schreiben brauchst du ein Konto mit bestätigtem Ort." (ohne Verweis auf A1 — die
+    Ansicht ist noch nicht gebaut); `400`, `403`, `409` zeigen den Satz aus der Antwort in einfacher
+    Sprache mit technischem Code, der Text bleibt stehen. Die Vorprüfung im Browser dient **nur** der
+    Anzeige; geprüft wird im Dienst (V4).
+- **Begründung:** M06 verlangt Text (10–2.000), Pflicht-Art und den Ort als Anker des Aushangs;
+  § 2.3 verlangt den sichtbaren Empfängerkreis vor dem Senden; § 4.2 Punkt 6 nennt genau **einen**
+  gemeinsamen Knopf „Schreiben", der A4 öffnet. Die Artenliste war die letzte offene Angabe für A4
+  (E11 `[OFF]`, BEITRAG-03) und ist mit der Liste aus README § 11 ohne Zusatzaufwand entscheidbar; der
+  Dienst bleibt bei „nicht leer", damit die Liste später wachsen kann, ohne das Schema zu berühren. Die
+  Weiterleitung auf den Permalink nutzt M07 und zeigt dem Verfasser sofort den veröffentlichten Stand,
+  statt ihn auf A2 suchen zu lassen; das hält U2 ein (der Dienst bleibt die Quelle der Wahrheit).
+- **Verworfen:** ein Ortsfeld in A4 (umginge die bestätigte Ortszugehörigkeit, V4); eine freie
+  Art-Eingabe (Tippfehler erzeugten Arten, die der Filter nie findet); das Thema jetzt mitzunehmen
+  (Tabelle fehlt); den Aushang im Browser in die Pinnwand einzufügen statt den Permalink zu öffnen
+  (zwei Wahrheiten, U2); bei `503` einen reinen Fehler ohne Hinweis auf die Sicherung; eine eigene
+  Ansicht je Bereich mit Vorauswahl (die Bereiche der Bereichsleiste sind noch nicht gebaut — der
+  Knopf führt ohne Vorauswahl nach A4, die Vorauswahl folgt mit den Bereichen); ein Verweis auf A1
+  (Ansicht fehlt noch).

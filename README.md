@@ -1114,7 +1114,7 @@ Offene Fragen bleiben sichtbar stehen, statt still zu verschwinden.
 | **E8** | Eigene Datei `uistructure.md` als Ort der Wahrheit der Oberfläche? | **`[ENT]`** | **Ja** — **Vorgabe des Auftraggebers** („single-point-of-truth für das Datenbankschema **und das UI** … mit den gleichen strengen Regeln"). Ohne sie gäbe es keinen Oberflächen-Ort der Wahrheit, nur Vorlagen |
 | **E9** | Adresse und Name der Anwendung | **`[ENT]` / teils `[OFF]`** | **Eigene Domain** (nicht unter `it-kuemmerer.de`) und Paketpräfix **`ItKuemmerer.MeetYourStreet`**. **Welche Domain, ist noch offen (E17)** |
 | **E10** | Adressmuster der Beiträge und Kennzeichen | `[OFF]` | **Zufallskennzeichen** statt Namen, ZM6 — keine Personennamen in Adressen |
-| **E11** | Welche Arten gehören in Stufe 1? | `[OFF]` | die acht aus § 11, **ohne** Sonderfälle; später erweiterbar |
+| **E11** | Welche Arten gehören in Stufe 1? | **`[ENT]`** | die acht aus § 11, **ohne** Sonderfälle; später erweiterbar: Nachricht, Frage, Gesuch, Biete, Verschenke, Termin, Warnung, Verloren/Gefunden (E-MYS-61) |
 | **E12** | Wann sind private Nachrichten möglich? | **`[ENT]`** | **Stufe 1**, nach Zustimmung. Melden, Blockieren und Moderation sind Voraussetzung (M23, M25–M27). |
 | **E13** | Wird bundesweit gestartet oder in einem Ort? | **`[ENT]`** | **Start im Kreis Heinsberg** (Inhalt und Werbung), Ausbau über **Europa**, später **weltweit, soweit geonames es trägt**. Der **Katalog** deckt trotzdem von Anfang an ganz Deutschland ab (§ 4.4) |
 | **E14** | Betrieb, Moderation und Pflichtangaben vor dem Start | `[OFF]` | Impressum, Nutzungsbedingungen, Datenschutzerklärung, Hüter-Rolle, Meldungen **vor** dem ersten öffentlichen Tag |
