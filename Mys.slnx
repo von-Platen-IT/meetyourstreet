@@ -7,6 +7,7 @@
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/Mys.Ortskatalog/Mys.Ortskatalog.csproj" />
+    <Project Path="tools/Mys.Umzug/Mys.Umzug.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Mys.Tests/Mys.Tests.csproj" />
