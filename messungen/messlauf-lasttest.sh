@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# WP-08e (MYS-08-09): Gesamtlauf Lasttest NFA-02.
+# WP-08e (MYS-08-09) / WP-08g (MYS-08-11): Gesamtlauf Lasttest NFA-02.
 # Kopiert das Projekt nach ~/mys-verbraucherprobe/lasttest/mys, startet einen eigenen
 # Container mys-probe-last-db (Port 5437, DB mys_last, Pruef-DB mys_last_test), baut die
-# Kopie im Release-Modus, startet Mys.Api auf 127.0.0.1:5098 ohne RwiAdresse und fuehrt
-# Leser- und Schreibermessung aus. Danach API und Container stoppen und entfernen.
+# Kopie im Release-Modus, startet Mys.Api auf 127.0.0.1:5098 und fuehrt Leser- und
+# Schreibermessung aus. Ist LASTTEST_RWI_ADRESSE gesetzt, wird MeetYourStreet__RwiAdresse
+# auf die RWI-Kopie gesetzt (WP-08g); sonst laeuft der Lauf ohne RWI.
+# Danach API und Container stoppen und entfernen.
 # Aufruf: bash messungen/messlauf-lasttest.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -16,6 +18,7 @@ DB=${LASTTEST_DB:-mys_last}
 DB_TEST=${LASTTEST_DB_TEST:-mys_last_test}
 API_PORT=${LASTTEST_API_PORT:-5098}
 BASIS="http://127.0.0.1:$API_PORT"
+RWI_ADRESSE=${LASTTEST_RWI_ADRESSE:-}
 
 mkdir -p "$(dirname "$KOPIE")"
 rsync -a --delete --exclude bin --exclude obj --exclude .git "$REPO/" "$KOPIE/"
@@ -57,7 +60,11 @@ export MeetYourStreet__Heimatadresse="$BASIS"
 export ASPNETCORE_URLS="$BASIS"
 # WP-08f (MYS-08-10): Npgsql-Verbindungspool passend heben (Vorgabe Max Pool Size 100).
 export ConnectionStrings__Mys="Host=127.0.0.1;Port=$PORT;Database=$DB;Username=mys;Password=mys_last_lokal;Maximum Pool Size=250"
-unset MeetYourStreet__RwiAdresse || true
+if [ -n "$RWI_ADRESSE" ]; then
+  export MeetYourStreet__RwiAdresse="$RWI_ADRESSE"
+else
+  unset MeetYourStreet__RwiAdresse || true
+fi
 
 API_PID=""
 start_api() {
@@ -90,7 +97,11 @@ start_api
   echo "=== Aufbau ==="
   echo "Kopie: $KOPIE"
   echo "Container: $CONTAINER (Port $PORT, DB $DB, Pruef-DB $DB_TEST)"
-  echo "API: $BASIS, MeetYourStreet__RwiAdresse nicht gesetzt"
+  if [ -n "$RWI_ADRESSE" ]; then
+    echo "API: $BASIS, MeetYourStreet__RwiAdresse=$RWI_ADRESSE"
+  else
+    echo "API: $BASIS, MeetYourStreet__RwiAdresse nicht gesetzt"
+  fi
   echo "Ort: $(cat messungen/lasttest-ort-id.txt)"
   echo -n "Veroeffentlichte Beitraege des Ortes: "
   docker exec "$CONTAINER" psql -U mys -d "$DB" -t -A \
@@ -105,7 +116,11 @@ start_api
   start_api
   PARALLEL=50 bash messungen/lasttest-leser.sh
   echo
-  echo "=== NFA-02 Schreiber (20/s, ohne RWI) ==="
+  if [ -n "$RWI_ADRESSE" ]; then
+    echo "=== NFA-02 Schreiber (20/s, mit RWI) ==="
+  else
+    echo "=== NFA-02 Schreiber (20/s, ohne RWI) ==="
+  fi
   stop_api
   sleep 3
   start_api
