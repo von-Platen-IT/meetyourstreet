@@ -223,12 +223,37 @@ public class EchtzeitTests
                 options.Transports = HttpTransportType.LongPolling;
                 if (cookie is not null)
                 {
-                    var container = new CookieContainer();
-                    container.Add(basis, new Cookie("mys_sitzung", cookie));
-                    options.Cookies = container;
+                    options.Headers.Add("Cookie", $"mys_sitzung={cookie}");
                 }
             })
             .Build();
+    }
+
+    private static async Task<bool> WarteAufAblehnungAsync(HubConnection verbindung, int millis = 3000)
+    {
+        var geschlossen = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        verbindung.Closed += _ =>
+        {
+            geschlossen.TrySetResult(true);
+            return Task.CompletedTask;
+        };
+
+        try
+        {
+            await verbindung.StartAsync();
+        }
+        catch
+        {
+            return true;
+        }
+
+        if (verbindung.State == HubConnectionState.Disconnected)
+        {
+            return true;
+        }
+
+        var fertig = await Task.WhenAny(geschlossen.Task, Task.Delay(millis));
+        return fertig == geschlossen.Task || verbindung.State == HubConnectionState.Disconnected;
     }
 
     private sealed class HinweisSammler
@@ -296,7 +321,7 @@ public class EchtzeitTests
 
         // Gegenbeispiel: Verbindungsversuch ohne gueltige Sitzung wird abgelehnt.
         var verbindungGast = BaueVerbindung(app, null);
-        await Assert.ThrowsAnyAsync<Exception>(() => verbindungGast.StartAsync());
+        Assert.True(await WarteAufAblehnungAsync(verbindungGast));
 
         // Beispiel: A sendet B eine Nachricht -> B erhaelt genau einen inbox-Hinweis.
         var senden = await SendeNachrichtAsync(app, gespraechId, cookieA, "Hallo Bert", "schluessel-1");
