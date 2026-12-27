@@ -1416,3 +1416,35 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
 - **Verworfen:** feste `/api/mys/v1`- und `/anmelden.html`-Adressen (brechen unter einem Unterpfad,
   T-10); Umschreibe-Regeln im Wirt (nicht portabel, setzt Wirtswissen voraus); mys die Wurzel `/`
   übernehmen lassen (verboten, README § 3.9 „Einbau als Paket").
+
+## E-MYS-104 · Getrennter Verbraucherwirt für die Einbauprobe (WP-06e Teil 2) (27.12.2026)
+
+- **Frage:** Wie wird die Einbauprobe nach M48 / T-10 und T-11 (mys in einem fremden Wirt unter einem
+  abweichenden Unterpfad, ohne Übernahme der Wurzel) innerhalb des Projekts belegt, ohne Bürgerlobby
+  zu berühren und ohne einen echten Drittverbraucher (M28, WP-07) vorwegzunehmen?
+- **Wahl `[ENT]`:**
+  - **Lokales Paket:** `dotnet pack` der drei Bibliotheken `Mys.Core`, `Mys.Data`, `Mys.Web` (Fassung
+    0.1.0) nach `artifacts/` (PackageOutputPath aus `Directory.Build.props`). Damit liegt der Bezug als
+    **Paket** vor, nicht als Projektverweis.
+  - **Getrennter Wirt:** `tests/Mys.Verbraucher/` als **eigenständige** Lösung
+    (`tests/Mys.Verbraucher/Mys.Verbraucher.slnx`), **nicht** in `Mys.slnx`, mit lokalem
+    NuGet-Zuordnungsort auf `../../artifacts` und **ohne** `ProjectReference` auf `src/`. Der Hauptbau
+    und der Prüflauf `Mys.slnx` bleiben dadurch unabhängig von einem vorgebauten Paket grün.
+  - **Eigene Wurzelinhalte des Wirts:** eigene Startseite `wwwroot/index.html` und eigener
+    Hintergrunddienst `wwwroot/sw.js` (Geltungsbereich `/`) mit erkennbarem Kennzeichen; mys wird über
+    `AddMysWeb` / `MapMysApi` / `MysOberflaeche.Verdrahte` mit `MeetYourStreet:Pfadbasis=/verein/mys`
+    eingebaut.
+  - **Nachweis:** `plans/06-nachweis.md` mit je Fall T-10/T-11 die automatisiert belegbaren HTTP-Beobachtungen
+    (Wirtsseite an `/`, mys unter `/verein/mys/` samt `/verein/mys/api/mys/v1/meta` und SignalR-Aushandlung,
+    unveränderter Wirts-`sw.js`, Gegenprobe mit abgeschaltetem mys). Echte Browser-/Geräteproben
+    (Installation, eigenes Fenster, T-08/T-09 im echten Browser) werden **offen** geführt, nicht als bestanden.
+- **Begründung:** Die Planung (WP-06e) und `VORAB-PLAN.md` verlangen für die Einbauprobe ausdrücklich einen
+  **kleinen lokalen Verbraucher im Projekt**; WP-07 (echter Drittverbraucher `buergerlobby.org`, M28) wird
+  dadurch nicht ersetzt. Der Paketbezug ohne Projektverweis prüft die eigentliche Einbaubarkeit; die
+  getrennte Lösung hält den Hauptbau unberührt. mys belegt unter `UsePathBase` nur seinen Bereich, die
+  Wurzel des Wirts bleibt unangetastet (README § 3.9 „Einbau als Paket").
+- **Verworfen:** einen `ProjectReference` des Wirts auf `src/Mys.Web` verwenden (beweist die Einbaubarkeit
+  als Paket nicht); den Wirt in `Mys.slnx` aufnehmen (machte den Hauptbau von `artifacts/` abhängig und
+  bräche `dotnet build Mys.slnx` in frischem Zustand); die Wurzel `/` durch mys belegen lassen (verboten,
+  würde die Wirtsstartseite und den Wirts-Hintergrunddienst verdrängen); Bürgerlobby als Verbraucher
+  heranziehen (eigener Auftrag, WP-07).

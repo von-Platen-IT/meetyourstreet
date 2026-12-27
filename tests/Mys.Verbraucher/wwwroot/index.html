@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wirt-Startseite</title>
+</head>
+<body>
+  <main>
+    <h1>Wirt-Startseite</h1>
+    <p>Eigene Startseite des Verbraucherwirts. mys liegt unter
+      <a href="/verein/mys/">/verein/mys/</a>.</p>
+    <p id="wirt-sw-status">Wirt-Hintergrunddienst: wird geprueft …</p>
+  </main>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(function (reg) {
+        document.getElementById('wirt-sw-status').textContent =
+          'Wirt-Hintergrunddienst registriert: ' + reg.scope;
+      }).catch(function (fehler) {
+        document.getElementById('wirt-sw-status').textContent =
+          'Wirt-Hintergrunddienst nicht registriert: ' + fehler;
+      });
+    }
+  </script>
+</body>
+</html>
