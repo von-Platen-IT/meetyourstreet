@@ -73,3 +73,50 @@ Rückmeldung des Agenten in `BERICHT.md`; hier steht, was Hermes **selbst** nach
   nicht in einen Zoo-Code-Paketumfang, deshalb keine Angleichung durch Hermes.
 - **Folge:** **MYS-06-30** (Folgeauftrag): WP-06a Teil 2 — die Bereiche `board`, `calendar`, `poll` und
   API-05; Empfängerkreis in **E-MYS-93** entschieden.
+
+## MYS-06-30 · WP-06a Teil 2: die Bereiche `board`, `calendar` und `poll`; API-05 füllen (M43, M45; E-MYS-91, E-MYS-93) — abgenommen am 27.12.2026
+
+- **Kopfzeilen:** `AUFTRAG.md` und `BERICHT.md` trugen dieselbe Kennung MYS-06-30; `Freigabe: BEREIT`,
+  `Auto-Weiter: JA`, Status **FERTIG**, blockierende Frage: keine. Kein Widerspruch.
+- **Vorgeschichte:** der Auftrag musste zweimal neu gestartet werden (Loop am Vormittag; Protokoll
+  `~/mys-ipc/auto.log`: „Schleife (8x keine Antwort …) abgebrochen“, „2. Haenger durch widerspruechliche
+  Vorgabe (EchtzeitVerbindungen nicht aenderbar)“). Ursache war die im ersten Auftrag gesperrte, für
+  `MeldeAnOrtAsync` aber benötigte Verbindungsliste. Nach Präzisierung (Entscheidung **E-MYS-94**: lesende
+  Methode in `EchtzeitVerbindungen` erlaubt) lief der dritte Anlauf durch. Der erlaubte Umfang wurde damit
+  bewusst um `EchtzeitVerbindungen.cs` (nur lesende Methode) erweitert.
+- **Änderungsumfang (belegt):** `find . -newermt '-6 hours' … -printf '%TH:%TM %p\n'` zeigt als jüngste
+  Gruppe **10:35–10:38** genau die beauftragten Dateien: `src/Mys.Web/Realtime/EchtzeitVerbindungen.cs`
+  (nur `VerbundeneKontoIds`), `Realtime/EchtzeitHinweise.cs`, `src/Mys.Web/BeitragEndpunkte.cs`,
+  `TerminEndpunkte.cs`, `TerminwahlEndpunkte.cs`, `tests/Mys.Tests/EchtzeitTests.cs`,
+  `docs/01-mys-schnittstelle.md`. `EchtzeitHub.cs`, `DependencyInjection.cs` und `KontaktEndpunkte.cs`
+  blieben unangetastet (jüngster Stand 06:31 aus MYS-06-28). Keine neue Tabelle, kein Schema, kein Paket,
+  keine Oberfläche. (Die `scripts/`-Änderungen 09:04–10:34 sind Hermes-eigene Werkzeuge – `zoo_ipc.py`,
+  `zoo_auto_weiter.py`, `zoo_haenger_wache.py` –, nicht Teil des Zoo-Code-Pakets.)
+- **Inhaltliche Prüfung (aus dem laufenden Baum gelesen, nicht aus dem Bericht übernommen):**
+  - `MeldeAnOrtAsync` prüft je Verbindung erneut Sitzung und Rechte über die **geteilte** private
+    `GueltigesKontoAsync` (kein kopierter Code) und sendet nur an Konten mit `konto.OrtId == ortId`,
+    je Konto einmal; Nutzlast genau `{ bereich }`. `PruefeBereich` gilt für beide Methoden
+    (`inbox`/`board`/`calendar`/`poll`); `MeldeAsync` ist im Verhalten unverändert.
+  - `BeitragEndpunkte`: `board` nur bei `Veroeffentlicht && Neu` (Anlegen/Antworten) bzw. `Geloescht`
+    (Löschen); der Ausfallzweig (`503`, `unveroeffentlicht`) kehrt **vor** dem Hinweis zurück – kein Hinweis.
+  - `TerminEndpunkte`: `calendar` bei `Neu` (Anlegen) bzw. `Geaendert` (Absagen), Ort aus `TerminEintrag.OrtId`;
+    der Ausfall liefert `503`, bevor der Hinweis erreicht wird.
+  - `TerminwahlEndpunkte`: `calendar` bei der Freigabe nur bei `Neu`; `poll` nach erfolgreicher Stimme an
+    `InitiativeRepository.MitgliederAsync(wahl.InitiativeId)` über `MeldeAsync("poll", …)`.
+  - `VerbundeneKontoIds()` ist rein lesend (`Distinct`, kein Schreiben).
+  - `docs/01-mys-schnittstelle.md`: Fassung **0.16**, Stand 27.12.2026; Zeile **API-05** jetzt `[ENT]` mit der
+    Zuordnung `inbox`/`board`/`calendar`/`poll`, Blockiert-Spalte `—`.
+- **Eigener Bau- und Prüflauf (Hermes, reproduziert):** `dotnet build Mys.slnx` → **0 Warnungen, 0 Fehler**.
+  `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank (Container `mys-mys-db-1`, Port 5435, Passwort
+  vorher selbst per `ALTER USER` gesetzt) → **355 gesamt, 355 erfolgreich, 0 fehlgeschlagen, 0 übersprungen**
+  (351 + 4 = erwartet). Die vier neuen Fälle `OrtsbeitragMeldetBoardNurImEigenenOrt`,
+  `NichtVeroeffentlichterBeitragMeldetKeinBoard`, `TerminfreigabeMeldetCalendar` und
+  `StimmeMeldetPollNurAnMitglieder` prüfen Beispiel **und** Gegenbeispiel (anderer Ort, idempotente
+  Wiederholung, RWI-Ausfall, Konto ohne Mitgliedschaft); Nutzlast genau ein Feld `bereich`.
+- **Abnahme:** bestanden. Kein Mangel. Der Kanal aus Teil 1 ist im Verhalten unverändert.
+- **Bemerkung (nur gemeldet, nicht angeglichen):** die Tagesgrenze steht in `HERMES-ZOOCODE.md` mit **12**,
+  in `scripts/zoo_auto_weiter.py` als `TAGESGRENZE = 120`. Uneinheitlich; `scripts/` gehört nicht in einen
+  Zoo-Code-Paketumfang, daher keine Angleichung durch Hermes.
+- **Folge:** **MYS-06-31** (Folgeauftrag): WP-06b Teil 1 (Oberfläche, Anschluss und Abgleich) — örtliche
+  SignalR-Browserdatei und der Echtzeitanschluss im Browser; Zielpfade aus `plans/06-echtzeit-pwa.md`.
+  Empfängerkreis und Aufbau in **E-MYS-95** und **E-MYS-96** entschieden.

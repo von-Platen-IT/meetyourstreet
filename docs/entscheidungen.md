@@ -1227,3 +1227,37 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
 - **Wahl:** `EchtzeitVerbindungen` darf um eine lesende Methode erweitert werden, die die Kontokennungen der offenen Verbindungen liefert; Verhalten des Kanals bleibt sonst unverändert. E-MYS-93 (Ort = Konto.OrtId) bleibt in Kraft.
 - **Begründung:** Kleinste Änderung, die die getroffene Datenschutz-Entscheidung einhält; kein Rundruf an alle Konten nötig.
 - **Verworfen:** `board`/`calendar` an alle angemeldeten Fenster senden (weicht E-MYS-93 auf); Sperre beibehalten und den Agenten eine blockierende Frage stellen lassen (zwei Fehlschleifen gezeigt).
+
+## 27.12.2026 · E-MYS-95 · Örtliche SignalR-Browserdatei für WP-06b
+
+- **Frage:** WP-06b verlangt die offizielle SignalR-Browserdatei „örtlich“ (U7). Offen waren Fassung,
+  Einbauort und Prüfsummenführung.
+- **Wahl `[ENT]`:** `src/Mys.Web/wwwroot/lib/signalr/signalr.min.js`, Fassung **10.0.12** (dieselbe Nummer
+  wie `Microsoft.AspNetCore.SignalR.Client` in `tests/Mys.Tests`), Fassung und SHA-256 in `uistructure.md`
+  **UI-02**. Wie Bootstrap und Alpine bewusst verändert: alle `http://`/`https://`-Vorkommen entfernt
+  (so fordert der bestehende Test `AusgelieferteDateienTragenKeineAdresseUndKeineBetreiberangabe`);
+  Funktion unverändert.
+- **Begründung:** keine fremden Server (P5, NFA-04), nachvollziehbar, was läuft (U7); die Fassungsnummer
+  passt zur Serverfassung 10.0.x, sonst droht ein Aushandlungsfehler. Der Adress-Test gilt für jede
+  ausgelieferte Datei, also auch für die neue.
+- **Verworfen:** vom CDN laden (P5/NFA-04); unverändert ablegen (verletzt den Adress-Test und ZM8); das
+  npm-Paket als Bauabhängigkeit aufnehmen (neue Baukette, WP-06b verbietet sie); eine andere Fassungsnummer
+  als die Serverfassung (Aushandlungsrisiko).
+
+## 27.12.2026 · E-MYS-96 · Aufbau des Browserskripts für den Echtzeitanschluss (WP-06b)
+
+- **Frage:** Wo liegt das Browserskript, wie viele Verbindungen entstehen, und wie erfährt eine Ansicht
+  vom Hinweis?
+- **Wahl `[ENT]`:** eigenes Skript `src/Mys.Web/wwwroot/js/echtzeit.js` (Zielpfad `wwwroot/js/` aus
+  `plans/06-echtzeit-pwa.md`), geladen nur von den Echtzeitansichten (A2, A3, A8, A10, A10-Terminwahl, A11).
+  **Eine** Verbindung je Fenster; sie wird nur bei vorhandener Sitzung aufgebaut (Gast liest über REST).
+  Der Hinweis wird als Dokumentereignis `mys:hinweis` mit `detail = { bereich }` gemeldet (ohne Inhalte,
+  ohne Kennungen); für Start/Wiederkehr/Fokuswechsel meldet das Skript `mys:abgleich` (ohne `detail`).
+  Jede Ansicht registriert einen Zuhörer und ruft ihre **vorhandene** Lade-Funktion auf. Die
+  Ereignisbehandlung wird **vor** dem Verbindungsstart registriert.
+- **Begründung:** trennt den Kanal von der Fachansicht (kein Fachcode im Kanal, kein Kanalcode in jeder
+  Ansicht), hält „genau eine Verbindung je Fenster“ leicht prüfbar und belastet öffentliche Gästeseiten
+  nicht mit einer unnötigen Verbindung.
+- **Verworfen:** in `app.js` einbetten (belastet jede öffentliche Seite); je Ansicht eine eigene Verbindung
+  (mehr als eine je Fenster, die Wiederverbindung vervielfacht sie); die Bibliothek als Bauabhängigkeit
+  (neue Baukette).
