@@ -43,6 +43,7 @@ def main():
     ap.add_argument("--timeout", type=float, default=15.0)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("status")
+    sub.add_parser("cancel")
     p_start = sub.add_parser("start")
     p_start.add_argument("text")
     p_start.add_argument("--new-tab", action="store_true")
@@ -73,6 +74,13 @@ def main():
 
     if args.cmd == "status":
         sock.close()
+        return 0
+
+    if args.cmd == "cancel":
+        _send_frame(sock, "message", {"type": "TaskCommand", "origin": "client", "clientId": client_id, "data": {"commandName": "CancelTask"}})
+        time.sleep(0.4)
+        sock.close()
+        print("CancelTask gesendet")
         return 0
 
     payload = {
