@@ -103,26 +103,6 @@
     }, abstand);
   }
 
-  function starten() {
-    if (zustand.manuellBeendet || zustand.versuchLaeuft || !zustand.verbindung) {
-      return;
-    }
-    if (zustand.verbindung.state !== 'Disconnected') {
-      return;
-    }
-    zustand.versuchLaeuft = true;
-    zustand.verbindung.start().then(function () {
-      zustand.versuchLaeuft = false;
-      zustand.versuchIndex = 0;
-      statusVerbergen();
-      abgleichMelden();
-    }).catch(function () {
-      zustand.versuchLaeuft = false;
-      statusZeigen();
-      naechsterVersuch();
-    });
-  }
-
   function verbinden() {
     if (zustand.manuellBeendet || zustand.verbindung) {
       return;
@@ -153,6 +133,26 @@
     });
     zustand.verbindung = verbindung;
     starten();
+  }
+
+  function starten() {
+    if (zustand.manuellBeendet || zustand.versuchLaeuft || !zustand.verbindung) {
+      return;
+    }
+    if (zustand.verbindung.state !== 'Disconnected') {
+      return;
+    }
+    zustand.versuchLaeuft = true;
+    zustand.verbindung.start().then(function () {
+      zustand.versuchLaeuft = false;
+      zustand.versuchIndex = 0;
+      statusVerbergen();
+      abgleichMelden();
+    }).catch(function () {
+      zustand.versuchLaeuft = false;
+      statusZeigen();
+      naechsterVersuch();
+    });
   }
 
   function sitzungPruefen() {
