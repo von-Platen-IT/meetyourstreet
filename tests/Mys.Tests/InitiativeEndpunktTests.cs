@@ -611,8 +611,8 @@ public class InitiativeEndpunktTests
         Assert.Equal("Mein Titel", titel2);
         Assert.Equal("Zweiter Aushang", ziel2);
 
-        // Leerer Aushangtext und leere Felder: 403 (Titel/Ziel ungueltig).
-        var leer = await BeitragAnlegenAsync("");
+        // Leerer Aushangtext (nur Leerzeichen) und leere Felder: 403 (Titel/Ziel ungueltig).
+        var leer = await BeitragAnlegenAsync(new string(' ', 10));
         var antwort3 = await app.Client.SendAsync(MitCookie(
             HttpMethod.Post, $"{Basis}/initiativen", cookieA,
             new { ursprungBeitragId = leer, titel = "", ziel = "" }));

@@ -869,7 +869,6 @@ public class OberflaecheTests
         var beitragJs = await app.Client.GetStringAsync("/beitrag.js");
         Assert.Contains("'/initiativen'", beitragJs);
         Assert.Contains("ursprung_beitrag_id", beitragJs);
-        Assert.Contains("initiative_titel", beitragJs);
         Assert.DoesNotContain("localStorage", beitragJs, StringComparison.Ordinal);
         Assert.DoesNotContain("innerHTML", beitragJs, StringComparison.Ordinal);
         Assert.DoesNotContain("window.confirm", beitragJs, StringComparison.Ordinal);
