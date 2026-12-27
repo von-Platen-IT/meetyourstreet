@@ -43,7 +43,8 @@ public sealed record InitiativeLesenAntwort(
     [property: JsonPropertyName("abgeschlossen_am")] DateTimeOffset? AbgeschlossenAm,
     [property: JsonPropertyName("geschlossen_am")] DateTimeOffset? GeschlossenAm,
     [property: JsonPropertyName("mitglied")] bool Mitglied,
-    [property: JsonPropertyName("leitung")] bool Leitung);
+    [property: JsonPropertyName("leitung")] bool Leitung,
+    [property: JsonPropertyName("terminwahl_id")] Guid? TerminwahlId);
 
 /// <summary>
 /// HTTP-Endpunkte fuer Initiative und Mitgliedschaft (M33, M37; E-MYS-35).
@@ -110,6 +111,16 @@ public static class InitiativeEndpunkte
                 }
             }
 
+            Guid? terminwahlId = null;
+            if (mitglied || leitung)
+            {
+                var wahl = await new TerminwahlRepository(db).WahlZurInitiativeAsync(initiativeId);
+                if (wahl is not null && wahl.Zustand != TerminwahlRegeln.ZustandVerworfen)
+                {
+                    terminwahlId = wahl.TerminwahlId;
+                }
+            }
+
             return Results.Json(
                 new InitiativeLesenAntwort(
                     initiative.InitiativeId,
@@ -122,7 +133,8 @@ public static class InitiativeEndpunkte
                     initiative.AbgeschlossenAm,
                     initiative.GeschlossenAm,
                     mitglied,
-                    leitung),
+                    leitung,
+                    terminwahlId),
                 statusCode: StatusCodes.Status200OK);
         });
     }

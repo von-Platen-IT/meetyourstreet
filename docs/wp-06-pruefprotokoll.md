@@ -878,3 +878,55 @@ Rückmeldung des Agenten in `BERICHT.md`; hier steht, was Hermes **selbst** nach
   `TAGESGRENZE = 40`, `HERMES-ZOOCODE.md` nennt 12 — Abweichung erneut nur gemeldet, nicht angeglichen.
 - **Nächster Schritt:** Folgeauftrag **MYS-06-25** (A10 Teil 2 — die Leitungswerkzeuge: Ergebnis
   veröffentlichen mit Vorschau, abschließen, weiterführen).
+
+## MYS-06-25 · A10 „Initiative“ (Teil 2) — die Leitungswerkzeuge: Ergebnis veröffentlichen, abschließen, weiterführen (M33, M37) — abgenommen am 27.12.2026
+
+- **Kopfzeilen:** `AUFTRAG.md` und `BERICHT.md` trugen dieselbe Kennung MYS-06-25; Bericht `FERTIG`,
+  blockierende Frage „keine“.
+- **Änderungsumfang:** `find . -newermt '-6 hours'` über den Baum zeigte im Fenster des Pakets (05:35–05:46)
+  genau `src/Mys.Web/wwwroot/initiative.html`, `initiative.js`, `uistructure.md`,
+  `docs/01-mys-schnittstelle.md`, `tests/Mys.Tests/OberflaecheTests.cs` sowie die Hermes-eigenen Dateien
+  `AUFTRAG.md`, `BERICHT.md`, `docs/entscheidungen.md`, `docs/wp-06-pruefprotokoll.md` — genau die erlaubte
+  Liste. Die älteren Zeitstempel (03:54–05:22) gehören zu den vorigen Paketen; `datastructure.md`, `README.md`,
+  `db/mys-schema.sql`, `abbildung-rwi.md` und die übrigen `*.html`/`*.js` blieben unberührt; kein Eintrag
+  unter `scripts/`.
+- **Bau:** `dotnet build Mys.slnx` — 0 Warnungen, 0 Fehler (18,7 s).
+- **Prüflauf:** `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank (Container `mys-mys-db-1`, Port
+  5435, Passwort vorher per `ALTER USER` gesetzt) — **341 gesamt, 341 erfolgreich, 0 fehlgeschlagen, 0
+  übersprungen** (3m 49s). Der Bericht nennt genau diese Zahlen; gegenüber dem vorigen Stand (338) kamen
+  **drei** Prüfungen hinzu (`ErgebnisVeroeffentlichenNimmtDieNutzlastDerOberflaeche`,
+  `InitiativeAbschliessenUndWeiterfuehrenUeberDieOberflaeche`, `LeitungsbereichNurFuerDieLeitung`); der
+  bestehende `InitiativeOberflaeche_A10` wurde angepasst (die drei Abwesenheitsprüfungen für
+  `abschliessen`/`weiterfuehren`/`/ergebnis` entfielen, da Teil 2 sie nun liefert).
+- **Gegenprobe Oberfläche:** der Leitungsbereich in `initiative.html` steht hinter
+  `x-show="initiative && initiative.leitung === true"`; die Vorschau ist zweistufig („Vorschau anzeigen“ setzt
+  `vorschau_bestaetigt_am` und `idempotenz_schluessel`, „Ergebnis veröffentlichen“ sendet sie);
+  `weiterfuehren` erscheint nur bei `initiative.zustand === 'abgeschlossen'`; „Zum Ergebnis“ nur bei
+  vorhandener `ergebnis_beitrag_id`. `initiative.js` sendet `{ text, vorschau_bestaetigt_am,
+  idempotenz_schluessel }` bzw. beim Abschließen `{ ergebnis_beitrag_id }` nur bei vorhandenem Ergebnisbeitrag,
+  `weiterfuehren` ohne Inhalt; `schluesselErzeugen()` nutzt `crypto.randomUUID()` mit Rückfall. **Kein**
+  `localStorage`, kein `innerHTML`, kein `window.confirm`, keine absolute Adresse (im Quelltext geprüft).
+- **Gegenprobe Prüfungen:** die drei neuen Fälle führen Beispiel und Gegenbeispiel mit **echter Sitzung** und
+  genau der Nutzlast der Seite: Ergebnis `201`/Wiederholung `200`, ohne `vorschau_bestaetigt_am` `400`,
+  Nicht-Leitung `403`, unbekannte Initiative `404`; Abschließen `200` (`zustand = abgeschlossen`),
+  Weiterführen `200` (`zustand = aktiv`), aus `aktiv` `409`, Nicht-Leitung `403`; die Quelltext-Prüfung
+  belegt Leitungsbereich und Verbote. `TestAnwendung` erhielt einen `TestRwiZugriff` (Erfolg), damit der
+  Ergebnis-Endpunkt den Beitrag anlegen kann.
+- **Gegenprobe Unterlagen (U0):** `uistructure.md` Kopf **Fassung 0.20**, **Stand 27.12.2026**; neuer
+  **§ 17.9 „Leitungswerkzeuge“** im Aufbau von § 17.1–17.8 mit Zweck/Zugriff, Skizze, Reihenfolge, Aktionen,
+  Datenbindungen, Rechten, Zuständen und Tastatur; § 17.4 nennt das Ergebnis-Formular, `abschliessen` und
+  `weiterfuehren` jetzt als zu § 17.9 gehörig; § 17.6 nennt die Quelle `docs/01` Zeilen 76–78. § 11 und
+  § 4–§ 16 inhaltlich unverändert. `docs/01-mys-schnittstelle.md` Kopf **Fassung 0.12** mit den Eingabefeldern
+  in den Zeilen „Ergebnis veröffentlichen“ (`text`, `vorschau_bestaetigt_am`, `idempotenz_schluessel`),
+  „Initiative abschließen“ (`ergebnis_beitrag_id`) und „Initiative weiterführen“; Wege, Antwortcodes und
+  Antwortfelder unverändert.
+- **Offen (kein Mangel):** die Geräteprobe im Browser (320–430 CSS-Pixel, Tastatur, Kontrast) bleibt für
+  WP-06e (`plans/06-echtzeit-pwa.md`, T-06).
+- **Kleiner Mangel gefunden (gebündelt in MYS-06-26):** `docs/01-mys-schnittstelle.md` nennt als
+  Veröffentlichung eines Termins `POST /api/mys/v1/termine/{termin_id}/veroeffentlichen`; gebaut und geprüft
+  ist `POST /api/mys/v1/terminwahl/{terminwahl_id}/freigeben` (`TerminwahlEndpunkte.cs`,
+  `TerminwahlFreigabeEndpunktTests.cs`). Die Unterlage wird richtiggestellt (E-MYS-89).
+- **Zählerstand:** `state.json` meldet für den 27.12.2026 **20** automatische Starts; das VM-Skript führt
+  `TAGESGRENZE = 40`, `HERMES-ZOOCODE.md` nennt 12 — Abweichung nur gemeldet, nicht angeglichen.
+- **Nächster Schritt:** Folgeauftrag **MYS-06-26** (A10 Teil 3 — die interne Terminwahl: Vorschläge,
+  Stimmen, Bestätigen, Veröffentlichen mit Vorschau; M36).

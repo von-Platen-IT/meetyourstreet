@@ -1,6 +1,6 @@
 # MeetYourStreet · uistructure.md
 
-**Fassung:** 0.20 · **Stand:** 27.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
+**Fassung:** 0.21 · **Stand:** 27.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
 
 **Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3, A4, A6, A8, A9, A10 und A11 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
 
@@ -77,7 +77,7 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 | **A7 Thema** | Bündel zu einem Anliegen; Stufe 1 als Zuordnung am Beitrag (Detail in § 16) | 1 (leicht), 2 (voll) | M14 | M48 |
 | **A8 Gespräche** | Anfragen, Einzelgespräche und Gruppen mit klarer Anzeige des Empfängerkreises (Detail in § 13) | 1 | M23, M25–M27, M43–M45 | M43, M44, M45, M48 |
 | **A9 Moderation** | vertraulicher Meldeeingang, Entscheidung und Begründung; nur Berechtigte (Detail in § 15) | 1 | M25–M27 | M45, M48 |
-| **A10 Initiative** | öffentliche Einladung und Ergebnis; getrennt davon interne Absprachen und Terminwahl | 1 | M32–M37, M43–M45 | M43, M44, M45, M48 |
+| **A10 Initiative** | öffentliche Einladung und Ergebnis; getrennt davon interne Absprachen und Terminwahl (Terminwahl intern: § 18) | 1 | M32–M37, M43–M45 | M43, M44, M45, M48 |
 | **A11 Kalender** | Termine als Tagesliste, keine komplizierte Monatsansicht auf dem Telefon (Detail in § 14) | 1 | M17, M35, M43, M44 | M43, M44, M48 |
 
 **M43–M48 im Überblick:** M43 SignalR (A2, A3, A8, A10, A11); M44 Wiederanschluss (A2, A3, A8, A10, A11); M45 Rechtewechsel (A2, A3, A6, A8, A9, A10); M46 Installation (A1, A2, A3); M47 Netzausfall und Aktualisierung (A2, A3); M48 Fremdeinbau (alle Ansichten).
@@ -451,6 +451,7 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 
 - A1–A11 sind als Übersicht vorhanden und M43–M48 zugeordnet.
 - A1–A4, A6–A9, A10, A11 und **A7** sind mit Zweck, Zugriff, Skizze für schmale Bildschirme, Unterschieden am Rechner, Reihenfolge, Aktionen, Datenbindungen, Rechten, Zuständen, Tastatur, Fokus, Kontrast und Sichtbarkeit beschrieben.
+- Die interne Terminwahl (A10, § 18) ist mit Zweck, Zugriff, Skizze, Reihenfolge und Aktionen, Datenbindungen, Rechten und Sichtbarkeit, Zuständen sowie Tastatur und Fokus beschrieben; Summen und Stimmen bleiben intern, der öffentliche Termin trägt keine Namen und Stimmen.
 - A1 ist M02–M04, M27 und M46 (Installation) zugeordnet; A6 ist M02–M04, M15, M19 und M45 (Rechtewechsel), M48 (Fremdeinbau) zugeordnet.
 - Die Rechtewechsel-Folge (M45) für A6 ist ausdrücklich behandelt: nach Abmelden, Sperre oder Sitzungsende sind keine alten Kontodaten mehr sichtbar.
 - A1 und A6 binden an die Endpunkte aus `MYS-03-03` unter `/api/mys/v1/konto` und an die Sitzung als httpOnly-Cookie `mys_sitzung` (E-MYS-06); die Endpunkte werden nicht umbenannt.
@@ -807,7 +808,7 @@ Nur lesend: kein Anlegen, Bearbeiten oder Zuordnen eines Themas aus A7 heraus; d
 
 ### 17.1 Zweck und Zugriff
 
-- **Zweck:** die öffentliche Einladung und das Ergebnis einer Initiative lesen — Titel, Ziel, Zustand in einfacher Sprache, Verweis auf den Aushang und bei vorhandenem Ergebnisbeitrag auf das Ergebnis; Einstieg in Beitritt und Austritt (M33, M37; E-MYS-81 `[ENT]`). Interne Absprachen und Terminwahl bleiben getrennt und sind **nicht** Teil dieses Abschnitts.
+- **Zweck:** die öffentliche Einladung und das Ergebnis einer Initiative lesen — Titel, Ziel, Zustand in einfacher Sprache, Verweis auf den Aushang und bei vorhandenem Ergebnisbeitrag auf das Ergebnis; Einstieg in Beitritt und Austritt (M33, M37; E-MYS-81 `[ENT]`). Interne Absprachen und Terminwahl bleiben getrennt und sind **nicht** Teil dieses Abschnitts; die Terminwahl steht in § 18.
 - **Zugriff:** Gast liest A10 ohne Konto und ohne Installation; kein Sitzungsfilter, kein Zwang zu Konto oder Installation. Nachbar mit bestätigter Ortszugehörigkeit tritt bei und tritt aus. Der Dienst prüft bei jedem Zugriff (V4).
 - **Bindung:** Die Ansicht bindet an den reinen Leseweg `GET /api/mys/v1/initiativen/{initiative_id}` (E-MYS-81 `[ENT]`). Kein Schreibweg außer den vorhandenen Wegen `POST`/`DELETE …/mitglieder`, kein RWI-Aufruf, kein SignalR. Die feste Adresse ist `/initiative.html?id=<initiative_id>` (Abfrageparameter, kein Pfadsegment).
 
@@ -901,3 +902,83 @@ Nur lesend: kein Anlegen, Bearbeiten oder Zuordnen eines Themas aus A7 heraus; d
 - **Rechte und Sichtbarkeit:** Öffentlich sichtbar ist nur der freigegebene Ergebnistext; die Gruppe bleibt intern. Der veröffentlichte Ergebnisbeitrag enthält keine Mitgliederliste, keine Mitgliederzahl, keine Konto-Kennung und keine internen Texte (E-MYS-87).
 - **Zustände:** `201`/`200` Ergebnis veröffentlicht; `200` abgeschlossen; `200` weitergeführt; `401` → `/anmelden.html`; `403` → passender Leitungssatz („Nur die Leitung kann das Ergebnis veröffentlichen.“ / „… abschließen.“ / „… weiterführen.“); `404` → „Diese Initiative gibt es nicht mehr.“; `409` → „Das ist im aktuellen Zustand nicht möglich.“; Netzfehler mit Rückfalltext.
 - **Tastatur/Fokus:** Ohne Maus bedienbar; Tab-Reihenfolge: Textfeld → „Vorschau anzeigen“ → „Ergebnis veröffentlichen“ → „Initiative abschließen“ → „Weiterführen“; Fokus deutlich sichtbar; Ziele ≥ 44 px; Statusmeldungen auch für Tastatur und Screenreader verständlich angekündigt; kein `localStorage`, kein `innerHTML`, kein `window.confirm`, keine absolute Adresse.
+
+## 18. A10 Terminwahl (intern) — Detail
+
+### 18.1 Zweck und Zugriff
+
+- **Zweck:** die interne Terminwahl einer Initiative (M36; E-MYS-88, E-MYS-89). Die Leitung schlägt mindestens zwei Zeiten vor; Mitglieder markieren passende Zeiten (Ja/Nein, änderbar; je Person und Vorschlag eine Stimme); nur die Gruppe sieht die Summen; die Leitung bestätigt einen Vorschlag; die Veröffentlichung des öffentlichen Termins erfolgt zweistufig mit Vorschau und Bestätigung ohne Namen oder Stimmen (E29).
+- **Zugriff:** nur Mitglieder und Leitung der Initiative. Gast oder Nicht-Mitglied sieht den Satz „Nur Mitglieder der Initiative können an der Terminwahl teilnehmen.“ mit Rückweg; `401` → `/anmelden.html`. Der Dienst prüft bei jedem Zugriff (V4).
+- **Bindung:** Die Ansicht bindet an `GET /api/mys/v1/initiativen/{initiative_id}` (Feld `terminwahl_id`, nur für Mitglied/Leitung belegt), `GET /api/mys/v1/terminwahl/{terminwahl_id}`, `POST /api/mys/v1/initiativen/{initiative_id}/terminwahl/vorschlaege`, `PUT /api/mys/v1/terminwahl/{terminwahl_id}/stimmen/{vorschlag_id}`, `POST /api/mys/v1/terminwahl/{terminwahl_id}/bestaetigen`, `POST /api/mys/v1/terminwahl/{terminwahl_id}/verwerfen` und `POST /api/mys/v1/terminwahl/{terminwahl_id}/freigeben`. Die feste Adresse ist `/terminwahl.html?id=<initiative_id>` (Abfrageparameter, kein Pfadsegment). Kein RWI-Aufruf, kein SignalR.
+
+### 18.2 Skizze für schmale Bildschirme (320–430 CSS-Pixel)
+
+1. **Kopf:** Zurück zur Nachbarschaft (`/`) · Ort („Orsbeck“) · Zustand (mys/RWI) · Hell/Dunkel.
+2. **Überschrift:** der Titel der Initiative (`titel`).
+3. **Zustandssatz:** „Noch keine Terminwahl.“ / „Die Abstimmung läuft.“ / „Ein Vorschlag ist bestätigt.“ / „Die Terminwahl wurde verworfen.“
+4. **Rückweg:** „Zurück zur Initiative“ auf `/initiative.html?id=<initiative_id>`.
+5. **Leitung, keine Wahl:** Formular „Zeiten vorschlagen“ mit zwei oder mehr Zeilen (Beginn, Ende, Zeitzone; Standard `Europe/Berlin`), „Weitere Zeit hinzufügen“ und Knopf „Vorschläge anlegen“.
+6. **Wahl vorhanden:** je Vorschlag Zeitraum und Zeitzone; bei Mitglied „Ja“ und „Nein“ (nur bei `zustand = offen`), die eigene Stimme ist erkennbar und änderbar; die Summen („Ja: … · Nein: …“) erscheinen ausschließlich auf dieser Seite; bei beendeter Abstimmung der Hinweis „Die Abstimmung ist beendet.“
+7. **Leitung:** „Vorschlag bestätigen“ je Vorschlag (nur bei `zustand = offen`) und „Wahl verwerfen“.
+8. **Leitung, Veröffentlichung:** bei `zustand = bestaetigt` Felder „Titel“ und „Beschreibung“ sowie „Vorschau anzeigen“; die Vorschau zeigt Titel, Beschreibung, Zeit und Ort mit dem Hinweis „Öffentlich sichtbar sind nur Titel, Beschreibung, Zeit und Ort; Namen und Stimmen bleiben intern.“ und dem Knopf „Termin veröffentlichen“.
+9. **Zustände:** lädt, Fehler, unbekannt (`404`), kein Mitglied (`403`), gefüllt; Meldungen mit technischem Code klein darunter (M16).
+
+### 18.3 Unterschiede am Rechner
+
+- Einspaltige Ansicht; der Kopf bleibt oben sichtbar, der Rückweg zur Nachbarschaft bleibt in einem Griff.
+- Kein Monatsraster, keine Karte, keine Mitgliederliste; die Ansicht bleibt ruhig und lesbar.
+- Der Ort im Kopf bleibt sichtbar; der Zustand (mys/RWI) bleibt sichtbar.
+
+### 18.4 Reihenfolge und Aktionen
+
+| Reihenfolge | Aktion | Wirkung |
+|---|---|---|
+| 1 | Terminwahlseite laden | `GET /api/mys/v1/initiativen/{initiative_id}`; `200` mit `titel`, `mitglied`, `leitung`, `terminwahl_id`; ist `terminwahl_id` belegt, `GET /api/mys/v1/terminwahl/{terminwahl_id}` mit `vorschlaege` und `summen` |
+| 2 | „Vorschläge anlegen“ | Nur Leitung ohne Wahl; sendet `POST /api/mys/v1/initiativen/{initiative_id}/terminwahl/vorschlaege` mit `{ vorschlaege: [ { beginn_am, ende_am, zeitzone } ] }` (mindestens zwei Zeilen, Zeiten als ISO-Zeichenketten, Zeitzone Standard `Europe/Berlin`); `200` mit `terminwahl_id` → Seite neu lesen |
+| 3 | „Ja“ / „Nein“ | Nur Mitglied bei `zustand = offen`; sendet `PUT /api/mys/v1/terminwahl/{terminwahl_id}/stimmen/{vorschlag_id}` mit `{ stimme: 'ja' \| 'nein' }`; `200` → Seite neu lesen; die eigene Stimme ist erkennbar und änderbar |
+| 4 | „Vorschlag bestätigen“ | Nur Leitung bei `zustand = offen`; sendet `POST /api/mys/v1/terminwahl/{terminwahl_id}/bestaetigen` mit `{ gewaehlter_vorschlag_id }`; `200` → Seite neu lesen (`zustand = bestaetigt`, `gewaehlter_vorschlag_id`) |
+| 5 | „Wahl verwerfen“ | Nur Leitung bei `zustand = offen`; sendet `POST /api/mys/v1/terminwahl/{terminwahl_id}/verwerfen`; `200` → Seite neu lesen |
+| 6 | „Vorschau anzeigen“ | Nur Leitung bei `zustand = bestaetigt`; zeigt genau den öffentlichen Termin (Titel, Beschreibung, Beginn, Ende, Ort) mit dem Hinweis „Öffentlich sichtbar sind nur Titel, Beschreibung, Zeit und Ort; Namen und Stimmen bleiben intern.“ und setzt `vorschau_bestaetigt_am` (ISO-Zeitpunkt der Bestätigung) |
+| 7 | „Termin veröffentlichen“ | Sendet `POST /api/mys/v1/terminwahl/{terminwahl_id}/freigeben` mit `{ vorschau_bestaetigt_am, titel, beschreibung }`; `201` neu / `200` → Meldung „Der Termin ist veröffentlicht.“, Seite neu lesen, Verweis auf `/termine.html` |
+| 8 | „Erneut versuchen“ | Lädt die Terminwahlseite erneut |
+
+### 18.5 Datenbindungen
+
+- **Zustand im Kopf:** `GET /api/mys/v1/meta` (M01) — mys und RWI erreichbar; Hinweis bei RWI-Ausfall.
+- **Ort:** der im Kopf gewählte Ort (`Mys.leseOrt()`), sonst der Heim-Ort aus `GET /api/mys/v1/konto` (E-MYS-56); die Vorprüfung dient nur der Anzeige, geprüft wird im Dienst (V4).
+- **Initiative:** `GET /api/mys/v1/initiativen/{initiative_id}`; `titel`, `mitglied`, `leitung`, `terminwahl_id` (nur für Mitglied/Leitung belegt, sonst `null`; `null` auch ohne Wahl oder nach `verwerfen`).
+- **Wahl:** `GET /api/mys/v1/terminwahl/{terminwahl_id}`; Antwort `{ terminwahl_id, initiative_id, zustand, erstellt_am, bestaetigt_am, gewaehlter_vorschlag_id, vorschlaege: [ { vorschlag_id, beginn_am, ende_am, zeitzone } ], summen: [ { vorschlag_id, ja, nein } ] }`.
+- **Vorschläge:** `{ vorschlaege: [ { beginn_am, ende_am, zeitzone } ] }`; **Stimme:** `{ stimme }`; **Bestätigen:** `{ gewaehlter_vorschlag_id }`; **Freigeben:** `{ vorschau_bestaetigt_am, titel, beschreibung }`.
+- **Keine Fachlogik im Browser:** Rechte, Zustand und Sichtbarkeit prüft der Dienst (U2, V4).
+
+### 18.6 Rechte und Sichtbarkeit
+
+- Gast oder Nicht-Mitglied: kein Zugriff; Satz „Nur Mitglieder der Initiative können an der Terminwahl teilnehmen.“ mit Rückweg; `403`.
+- Mitglied: liest Wahl und Summen, stimmt ab (nur bei `zustand = offen`); die eigene Stimme ist erkennbar und änderbar.
+- Leitung: schlägt vor, bestätigt, verwirft und veröffentlicht den öffentlichen Termin zweistufig.
+- **Summen und Stimmen bleiben intern:** Sie erscheinen ausschließlich auf dieser Seite (nur für die Gruppe), nie öffentlich, nie auf A3 oder A10. Der öffentliche Termin trägt **keine** Namen und **keine** Stimmen; öffentlich sichtbar sind nur Titel, Beschreibung, Zeit und Ort (E29, E-MYS-89).
+- Nicht sichtbar: Mitgliederliste, Mitgliederzahl, Konto-Kennung, einzelne Stimmen anderer, Lesebestätigung (U8, M19).
+
+### 18.7 Zustände
+
+| Zustand | Anzeige | Verhalten |
+|---|---|---|
+| **Lädt** | Ruhiger Platzhalter („Terminwahl wird geladen …“) | Kein leerer Bildschirm; keine springende Leseposition |
+| **Fehler** | Satz in einfacher Sprache mit Vorschlag; technischer Code klein darunter (M16) | „Erneut versuchen“; bei RWI-Ausfall Hinweis und bekannte Inhalte aus mys |
+| **Unbekannt (`404`)** | „Diese Terminwahl gibt es nicht mehr.“ mit technischem Code `404` klein darunter | Rückweg zur Nachbarschaft (`/`) |
+| **Kein Mitglied (`403`)** | „Nur Mitglieder der Initiative können an der Terminwahl teilnehmen.“ mit technischem Code `403` klein darunter | Rückweg zur Initiative |
+| **Gefüllt** | Vorschläge, Summen, Aktionen je Rolle | `200`; bei `zustand = offen` Stimmen und Bestätigen, bei `bestaetigt` Veröffentlichung, bei `verworfen` Hinweis |
+| **Vorschläge angelegt (`200`)** | Seite neu lesen; Wahl `offen` mit Vorschlägen | Erneuter Aufruf nutzt dieselbe offene Wahl |
+| **Stimme gesetzt (`200`)** | Seite neu lesen; eigene Stimme erkennbar | Wechsel `ja`/`nein` überschreibt die eigene Stimme |
+| **Bestätigt (`200`)** | Seite neu lesen; `zustand = bestaetigt`, `gewaehlter_vorschlag_id` | Veröffentlichungsformular erscheint für die Leitung |
+| **Veröffentlicht (`201`/`200`)** | Meldung „Der Termin ist veröffentlicht.“; Verweis auf `/termine.html` | Seite neu lesen; Wiederholung liefert denselben Termin |
+| **Nicht erlaubt (`400`/`401`/`403`/`404`/`409`)** | `401` → `/anmelden.html`; `403` → passender Mitglieds-/Leitungssatz; `404` → „Diese Terminwahl gibt es nicht mehr.“; `409` → „Das ist im aktuellen Zustand nicht möglich.“; `400` → Satz aus der Antwort | Satz in einfacher Sprache mit technischem Code klein darunter (M16); der Dienst entscheidet |
+| **Netzfehler** | Rückfalltext in einfacher Sprache mit technischem Code `netz` | „Erneut versuchen“ |
+
+### 18.8 Tastatur, Fokus, Kontrast, Sichtbarkeit
+
+- Ohne Maus bedienbar; Tab-Reihenfolge: Kopf → Überschrift → Zustandssatz → Rückweg → Vorschläge/Stimmen/Bestätigen → Veröffentlichung → Rückweg.
+- Fokus deutlich sichtbar; Ziele ≥ 44 px; Grundschrift ≥ 16 px; Kontrast WCAG AA.
+- Nichts nur bei Mausberührung sichtbar; Statusmeldungen auch für Tastatur und Screenreader verständlich angekündigt.
+- Bei 320 Pixeln kein horizontales Rollen; kein `localStorage`, kein `innerHTML`, kein `window.confirm`, keine absolute Adresse; Helfer aus `app.js` (`window.Mys`) benutzen.
+- **M48 Fremdeinbau:** A10 Terminwahl setzt keinen Quelltext des Wirts voraus und keine fremden Speicher voraus.

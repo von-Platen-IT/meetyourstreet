@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="de" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Terminwahl</title>
+  <link rel="stylesheet" href="/lib/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div x-data="terminwahl" x-cloak>
+    <header class="border-bottom">
+      <div class="container py-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <a class="btn btn-outline-secondary" href="/">Zurück zur Nachbarschaft</a>
+          <h1 class="h4 mb-0">Terminwahl</h1>
+          <span class="badge text-bg-secondary" x-text="ort ? ort.name : 'Ort wählen'"></span>
+          <span class="badge" :class="meta.mys ? 'text-bg-success' : 'text-bg-danger'"
+                x-text="meta.mys ? 'mys erreichbar' : 'mys nicht erreichbar'"></span>
+          <span class="badge" :class="meta.rwi ? 'text-bg-success' : 'text-bg-warning'"
+                x-text="meta.rwi ? 'RWI erreichbar' : 'RWI nicht erreichbar'"></span>
+          <button type="button" class="btn btn-outline-secondary ms-auto"
+                  @click="themaWechseln()" x-text="dunkel ? 'Hell' : 'Dunkel'"></button>
+        </div>
+        <div class="small text-body-secondary mt-1" x-show="konto"
+             x-text="konto ? 'Angemeldet als ' + (konto.anzeigename || '') : ''"></div>
+      </div>
+    </header>
+
+    <main class="container py-3">
+      <div class="alert alert-warning" role="status" x-show="meta && !meta.rwi">
+        Der Finder ist gerade nicht erreichbar. Bekannte Ortsbeiträge bleiben lesbar.
+      </div>
+
+      <section aria-live="polite">
+        <p class="text-body-secondary" x-show="zustand === 'laedt'">Terminwahl wird geladen …</p>
+
+        <div class="alert alert-danger" role="alert" x-show="zustand === 'fehler'">
+          <p class="mb-1" x-text="fehlerText"></p>
+          <p class="small mb-2" x-text="fehlerCode ? 'Technischer Code: ' + fehlerCode : ''"></p>
+          <button type="button" class="btn btn-outline-danger" @click="erneutVersuchen()">Erneut versuchen</button>
+        </div>
+
+        <div class="alert alert-secondary" role="status" x-show="zustand === 'unbekannt'">
+          <p class="mb-1" x-text="fehlerText"></p>
+          <p class="small mb-2" x-text="fehlerCode ? 'Technischer Code: ' + fehlerCode : ''"></p>
+          <a class="btn btn-outline-secondary" href="/">Zurück zur Nachbarschaft</a>
+        </div>
+
+        <div class="alert alert-secondary" role="status" x-show="zustand === 'kein_mitglied'">
+          <p class="mb-1">Nur Mitglieder der Initiative können an der Terminwahl teilnehmen.</p>
+          <p class="small mb-2" x-text="fehlerCode ? 'Technischer Code: ' + fehlerCode : ''"></p>
+          <a class="btn btn-outline-secondary" :href="initiativeAdresse()">Zurück zur Initiative</a>
+        </div>
+
+        <div x-show="zustand === 'gefuellt'">
+          <article class="card mb-3">
+            <div class="card-body">
+              <h2 class="h5" x-text="titelText()"></h2>
+              <p class="text-body-secondary mb-2" x-text="zustandSatz()"></p>
+              <a class="btn btn-outline-primary" :href="initiativeAdresse()">Zurück zur Initiative</a>
+            </div>
+          </article>
+
+          <div class="alert alert-info" role="status" x-show="!wahl && !leitung">
+            Es gibt noch keine Terminwahl.
+          </div>
+
+          <section class="mb-3" x-show="!wahl && leitung">
+            <h2 class="h5">Zeiten vorschlagen</h2>
+            <p class="small text-body-secondary">
+              Schlage mindestens zwei Zeiten vor. Die Mitglieder stimmen danach ab.
+            </p>
+            <template x-for="(zeile, index) in vorschlagZeilen" :key="index">
+              <div class="border rounded p-2 mb-2">
+                <div class="mb-2">
+                  <label class="form-label" :for="'beginn-' + index">Beginn</label>
+                  <input :id="'beginn-' + index" type="datetime-local" class="form-control"
+                         x-model="zeile.beginn" :disabled="vorschlaegeLaeuft">
+                </div>
+                <div class="mb-2">
+                  <label class="form-label" :for="'ende-' + index">Ende</label>
+                  <input :id="'ende-' + index" type="datetime-local" class="form-control"
+                         x-model="zeile.ende" :disabled="vorschlaegeLaeuft">
+                </div>
+                <div class="mb-2">
+                  <label class="form-label" :for="'zeitzone-' + index">Zeitzone</label>
+                  <input :id="'zeitzone-' + index" type="text" class="form-control"
+                         x-model="zeile.zeitzone" :disabled="vorschlaegeLaeuft">
+                </div>
+                <button type="button" class="btn btn-outline-secondary btn-sm"
+                        x-show="vorschlagZeilen.length > 2"
+                        :disabled="vorschlaegeLaeuft"
+                        @click="zeileEntfernen(index)">Zeile entfernen</button>
+              </div>
+            </template>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-outline-secondary"
+                      :disabled="vorschlaegeLaeuft"
+                      @click="zeileHinzufuegen()">Weitere Zeit hinzufügen</button>
+              <button type="button" class="btn btn-primary"
+                      :disabled="vorschlaegeLaeuft"
+                      @click="vorschlaegeAnlegen()">Vorschläge anlegen</button>
+            </div>
+            <div class="alert alert-danger mt-3" role="alert" x-show="vorschlaegeFehlerText">
+              <p class="mb-1" x-text="vorschlaegeFehlerText"></p>
+              <p class="small mb-0" x-text="vorschlaegeFehlerCode ? 'Technischer Code: ' + vorschlaegeFehlerCode : ''"></p>
+            </div>
+          </section>
+
+          <section class="mb-3" x-show="wahl">
+            <h2 class="h5">Vorschläge</h2>
+            <p class="small text-body-secondary" x-show="wahl && wahl.zustand !== 'offen'">
+              Die Abstimmung ist beendet.
+            </p>
+            <template x-for="vorschlag in vorschlaege" :key="vorschlag.vorschlag_id">
+              <div class="card mb-2">
+                <div class="card-body">
+                  <p class="mb-1">
+                    <strong x-text="zeitraumText(vorschlag)"></strong>
+                  </p>
+                  <p class="small text-body-secondary mb-2" x-text="vorschlag.zeitzone"></p>
+                  <p class="small mb-2" x-show="summeFuer(vorschlag.vorschlag_id)">
+                    <span x-text="summenText(vorschlag.vorschlag_id)"></span>
+                  </p>
+                  <div class="d-flex flex-wrap gap-2" x-show="wahl && wahl.zustand === 'offen'">
+                    <button type="button" class="btn"
+                            :class="eigeneStimme(vorschlag.vorschlag_id) === 'ja' ? 'btn-primary' : 'btn-outline-primary'"
+                            :disabled="stimmeLaeuft"
+                            @click="stimmeSenden(vorschlag.vorschlag_id, 'ja')">Ja</button>
+                    <button type="button" class="btn"
+                            :class="eigeneStimme(vorschlag.vorschlag_id) === 'nein' ? 'btn-primary' : 'btn-outline-primary'"
+                            :disabled="stimmeLaeuft"
+                            @click="stimmeSenden(vorschlag.vorschlag_id, 'nein')">Nein</button>
+                  </div>
+                  <div class="d-flex flex-wrap gap-2 mt-2" x-show="leitung && wahl && wahl.zustand === 'offen'">
+                    <button type="button" class="btn btn-outline-primary"
+                            :disabled="leitungLaeuft"
+                            @click="bestaetigenSenden(vorschlag.vorschlag_id)">Vorschlag bestätigen</button>
+                  </div>
+                </div>
+              </div>
+            </template>
+
+            <div class="d-flex flex-wrap gap-2" x-show="leitung && wahl && wahl.zustand === 'offen'">
+              <button type="button" class="btn btn-outline-secondary"
+                      :disabled="leitungLaeuft"
+                      @click="verwerfenSenden()">Wahl verwerfen</button>
+            </div>
+
+            <div class="alert alert-success mt-3" role="status" x-show="wahlMeldung">
+              <p class="mb-0" x-text="wahlMeldung"></p>
+            </div>
+            <div class="alert alert-danger mt-3" role="alert" x-show="wahlFehlerText">
+              <p class="mb-1" x-text="wahlFehlerText"></p>
+              <p class="small mb-0" x-text="wahlFehlerCode ? 'Technischer Code: ' + wahlFehlerCode : ''"></p>
+            </div>
+          </section>
+
+          <section class="mb-3" x-show="leitung && wahl && wahl.zustand === 'bestaetigt'">
+            <h2 class="h5">Termin veröffentlichen</h2>
+            <div class="mb-2">
+              <label class="form-label" for="termin-titel">Titel</label>
+              <input id="termin-titel" type="text" class="form-control"
+                     x-model="titel" :disabled="freigabeLaeuft">
+            </div>
+            <div class="mb-2">
+              <label class="form-label" for="termin-beschreibung">Beschreibung</label>
+              <textarea id="termin-beschreibung" class="form-control" rows="3"
+                        x-model="beschreibung" :disabled="freigabeLaeuft"></textarea>
+            </div>
+            <button type="button" class="btn btn-outline-primary"
+                    :disabled="freigabeLaeuft"
+                    @click="vorschauAnzeigen()">Vorschau anzeigen</button>
+
+            <div class="card mt-3" x-show="vorschau">
+              <div class="card-body">
+                <h3 class="h6">Vorschau</h3>
+                <p class="mb-1"><strong x-text="titel"></strong></p>
+                <p class="mb-1" x-text="beschreibung"></p>
+                <p class="mb-1" x-text="gewaehlterZeitraumText()"></p>
+                <p class="mb-2" x-text="ort ? ort.name : ''"></p>
+                <p class="small text-body-secondary">
+                  Öffentlich sichtbar sind nur Titel, Beschreibung, Zeit und Ort; Namen und Stimmen bleiben intern.
+                </p>
+                <button type="button" class="btn btn-primary"
+                        :disabled="freigabeLaeuft"
+                        @click="freigebenSenden()">Termin veröffentlichen</button>
+              </div>
+            </div>
+
+            <div class="alert alert-success mt-3" role="status" x-show="freigabeMeldung">
+              <p class="mb-1" x-text="freigabeMeldung"></p>
+              <a class="btn btn-outline-primary" href="/termine.html">Zu den Terminen</a>
+            </div>
+            <div class="alert alert-danger mt-3" role="alert" x-show="freigabeFehlerText">
+              <p class="mb-1" x-text="freigabeFehlerText"></p>
+              <p class="small mb-0" x-text="freigabeFehlerCode ? 'Technischer Code: ' + freigabeFehlerCode : ''"></p>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-top py-3">
+      <div class="container small text-body-secondary">Terminwahl</div>
+    </footer>
+  </div>
+
+  <script src="/app.js" defer></script>
+  <script src="/terminwahl.js" defer></script>
+  <script src="/lib/bootstrap/bootstrap.bundle.min.js" defer></script>
+  <script src="/lib/alpinejs/alpine.min.js" defer></script>
+</body>
+</html>

@@ -1074,3 +1074,38 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
   Text ist öffentlich.
 - **Verworfen:** den Leitungsbereich auch Mitgliedern zeigen (verwirrt und führt zu `403`); den Ergebnistext
   ohne Vorschau direkt an den Aushang hängen (umginge E29).
+
+## 27.12.2026 · E-MYS-88 · Die Initiative-Leseantwort trägt die Terminwahl nur für Mitglieder (M36; A10 Teil 3; A10 intern)
+
+- **Frage:** Die interne Terminwahl ist über `GET /api/mys/v1/terminwahl/{terminwahl_id}` erreichbar, aber
+  nirgends ist ablesbar, **welche** Wahl zu einer Initiative gehört; `POST …/terminwahl/vorschlaege` liefert
+  die Kennung nur der Leitung. Wie finden Mitglieder ihre Wahl, ohne dass die interne Kennung öffentlich wird?
+- **Wahl `[ENT]`:** `GET /api/mys/v1/initiativen/{initiative_id}` trägt zusätzlich **`terminwahl_id`**
+  (`Guid?`). Das Feld ist **nur für Mitglied oder Leitung** belegt (sonst `null`) und `null`, wenn keine Wahl
+  besteht oder die jüngste Wahl `verworfen` ist. Quelle ist die jüngste Wahl
+  (`TerminwahlRepository.WahlZurInitiativeAsync`, nach `erstellt_am`). Kein neuer Endpunkt; alle übrigen
+  Felder, Wege und Antwortcodes der Leseantwort bleiben unverändert.
+- **Begründung:** Die Leseantwort trägt bereits anruferbezogene Felder (`mitglied`, `leitung`; dasselbe
+  Muster wie `initiative_mitglied` in der Beitragsantwort nach E-MYS-78), also ist ein anruferbezogenes
+  Kennungsfeld dort klein und einfach. Ein Gast bekommt `null` — die interne Wahl bleibt ungenannt (P1).
+  Eine eigene Abfrage ersparte das Feld, kostete aber einen zweiten Weg für dieselbe Auskunft.
+- **Verworfen:** ein neuer Endpunkt `GET …/initiativen/{id}/terminwahl` (zweiter Leseweg mit gleichem Inhalt);
+  die Kennung öffentlich (auch für Gäste) mitliefern (gäbe eine interne Kennung heraus); die Mitglieder die
+  Wahl über den Vorschlags-Weg erraten lassen (ginge nicht, der Weg ist der Leitung vorbehalten).
+
+## 27.12.2026 · E-MYS-89 · Der Veröffentlichungsweg der Terminwahl ist der gebaute `freigeben`-Weg (M36; A10 Teil 3)
+
+- **Frage:** `docs/01-mys-schnittstelle.md` nennt als Veröffentlichung eines Termins
+  `POST /api/mys/v1/termine/{termin_id}/veroeffentlichen`; gebaut und geprüft ist
+  `POST /api/mys/v1/terminwahl/{terminwahl_id}/freigeben` (`TerminwahlEndpunkte.cs`,
+  `TerminwahlFreigabeEndpunktTests.cs`). Welcher Weg gilt, und was wird richtiggestellt?
+- **Wahl `[ENT]`:** Der **gebaute** Weg gilt: `POST /api/mys/v1/terminwahl/{terminwahl_id}/freigeben` mit
+  `{ vorschau_bestaetigt_am, titel, beschreibung }` → `201` neu / `200` bestehend,
+  `{ terminwahl_id, termin_id, neu }`. `docs/01` wird darauf richtiggestellt; die Vorschau-Bestätigung bleibt
+  Pflicht (`400` ohne sie), die Wahl muss `bestaetigt` sein (`409` sonst), und der entstehende öffentliche
+  Termin trägt **keine** Namen und **keine** Stimmen (E29, P1).
+- **Begründung:** Ein gebauter und geprüfter Weg mit vorhandenen Prüffällen ist die belastbare Grundlage; die
+  Unterlage ist die abweichende Stelle. Ein Terminbezogener `veroeffentlichen`-Weg hätte zusätzlich eine
+  Zuordnung „Termin → Wahl“ gebraucht, die die Terminwahl bereits führt.
+- **Verworfen:** den `veroeffentlichen`-Weg zusätzlich bauen (zwei Wege für denselben Vorgang); die Unterlage
+  unverändert lassen (die Oberfläche müsste einen Weg nennen, den es nicht gibt).

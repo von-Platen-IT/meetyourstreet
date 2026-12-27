@@ -75,6 +75,11 @@
                    :href="ergebnisAdresse()">
                   Zum Ergebnis
                 </a>
+                <a class="btn btn-outline-primary"
+                   x-show="initiative && (initiative.mitglied === true || initiative.leitung === true)"
+                   :href="terminwahlAdresse()">
+                  Zur Terminwahl
+                </a>
               </div>
               <p class="small text-body-secondary mt-2">
                 Öffentlich sichtbar ist nur der Aushang; die Gruppe bleibt intern.

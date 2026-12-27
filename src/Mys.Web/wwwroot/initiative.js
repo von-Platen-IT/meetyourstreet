@@ -193,6 +193,10 @@
           return '/beitrag.html?id=' + encodeURIComponent(id);
         },
 
+        terminwahlAdresse() {
+          return '/terminwahl.html?id=' + encodeURIComponent(this.initiativeId);
+        },
+
         zustandSatz() {
           if (!this.initiative) {
             return '';
