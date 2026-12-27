@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using ItKuemmerer.MeetYourStreet.Core;
 using ItKuemmerer.MeetYourStreet.Data;
+using ItKuemmerer.MeetYourStreet.Web.Realtime;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -338,6 +339,7 @@ public static class KontaktEndpunkte
         NachrichtSendenAnfrage anfrage,
         HttpContext http,
         MysDb db,
+        EchtzeitHinweise hinweise,
         CancellationToken cancellationToken)
     {
         return await FuehreAus(http, async () =>
@@ -358,7 +360,8 @@ public static class KontaktEndpunkte
                     "Text und Idempotenzschluessel sind noetig.");
             }
 
-            if (await new GespraechRepository(db).LesenAsync(id) is null)
+            var gespraech = await new GespraechRepository(db).LesenAsync(id);
+            if (gespraech is null)
             {
                 return ProblemHelfer.Fehler(
                     http, 404, "gespraech_nicht_gefunden", "Gespraech nicht gefunden",
@@ -367,6 +370,18 @@ public static class KontaktEndpunkte
 
             var ergebnis = await NachrichtAblaeufeAus(db).SendenAsync(
                 id, kontext.Konto.KontoId, anfrage.Text, anfrage.IdempotenzSchluessel);
+
+            // Erst nach erfolgreicher Speicherung genau einmal hinweisen (E29, E-MYS-91).
+            // Bei idempotenter Wiederholung (Neu == false) und bei Fehlschlag kein Hinweis.
+            if (ergebnis.Status == NachrichtAblaufStatus.Erfolg && ergebnis.Neu)
+            {
+                var empfaengerId = await AndererTeilnehmerAsync(db, gespraech, kontext.Konto.KontoId);
+                if (empfaengerId is not null)
+                {
+                    await hinweise.MeldeAsync("inbox", new[] { empfaengerId.Value });
+                }
+            }
+
             return ergebnis.Status switch
             {
                 NachrichtAblaufStatus.Erfolg => Results.Json(
@@ -524,6 +539,33 @@ public static class KontaktEndpunkte
                     "Nur ein aktiver Teilnehmer kann dieses Gespraech beenden.")
             };
         });
+    }
+
+    private static async Task<Guid?> AndererTeilnehmerAsync(
+        MysDb db, GespraechEintrag gespraech, Guid absenderKontoId)
+    {
+        if (gespraech.KontaktanfrageId is null)
+        {
+            return null;
+        }
+
+        var anfrage = await new KontaktanfrageRepository(db).LesenAsync(gespraech.KontaktanfrageId.Value);
+        if (anfrage is null)
+        {
+            return null;
+        }
+
+        if (anfrage.VonKontoId == absenderKontoId)
+        {
+            return anfrage.AnKontoId;
+        }
+
+        if (anfrage.AnKontoId == absenderKontoId)
+        {
+            return anfrage.VonKontoId;
+        }
+
+        return null;
     }
 
     private static KontaktAblaeufe KontaktAblaeufeAus(MysDb db) =>

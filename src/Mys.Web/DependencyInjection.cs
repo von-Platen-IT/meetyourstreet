@@ -1,4 +1,5 @@
 using ItKuemmerer.MeetYourStreet.Core.Rwi;
+using ItKuemmerer.MeetYourStreet.Web.Realtime;
 using ItKuemmerer.MeetYourStreet.Web.Rwi;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.RateLimiting;
@@ -14,6 +15,9 @@ public static class DependencyInjection
     {
         services.AddSingleton<SitzungFilter>();
         services.AddRateLimiter(options => Drosselung.Konfiguriere(options, configuration));
+        services.AddSignalR();
+        services.AddSingleton<EchtzeitVerbindungen>();
+        services.AddSingleton<EchtzeitHinweise>();
 
         // Die Naht wird nur verdrahtet, wenn eine taugliche RWI-Adresse gesetzt ist (E-MYS-09).
         // Fehlt sie, startet mys trotzdem; erst WP-05 braucht die Naht.
@@ -46,6 +50,7 @@ public static class DependencyInjection
         TerminwahlEndpunkte.Map(endpoints);
         OrteEndpunkte.Map(endpoints);
         MetaEndpunkte.Map(endpoints);
+        endpoints.MapHub<EchtzeitHub>("/api/mys/v1/realtime");
         return endpoints;
     }
 }
