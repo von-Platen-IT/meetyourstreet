@@ -573,6 +573,95 @@ public class KontaktEndpunktTests
     }
 
     [Fact]
+    public async Task KontaktanfrageNurMitBezugUndAnzeigeDesGegenuebers()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (a, cookieA) = await RegistriereUndMeldeAnAsync(app, ortId, "a@example.de");
+        var (b, cookieB) = await RegistriereUndMeldeAnAsync(app, ortId, "b@example.de");
+        await connection.ExecuteAsync(
+            "UPDATE konto SET anzeigename = @Name WHERE konto_id = @Id;",
+            new { Name = "Bernd", Id = b });
+
+        var beitragB = await VeroeffentlichtenBeitragAnlegenAsync(ortId, b);
+
+        // Anfrage nur mit Bezug, ohne anKontoId -> 201; Empfaenger ist der Verfasser.
+        var anfrage = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/kontaktanfragen", cookieA,
+            new { bezugBeitragId = beitragB }));
+        Assert.Equal(HttpStatusCode.Created, anfrage.StatusCode);
+        var anfrageJson = await anfrage.Content.ReadAsStringAsync();
+        using var anfrageDok = JsonDocument.Parse(anfrageJson);
+        var anfrageId = anfrageDok.RootElement.GetProperty("kontaktanfrageId").GetGuid();
+
+        // Empfaenger B sieht die Anfrage mit dem Anzeigenamen des Absenders (Anna).
+        var anfragenB = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/kontaktanfragen", cookieB));
+        Assert.Equal(HttpStatusCode.OK, anfragenB.StatusCode);
+        var anfragenBJson = await anfragenB.Content.ReadAsStringAsync();
+        using var anfragenBDok = JsonDocument.Parse(anfragenBJson);
+        var eintragB = anfragenBDok.RootElement.EnumerateArray()
+            .Single(e => e.GetProperty("kontaktanfrageId").GetGuid() == anfrageId);
+        Assert.Equal("Anna", eintragB.GetProperty("gegenueberAnzeigename").GetString());
+
+        // Absender A sieht die Anfrage mit dem Anzeigenamen des Empfaengers (Bernd).
+        var anfragenA = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/kontaktanfragen", cookieA));
+        Assert.Equal(HttpStatusCode.OK, anfragenA.StatusCode);
+        var anfragenAJson = await anfragenA.Content.ReadAsStringAsync();
+        using var anfragenADok = JsonDocument.Parse(anfragenAJson);
+        var eintragA = anfragenADok.RootElement.EnumerateArray()
+            .Single(e => e.GetProperty("kontaktanfrageId").GetGuid() == anfrageId);
+        Assert.Equal("Bernd", eintragA.GetProperty("gegenueberAnzeigename").GetString());
+
+        // Gegenprobe: eigener Aushang -> 400 und keine zweite Anfrage.
+        var beitragA = await VeroeffentlichtenBeitragAnlegenAsync(ortId, a);
+        var vorher = await connection.ExecuteScalarAsync<long>("SELECT count(*) FROM kontaktanfrage;");
+        var eigener = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/kontaktanfragen", cookieA,
+            new { bezugBeitragId = beitragA }));
+        Assert.Equal(HttpStatusCode.BadRequest, eigener.StatusCode);
+        var nachher = await connection.ExecuteScalarAsync<long>("SELECT count(*) FROM kontaktanfrage;");
+        Assert.Equal(vorher, nachher);
+
+        // Gegenprobe: unbekannter bezugBeitragId -> 404.
+        var unbekannt = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/kontaktanfragen", cookieA,
+            new { bezugBeitragId = Guid.NewGuid() }));
+        Assert.Equal(HttpStatusCode.NotFound, unbekannt.StatusCode);
+
+        // Nach Annehmen traegt GET /gespraeche ebenfalls gegenueberAnzeigename.
+        var angenommen = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/kontaktanfragen/{anfrageId}/annehmen", cookieB));
+        Assert.Equal(HttpStatusCode.OK, angenommen.StatusCode);
+        var angenommenJson = await angenommen.Content.ReadAsStringAsync();
+        using var angenommenDok = JsonDocument.Parse(angenommenJson);
+        var gespraechId = angenommenDok.RootElement.GetProperty("gespraechId").GetGuid();
+
+        var gespraecheA = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/gespraeche", cookieA));
+        Assert.Equal(HttpStatusCode.OK, gespraecheA.StatusCode);
+        var gespraecheAJson = await gespraecheA.Content.ReadAsStringAsync();
+        using var gespraecheADok = JsonDocument.Parse(gespraecheAJson);
+        var gespraechA = gespraecheADok.RootElement.EnumerateArray()
+            .Single(e => e.GetProperty("gespraechId").GetGuid() == gespraechId);
+        Assert.Equal("Bernd", gespraechA.GetProperty("gegenueberAnzeigename").GetString());
+
+        var gespraecheB = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/gespraeche", cookieB));
+        Assert.Equal(HttpStatusCode.OK, gespraecheB.StatusCode);
+        var gespraecheBJson = await gespraecheB.Content.ReadAsStringAsync();
+        using var gespraecheBDok = JsonDocument.Parse(gespraecheBJson);
+        var gespraechB = gespraecheBDok.RootElement.EnumerateArray()
+            .Single(e => e.GetProperty("gespraechId").GetGuid() == gespraechId);
+        Assert.Equal("Anna", gespraechB.GetProperty("gegenueberAnzeigename").GetString());
+    }
+
+    [Fact]
     public void KeinRwiZugriffInKontaktEndpunkten()
     {
         var felder = typeof(KontaktEndpunkte).GetFields(
