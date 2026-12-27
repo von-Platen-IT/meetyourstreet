@@ -1,0 +1,155 @@
+# MeetYourStreet · Betriebsanleitung für fremde Betreiber
+
+Diese Anleitung richtet sich an Menschen, die MeetYourStreet auf einem eigenen Server für ihre
+Nachbarschaft betreiben wollen und uns nicht fragen können. Sie führt in fünf Schritten durch die
+Einrichtung: **installieren, Ortskatalog einlesen, Heimatadresse setzen, Betreiberangaben eintragen,
+starten**. Die Abnahme ist **NFA-11**: eine Installation nach dieser Anleitung ohne Rückfrage.
+
+Alle Befehle und Schalter in dieser Anleitung gibt es im Projekt wirklich. Was noch nicht vorhanden
+ist, steht ausdrücklich als **geplant** dabei.
+
+## 1. Voraussetzungen
+
+- **.NET SDK 10** (siehe `global.json`).
+- **PostgreSQL 19** — die Datei `compose.yaml` startet einen passenden Container `mys-db` auf Port
+  `5435` mit der Datenbank `mys` und dem Benutzer `mys`. Das Kennwort kommt aus der Umgebungsvariable
+  `MYS_DB_PASSWORD`.
+- **Quellordner** des Projekts oder die fertigen Pakete aus `artifacts/`
+  (`ItKuemmerer.MeetYourStreet.Core`, `.Data`, `.Web` als `.nupkg`).
+- **Ortsdaten von geonames.org** (Lizenz CC BY 4.0): je Land eine `dump`-Datei und eine `zip`-Datei,
+  zum Beispiel `DE.zip` von `https://download.geonames.org/export/dump/` und
+  `https://download.geonames.org/export/zip/`.
+
+## 2. Installieren (Bau und Prüfung)
+
+Im Quellordner:
+
+```
+dotnet build Mys.slnx
+dotnet test --solution Mys.slnx
+```
+
+Der Start erfolgt über das Projekt `src/Mys.Api`:
+
+```
+dotnet run --project src/Mys.Api
+```
+
+Der Dienst wendet beim Start **kein** Datenbankschema an. Das Schema wird im nächsten Schritt
+ausdrücklich mit `--schema` eingespielt.
+
+## 3. Ortskatalog einlesen
+
+Der Ortskatalog ist ein **eigener Aufruf** und **kein** Startvorgang. Das Werkzeug liegt in
+`tools/Mys.Ortskatalog`. Es liest die geonames-Dateien und schreibt Orte, Postleitzahlen und
+Nachbarorte in die Datenbank. Mit `--schema` wendet es zuvor `db/mys-schema.sql` an.
+
+Die Verbindungszeichenfolge kommt aus der Umgebungsvariable `MYS_CONNECTION` (alternativ aus einer
+anderen Variablen, die mit `--connection-env NAME` benannt wird):
+
+```
+MYS_CONNECTION="<Verbindungszeichenfolge>" \
+  dotnet run --project tools/Mys.Ortskatalog -- \
+  --land DE --dump <pfad/DE-dump.zip> --zip <pfad/DE-zip.zip> --schema
+```
+
+Schalter des Werkzeugs:
+
+| Schalter | Wirkung |
+|---|---|
+| `--land` | Ländercode mit zwei Buchstaben, z. B. `DE` (Pflicht) |
+| `--dump` | Pfad zur geonames-`dump`-Datei (Pflicht) |
+| `--zip` | Pfad zur geonames-`zip`-Datei (Pflicht) |
+| `--schema` | wendet `db/mys-schema.sql` vor dem Import an |
+| `--connection-env` | Name der Umgebungsvariablen mit der Verbindungszeichenfolge (Standard `MYS_CONNECTION`) |
+| `--help` | zeigt den Aufruf |
+
+Der Import ist atomar: bei einem Fehler bleibt der alte Stand erhalten. Ein erneuter Lauf mit
+denselben Dateien legt keine Dubletten an.
+
+## 4. Heimatadresse setzen
+
+Die **Heimatadresse** ist die eigene Adresse der Instanz, unter der sie im Netz erscheint, zum
+Beispiel `https://nachbarschaft.example.org`. Sie wird über den Schlüssel
+`MeetYourStreet:Heimatadresse` gesetzt (als Umgebungsvariable `MeetYourStreet__Heimatadresse`).
+
+**Sie ist Pflicht und hat keinen Ersatzwert (Regel A5, README § 3.6).** Fehlt sie oder ist sie keine
+absolute `http`- oder `https`-Adresse mit Rechnernamen, **verweigert der Dienst den Start** mit einer
+klaren Meldung. Er fällt nicht still auf eine Vorgabe zurück. Das ist Absicht: Kennungen werden aus
+der Adresse abgeleitet, und eine geratene Adresse würde falsche Kennungen erzeugen.
+
+Die Heimatadresse wird **vor dem ersten Beitrag** gesetzt und bleibt dann fest (Regel A3). Eine
+frische Installation setzt ihre eigene Adresse; ihre Kennungen entstehen neu (Regel A4).
+
+## 5. Betreiberangaben eintragen
+
+Im ausgelieferten Programm steht **kein** Betreiberwert (Regel O1, README § 3.7). Der fremde
+Betreiber trägt seine eigenen Angaben über diese Schlüssel ein (als Umgebungsvariablen mit doppeltem
+Unterstrich):
+
+| Schlüssel | Umgebungsvariable |
+|---|---|
+| `MeetYourStreet:Betreiber:Name` | `MeetYourStreet__Betreiber__Name` |
+| `MeetYourStreet:Betreiber:Anschrift` | `MeetYourStreet__Betreiber__Anschrift` |
+| `MeetYourStreet:Betreiber:Impressum` | `MeetYourStreet__Betreiber__Impressum` |
+| `MeetYourStreet:Betreiber:Kontakt` | `MeetYourStreet__Betreiber__Kontakt` |
+
+Die Softwarenennung (geonames CC BY 4.0, verwendete Bibliotheken) bleibt fest und unabhängig vom
+Betreiber.
+
+## 6. Weitere Einstellungen
+
+| Schlüssel | Umgebungsvariable | Bedeutung |
+|---|---|---|
+| `MeetYourStreet:RwiAdresse` | `MeetYourStreet__RwiAdresse` | Adresse der RWI-Webschnittstelle. Fehlt sie, startet mys trotzdem; die RWI-Anbindung bleibt dann unerreichbar. |
+| `ConnectionStrings:Mys` | `ConnectionStrings__Mys` | Verbindungszeichenfolge zur eigenen Datenbank. Fehlt sie, bricht der Start ab. |
+| `MeetYourStreet:Pfadbasis` | `MeetYourStreet__Pfadbasis` | optionaler Unterpfad beim Einbau in einen fremden Wirt, z. B. `/verein/mys/`. Ohne Angabe bleibt mys an der Wurzel. |
+
+Die Datei `.env.example` zeigt die Namen der Variablen mit **leeren** Platzhaltern. Dort stehen keine
+Zugangsdaten und keine echten Betreiberangaben.
+
+## 7. Starten
+
+Nachdem Datenbank, Ortskatalog, Heimatadresse und Betreiberangaben gesetzt sind:
+
+```
+dotnet run --project src/Mys.Api
+```
+
+Der Dienst liefert die Oberfläche und die Endpunkte unter `/api/mys/v1` aus. Der Zustand im Kopf
+lässt sich über `GET /api/mys/v1/meta` prüfen.
+
+## 8. Umzug bei Adresswechsel (geplant)
+
+Wechselt eine **bestehende** Instanz ihre Adresse, wird nichts am RWI geändert. Stattdessen gibt es
+einen **Umzugslauf** (README § 5.6, Entscheidung E22). Die sechs Schritte in dieser Reihenfolge:
+
+1. **Schreibsperre** für die Instanz (keine neuen Beiträge).
+2. **Neue Heimatadresse** setzen.
+3. Für jedes öffentliche Objekt die **neue Karte anlegen** (`PUT /api/v1/rwi`).
+4. Danach die **alte Karte widerrufen** (`DELETE`).
+5. Die **Kennung in mys umschreiben**.
+6. **Kontrolle:** Anzahl der Karten vorher = nachher, jede neue Kennung nachgerechnet.
+
+Konten und private Nachrichten haben keine aus einer Adresse abgeleitete Kennung und überstehen den
+Umzug unbeschadet. Umgezogen wird nur, was öffentlich ist.
+
+Das zugehörige Werkzeug `tools/Mys.Umzug/` und die **Weiterleitungstabelle** (alte Adresse → neue
+Kennung) sind **geplant und noch nicht vorhanden**. Sie sind wie `tools/Mys.Ortskatalog` ein eigener
+Aufruf und kein Startvorgang.
+
+## 9. Fehlerhilfe
+
+| Meldung / Symptom | Ursache | Nächster Schritt |
+|---|---|---|
+| `MeetYourStreet:Heimatadresse fehlt. Der Dienst verweigert den Start (A5).` | Heimatadresse nicht gesetzt | `MeetYourStreet__Heimatadresse` auf eine absolute `http`/`https`-Adresse mit Rechnernamen setzen (Schritt 4) |
+| `MeetYourStreet:Heimatadresse muss eine absolute http- oder https-Adresse mit Rechnernamen sein.` | Wert ist keine gültige Adresse | Wert prüfen, z. B. `https://nachbarschaft.example.org` |
+| `ConnectionStrings:Mys fehlt.` | Datenbankverbindung nicht gesetzt | `ConnectionStrings__Mys` setzen (Schritt 6) |
+| `GET /api/mys/v1/meta` meldet `dienst_nicht_verfuegbar` | eigene Datenbank nicht erreichbar | Container `mys-db` starten (`compose.yaml`) und Verbindungszeichenfolge prüfen |
+| Keine Orte oder Postleitzahlen auffindbar | Ortskatalog nicht eingelesen | `tools/Mys.Ortskatalog` mit `--schema` ausführen (Schritt 3) |
+| `Umgebungsvariable MYS_CONNECTION mit der Verbindungszeichenfolge fehlt.` | Verbindungsvariable für den Ortsimport nicht gesetzt | `MYS_CONNECTION` setzen oder `--connection-env NAME` angeben |
+| `db/mys-schema.sql nicht gefunden.` | Werkzeug nicht im Quellordner gestartet | aus dem Quellordner starten oder `--schema` weglassen, wenn das Schema schon eingespielt ist |
+
+## 10. Sicherheitsweg
+
+Wie eine Sicherheitslücke gemeldet wird, steht in [`SECURITY.md`](../SECURITY.md).
