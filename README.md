@@ -730,9 +730,9 @@ Nachrichten haben keine aus einer Adresse abgeleitete Kennung.** Sie überstehen
 Umgezogen wird **nur, was öffentlich ist**.
 
 **Was der Umzug nicht heilen kann:** Verweise von außen — geteilte Links, Suchmaschinen, ein Ausdruck
-am Laternenpfahl — zeigen auf die **alten** Adressen. `[VOR]` Abhilfe: eine **Weiterleitungstabelle**,
+am Laternenpfahl — zeigen auf die **alten** Adressen. `[ENT]` Abhilfe: eine **Weiterleitungstabelle**,
 die der Umzugslauf mitschreibt (alte Adresse → neue Kennung), und die der Dienst eine Zeit lang
-bedient. Ohne sie laufen alte Verweise ins Leere; der Inhalt ist über die neue Adresse weiterhin da.
+bedient (301 auf die neue Adresse, E-MYS-115). Ohne sie laufen alte Verweise ins Leere; der Inhalt ist über die neue Adresse weiterhin da.
 
 **Zugehöriges Werkzeug:** `tools/Mys.Umzug/` — wie `tools/Mys.Ortskatalog/` ein **eigener Aufruf** und
 **kein** Startvorgang (dieselbe Haltung wie RWI-V9: kein zweiter Weg zur Datenhaltung). `[VOR]`
