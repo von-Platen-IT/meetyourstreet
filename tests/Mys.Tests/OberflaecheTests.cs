@@ -854,6 +854,35 @@ public class OberflaecheTests
     }
 
     [Fact]
+    public async Task InitiativeGruendenOberflaeche_A3()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var beitragHtml = await app.Client.GetStringAsync("/beitrag.html");
+        Assert.Contains("Initiative gründen", beitragHtml);
+        Assert.Contains("beitrag.eigener_beitrag === true && !beitrag.initiative_id", beitragHtml);
+        Assert.Contains("Öffentlich sichtbar wird nur der Aushang; die Gruppe bleibt intern.", beitragHtml);
+        Assert.Contains("initiative_titel", beitragHtml);
+        Assert.DoesNotContain("/initiative.html", beitragHtml);
+        Assert.Contains("Danke <span class=\"small\">(folgt)</span>", beitragHtml);
+
+        var beitragJs = await app.Client.GetStringAsync("/beitrag.js");
+        Assert.Contains("'/initiativen'", beitragJs);
+        Assert.Contains("ursprung_beitrag_id", beitragJs);
+        Assert.Contains("initiative_titel", beitragJs);
+        Assert.DoesNotContain("localStorage", beitragJs, StringComparison.Ordinal);
+        Assert.DoesNotContain("innerHTML", beitragJs, StringComparison.Ordinal);
+        Assert.DoesNotContain("window.confirm", beitragJs, StringComparison.Ordinal);
+        Assert.DoesNotContain("http://", beitragJs, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("https://", beitragJs, StringComparison.OrdinalIgnoreCase);
+
+        // Gegenbeispiel: ohne Sitzung ist Gruenden 401.
+        var ohneSitzung = await app.Client.PostAsJsonAsync(
+            $"{Basis}/initiativen", new { ursprung_beitrag_id = Guid.NewGuid() });
+        Assert.Equal(HttpStatusCode.Unauthorized, ohneSitzung.StatusCode);
+    }
+
+    [Fact]
     public async Task BeitrittOberflaeche_A3()
     {
         await using var app = new TestAnwendung(ConnectionString());

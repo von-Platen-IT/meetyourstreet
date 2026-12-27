@@ -920,3 +920,36 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
   erfundenen Felder); die Abweichung wurde bei der Prüfung von MYS-06-20/21 festgestellt.
 - **Verworfen:** den Endpunkt um einen `idempotenz_schluessel` erweitern (unnötig; der Dienst behandelt
   Doppelbeitritt bereits idempotent); die Abweichung unerwähnt lassen (das Dokument würde irreführen).
+
+## 27.12.2026 · E-MYS-79 · A3 „Initiative gründen“ wird bedienbar (M33, Teil 1; A3/§ 5.2, § 5.4, § 5.7)
+
+- **Frage:** Wie entsteht eine Initiative aus der Oberfläche? MYS-06-21 hat „Beitritt“ auf A3 bedienbar
+  gemacht, aber es gibt keinen Weg, eine Initiative überhaupt anzulegen — `POST /api/mys/v1/initiativen` steht
+  fertig in `InitiativeEndpunkte.cs`, ist aber von keiner Seite aus erreichbar.
+- **Wahl `[ENT]`:** „Initiative gründen“ erscheint auf A3 als **bedienbarer** Knopf **nur** beim eigenen
+  Aushang (`eigener_beitrag: true`) **ohne** vorhandene `initiative_id`. Der Knopf öffnet ein kleines Formular
+  **in der Seite** (keine neue Seite) mit zwei freiwilligen Feldern „Titel“ und „Ziel“, vorbelegt mit dem
+  Vorschlag des Dienstes (erste Zeile des Aushangtextes, höchstens 120 Zeichen). Gesendet wird
+  `POST /api/mys/v1/initiativen` mit `{ ursprung_beitrag_id, titel, ziel }`; Erfolg `201` neu / `200` besteht
+  schon, beide mit `{ initiative_id }`. Danach wird der Kopf über `GET /api/mys/v1/beitraege/{beitrag_id}` neu
+  gelesen; `initiative_titel` erscheint und der Knopf „Beitritt“ wird bedienbar. **Kein** neuer Endpunkt,
+  **keine** neue Tabelle, **keine** Schemaänderung.
+- **Begründung:** der kleinste konkrete Nutzen im Ort ist der Weg „ein Nachbar macht aus seinem Aushang ein
+  Vorhaben, andere machen mit“ (P0, M33). Der Dienst kann das bereits vollständig — Vorschlag aus dem Text,
+  Idempotenz je Ursprungsbeitrag, Gruppenraum, Leitung als erstes Mitglied (`InitiativeAblaeufe.GruendenAsync`);
+  es fehlte nur die Oberfläche. Die Ansicht A10 als eigene Seite braucht einen neuen Lese-Endpunkt
+  (`GET /initiativen/{id}`) und bleibt ein eigenes Paket.
+- **Verworfen:** eine eigene Seite zum Gründen (A4-artig — unnötig, der Aushang trägt alles); die A10-Seite in
+  diesem Paket mitzubauen (bräuchte einen neuen Endpunkt, größerer Umfang); den Vorschlag im Browser
+  nachbauen (der Dienst liefert ihn schon, U2); `initiative_titel` als Verweis auf A10 zeigen (die Seite gibt
+  es noch nicht — toter Verweis, E-MYS-80).
+
+## 27.12.2026 · E-MYS-80 · Der Aushang zeigt den Initiativtitel als Text, noch nicht als Verweis (A3/§ 5.5)
+
+- **Frage:** Soll der Einzelbeitrag den `initiative_titel` schon als Verweis auf die künftige A10-Seite zeigen?
+- **Wahl `[ENT]`:** **Nein.** A3 zeigt `initiative_titel` als **Text** neben dem Knopf; ein Verweis auf
+  `/initiative.html?id=<initiative_id>` folgt erst mit dem A10-Paket. Bis dahin bleibt der Titel reine Anzeige.
+- **Begründung:** ein Verweis auf eine noch nicht ausgelieferte Seite führt ins Leere (`404`); U4 verlangt je
+  Ansicht vier saubere Zustände, keine tote Weiterleitung. Der Text allein belegt die Zuordnung sichtbar.
+- **Verworfen:** den Verweis jetzt setzen (toter Verweis); den Titel gar nicht zeigen (die Zuordnung bliebe
+  unsichtbar, obwohl § 5.5 das Feld führt).

@@ -59,6 +59,13 @@
         beitrittMeldung: '',
         beitrittFehlerText: '',
         beitrittFehlerCode: '',
+        initiativeOffen: false,
+        initiativeTitel: '',
+        initiativeZiel: '',
+        initiativeLaeuft: false,
+        initiativeMeldung: '',
+        initiativeFehlerText: '',
+        initiativeFehlerCode: '',
         zusagen: [],
         zusagelisteSichtbar: false,
         bearbeitenOffen: false,
@@ -341,6 +348,93 @@
             this.beitrittFehlerCode = 'netz';
           } finally {
             this.beitrittLaeuft = false;
+          }
+        },
+
+        vorschlagAusText() {
+          var text = (this.beitrag && this.beitrag.text) || '';
+          var zeilen = text.trim().split('\n');
+          for (var i = 0; i < zeilen.length; i++) {
+            var zeile = zeilen[i].trim();
+            if (zeile) {
+              return zeile.length > 120 ? zeile.slice(0, 120).trim() : zeile;
+            }
+          }
+          return '';
+        },
+
+        initiativeOeffnen() {
+          var vorschlag = this.vorschlagAusText();
+          this.initiativeTitel = vorschlag;
+          this.initiativeZiel = vorschlag;
+          this.initiativeMeldung = '';
+          this.initiativeFehlerText = '';
+          this.initiativeFehlerCode = '';
+          this.initiativeOffen = true;
+        },
+
+        initiativeAbbrechen() {
+          this.initiativeOffen = false;
+          this.initiativeFehlerText = '';
+          this.initiativeFehlerCode = '';
+        },
+
+        async initiativeGruenden() {
+          if (this.initiativeLaeuft) {
+            return;
+          }
+          this.initiativeLaeuft = true;
+          this.initiativeMeldung = '';
+          this.initiativeFehlerText = '';
+          this.initiativeFehlerCode = '';
+          try {
+            var antwort = await fetch(Mys.API_BASIS + '/initiativen', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify({
+                ursprung_beitrag_id: this.beitragId,
+                titel: (this.initiativeTitel || '').trim(),
+                ziel: (this.initiativeZiel || '').trim()
+              })
+            });
+            if (antwort.status === 201 || antwort.status === 200) {
+              this.initiativeOffen = false;
+              this.initiativeMeldung = 'Die Initiative ist angelegt.';
+              await this.verlaufLaden(true);
+              return;
+            }
+            if (antwort.status === 401) {
+              window.location.assign('/anmelden.html');
+              return;
+            }
+            if (antwort.status === 403) {
+              this.initiativeFehlerText = 'Eine Initiative entsteht nur aus deinem eigenen, veröffentlichten Aushang.';
+              this.initiativeFehlerCode = '403';
+              return;
+            }
+            if (antwort.status === 404) {
+              this.initiativeFehlerText = 'Diesen Beitrag gibt es nicht oder er ist nicht mehr sichtbar.';
+              this.initiativeFehlerCode = '404';
+              return;
+            }
+            if (antwort.status === 409) {
+              this.initiativeFehlerText = 'Die Initiative konnte nicht eindeutig angelegt werden.';
+              this.initiativeFehlerCode = '409';
+              return;
+            }
+            if (antwort.status === 400) {
+              this.initiativeFehlerText = 'Für die Initiative brauchst du einen Titel und ein Ziel.';
+              this.initiativeFehlerCode = '400';
+              return;
+            }
+            var fehler = await Mys.fehlerAus(antwort);
+            this.initiativeFehlerText = fehler.text;
+            this.initiativeFehlerCode = fehler.code;
+          } catch (e) {
+            this.initiativeFehlerText = 'Die Initiative konnte nicht angelegt werden. Bitte prüfe deine Verbindung und versuche es noch einmal.';
+            this.initiativeFehlerCode = 'netz';
+          } finally {
+            this.initiativeLaeuft = false;
           }
         },
 

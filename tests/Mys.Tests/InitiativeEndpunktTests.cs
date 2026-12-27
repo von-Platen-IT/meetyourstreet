@@ -547,6 +547,85 @@ public class InitiativeEndpunktTests
     }
 
     [Fact]
+    public async Task GruendenMitTitelZielUndVorschlag()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (a, cookieA) = await RegistriereUndMeldeAnAsync(app, ortId, "a@example.de");
+
+        async Task<Guid> BeitragAnlegenAsync(string text)
+        {
+            return await new BeitragRepository(Db()).SichernAsync(new BeitragEintrag
+            {
+                VerfasserKontoId = a,
+                OrtId = ortId,
+                Art = "Nachricht",
+                Text = text,
+                IdempotenzSchluessel = Guid.NewGuid().ToString(),
+                Zustand = BeitragRegeln.ZustandVeroeffentlicht,
+                VeroeffentlichungsStatus = BeitragRegeln.VeroeffentlichungsStatusVeroeffentlicht,
+                VeroeffentlichtAm = DateTimeOffset.UtcNow
+            });
+        }
+
+        async Task<(string? Titel, string? Ziel)> FelderAsync(Guid initiativeId)
+        {
+            var titel = await connection.ExecuteScalarAsync<string?>(
+                "SELECT titel FROM initiative WHERE initiative_id = @I;", new { I = initiativeId });
+            var ziel = await connection.ExecuteScalarAsync<string?>(
+                "SELECT ziel FROM initiative WHERE initiative_id = @I;", new { I = initiativeId });
+            return (titel, ziel);
+        }
+
+        // Leeres titel und leeres ziel: Dienst setzt fuer beide die erste Zeile (hoechstens 120 Zeichen).
+        var beitragId = await BeitragAnlegenAsync("Erste Zeile des Aushangs\nZweite Zeile");
+        var antwort = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen", cookieA,
+            new { ursprungBeitragId = beitragId, titel = "", ziel = "" }));
+        Assert.Equal(HttpStatusCode.Created, antwort.StatusCode);
+        Guid initiativeId;
+        using (var dokument = JsonDocument.Parse(await antwort.Content.ReadAsStringAsync()))
+        {
+            initiativeId = dokument.RootElement.GetProperty("initiativeId").GetGuid();
+        }
+        var (titel, ziel) = await FelderAsync(initiativeId);
+        Assert.Equal("Erste Zeile des Aushangs", titel);
+        Assert.Equal("Erste Zeile des Aushangs", ziel);
+
+        // Ein gefuelltes Feld bleibt unveraendert, das leere bekommt den Vorschlag.
+        var beitrag2 = await BeitragAnlegenAsync("Zweiter Aushang");
+        var antwort2 = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen", cookieA,
+            new { ursprungBeitragId = beitrag2, titel = "Mein Titel", ziel = "" }));
+        Assert.Equal(HttpStatusCode.Created, antwort2.StatusCode);
+        Guid initiativeId2;
+        using (var dokument = JsonDocument.Parse(await antwort2.Content.ReadAsStringAsync()))
+        {
+            initiativeId2 = dokument.RootElement.GetProperty("initiativeId").GetGuid();
+        }
+        var (titel2, ziel2) = await FelderAsync(initiativeId2);
+        Assert.Equal("Mein Titel", titel2);
+        Assert.Equal("Zweiter Aushang", ziel2);
+
+        // Leerer Aushangtext und leere Felder: 403 (Titel/Ziel ungueltig).
+        var leer = await BeitragAnlegenAsync("");
+        var antwort3 = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen", cookieA,
+            new { ursprungBeitragId = leer, titel = "", ziel = "" }));
+        Assert.Equal(HttpStatusCode.Forbidden, antwort3.StatusCode);
+
+        // Ohne ursprung_beitrag_id: 400.
+        var ohne = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen", cookieA,
+            new { titel = "Titel", ziel = "Ziel" }));
+        Assert.Equal(HttpStatusCode.BadRequest, ohne.StatusCode);
+    }
+
+    [Fact]
     public void KeinRwiZugriffInInitiativeEndpunkten()
     {
         var felder = typeof(InitiativeEndpunkte).GetFields(

@@ -671,3 +671,66 @@ Rückmeldung des Agenten in `BERICHT.md`; hier steht, was Hermes **selbst** nach
   `idempotenz_schluessel`, den der umgesetzte Weg nicht entgegennimmt — wird in MYS-06-21 angeglichen (E-MYS-78).
 - **Nächster Schritt:** Folgeauftrag **MYS-06-21** (A3 „Beitritt“ zur Initiative, M33; Entscheidungen E-MYS-76 bis
   E-MYS-78).
+
+## MYS-06-21 · A3 „Beitritt“ zur Initiative (M33) — Initiative am Beitrag erkennen, beitreten und austreten — abgenommen am 27.12.2026
+
+- **Kopfzeilen:** `AUFTRAG.md` und `BERICHT.md` trugen dieselbe Kennung MYS-06-21; Bericht `FERTIG`,
+  blockierende Frage „keine“.
+- **Änderungsumfang:** `find . -newermt '-6 hours' -type f` über den Baum zeigte im Fenster 04:17–04:27 genau
+  `uistructure.md` (04:18), `docs/01-mys-schnittstelle.md` (04:18), `src/Mys.Data/BeitragVerlaufAblaeufe.cs`
+  (04:18), `src/Mys.Data/DependencyInjection.cs` (04:23), `src/Mys.Web/wwwroot/beitrag.html` (04:18),
+  `beitrag.js` (04:18), `tests/Mys.Tests/InitiativeEndpunktTests.cs` (04:19) und `OberflaecheTests.cs` (04:19)
+  — genau die erlaubte Liste. Die Einträge um 04:17 (`AUFTRAG.md`, `docs/entscheidungen.md`,
+  `docs/wp-06-pruefprotokoll.md`) sind Hermes-eigene Dateien aus der Auftragszeit, `BERICHT.md` (04:27) ist die
+  Rückmeldung. `README.md`, `datastructure.md`, `abbildung-rwi.md`, `BeitragEndpunkte.cs`,
+  `InitiativeEndpunkte.cs`, `InitiativeAblaeufe.cs`, `InitiativeRepository.cs`, `ThemaEndpunkte.cs` und
+  `db/mys-schema.sql` blieben unberührt; keine neue Tabelle, kein Migrationsschritt; `scripts/` blieb unberührt
+  (`find -newermt` leer).
+- **Bau:** `dotnet build Mys.slnx` — 0 Warnungen, 0 Fehler (19,3 s), von Hermes selbst reproduziert.
+- **Prüflauf:** `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank (Container `mys-mys-db-1`, Port 5435,
+  Passwort vorher selbst per `ALTER USER` gesetzt) — **332 gesamt, 332 erfolgreich, 0 fehlgeschlagen,
+  0 übersprungen** (3m 38s), selbst reproduziert; die Zahlen des Berichts stimmen. Gegenüber dem vorigen Stand
+  (330) kamen **zwei** Prüfungen hinzu: `OberflaecheTests.BeitrittOberflaeche_A3` und
+  `InitiativeEndpunktTests.BeitragTraegtInitiativeKennungUndMitgliedschaft`.
+- **Gegenprobe Kennung am Beitrag:** `BeitragVerlaufAblaeufe.VerlaufLesenAsync` holt
+  `ZuUrsprungsbeitragAsync(kopf.BeitragId)`; nur der **Ursprungsbeitrag** trägt `initiative_id` und
+  `initiative_titel`, sonst bleiben beide leer. Eine **Antwort** trägt die Felder nicht — sie stehen nur im
+  `BeitragVerlaufKopf`, nicht in `BeitragVerlaufAntwort` (selbst im Code geprüft).
+- **Gegenprobe Mitgliedschaftsfeld:** `initiative_mitglied` ist nur `true`, wenn `leserKontoId` gesetzt ist
+  **und** `AktivesMitgliedAsync(initiative.InitiativeId, leser)` einen Eintrag liefert — Gast und Nicht-Mitglied
+  `false`; **keine** Konto-Kennung im Kopf.
+- **Gegenprobe Dienstweg (unverändert):** `POST /initiativen/{id}/mitglieder` → `201` neu / `200` schon Mitglied;
+  `DELETE …/mitglieder/{konto_id}` → `204`; fremde `konto_id` im Pfad → `403`. `InitiativeEndpunkte.cs`,
+  `InitiativeAblaeufe.cs` und `InitiativeRepository.cs` blieben unberührt.
+- **Gegenprobe Oberfläche:** `beitrag.html` zeigt den Knopf „Beitritt“/„Austritt“ nur bei
+  `beitrag.initiative_id`; `beitrittUmschalten()` sendet `POST` ohne Inhalt bzw. holt für den Austritt die
+  **eigene** `konto_id` über `GET /api/mys/v1/konto` und sendet `DELETE`; nach `201`/`200`/`204` wird der Kopf
+  über `verlaufLaden(true)` neu gelesen. Die drei Zustände aus § 5.7 stehen als Meldung/Hinweis in der Seite
+  (Zeilen 287–292). `grep` über `beitrag.html` und `beitrag.js`: **kein** `localStorage`, `innerHTML`,
+  `window.confirm`, `http://`, `https://` (rc=1). „Danke“ bleibt `disabled` mit „folgt“.
+- **Gegenprobe Prüffälle:** `BeitrittOberflaeche_A3` prüft `beitrag.initiative_id`, `beitrag.initiative_mitglied`,
+  `beitrittUmschalten()`, dass „Beitritt“ **nicht** abgeschaltet ist, `'/initiativen/'`, `'/mitglieder'` und die
+  verbotenen Muster. `BeitragTraegtInitiativeKennungUndMitgliedschaft` prüft Beispiel und Gegenbeispiel: Gast
+  liest `initiative_mitglied: false`; angemeldetes Nicht-Mitglied `false`, nach dem Beitritt neu gelesen `true`,
+  nach dem Austritt wieder `false`; ein gewöhnlicher Aushang trägt beide Felder leer; Beitritt ohne Sitzung
+  `401`, ohne bestätigten Ort `403`, unbekannte Initiative `404`, `abgeschlossen`/`geschlossen` `403`/`409`;
+  Austritt mit fremder `konto_id` `403`, wiederholter Austritt `204`.
+- **Gegenprobe Registrierung:** `src/Mys.Data/DependencyInjection.cs` ergänzt `GespraechRepository` und
+  `InitiativeRepository`. Beide waren nötig: `BeitragVerlaufAblaeufe` bekommt jetzt `InitiativeRepository` im
+  Konstruktor, und `InitiativeRepository` verlangt seinerseits `GespraechRepository`. Der Auftrag hatte
+  „bereits registriert“ angenommen — das traf nicht zu; die Datei steht in der erlaubten Liste („nur wenn
+  nötig“), der Eingriff ist damit gedeckt. `InitiativeAblaeufe` ist weiterhin **nicht** registriert (die
+  Endpunkte bauen sie selbst) — kein Mangel dieses Pakets.
+- **Gegenprobe Unterlagen (U0):** `uistructure.md` Kopf **Fassung 0.17**, **Stand 27.12.2026**; § 5.2 Punkt 7
+  („Beitritt“ bedienbar, nur noch „Danke“ als „folgt“), § 5.4 Zeile 4 und der Absatz „Bedienbar sind …“, § 5.5
+  Zeile „Initiative“ (drei Felder, Knopf nur bei `initiative_id`, Austritt mit eigener `konto_id`, keine
+  Konto-Kennung) und § 5.7 (drei neue Zustände) tragen E-MYS-76 `[ENT]`. `docs/01-mys-schnittstelle.md` Kopf
+  **Fassung 0.9**, **Stand 27.12.2026**; die Zeile „Beitreten“ ist ohne Eingabe mit `201` neu / `200` schon
+  Mitglied und `{ initiative_id }` angeglichen, die Zeile „Beitrag lesen“ trägt die drei neuen Felder
+  (E-MYS-78). § 4 und § 6–§ 16 bleiben inhaltlich unverändert.
+- **Offen (kein Mangel):** die Geräteprobe (320–430 CSS-Pixel, Bildschirmtastatur, Hell/Dunkel, Tastatur und
+  Screenreader) bleibt für WP-06e (`plans/06-echtzeit-pwa.md`, T-06).
+- **Beobachtung (kein Mangel):** Eine Initiative lässt sich bisher nur über den Dienst anlegen; die Oberfläche
+  hat keinen Weg zum Gründen. Mit A3 „Initiative gründen“ (E-MYS-79) wird der Kreis geschlossen.
+- **Nächster Schritt:** Folgeauftrag **MYS-06-22** (A3 „Initiative gründen“, M33 Teil 1; Entscheidungen E-MYS-79
+  und E-MYS-80).

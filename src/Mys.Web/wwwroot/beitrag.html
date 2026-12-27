@@ -68,6 +68,9 @@
                 <span x-show="beitrag && beitrag.bearbeitet_am">bearbeitet</span>
               </div>
               <p class="mb-1 beitrag-text" x-text="beitrag ? beitrag.text : ''"></p>
+              <p class="small text-body-secondary mt-1" x-show="beitrag && beitrag.initiative_titel">
+                Initiative: <span x-text="beitrag ? beitrag.initiative_titel : ''"></span>
+              </p>
               <div class="small text-body-secondary mt-2">
                 <span x-text="beitrag ? (istFremderOrt() ? 'aus ' + (beitrag.ort || '') : (beitrag.ort || '')) : ''"></span>
                 <span x-show="beitrag && beitrag.thema_id && beitrag.thema_name">
@@ -166,6 +169,9 @@
                       :disabled="beitrittLaeuft"
                       @click="beitrittUmschalten()"
                       x-text="beitrag && beitrag.initiative_mitglied ? 'Austritt' : 'Beitritt'"></button>
+              <button type="button" class="btn btn-outline-primary"
+                      x-show="beitrag && beitrag.eigener_beitrag === true && !beitrag.initiative_id"
+                      @click="initiativeOeffnen()">Initiative gründen</button>
               <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Danke <span class="small">(folgt)</span></button>
               <button type="button" class="btn btn-outline-secondary"
                       x-show="!eigenerBeitrag()"
@@ -177,6 +183,35 @@
               <button type="button" class="btn btn-outline-danger"
                       x-show="beitrag && beitrag.eigener_beitrag === true"
                       @click="loeschenFragen()">Löschen</button>
+            </div>
+            <div class="mt-3" x-show="initiativeOffen">
+              <h3 class="h6">Initiative gründen</h3>
+              <div class="mb-2">
+                <label class="form-label" for="initiative-titel">Titel (freiwillig)</label>
+                <input id="initiative-titel" type="text" class="form-control" maxlength="120"
+                       x-model="initiativeTitel" :disabled="initiativeLaeuft">
+              </div>
+              <div class="mb-2">
+                <label class="form-label" for="initiative-ziel">Ziel (freiwillig)</label>
+                <input id="initiative-ziel" type="text" class="form-control" maxlength="120"
+                       x-model="initiativeZiel" :disabled="initiativeLaeuft">
+              </div>
+              <p class="small text-body-secondary mb-2">Öffentlich sichtbar wird nur der Aushang; die Gruppe bleibt intern.</p>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-primary"
+                        :disabled="initiativeLaeuft"
+                        @click="initiativeGruenden()">Initiative gründen</button>
+                <button type="button" class="btn btn-outline-secondary"
+                        :disabled="initiativeLaeuft"
+                        @click="initiativeAbbrechen()">Abbrechen</button>
+              </div>
+              <div class="alert alert-success mt-2" role="status" x-show="initiativeMeldung">
+                <p class="mb-0" x-text="initiativeMeldung"></p>
+              </div>
+              <div class="alert alert-danger mt-2" role="alert" x-show="initiativeFehlerText">
+                <p class="mb-1" x-text="initiativeFehlerText"></p>
+                <p class="small mb-0" x-text="initiativeFehlerCode ? 'Technischer Code: ' + initiativeFehlerCode : ''"></p>
+              </div>
             </div>
             <div class="mt-3" x-show="bearbeitenOffen">
               <h3 class="h6">Beitrag bearbeiten</h3>
