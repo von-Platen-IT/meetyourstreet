@@ -45,25 +45,36 @@ public class KontrastTests
 
     private static Dictionary<string, string> ExtrahiereBlock(string css, string selektor)
     {
-        var start = css.IndexOf(selektor + "{", StringComparison.Ordinal);
-        if (start < 0)
-            throw new InvalidOperationException($"Block {selektor} nicht gefunden.");
-        start += selektor.Length + 1;
-        var ende = css.IndexOf('}', start);
-        var inhalt = css.Substring(start, ende - start);
-
-        var dict = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var teil in inhalt.Split(';', StringSplitOptions.RemoveEmptyEntries))
+        Dictionary<string, string>? bester = null;
+        var suche = selektor + "{";
+        var pos = 0;
+        while (true)
         {
-            var idx = teil.IndexOf(':');
-            if (idx <= 0)
-                continue;
-            var name = teil.Substring(0, idx).Trim();
-            var wert = teil.Substring(idx + 1).Trim();
-            if (name.StartsWith("--bs-", StringComparison.Ordinal))
-                dict[name] = wert;
+            var start = css.IndexOf(suche, pos, StringComparison.Ordinal);
+            if (start < 0)
+                break;
+            var inhaltStart = start + suche.Length;
+            var ende = css.IndexOf('}', inhaltStart);
+            var inhalt = css.Substring(inhaltStart, ende - inhaltStart);
+
+            var dict = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var teil in inhalt.Split(';', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var idx = teil.IndexOf(':');
+                if (idx <= 0)
+                    continue;
+                var name = teil.Substring(0, idx).Trim();
+                var wert = teil.Substring(idx + 1).Trim();
+                if (name.StartsWith("--bs-", StringComparison.Ordinal))
+                    dict[name] = wert;
+            }
+            if (bester is null || dict.Count > bester.Count)
+                bester = dict;
+            pos = ende + 1;
         }
-        return dict;
+        if (bester is null)
+            throw new InvalidOperationException($"Block {selektor} nicht gefunden.");
+        return bester;
     }
 
     private static (int r, int g, int b, double a) LoeseFarbe(string wert, Dictionary<string, string> vars)
@@ -126,14 +137,14 @@ public class KontrastTests
         return (hell + 0.05) / (dunkel + 0.05);
     }
 
-    private static void PruefePaar(string name, string vgWert, string hgWert, Dictionary<string, string> vars, double schwelle)
+    private static string? PruefePaar(string name, string vgWert, string hgWert, Dictionary<string, string> vars, double schwelle)
     {
         var vg = LoeseFarbe(vgWert, vars);
         var hg = LoeseFarbe(hgWert, vars);
         var hgRgb = (hg.r, hg.g, hg.b);
         var vgRgb = vg.a < 1.0 ? Mische(vg, hgRgb) : (vg.r, vg.g, vg.b);
         var verhaeltnis = Kontrast(vgRgb, hgRgb);
-        Assert.True(verhaeltnis >= schwelle, $"{name}: {verhaeltnis:F2} < {schwelle:F1}");
+        return verhaeltnis >= schwelle ? null : $"{name}: {verhaeltnis:F2} < {schwelle:F1}";
     }
 
     [Fact]
@@ -168,21 +179,31 @@ public class KontrastTests
         var nav = ExtrahiereBlock(bootstrap, ".nav");
         var listGroup = ExtrahiereBlock(bootstrap, ".list-group");
 
+        var fehler = new List<string>();
+        void Sammle(string? meldung)
+        {
+            if (meldung is not null)
+                fehler.Add(meldung);
+        }
+
         foreach (var (themeName, vars) in new[] { ("hell", hell), ("dunkel", dunkel) })
         {
             var bodyBg = vars["--bs-body-bg"];
 
-            PruefePaar($"{themeName} body", vars["--bs-body-color"], bodyBg, vars, 4.5);
-            PruefePaar($"{themeName} link", vars["--bs-link-color"], bodyBg, vars, 4.5);
-            PruefePaar($"{themeName} secondary", vars["--bs-secondary-color"], bodyBg, vars, 4.5);
-            PruefePaar($"{themeName} btn-primary", btnPrimary["--bs-btn-color"], btnPrimary["--bs-btn-bg"], vars, 4.5);
-            PruefePaar($"{themeName} btn-secondary", btnSecondary["--bs-btn-color"], btnSecondary["--bs-btn-bg"], vars, 4.5);
-            PruefePaar($"{themeName} btn-outline-primary", btnOutlinePrimary["--bs-btn-color"], bodyBg, vars, 4.5);
-            PruefePaar($"{themeName} btn-outline-secondary", btnOutlineSecondary["--bs-btn-color"], bodyBg, vars, 4.5);
-            PruefePaar($"{themeName} form-control", vars["--bs-body-color"], bodyBg, vars, 4.5);
-            PruefePaar($"{themeName} nav-link", nav["--bs-nav-link-color"], bodyBg, vars, 4.5);
-            PruefePaar($"{themeName} list-group-item", listGroup["--bs-list-group-color"], listGroup["--bs-list-group-bg"], vars, 4.5);
-            PruefePaar($"{themeName} focus-ring", vars["--bs-focus-ring-color"], bodyBg, vars, 3.0);
+            Sammle(PruefePaar($"{themeName} body", vars["--bs-body-color"], bodyBg, vars, 4.5));
+            Sammle(PruefePaar($"{themeName} link", vars["--bs-link-color"], bodyBg, vars, 4.5));
+            Sammle(PruefePaar($"{themeName} secondary", vars["--bs-secondary-color"], bodyBg, vars, 4.5));
+            Sammle(PruefePaar($"{themeName} btn-primary", btnPrimary["--bs-btn-color"], btnPrimary["--bs-btn-bg"], vars, 4.5));
+            Sammle(PruefePaar($"{themeName} btn-secondary", btnSecondary["--bs-btn-color"], btnSecondary["--bs-btn-bg"], vars, 4.5));
+            Sammle(PruefePaar($"{themeName} btn-outline-primary", btnOutlinePrimary["--bs-btn-color"], bodyBg, vars, 4.5));
+            Sammle(PruefePaar($"{themeName} btn-outline-secondary", btnOutlineSecondary["--bs-btn-color"], bodyBg, vars, 4.5));
+            Sammle(PruefePaar($"{themeName} form-control", vars["--bs-body-color"], bodyBg, vars, 4.5));
+            Sammle(PruefePaar($"{themeName} nav-link", nav["--bs-nav-link-color"], bodyBg, vars, 4.5));
+            Sammle(PruefePaar($"{themeName} list-group-item", listGroup["--bs-list-group-color"], listGroup["--bs-list-group-bg"], vars, 4.5));
+            var focus = vars.TryGetValue("--bs-focus-ring-color", out var f) ? f : hell["--bs-focus-ring-color"];
+            Sammle(PruefePaar($"{themeName} focus-ring", focus, bodyBg, vars, 3.0));
         }
+
+        Assert.True(fehler.Count == 0, string.Join(" | ", fehler));
     }
 }
