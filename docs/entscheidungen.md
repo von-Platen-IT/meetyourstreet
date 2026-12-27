@@ -1448,3 +1448,10 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
   bräche `dotnet build Mys.slnx` in frischem Zustand); die Wurzel `/` durch mys belegen lassen (verboten,
   würde die Wirtsstartseite und den Wirts-Hintergrunddienst verdrängen); Bürgerlobby als Verbraucher
   heranziehen (eigener Auftrag, WP-07).
+
+## 27.12.2026 · E-MYS-105 · Verbraucherprobe in einer Kopie der Bürgerlobby (WP-07)
+
+- **Frage:** Der Einbau in `~/webprojects/buergerlobby` ist eine Änderung außerhalb von mys; die Automatik hielt deshalb an (MYS-06-37 geprüft, 14:07, danach Stillstand).
+- **Wahl:** Die Verbraucherprobe (WP-07) erfolgt in einer **Kopie** unter `~/mys-verbraucherprobe/buergerlobby` mit eigener Datenbank und eigenen Containern (Präfix `mys-probe-`, eigene Ports). Das Original samt Containern und Datenbank bleibt unberührt; der Nachweis umfasst `git status` des Originals.
+- **Begründung:** Erfüllt M28 (echter Verbraucher, kein reines `dotnet pack`) ohne Eingriff in ein bestehendes Projekt oder dessen Daten. Der spätere echte Einbau bleibt ein kleiner, ausdrücklich beauftragter Schritt.
+- **Verworfen:** direkt im Original einbauen (Änderung an einem fremden Projekt ohne ausdrückliche Freigabe); Verbraucherprobe nur mit Wegwerf-Wirt (erfüllt M28 nicht).
