@@ -36,6 +36,7 @@
         <div class="card-body">
           <h2 class="h5">Angemeldet</h2>
           <p class="mb-2" x-text="'Angemeldet als ' + (konto ? (konto.anzeigename || '') : '')"></p>
+          <a class="btn btn-outline-primary" href="/konto.html">Mein Konto</a>
           <button type="button" class="btn btn-outline-danger"
                   :disabled="laeuft" @click="abmelden()">Abmelden</button>
         </div>

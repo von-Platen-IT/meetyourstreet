@@ -59,7 +59,9 @@ public class OberflaecheTests
         "/schreiben.html",
         "/schreiben.js",
         "/anmelden.html",
-        "/anmelden.js"
+        "/anmelden.js",
+        "/konto.html",
+        "/konto.js"
     };
 
     [Fact]
@@ -244,6 +246,43 @@ public class OberflaecheTests
             "/api/mys/v1/konto/abmeldung",
             new StringContent(string.Empty, System.Text.Encoding.UTF8, "application/json"));
         Assert.Equal(HttpStatusCode.Unauthorized, abmeldung.StatusCode);
+    }
+
+    [Fact]
+    public async Task KontoseiteWirdAusgeliefertUndKontoWegeOhneSitzung()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var seite = await app.Client.GetAsync("/konto.html");
+        Assert.Equal(HttpStatusCode.OK, seite.StatusCode);
+        Assert.Equal("text/html", seite.Content.Headers.ContentType?.MediaType);
+        var html = await seite.Content.ReadAsStringAsync();
+        Assert.Contains("Mein Konto", html);
+        Assert.Contains("Anzeigename", html);
+        Assert.Contains("Ort wechseln", html);
+        Assert.Contains("Sitzungen", html);
+        Assert.Contains("Konto endgültig löschen", html);
+        Assert.Contains("Abmelden", html);
+
+        var skript = await app.Client.GetStringAsync("/konto.js");
+        Assert.Contains("/konto/anzeigename", skript);
+        Assert.Contains("/konto/wohnort", skript);
+        Assert.Contains("/konto/ortsbestaetigung", skript);
+        Assert.Contains("/konto/sitzungen", skript);
+        Assert.DoesNotContain("http://", skript, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("https://", skript, StringComparison.OrdinalIgnoreCase);
+
+        var anmelden = await app.Client.GetStringAsync("/anmelden.html");
+        Assert.Contains("/konto.html", anmelden);
+
+        var start = await app.Client.GetStringAsync("/");
+        Assert.Contains("/konto.html", start);
+
+        var sitzungen = await app.Client.GetAsync("/api/mys/v1/konto/sitzungen");
+        Assert.Equal(HttpStatusCode.Unauthorized, sitzungen.StatusCode);
+
+        var loeschen = await app.Client.DeleteAsync("/api/mys/v1/konto/konto");
+        Assert.Equal(HttpStatusCode.Unauthorized, loeschen.StatusCode);
     }
 
     [Fact]

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="de" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mein Konto</title>
+  <link rel="stylesheet" href="/lib/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div x-data="konto" x-cloak>
+    <header class="border-bottom">
+      <div class="container py-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <a class="btn btn-outline-secondary" href="/">Zurück zur Nachbarschaft</a>
+          <h1 class="h4 mb-0">Mein Konto</h1>
+          <span class="badge text-bg-secondary" x-text="ort ? ort.name : 'Ort wählen'"></span>
+          <span class="badge" :class="meta.mys ? 'text-bg-success' : 'text-bg-danger'"
+                x-text="meta.mys ? 'mys erreichbar' : 'mys nicht erreichbar'"></span>
+          <span class="badge" :class="meta.rwi ? 'text-bg-success' : 'text-bg-warning'"
+                x-text="meta.rwi ? 'RWI erreichbar' : 'RWI nicht erreichbar'"></span>
+          <button type="button" class="btn btn-outline-secondary ms-auto"
+                  @click="themaWechseln()" x-text="dunkel ? 'Hell' : 'Dunkel'"></button>
+        </div>
+        <div class="small text-body-secondary mt-1" x-show="konto"
+             x-text="konto ? 'Angemeldet als ' + (konto.anzeigename || '') : ''"></div>
+      </div>
+    </header>
+
+    <main class="container py-3">
+      <div class="alert alert-warning" role="status" x-show="meta && !meta.rwi">
+        Der Finder ist gerade nicht erreichbar. Bekannte Ortsbeiträge bleiben lesbar.
+      </div>
+
+      <p class="text-body-secondary" role="status" x-show="zustand === 'laedt'">Kontodaten werden geladen …</p>
+
+      <div class="alert alert-danger" role="alert" x-show="zustand === 'fehler'">
+        <p class="mb-1" x-text="fehlerText"></p>
+        <p class="small mb-2" x-text="fehlerCode ? 'Technischer Code: ' + fehlerCode : ''"></p>
+        <button type="button" class="btn btn-outline-danger"
+                :disabled="laeuft" @click="erneutVersuchen()">Erneut versuchen</button>
+      </div>
+
+      <div class="alert alert-success" role="status" x-show="meldung">
+        <p class="mb-0" x-text="meldung"></p>
+      </div>
+
+      <div class="alert alert-danger" role="alert" x-show="aktionsFehlerText">
+        <p class="mb-1" x-text="aktionsFehlerText"></p>
+        <p class="small mb-0" x-text="aktionsFehlerCode ? 'Technischer Code: ' + aktionsFehlerCode : ''"></p>
+      </div>
+
+      <div x-show="zustand === 'gefuellt'">
+        <div class="row g-3">
+          <div class="col-12 col-lg-6">
+            <section class="card mb-3">
+              <div class="card-body">
+                <h2 class="h5">Anzeigename</h2>
+                <p class="mb-2" x-text="'Aktueller Name: ' + (konto ? (konto.anzeigename || '') : '')"></p>
+                <form @submit.prevent="anzeigenameSpeichern()">
+                  <div class="mb-2">
+                    <label class="form-label" for="konto-anzeigename">Neuer Anzeigename</label>
+                    <input id="konto-anzeigename" type="text" class="form-control" autocomplete="nickname"
+                           x-model="neuerAnzeigename" :disabled="laeuft">
+                  </div>
+                  <button type="submit" class="btn btn-primary" :disabled="laeuft">Speichern</button>
+                </form>
+              </div>
+            </section>
+
+            <section class="card mb-3">
+              <div class="card-body">
+                <h2 class="h5">Ort und Zugehörigkeit</h2>
+                <p class="mb-2" x-text="'Aktueller Ort: ' + (konto && konto.ort ? konto.ort : 'kein Ort')"></p>
+
+                <div class="alert alert-info" role="status" x-show="offeneBestaetigungSichtbar()">
+                  <p class="mb-2">Deine Ortszugehörigkeit ist noch offen. Bitte bestätige deinen Ort.</p>
+                  <button type="button" class="btn btn-primary"
+                          :disabled="laeuft || !bestaetigungId || !bestaetigungOrtId"
+                          @click="ortsbestaetigungBestaetigen()">Ortszugehörigkeit bestätigen</button>
+                </div>
+
+                <button type="button" class="btn btn-outline-primary"
+                        :disabled="laeuft" @click="ortWechseln = !ortWechseln">Ort wechseln</button>
+
+                <div class="mt-3" x-show="ortWechseln">
+                  <form class="row g-2 align-items-end" @submit.prevent="ortSuchen()">
+                    <div class="col-12 col-sm-4">
+                      <label class="form-label" for="konto-suchart">Suche nach</label>
+                      <select id="konto-suchart" class="form-select" x-model="suchArt" :disabled="laeuft">
+                        <option value="name">Ortsname</option>
+                        <option value="plz">Postleitzahl</option>
+                      </select>
+                    </div>
+                    <div class="col-12 col-sm-5">
+                      <label class="form-label" for="konto-suchwert">Ort suchen</label>
+                      <input id="konto-suchwert" type="text" class="form-control" autocomplete="off"
+                             x-model="suchWert" :disabled="laeuft">
+                    </div>
+                    <div class="col-12 col-sm-3">
+                      <button type="button" class="btn btn-outline-primary w-100"
+                              :disabled="laeuft" @click="ortSuchen()">Suchen</button>
+                    </div>
+                  </form>
+                  <p class="text-danger mt-2 mb-0" role="alert" x-show="suchFehler" x-text="suchFehler"></p>
+                  <ul class="list-group mt-2" x-show="suchErgebnis.length > 0">
+                    <template x-for="o in suchErgebnis" :key="o.ort_id">
+                      <li class="list-group-item">
+                        <button type="button" class="btn btn-link p-0 text-start"
+                                @click="ortWaehlen(o)" x-text="o.name"></button>
+                      </li>
+                    </template>
+                  </ul>
+                  <p class="small text-body-secondary mt-2 mb-2" x-show="gewaehlterOrt"
+                     x-text="gewaehlterOrt ? 'Gewählter Ort: ' + gewaehlterOrt.name : ''"></p>
+                  <button type="button" class="btn btn-primary"
+                          :disabled="laeuft || !gewaehlterOrt"
+                          @click="wohnortWechseln()">Wohnort wechseln</button>
+                </div>
+              </div>
+            </section>
+
+            <section class="card mb-3">
+              <div class="card-body">
+                <h2 class="h5">Erscheinungsbild</h2>
+                <div class="d-flex flex-wrap gap-2">
+                  <button type="button" class="btn"
+                          :class="!dunkel ? 'btn-primary' : 'btn-outline-primary'"
+                          :aria-pressed="!dunkel ? 'true' : 'false'"
+                          @click="themaSetzen('light')">Hell</button>
+                  <button type="button" class="btn"
+                          :class="dunkel ? 'btn-primary' : 'btn-outline-primary'"
+                          :aria-pressed="dunkel ? 'true' : 'false'"
+                          @click="themaSetzen('dark')">Dunkel</button>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <div class="col-12 col-lg-6">
+            <section class="card mb-3">
+              <div class="card-body">
+                <h2 class="h5">Sitzungen</h2>
+                <p class="text-body-secondary" x-show="sitzungen.length === 0">Noch keine weiteren Sitzungen.</p>
+                <ul class="list-group" x-show="sitzungen.length > 0">
+                  <template x-for="s in sitzungen" :key="s.sitzungId">
+                    <li class="list-group-item">
+                      <div class="d-flex flex-wrap gap-2 small text-body-secondary">
+                        <span x-text="s.geraetKennung || 'Unbekanntes Gerät'"></span>
+                        <span x-show="s.widerrufenAm" class="badge text-bg-secondary">widerrufen</span>
+                      </div>
+                      <div class="small text-body-secondary">
+                        <span x-text="'Zuletzt gesehen: ' + zeitText(s.zuletztGesehenAm)"></span>
+                        <span x-text="'Gültig bis: ' + zeitText(s.gueltigBis)"></span>
+                      </div>
+                      <button type="button" class="btn btn-outline-danger btn-sm mt-2"
+                              :disabled="laeuft" @click="sitzungAbmelden(s)">Abmelden</button>
+                    </li>
+                  </template>
+                </ul>
+                <button type="button" class="btn btn-outline-danger mt-3"
+                        :disabled="laeuft" @click="alleSitzungenAbmelden()">Alle Sitzungen abmelden</button>
+              </div>
+            </section>
+
+            <section class="card mb-3 border-danger">
+              <div class="card-body">
+                <h2 class="h5">Konto löschen</h2>
+                <div class="alert alert-danger" role="alert">
+                  Das Konto wird gelöscht. Das lässt sich nicht rückgängig machen.
+                </div>
+                <div class="mb-2">
+                  <label class="form-label" for="konto-loeschwort">
+                    Zur Bestätigung „LÖSCHEN" eingeben
+                  </label>
+                  <input id="konto-loeschwort" type="text" class="form-control" autocomplete="off"
+                         x-model="loeschWort" :disabled="laeuft">
+                </div>
+                <button type="button" class="btn btn-danger"
+                        :disabled="laeuft || loeschWort !== 'LÖSCHEN'"
+                        @click="kontoLoeschen()">Konto endgültig löschen</button>
+              </div>
+            </section>
+
+            <section class="card mb-3">
+              <div class="card-body">
+                <h2 class="h5">Abmelden</h2>
+                <button type="button" class="btn btn-outline-danger"
+                        :disabled="laeuft" @click="abmelden()">Abmelden</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="border-top py-3">
+      <div class="container small text-body-secondary">Mein Konto</div>
+    </footer>
+  </div>
+
+  <script src="/app.js" defer></script>
+  <script src="/konto.js" defer></script>
+  <script src="/lib/bootstrap/bootstrap.bundle.min.js" defer></script>
+  <script src="/lib/alpinejs/alpine.min.js" defer></script>
+</body>
+</html>

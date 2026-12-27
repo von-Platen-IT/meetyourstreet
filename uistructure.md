@@ -73,7 +73,7 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 | **A3 Beitrag** | ein Aushang mit Antworten, feste Adresse zum Teilen | 1 | M06–M09, M14, M16, M23, M25, M32–M34, M43–M45 | M43, M44, M45, M46, M47, M48 |
 | **A4 Aushang schreiben** | Text, Art, Ort — drei Angaben, mehr nicht (Detail in § 12) | 1 | M06, M16, M27 | M48 |
 | **A5 Fremder Ort** | hineinschauen, deutlich sichtbar als Gast | 1 | M10, M11, M16 | M48 |
-| **A6 Mein Konto** | Anzeigename, Ort, Erscheinungsbild, Abmelden, Löschung | 1 | M02–M04, M15, M19 | M45, M48 |
+| **A6 Mein Konto** | Anzeigename, Ort, Erscheinungsbild, Abmelden, Löschung (Detail in § 7) | 1 | M02–M04, M15, M19 | M45, M48 |
 | **A7 Thema** | Bündel zu einem Anliegen; Stufe 1 als Zuordnung am Beitrag | 1 (leicht), 2 (voll) | M14 | M48 |
 | **A8 Gespräche** | Anfragen, Einzelgespräche und Gruppen mit klarer Anzeige des Empfängerkreises | 1 | M23, M25–M27, M43–M45 | M43, M44, M45, M48 |
 | **A9 Moderation** | vertraulicher Meldeeingang, Entscheidung und Begründung; nur Berechtigte | 1 | M25–M27 | M45, M48 |
@@ -245,7 +245,7 @@ Bis zu ihren Paketen erscheinen die schreibenden Aktionen aus dieser Tabelle (3�
 5. **E-Mail bestätigen:** Hinweis nach dem Anlegen („Wir haben dir eine E-Mail geschickt“) · Feld für den Bestätigungs-Token aus der E-Mail · Knopf „Bestätigen“.
 6. **Passwort vergessen:** E-Mail · Knopf „Link anfordern“ · danach neutrale Rückmeldung ohne Auskunft, ob die E-Mail zu einem Konto gehört.
 7. **Neues Passwort:** Feld für den Token aus der E-Mail · neues Passwort · Knopf „Passwort speichern“.
-8. **Abmelden:** Knopf „Abmelden“ im Konto-Bereich; nach dem Abmelden Rückkehr zu A1. Solange A6 „Mein Konto“ fehlt, steht „Abmelden“ in A1 (Zustand „Angemeldet als …“, E-MYS-62).
+8. **Abmelden:** Knopf „Abmelden" im Konto-Bereich; nach dem Abmelden Rückkehr zu A1. „Abmelden" steht in A1 und in A6 „Mein Konto" (E-MYS-62, E-MYS-63). Im Zustand „Angemeldet als …" bietet A1 zusätzlich den bedienbaren Verweis „Mein Konto" auf `/konto.html`; der Knopf „Abmelden" bleibt.
 
 ### 6.3 Unterschiede am Rechner
 
@@ -263,7 +263,8 @@ Bis zu ihren Paketen erscheinen die schreibenden Aktionen aus dieser Tabelle (3�
 | 4 | „Angemeldet bleiben“ | Wahl vor dem Anmelden; sendet **nur** die Gerätekennung (`geraeteKennung`), die Sitzungsdauer setzt der Dienst fest, der Browser verlängert nichts (E-MYS-62) |
 | 5 | „Passwort vergessen?“ | E-Mail anfordern; neutrale Rückmeldung ohne Auskunft über Kontobestand |
 | 6 | „Passwort speichern“ | Token und neues Passwort; danach erneut anmelden |
-| 7 | „Abmelden“ | Sitzung beenden, Cookie löschen, Rückkehr zu A1 |
+| 7 | „Abmelden" | Sitzung beenden, Cookie löschen, Rückkehr zu A1; „Abmelden" steht in A1 und in A6 „Mein Konto" (E-MYS-62, E-MYS-63) |
+| 8 | „Mein Konto" | Bedienbarer Verweis auf `/konto.html` im Zustand „Angemeldet als …"; der Knopf „Abmelden" bleibt |
 
 ### 6.5 Datenbindungen
 
@@ -344,11 +345,11 @@ Bis zu ihren Paketen erscheinen die schreibenden Aktionen aus dieser Tabelle (3�
 ### 7.5 Datenbindungen
 
 - **Eigenes Konto lesen:** „Mein Konto“ (A6) bezieht den eigenen Anzeigenamen, den Heim-Ort und den Ortszugehörigkeits-Zustand aus `GET /api/mys/v1/konto` (E-MYS-56).
-- **Anzeigename:** Anzeige des aktuellen Namens; Änderung über `POST /api/mys/v1/konto/anzeigename` mit `Anzeigename`; der Dienst trimmt den Namen serverseitig; Antwort `204` oder `400` (leerer Name); Fehler werden in einfacher Sprache gezeigt.
-- **Wohnortwechsel:** `POST /api/mys/v1/konto/wohnort` mit neuer Ort (`NeueOrtId`) und optionalem Weg; Antwort `200` mit Konto- und Bestätigungskennung.
-- **Ortszugehörigkeit bestätigen:** `POST /api/mys/v1/konto/ortsbestaetigung` mit Bestätigung und Ort (`BestaetigungId`, `OrtId`); Antwort `204` oder `400` (Bestätigung ungültig oder abgelaufen).
+- **Anzeigename:** Anzeige des aktuellen Namens; Änderung über `POST /api/mys/v1/konto/anzeigename` mit `anzeigename`; der Dienst trimmt den Namen serverseitig; Antwort `204` oder `400` (leerer Name); Fehler werden in einfacher Sprache gezeigt.
+- **Wohnortwechsel:** `POST /api/mys/v1/konto/wohnort` mit `neueOrtId` und optionalem `weg`; Antwort `200` mit Konto- und Bestätigungskennung.
+- **Ortszugehörigkeit bestätigen:** `POST /api/mys/v1/konto/ortsbestaetigung` mit `bestaetigungId` und `ortId`; Antwort `204` oder `400` (Bestätigung ungültig oder abgelaufen).
 - **Erscheinungsbild:** örtliche Wahl (U5), kein Konto-Endpunkt nötig; bleibt erhalten.
-- **Sitzungen:** `GET /api/mys/v1/konto/sitzungen`; Antwortliste mit Sitzungskennung, Gerätekennung, erstellt am, zuletzt gesehen, gültig bis, widerrufen am und Grund.
+- **Sitzungen:** `GET /api/mys/v1/konto/sitzungen`; Antwortliste mit `sitzungId`, `geraetKennung`, `erstelltAm`, `zuletztGesehenAm`, `gueltigBis`, `widerrufenAm` und `widerrufenGrund`.
 - **Abmelden:** `POST /api/mys/v1/konto/abmeldung`; Antwort `204`, Cookie wird gelöscht.
 - **Alle Sitzungen abmelden:** `POST /api/mys/v1/konto/abmeldung/alle`; Antwort `204`, Cookie wird gelöscht.
 - **Kontolöschung:** `DELETE /api/mys/v1/konto/konto`; Antwort `204` oder `404` (Konto nicht gefunden); Cookie wird gelöscht.
@@ -414,8 +415,8 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 | UI-05 | „Danke“ ohne Speicherung | `[VOR]` | lokale persönliche Rückmeldung ohne öffentlichen Zähler | WP-06 |
 | UI-06 | Genaue Fehlermeldungen in einfacher Sprache | `[VOR]` | M16-Muster; technischer Code klein darunter | WP-06 |
 | UI-07 | Endpunkt zum Ändern des Anzeigenamens | `[ENT]` | `POST /api/mys/v1/konto/anzeigename` in `MYS-03-05` festgelegt; A6 zeigt und ändert den Namen ohne offene Endpunktlücke | — |
-| UI-08 | Art der einfachen Bestätigung vor Kontolöschung | `[VOR]` | Eingabe eines Bestätigungswortes; Knopf nicht vorausgewählt | WP-06 |
-| UI-09 | Anzeige der Gerätekennung in der Sitzungsliste | `[VOR]` | Gerätekennung und zuletzt gesehen; keine Standortdaten | WP-06 |
+| UI-08 | Art der einfachen Bestätigung vor Kontolöschung | `[ENT]` | bestätigt und gebaut: Eingabe des Wortes „LÖSCHEN" in ein eigenes Feld, nicht vorausgewählt; Knopf erst danach bedienbar (`docs/entscheidungen.md` E-MYS-63) | — |
+| UI-09 | Anzeige der Gerätekennung in der Sitzungsliste | `[ENT]` | bestätigt und gebaut: je Sitzung Gerätekennung, zuletzt gesehen, gültig bis, widerrufene gekennzeichnet; keine Standortdaten, kein „zuletzt online" (`docs/entscheidungen.md` E-MYS-63) | — |
 
 ## 11. Abnahme und Gegenprobe
 
