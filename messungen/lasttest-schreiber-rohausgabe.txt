@@ -1,0 +1,11 @@
+Aufruf: POST http://127.0.0.1:5098/api/mys/v1/beitraege (rate=20.0/s, dauer=10.0s, laeufe=5)
+Lauf;ziel_rate;dauer_s;versuche;tatsaechliche_rate;http_503;http_201;http_200;http_429;http_500;fehler;p50_ms;p95_ms;p99_ms;max_ms
+1;20;9.960;200;20.1;200;0;0;0;0;0;8.4;17.1;21.2;61.9
+2;20;9.959;200;20.1;200;0;0;0;0;0;8.8;15.1;57.3;64.6
+3;20;10.010;200;20.0;200;0;0;0;0;0;8.1;16.8;56.4;59.2
+4;20;9.960;200;20.1;200;0;0;0;0;0;8.5;20.6;58.8;65.6
+5;20;9.979;200;20.0;200;0;0;0;0;0;8.6;56.9;68.5;70.6
+Spanne tatsaechliche_rate: 20.0-20.1
+Spanne p50_ms: 8.1-8.8
+Spanne p95_ms: 15.1-56.9
+Spanne max_ms: 59.2-70.6
