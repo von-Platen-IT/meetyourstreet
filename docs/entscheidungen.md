@@ -1311,3 +1311,31 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
   Antwort enthält — kein Rechtewissen und keine Kontodaten im Browser.
 - **Verworfen:** alte Inhalte bis zum nächsten manuellen Laden stehen lassen (verletzt M45); Rechte lokal
   speichern (U8, V4); eine zweite Prüfroutine neben `mys:abgleich`.
+
+## 27.12.2026 · E-MYS-100 · Fassung der Installation für Stufe 1 (WP-06c; M46; T-06/T-07)
+
+- **Frage:** Wie liefert mys das Manifest, die Symbole, den Seitenkopf und die Installationshilfe aus,
+  damit die Seite über HTTPS (lokal `localhost`) installierbar ist, ohne den Netzausfall-Teil
+  (WP-06d, `sw.js`) vorwegzunehmen und ohne den späteren Fremdeinbau (M48) zu verbauen?
+- **Wahl `[ENT]`:** Ein **statisches** `manifest.webmanifest` mit **relativen** Adressen (`id`,
+  `start_url`, `scope` = `.`; `display: standalone` mit `display_override`; `lang: de`;
+  `name: MeetYourStreet`, `short_name: Nachbarschaft`; `theme_color #0d6efd`, `background_color
+  #ffffff` — nur Bootstrap-Vorgaben, kein eigener Farbwert). Symbole als PNG (192 und 512 je `any`,
+  zusätzlich `maskable`-Fassungen für randlose Fläche und ein `apple-touch-icon` 180) aus einer
+  fontfreien Bildmarke (abgerundetes Quadrat, weißes Haus-/Straßenmotiv), erzeugt von einem
+  einmaligen Generator (`tools/mys-icons-erzeugen.py`, Pillow, kein Netz). Der Kopf **jeder**
+  `wwwroot/*.html` lädt Manifest, Symbole, `theme-color`, Apple-Metas und `js/pwa.js`. Die
+  Installationshilfe ist freiwillig: Android merkt sich `beforeinstallprompt` und bietet einen
+  schließbaren Knopf, iPhone weist auf „Teilen → Zum Home-Bildschirm“; ohne Angebot bleibt der normale
+  Link voll nutzbar. **Kein Service Worker** in diesem Schritt.
+- **Begründung:** Relative Manifest-Adressen machen denselben Bau ohne Zusatzarbeit unter einem
+  Unterpfad tragfähig (T-10); der Seitenkopf ist damit zukunftsfest. Bootstrap-Farben halten die
+  „keine eigenen Farbwerte“-Regel (U1) ein. Eine fontfreie, aus einer Quelle erzeugte Bildmarke ist
+  ohne fremde Werkzeuge reproduzierbar. Der Trennstrich zu WP-06d ist gewollt: Installation ist auch
+  ohne Ersatzseite prüfbar (iOS installiert unabhängig von `beforeinstallprompt`), und M47 verlangt
+  eine eigene, sichere Speicherfreigabe.
+- **Verworfen:** ein dynamisch erzeugtes Manifest über einen Endpunkt (unnötige Serverlogik, der
+  statische Bau trägt bereits unter Unterpfaden); absolute `/`-Adressen im Manifest (brechen beim
+  Fremdeinbau); Schriftzeichen im Symbol (Schriftart-Abhängigkeit, schwer reproduzierbar); den
+  `beforeinstallprompt` sofort auslösen (erzwungene Aufforderung, verboten); `sw.js` schon jetzt
+  anlegen (greift WP-06d vor, verlangt eine Speicherfreigabe-Liste).
