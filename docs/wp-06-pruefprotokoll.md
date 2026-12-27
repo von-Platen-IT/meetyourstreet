@@ -930,3 +930,52 @@ Rückmeldung des Agenten in `BERICHT.md`; hier steht, was Hermes **selbst** nach
   `TAGESGRENZE = 40`, `HERMES-ZOOCODE.md` nennt 12 — Abweichung nur gemeldet, nicht angeglichen.
 - **Nächster Schritt:** Folgeauftrag **MYS-06-26** (A10 Teil 3 — die interne Terminwahl: Vorschläge,
   Stimmen, Bestätigen, Veröffentlichen mit Vorschau; M36).
+
+## MYS-06-26 · A10 „Initiative“ (Teil 3) — die interne Terminwahl (M36) — abgenommen am 27.12.2026
+
+- **Kopfzeilen:** `AUFTRAG.md` und `BERICHT.md` trugen dieselbe Kennung MYS-06-26; Bericht `FERTIG`,
+  blockierende Frage „keine“.
+- **Änderungsumfang:** `find . -newermt '-5 hours'` zeigte im Fenster des Pakets (05:55–06:07) genau
+  `src/Mys.Web/InitiativeEndpunkte.cs`, `src/Mys.Web/wwwroot/terminwahl.html` und `terminwahl.js` (neu),
+  `initiative.html`, `initiative.js`, `uistructure.md`, `docs/01-mys-schnittstelle.md`,
+  `tests/Mys.Tests/TerminwahlOberflaecheTests.cs` (neu) sowie die Hermes-eigenen Dateien `AUFTRAG.md`,
+  `BERICHT.md`, `docs/entscheidungen.md`, `docs/wp-06-pruefprotokoll.md` — genau die erlaubte Liste. Die
+  älteren Zeitstempel (03:54–05:22) gehören zu den vorigen Paketen; `datastructure.md`, `README.md`,
+  `db/mys-schema.sql`, `abbildung-rwi.md` und die übrigen `*.html`/`*.js` blieben unberührt; kein Eintrag
+  unter `scripts/`.
+- **Bau:** `dotnet build Mys.slnx` — 0 Warnungen, 0 Fehler (19,7 s).
+- **Prüflauf:** `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank (Container `mys-mys-db-1`, Port
+  5435, Passwort vorher per `ALTER USER` gesetzt) — **345 gesamt, 345 erfolgreich, 0 fehlgeschlagen,
+  0 übersprungen** (3m 53s). Der Bericht nennt genau diese Zahlen; gegenüber dem vorigen Stand (341) kamen
+  **vier** Prüfungen hinzu (`TerminwahlVorschlaegeUndStimmenUeberDieOberflaeche`,
+  `TerminwahlBestaetigenUndFreigebenUeberDieOberflaeche`, `InitiativeLesenTraegtTerminwahlIdNurFuerMitglieder`,
+  `TerminwahlOberflaecheZeigtSummenNurIntern`).
+- **Gegenprobe Dienstnachtrag:** `InitiativeLesenAntwort` trägt `terminwahl_id` als letztes Feld; die Quelle
+  ist `TerminwahlRepository.WahlZurInitiativeAsync` (`ORDER BY erstellt_am DESC, terminwahl_id DESC`),
+  abgefragt nur für Mitglied/Leitung; die übrigen Felder, Wege und Antwortcodes der Zeile „Initiative lesen“
+  sind unverändert (`docs/01` Zeile 71).
+- **Gegenprobe Oberfläche:** `terminwahl.html`/`terminwahl.js` senden genau die Nutzlasten
+  `{ vorschlaege: [ { beginn_am, ende_am, zeitzone } ] }`, `{ stimme: 'ja' | 'nein' }`,
+  `{ gewaehlter_vorschlag_id }` und `{ vorschau_bestaetigt_am, titel, beschreibung }`; die **Summen** stehen
+  ausschließlich auf dieser Seite; `initiative.html` trägt „Zur Terminwahl“ hinter
+  `initiative.mitglied === true || initiative.leitung === true`; kein `localStorage`, kein `innerHTML`, kein
+  `window.confirm`, keine absolute Adresse (im ausgelieferten Quelltext geprüft).
+- **Gegenprobe Prüfungen:** Beispiel und Gegenbeispiel mit **echter** Sitzung — nur ein Vorschlag → `400`,
+  Nicht-Leitung → `403`, `{ stimme: 'vielleicht' }` → `400`, Gast liest die Wahl → `403`; Bestätigen → `200`
+  (`zustand = bestaetigt`), `freigeben` ohne `vorschau_bestaetigt_am` → `400`, aus `offen` → `409`,
+  Wiederholung → `200` mit **demselben** `termin_id`, unbekannte Wahl → `404`; `terminwahl_id` ist für
+  Mitglied/Leitung belegt, für Gast/Nicht-Mitglied und nach `verwerfen` `null`.
+- **Gegenprobe Unterlagen (U0):** `uistructure.md` Kopf **Fassung 0.21**, **Stand 27.12.2026** mit neuem
+  **§ 18 „A10 Terminwahl (intern) — Detail“** (§ 18.1–18.8) im Aufbau von § 17; § 3 Zeile A10 ergänzt um
+  „(Terminwahl intern: § 18)“, § 11 nachgezogen, § 17.1 verweist auf § 18. `docs/01-mys-schnittstelle.md`
+  Kopf **Fassung 0.13** mit `terminwahl_id` in der Zeile „Initiative lesen“ und dem **gebauten**
+  `freigeben`-Weg (E-MYS-89); die Anfragefelder der Terminwahl-Zeilen sind ergänzt.
+- **Offen (kein Mangel):** die Geräteprobe im Browser (320–430 CSS-Pixel, Tastatur, Kontrast) bleibt für
+  WP-06e (`plans/06-echtzeit-pwa.md`, T-06) offen; M20 (Abnahme mit einer Person über 60) ist eine
+  Geräteprobe und gehört zu Bernd.
+- **Zählerstand:** `state.json` meldet für den 27.12.2026 **21** automatische Starts; das VM-Skript führt
+  `TAGESGRENZE = 40`, `HERMES-ZOOCODE.md` nennt 12 — Abweichung nur gemeldet, nicht angeglichen. Der Lauf
+  MYS-06-26 hat im Projektordner gearbeitet (`history_item.json`: `workspace`
+  `/home/bernd/webprojects/mys`, `task` „Weiter“).
+- **Nächster Schritt:** Folgeauftrag **MYS-06-27** (WP-06-Abschluss: Stichwortsuche M18 und Vorlage M38;
+  E-MYS-90). Danach **WP-06a** (SignalR, M43).

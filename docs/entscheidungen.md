@@ -1109,3 +1109,23 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
   Zuordnung „Termin → Wahl“ gebraucht, die die Terminwahl bereits führt.
 - **Verworfen:** den `veroeffentlichen`-Weg zusätzlich bauen (zwei Wege für denselben Vorgang); die Unterlage
   unverändert lassen (die Oberfläche müsste einen Weg nennen, den es nicht gibt).
+
+## 27.12.2026 · E-MYS-90 · WP-06 schließt mit den beiden Soll-Funktionen M18 und M38 in einem Paket; die Suche fragt den Ort als `ort_id` ab (M18, M38; A2, A4)
+
+- **Frage:** `README.md` § 9 verlangt für WP-06 „§ 7.2 bis M38 prüfen“; offen sind nur noch die
+  **Soll**-Funktionen M18 (Stichwortsuche) und M38 (Vorlage „Wer hat Lust auf …?“). In welcher Reihenfolge
+  wird WP-06 geschlossen, und wie heißt der Ortsabfrageparameter der Suche? `docs/01` Zeile 79 nennt
+  `ort=…`, alle übrigen Vorgänge der Oberfläche nennen `ort_id`.
+- **Wahl `[ENT]`:** M18 und M38 werden in **einem** Paket gebaut (MYS-06-27); danach folgt **WP-06a**
+  (SignalR, M43) gemäß `plans/06-echtzeit-pwa.md`. Die Suche fragt den Ort als **`ort_id`** (`Guid`) ab, wie
+  die Pinnwand (`GET /api/mys/v1/beitraege?ort_id=…`); `docs/01` wird darauf richtiggestellt. `q` ist Pflicht
+  (nach Trim 2–100 Zeichen, sonst `400`), `ort_id` ist Pflicht (`400` sonst), `von`/`bis` sind optional und
+  grenzen auf `veroeffentlicht_am` ein (`von > bis` → `400`). Die Antwort ist `200 { treffer: [ … ] }` in
+  **derselben** Zeilenform wie die Pinnwand; höchstens 50 Treffer, neueste zuerst.
+- **Begründung:** Beide Funktionen sind klein und gehören inhaltlich zum Abschluss von WP-06; ein gemeinsames
+  Paket spart einen automatischen Start (Tagesgrenze) und lässt WP-06 sauber enden. Ein einheitlicher
+  Ortsname `ort_id` verhindert, dass die Oberfläche denselben Ort in zwei Schreibweisen übergibt; die
+  Pinnwand liefert das Muster bereits.
+- **Verworfen:** für M18 und M38 je ein eigenes Paket (doppelter Durchlauf für zwei kleine Soll-Funktionen);
+  den Parameter `ort` aus der Vorschlagszeile beibehalten (zweite Schreibweise für dieselbe Sache);
+  WP-06 ohne die beiden Soll-Funktionen abschließen (der Nachweis in § 9 nennt „bis M38“).
