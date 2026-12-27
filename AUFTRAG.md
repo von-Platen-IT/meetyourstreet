@@ -1,52 +1,50 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-08-11
+Kennung: MYS-08-12
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-08g · RWI-Anteil messen: NFA-01 (RWI-Aufruf) und der vollständige Schreibweg (NFA-02)
+## WP-08i · Abnahme im Zusammenspiel (Fall Orsbeck) und Richtigstellung § 4
 
-Rolle: **Messung + Nachweis + Dokument**. **MYS-08-10 ist geprüft und bestanden** (WP-08f): die Engstelle ist bemessen (Postgres `-c max_connections=300`, `Maximum Pool Size=250`), 200 gleichzeitige Leser werden ohne Ausfall bedient (0 Fehler, alle HTTP 200, 68,4–107,8 Anfragen/s, p50 1.785–2.576 ms), NFA-02 steht in `docs/08-abnahmeprotokoll.md` § 1 auf `belegt (mys-Anteil)`, `docs/06-betrieb-fuer-fremde.md` § 6 nennt die Ausbaustufe-Einstellungen als Pflichtangabe, die § 4 NFA-02-Zeile ist richtiggestellt.
+Rolle: **Prüfung (Endpunkt-Ebene) + Nachweis + Dokument**. **MYS-08-11 ist geprüft und bestanden** (WP-08g): Der RWI-Anteil ist gemessen (NFA-01 RWI-Aufruf ≤ 150 ms: by-url 2,778–8,043 ms, PUT 5,386–29,866 ms, DELETE 4,702–7,173 ms), der vollständige Schreibweg mit RWI ist belegt (NFA-02: 20,0–20,1 POST/s, 0 Fehler, alle HTTP 201, Gegenprobe 0), die RWI-Kopie lief ausschließlich unter `~/mys-verbraucherprobe/rwi/`, die Originale blieben unberührt.
 
-Offen bleiben zwei Messlücken, die **einen echten RWI** brauchen — bisher stand in § 1 „RWI-Webdienst läuft nicht“ und der Schreibweg endete ohne RWI bei jedem POST mit **503**:
+Es bleibt **eine offene Stufe-1-Abnahme** aus README § 7.2: die Zeile **„Abnahme im Zusammenspiel"** — „Den Fall Orsbeck (§ 1.5) mit Leitung, Mitglied und unbeteiligtem Gast durchspielen. Der Gast sieht Einladung, freigegebenen Termin und Ergebnis, nie Zusagen, Abstimmung oder Gruppenverlauf. Danach die Leiter ausleihen, Hilfe wieder öffnen und abschließen – ohne Gruppe. Bei beiden Fällen die an den RWI übermittelten Daten auf private Angaben prüfen." Diese Zeile ist in keinem Protokoll als solche belegt; die bisherigen Belege belegen die Einzelfunktionen (M06, M23, M32–M37, M43–M48), **nicht** das Zusammenspiel auf Sichtbarkeitsebene.
 
-1. **NFA-01, RWI-Anteil:** Der RWI-Aufruf soll **≤ 150 ms** dauern (README § 7.1). mys spricht das RWI über `GET /api/v1/rwi/by-url?url=…`, `PUT /api/v1/rwi` und `DELETE /api/v1/rwi/{kennung}` an (`src/Mys.Web/Rwi/HttpRwiZugriff.cs`).
-2. **NFA-02, vollständiger Schreibweg:** 20 Beitragseingänge je Sekunde sollen bis **HTTP 201** (Zustand `veroeffentlicht`) durchlaufen, nicht nur bis zur lokalen Sicherung mit 503.
-
-**Der RWI wird ausschließlich als KOPIE unter `~/mys-verbraucherprobe/rwi/` gestartet. Das Original `~/webprojects/rwi` und `~/webprojects/buergerlobby` dürfen nicht berührt werden (keine Dateiänderung, kein Container aus dem Original, keine Git-Befehle dort). Kein Eingriff in `src/`, `tests/`, `db/` dieses Projekts. Keine neue Tabelle, keine Migration.**
+Zusätzlich ist durch WP-08g ein **Widerspruch** entstanden: `docs/08-abnahmeprotokoll.md` § 1 führt **NFA-02** jetzt auf `belegt`, § 4 nennt ihn aber weiter „vollständiger Schreibweg mit RWI **offen**" (Zeile „**NFA-02** … vollständiger Schreibweg mit RWI offen."). Dieser Einzeiler wird **gebündelt** mit diesem Paket richtiggestellt (Grundsatz aus E-MYS-117/E-MYS-118).
 
 ### Ziel
 
-1. **Kopie des RWI anlegen:** per `rsync -a --delete --exclude bin --exclude obj --exclude .git --exclude .env ~/webprojects/rwi/ ~/mys-verbraucherprobe/rwi/` (die fremde `.env` wird **ausgeschlossen**, damit kein fremdes Geheimnis kopiert wird). In der Kopie eine **neue, eigene** `.env` mit selbst gewählten lokalen Probe-Zugangsdaten anlegen.
-2. **Eigene Probe-Datenbank für das RWI:** eigener Postgres-Container mit Präfix `mys-probe-` und eigenem Port (nicht 5432, nicht 5434, nicht 5435, nicht 5437), Datenbank `rwi`, Schema aus `db/rwi-schema.sql` der Kopie (`docker exec … psql -U … -d rwi -v ON_ERROR_STOP=1 < db/rwi-schema.sql`). Die Initdb-Parameter aus dem RWI-`compose.yaml` übernehmen (`--encoding=UTF8 --locale-provider=icu --icu-locale=de-DE`), weil das Indexverhalten davon abhängt.
-3. **RWI-Dienst starten:** aus der Kopie `dotnet run --project src/Rwi.Api` im Hintergrund, `Rwi__Verbindung` auf die eigene Probe-Datenbank, `Rwi__TestVerbindung` ebenso auf eine eigene Prüf-DB (nicht die Probe-DB). Der RWI ist kein Teil dieses Projekts — nur starten, **nicht** ändern.
-4. **RWI-Anteil messen (NFA-01):** mit einem Messwerkzeug unter `messungen/` (angelehnt an `lasttest.py`) je **fünf Läufe** und **Spanne** berichten: `GET /api/v1/rwi/by-url?url=…` (Kennung auflösen), `PUT /api/v1/rwi` (Karte anlegen: `url`, `time` = `von`/`bis` als Unix-Sekunden, `location` = `lat`/`lon`), `DELETE /api/v1/rwi/{kennung}` (widerrufen). Erwartet werden laut RWI-Leistungszielen Größenordnungen **unter 1 ms** je Kernabfrage (nur zur Einordnung; der gemessene Wert zählt).
-5. **mys gegen die RWI-Kopie ansteuern:** `Mys.Api` mit gesetztem `MeetYourStreet__RwiAdresse` auf die RWI-Kopie (sonst gleicher Aufbau wie `messungen/messlauf-lasttest.sh`: Kopie `~/mys-verbraucherprobe/lasttest/mys`, Container `mys-probe-last-db` Port 5437, DB `mys_last`, 1.000 veröffentlichte Beiträge). **NFA-01 (mys):** Pinnwand-Lesen erneut, mys-Anteil **plus** jetzt tatsächlich erreichbarem RWI-Aufruf. **NFA-02 (vollständiger Schreibweg):** die Leser- und Schreibermessung aus `messungen/messlauf-lasttest.sh` erneut fahren, nun mit RwiAdresse — **Erwartung:** Schreiber liefert **HTTP 201** und 0 Fehler, die Beiträge stehen auf `veroeffentlicht`; die Gegenprobe (unveröffentlichte Testbeiträge) muss entsprechend **0** sein.
-6. **Rohausgabe sichern:** die Rohausgaben der RWI- und der mys-Messung unter `messungen/` ablegen (z. B. `messungen/rwi-messung-rohausgabe.txt`, `messungen/lasttest-rohausgabe.txt` aktualisieren, `messungen/lasttest-api.log`). Beide Messläufe müssen aus der Rohausgabe nachvollziehbar sein.
-7. **Nachweis:** neues Protokoll **`docs/wp-08g-rwi-messung.md`** anlegen (Aufbau, Befehle, Messwerte je Durchlauf, Spannen, Ergebnis, Grenzen). Danach in `docs/08-abnahmeprotokoll.md` **§ 1** die Zeile **NFA-01** und die Zeile **NFA-02** auf den tatsächlichen Stand setzen:
-   - NFA-01: mys-Anteil bleibt `belegt`; RWI-Anteil auf `belegt` **mit Wert und Fundstelle**, wenn das Soll (≤ 150 ms) erreicht ist — sonst `offen` mit gemessenem Wert und Grund.
-   - NFA-02: wenn der vollständige Schreibweg mit RWI belegt ist, den Zusatz „vollständiger Schreibweg mit RWI **offen**“ streichen und `belegt` mit Fundstelle setzen; sonst `offen` mit Wert und der **nächsten** Engstelle (nicht schönrechnen).
-   - Nur diese **zwei** Zeilen ändern; keine weitere Umfangsänderung in § 1.
-8. **Aufräumen (gebündelt):** nach der Messung **alle** Probecontainer stoppen und entfernen (`mys-probe-*`), Probe-RWI-Dienst beenden. Kein Probecontainer bleibt zurück.
-9. **`docs/entscheidungen.md`:** nichts ändern — Hermes führt die Datei. E-MYS-119 ist von Hermes bereits eingetragen.
+1. **Neuer Prüffall `tests/Mys.Tests/ZusammenspielTests.cs`** (neu) — den Fall aus README § 7.2 „Abnahme im Zusammenspiel" auf **Endpunkt-Ebene** durchspielen. Aufbau wie im vorhandenen Bestand: `WebApplicationFactory<Program>`, Sitzungs-Cookie, zwei Endpunkte-Hilfen nach dem Muster in `tests/Mys.Tests/KontoEndpunkteTests.cs` (`RegistriereUeberEndpunktAsync`, `MeldeAnAsync`, `MitCookie`), das RWI über ein `IRwiZugriff`-Doppel nach dem Muster `RwiDoppel` in `tests/Mys.Tests/BeitragIndexierungTests.cs` (Feld `LetzteKarte`, `Aufrufe`). Drei bzw. vier Rollen in **einem** Ort:
+   - **a) Initiative mit Leitung, Mitglied, Gast (M06, M33, M36, M37).** Aushang schreiben → aus dem eigenen veröffentlichten Beitrag eine Initiative gründen → Mitglied tritt bei → Leitung legt mindestens zwei Zeiten vor, Mitglied stimmt ab → Leitung bestätigt intern → **Freigabe** mit Vorschau → öffentliches Ergebnis. **Sichtbarkeits-Gegenproben:** Ein **Gast** (ohne Cookie) und ein **unbeteiligtes Konto** (im selben Ort, nicht Mitglied) sehen den veröffentlichten Aushang, den freigegebenen Termin und das Ergebnis, aber **nicht** die Zusageliste, **nicht** die Stimmen/Summen und **nicht** den Gruppenraum oder dessen Verlauf. Direktverweis auf Gruppe oder Abstimmung ohne Mitgliedschaft muss abgewiesen werden (401 ohne Sitzung; 403/404 mit fremder Sitzung — der tatsächlich vorhandene Zustandscode wird geprüft, nicht erfunden).
+   - **b) Nachbarschaftshilfe ohne Gruppe (M34, M23).** Aus einem eigenen veröffentlichten Beitrag eine Hilfe eröffnen; in der offenen Liste erscheint nur „Gesucht"; der Stand wird **nur** von der suchenden Person geändert; die Kontaktaufnahme ist eine **Anfrage nach M23 ohne privaten Freitext** (`AnfrageStellenZeigtAbsenderUndBezugOhneFreienText` sinngemäß) — eine öffentliche Antwort erteilt **keine** private Kontaktfreigabe; Wiederöffnen nach Abbruch ist möglich.
+   - **c) Zusage belegt keine Teilnahme.** Eine Zusage (M32) allein öffnet **weder** Gruppenraum **noch** Einzelgespräch.
+   - **d) RWI-Datenprüfung (E30, E29).** Bei beiden Abläufen mithilfe von `RwiDoppel.LetzteKarte` prüfen, welche Daten tatsächlich an das RWI gehen: die RWI-Karte trägt **keine personenbezogene Kennung** — kein Anzeigename, keine E-Mail, keine Konto-Kennung; **kein** RWI-Schreibweg für Zusagen, Stimmen, Gruppenbeiträge, Meldungen und private Nachrichten (diese bleiben in mys). Erwartung: `RwiDoppel.Aufrufe` entspricht genau den **veröffentlichten öffentlichen Beiträgen**, nicht den internen Vorgängen.
+2. **Protokoll `docs/wp-08i-zusammenspiel.md`** (neu): Aufbau (Testdaten, Rollen, Endpunkte), jeder Prüffall mit **Beispiel und Gegenbeispiel**, Fundstellen (Testname, Datei, Zeile), Zahlen aus dem Testlauf, Ergebnis und Grenzen (Gast/abgemeldet/unbeteiligt/ausgetreten/blockiert getrennt beschreiben).
+3. **`docs/08-abnahmeprotokoll.md` § 4 — nur zwei Änderungen:**
+   - die **veraltete NFA-02-Zeile** richtigstellen: nicht mehr „vollständiger Schreibweg mit RWI **offen**", sondern der tatsächliche Stand aus § 1 (RWI-Schreibweg belegt, WP-08g);
+   - eine **Zeile zum Zusammenspiel** aufnehmen (Beleg des neuen Prüffalls, Fundstelle im Protokoll).
+   Keine weitere Änderung in § 4; § 1 bleibt **unverändert**.
+4. **`README.md` § 7.1, Zeile NFA-02:** im Feld „Ziel / Beleg" die Angabe **„Belegt später"** auf den erreichten Stand setzen (belegt, WP-08g; Fundstelle im Abnahmeprotokoll). Nur diese eine Zeile.
+5. **Aufräumen:** keine neuen Tabellen (die Prüffälle nutzen nur bestehende Endpunkte und Tabellen); **keine** Probecontainer, **kein** RWI-Lauf in diesem Paket. Der RWI wird **nicht** gestartet (die Prüffälle nutzen das `IRwiZugriff`-Doppel).
+6. **`docs/entscheidungen.md`:** nichts ändern — Hermes führt die Datei. E-MYS-120 ist von Hermes bereits eingetragen.
 
 ### Regeln (verbindlich)
 
-- Nur die Dateien aus „Erlaubte Änderungen“ ändern. **Kein** Eingriff ins RWI-Original, kein fremdes Projekt, gearbeitet wird ausschließlich in Kopien unter `~/mys-verbraucherprobe/`.
-- **Kein Programmcode in `src/`, `tests/`, `db/`; keine neue Tabelle, kein Git-Befehl im Projekt.** Probecontainer nach der Messung **stoppen und entfernen**.
-- **Keine Zugangsdaten, keine echten Betreiberangaben in den Dateien**; im Protokoll und in den Skripten nur Platzhalter (`Password=<lokales Probe-Passwort>`). Die fremde `.env` des RWI wird **nicht** kopiert.
-- Nur Bezeichner nennen, die es wirklich gibt. Vor dem Schreiben gegen `src/Mys.Web/Rwi/HttpRwiZugriff.cs`, `src/Mys.Core/Rwi/IRwiZugriff.cs`, `messungen/messlauf-lasttest.sh`, `messungen/lasttest.py`, `docs/08-abnahmeprotokoll.md` § 1 und (in der RWI-Kopie) `db/rwi-schema.sql`, `docs/04-betrieb-und-deployment.md`, `compose.yaml` prüfen.
-- **Wenn der RWI in der Kopie nicht startet** (Bau-, Datenbank- oder Paketfehler): die RWI-Anteile `offen` lassen und die **konkrete** Ursache im Protokoll und in § 1 nennen — kein erfundenes Ergebnis. Die mys-Seite allein (Leser/Schreiber ohne RWI) ist bereits belegt und muss nicht wiederholt werden, wenn die RWI-Kopie nicht läuft.
-- **Grenze dieses Pakets:** die Personen- und Geräteproben (NFA-05-Personenteil, M20, M25/M26-Ernstfall, M43/M44/M46/M47/M48 im echten Browser/Gerät) und der Einbau in `buergerlobby.org` selbst (M28) bleiben **äußere Grenzen** (Bernd). Stufe 2/3 (M22, M24, M29–M31, M39–M42) ist **nicht** Teil dieses Auftrags. Ein Umbau der Anwendung (z. B. Verbindungswiederverwendung) ist **nicht** Teil dieses Auftrags.
+- Nur die Dateien aus „Erlaubte Änderungen" ändern. **Keine** Änderung in `src/`, `db/` (kein Fachcode; die Prüffälle liegen in `tests/`). **Kein** Eingriff ins RWI-Original `~/webprojects/rwi`, kein fremdes Projekt, kein Git-Befehl.
+- **Keine neue Tabelle.** Sollte ein Prüffall doch eine brauchen, gehört sie in **jeden** der Aufräum-Blöcke (`DROP … CASCADE`) in `tests/Mys.Tests/*.cs`; sonst scheitert der nächste Test am doppelten `CREATE TABLE`. Nachzählen mit `grep -l "DROP[[:space:]]*TABLE IF EXISTS" tests/Mys.Tests/*.cs | wc -l` und gegen die Gesamtzahl der Testdateien halten.
+- **Keine Zugangsdaten, keine echten Betreiberangaben** in den Dateien; Testdaten sind künstlich (Ort/Beiträge/Datum synthetisch), keine echten Namen.
+- Nur Bezeichner nennen, die es wirklich gibt. Vor dem Schreiben gegen `tests/Mys.Tests/KontoEndpunkteTests.cs`, `tests/Mys.Tests/BeitragIndexierungTests.cs` (Muster `RwiDoppel`), `tests/Mys.Tests/Initiativ*EndpunktTests.cs`, `tests/Mys.Tests/TerminwahlFreigabeEndpunktTests.cs`, `tests/Mys.Tests/HilfeEndpunktTests.cs`, `tests/Mys.Tests/PrivatTests.cs`, `docs/08-abnahmeprotokoll.md` § 1 und § 4, `README.md` § 7.1/§ 7.2 prüfen.
+- **Selbstnachweis:** `dotnet build Mys.slnx` **und** `dotnet test --solution Mys.slnx` selbst ausführen (eigene Prüfdatenbank, Container `mys-mys-db-1`, Port 5435; Passwort vorher per `ALTER USER mys PASSWORD …` setzen und denselben Wert in `MYS_TEST_CONNECTION` verwenden). Zahlen nennen; gegenüber dem letzten Stand (387 gesamt/387 erfolgreich) kommen die neuen Fälle hinzu.
+- **Grenze dieses Pakets:** die echten Browser-, Geräte- und Personenproben (NFA-05-Personenteil, M20, M25/M26-Ernstfall, M43/M44/M46/M47/M48 im echten Browser/Gerät) und der Einbau in `buergerlobby.org` selbst (M28) bleiben **äußere Grenzen** (Bernd). Stufe 2/3 (M22, M24, M29–M31, M39–M42) ist **nicht** Teil dieses Auftrags. Ein Umbau der Anwendung ist **nicht** Teil dieses Auftrags.
 
 ### Erlaubte Änderungen
 
-`messungen/` (neue und angepasste Messwerkzeuge und Rohausgaben für die RWI-Messung), `docs/wp-08g-rwi-messung.md` (neu), `docs/08-abnahmeprotokoll.md` (§ 1 Zeilen NFA-01 und NFA-02), `BERICHT.md`; die Kopien unter `~/mys-verbraucherprobe/rwi/` und `~/mys-verbraucherprobe/lasttest/` (außerhalb des Repos).
+`tests/Mys.Tests/ZusammenspielTests.cs` (neu), `docs/wp-08i-zusammenspiel.md` (neu), `docs/08-abnahmeprotokoll.md` § 4 (NFA-02-Zeile richtigstellen, Zusammenspiel-Zeile aufnehmen), `README.md` § 7.1 (Zeile NFA-02), `BERICHT.md`.
 
 ### Abnahme
 
-- RWI-Anteil (NFA-01) mit **fünf Läufen** und **Spanne** berichtet (by-url, PUT, DELETE), Fundstelle im Protokoll.
-- Vollständiger Schreibweg (NFA-02) mit RWI: **HTTP 201**, 0 Fehler, Gegenprobe 0 unveröffentlichte Testbeiträge — oder `offen` mit konkretem Grund.
-- `docs/08-abnahmeprotokoll.md` § 1: **nur** die Zeilen NFA-01 und NFA-02 geändert, tatsächlicher Stand, keine Schönrechnung.
-- Alle Probecontainer (`mys-probe-*`) entfernt; RWI-Original `~/webprojects/rwi` und `~/webprojects/buergerlobby` unberührt (leerer `git status --short`).
+- Zusammenspiel-Prüffälle grün, je Fall **Beispiel und Gegenbeispiel**: Freigabe und öffentliches Ergebnis sichtbar für Gast/unbeteiligtes Konto — Zusagen, Stimmen/Summen, Gruppenraum nicht; Hilfe ohne Gruppe mit M23-Anfrage ohne Freitext; Zusage belegt keine Teilnahme; RWI-Karte **ohne** personenbezogene Kennung (E30).
+- `dotnet build Mys.slnx` 0 Warnungen/0 Fehler; `dotnet test --solution Mys.slnx` grün mit eigener Prüfdatenbank (Zahlen nennen; Gesamtzahl steigt gegenüber 387).
+- `docs/08-abnahmeprotokoll.md` § 4: **nur** die zwei Zeilen geändert, kein Widerspruch mehr zu § 1; § 1 unverändert. `README.md` § 7.1 nur die NFA-02-Zeile.
+- RWI-Original `~/webprojects/rwi` und `~/webprojects/buergerlobby` unberührt (leerer `git status --short`); keine Probecontainer zurückgelassen.
 - Kurzbericht gemäß AGENTS.md. Keine Folgeaufträge, dann Stopp.
