@@ -63,7 +63,9 @@ public class OberflaecheTests
         "/konto.html",
         "/konto.js",
         "/gespraeche.html",
-        "/gespraeche.js"
+        "/gespraeche.js",
+        "/termine.html",
+        "/termine.js"
     };
 
     [Fact]
@@ -342,6 +344,33 @@ public class OberflaecheTests
 
         var nachrichten = await app.Client.GetAsync($"/api/mys/v1/gespraeche/{Guid.NewGuid()}/nachrichten");
         Assert.Equal(HttpStatusCode.Unauthorized, nachrichten.StatusCode);
+    }
+
+    [Fact]
+    public async Task TerminseiteWirdAusgeliefertUndKalenderOhneSitzung()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var seite = await app.Client.GetAsync("/termine.html");
+        Assert.Equal(HttpStatusCode.OK, seite.StatusCode);
+        Assert.Equal("text/html", seite.Content.Headers.ContentType?.MediaType);
+        var html = await seite.Content.ReadAsStringAsync();
+        Assert.Contains("Veranstaltungen", html);
+        Assert.Contains("Heute im Ort", html);
+
+        var skript = await app.Client.GetStringAsync("/termine.js");
+        Assert.Contains("/termine", skript);
+        Assert.Contains("/beitraege", skript);
+        Assert.Contains("Warnung", skript);
+        Assert.DoesNotContain("http://", skript, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("https://", skript, StringComparison.OrdinalIgnoreCase);
+
+        var termine = await app.Client.GetAsync($"/api/mys/v1/termine?ort_id={Guid.NewGuid()}");
+        Assert.Equal(HttpStatusCode.Unauthorized, termine.StatusCode);
+
+        var start = await app.Client.GetStringAsync("/");
+        Assert.Contains("/termine.html", start);
+        Assert.DoesNotContain("disabled\" aria-disabled=\"true\">Veranstaltungen", start);
     }
 
     [Fact]

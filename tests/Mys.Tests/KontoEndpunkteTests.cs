@@ -581,16 +581,17 @@ public class KontoEndpunkteTests
             HttpMethod.Delete, $"{Basis}/sitzungen/{sitzung1}", cookie2));
         Assert.Equal(HttpStatusCode.NotFound, zweimal.StatusCode);
 
-        // (c) Zweites Geraet desselben Kontos abmelden -> 204; zweites Geraet 401, erstes bleibt 200.
-        var zweitesGeraet = await app.Client.SendAsync(MitCookie(
-            HttpMethod.Delete, $"{Basis}/sitzungen/{sitzung2}", cookie2));
-        Assert.Equal(HttpStatusCode.NoContent, zweitesGeraet.StatusCode);
+        // (c) Drittes Geraet desselben Kontos widerruft die Sitzung des zweiten Geraets -> 204;
+        // zweites Geraet 401, drittes bleibt 200 und sein Cookie gueltig.
+        var drittesGeraet = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Delete, $"{Basis}/sitzungen/{sitzung2}", cookie3));
+        Assert.Equal(HttpStatusCode.NoContent, drittesGeraet.StatusCode);
 
         var zweitesGeraetKonto = await app.Client.SendAsync(MitCookie(HttpMethod.Get, Basis, cookie2));
         Assert.Equal(HttpStatusCode.Unauthorized, zweitesGeraetKonto.StatusCode);
 
-        var erstesGeraetKonto = await app.Client.SendAsync(MitCookie(HttpMethod.Get, Basis, cookie3));
-        Assert.Equal(HttpStatusCode.OK, erstesGeraetKonto.StatusCode);
+        var drittesGeraetKonto = await app.Client.SendAsync(MitCookie(HttpMethod.Get, Basis, cookie3));
+        Assert.Equal(HttpStatusCode.OK, drittesGeraetKonto.StatusCode);
 
         // (d) Sitzung eines fremden Kontos -> 404, die fremde Sitzung bleibt offen.
         var (_, _) = await RegistriereUeberEndpunktAsync(app, ortId, "fremd@example.de");

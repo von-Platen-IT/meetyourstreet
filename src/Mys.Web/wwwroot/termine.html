@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="de" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Veranstaltungen</title>
+  <link rel="stylesheet" href="/lib/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div x-data="termine" x-cloak>
+    <header class="border-bottom">
+      <div class="container py-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <a class="btn btn-outline-secondary" href="/">Zurück zur Nachbarschaft</a>
+          <h1 class="h4 mb-0">Veranstaltungen</h1>
+          <span class="badge text-bg-secondary" x-text="ort ? ort.name : 'Ort wählen'"></span>
+          <span class="badge" :class="meta.mys ? 'text-bg-success' : 'text-bg-danger'"
+                x-text="meta.mys ? 'mys erreichbar' : 'mys nicht erreichbar'"></span>
+          <span class="badge" :class="meta.rwi ? 'text-bg-success' : 'text-bg-warning'"
+                x-text="meta.rwi ? 'RWI erreichbar' : 'RWI nicht erreichbar'"></span>
+          <button type="button" class="btn btn-outline-secondary ms-auto"
+                  @click="themaWechseln()" x-text="dunkel ? 'Hell' : 'Dunkel'"></button>
+        </div>
+        <div class="small text-body-secondary mt-1" x-show="konto"
+             x-text="konto ? 'Angemeldet als ' + (konto.anzeigename || '') : ''"></div>
+      </div>
+    </header>
+
+    <main class="container py-3">
+      <div class="alert alert-warning" role="status" x-show="meta && !meta.rwi">
+        Der Finder ist gerade nicht erreichbar. Bekannte Ortsbeiträge bleiben lesbar.
+      </div>
+
+      <section aria-live="polite">
+        <p class="text-body-secondary" x-show="zustand === 'laedt'">Termine werden geladen …</p>
+
+        <div class="alert alert-danger" role="alert" x-show="zustand === 'fehler'">
+          <p class="mb-1" x-text="fehlerText"></p>
+          <p class="small mb-2" x-text="fehlerCode ? 'Technischer Code: ' + fehlerCode : ''"></p>
+          <button type="button" class="btn btn-outline-danger" @click="erneutVersuchen()">Erneut versuchen</button>
+        </div>
+
+        <div class="alert alert-secondary" role="status" x-show="zustand === 'leer'">
+          <p class="mb-2" x-text="leerText()"></p>
+          <a class="btn btn-outline-secondary" href="/">Zurück zur Nachbarschaft</a>
+        </div>
+
+        <div x-show="zustand === 'gefuellt'">
+          <div class="row g-3">
+            <div class="col-12 col-lg-5">
+              <section class="card mb-3">
+                <div class="card-body">
+                  <h2 class="h5">Zeitwahl</h2>
+                  <div class="btn-group flex-wrap" role="group" aria-label="Zeitwahl">
+                    <button type="button" class="btn"
+                            :class="zeitwahl === 'heute' ? 'btn-primary' : 'btn-outline-primary'"
+                            :aria-pressed="zeitwahl === 'heute' ? 'true' : 'false'"
+                            @click="zeitwahlSetzen('heute')">Heute</button>
+                    <button type="button" class="btn"
+                            :class="zeitwahl === 'wochenende' ? 'btn-primary' : 'btn-outline-primary'"
+                            :aria-pressed="zeitwahl === 'wochenende' ? 'true' : 'false'"
+                            @click="zeitwahlSetzen('wochenende')">Wochenende</button>
+                    <button type="button" class="btn"
+                            :class="zeitwahl === 'zeitraum' ? 'btn-primary' : 'btn-outline-primary'"
+                            :aria-pressed="zeitwahl === 'zeitraum' ? 'true' : 'false'"
+                            @click="zeitwahlSetzen('zeitraum')">Zeitraum</button>
+                  </div>
+                  <div class="row g-2 mt-2" x-show="zeitwahl === 'zeitraum'">
+                    <div class="col-6">
+                      <label class="form-label" for="von">Von</label>
+                      <input id="von" type="date" class="form-control" x-model="vonDatum" @change="datenLaden()">
+                    </div>
+                    <div class="col-6">
+                      <label class="form-label" for="bis">Bis</label>
+                      <input id="bis" type="date" class="form-control" x-model="bisDatum" @change="datenLaden()">
+                    </div>
+                    <div class="col-12">
+                      <button type="button" class="btn btn-outline-primary" @click="datenLaden()">Anzeigen</button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="card mb-3" x-show="zeitwahl === 'heute'">
+                <div class="card-body">
+                  <h2 class="h5">Heute im Ort</h2>
+                  <p class="text-body-secondary" x-show="termine.length === 0 && warnungen.length === 0">
+                    Heute ist nichts eingetragen.
+                  </p>
+                  <div x-show="termine.length > 0">
+                    <h3 class="h6">Termine</h3>
+                    <ul class="list-group mb-2">
+                      <template x-for="t in termine" :key="t.termin_id">
+                        <li class="list-group-item">
+                          <div class="d-flex flex-wrap gap-2 small text-body-secondary">
+                            <span x-text="zeitText(t.beginn_am)"></span>
+                            <span x-show="istAbgesagt(t)" class="badge text-bg-danger">Abgesagt</span>
+                          </div>
+                          <p class="mb-1" x-text="t.titel"></p>
+                          <a class="btn btn-link p-0" :href="'/beitrag.html?id=' + encodeURIComponent(t.beitrag_id)">Termin öffnen</a>
+                        </li>
+                      </template>
+                    </ul>
+                  </div>
+                  <div x-show="warnungen.length > 0">
+                    <h3 class="h6">Warnungen</h3>
+                    <ul class="list-group">
+                      <template x-for="w in warnungen" :key="w.beitrag_id">
+                        <li class="list-group-item">
+                          <div class="d-flex flex-wrap gap-2 small text-body-secondary">
+                            <span class="badge text-bg-warning">Warnung</span>
+                            <span x-text="zeitText(w.veroeffentlicht_am)"></span>
+                            <span x-text="w.anzeigename || 'Unbekannt'"></span>
+                          </div>
+                          <p class="mb-1 beitrag-text" x-text="textAnfang(w.text)"></p>
+                          <a class="btn btn-link p-0" :href="'/beitrag.html?id=' + encodeURIComponent(w.beitrag_id)">Aushang öffnen</a>
+                        </li>
+                      </template>
+                    </ul>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <div class="col-12 col-lg-7">
+              <section class="card">
+                <div class="card-body">
+                  <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <h2 class="h5 mb-0">Termine</h2>
+                    <div class="form-check ms-auto">
+                      <input class="form-check-input" type="checkbox" id="nur-kostenlos" x-model="nurKostenlos">
+                      <label class="form-check-label" for="nur-kostenlos">Nur kostenlose Termine</label>
+                    </div>
+                  </div>
+                  <p class="text-body-secondary" x-show="termine.length === 0" x-text="leerText()"></p>
+                  <ul class="list-group" x-show="termine.length > 0">
+                    <template x-for="t in termine" :key="t.termin_id">
+                      <li class="list-group-item" x-show="!nurKostenlos || t.kostenlos === true">
+                        <div class="d-flex flex-wrap gap-2 small text-body-secondary">
+                          <span x-text="zeitText(t.beginn_am)"></span>
+                          <span x-text="'bis ' + zeitText(t.ende_am)"></span>
+                          <span class="badge text-bg-success" x-show="t.kostenlos === true">kostenlos</span>
+                          <span class="badge text-bg-danger" x-show="istAbgesagt(t)">Abgesagt</span>
+                        </div>
+                        <h3 class="h6 mb-1" x-text="t.titel"></h3>
+                        <p class="mb-1 beitrag-text" x-show="t.beschreibung" x-text="t.beschreibung"></p>
+                        <p class="small text-body-secondary mb-1">
+                          <span x-text="ortName()"></span>
+                          <span x-show="t.veranstalter" x-text="' · ' + t.veranstalter"></span>
+                        </p>
+                        <p class="small text-danger mb-1" x-show="istAbgesagt(t) && t.absage_grund"
+                           x-text="'Absagegrund: ' + t.absage_grund"></p>
+                        <a class="btn btn-link p-0" :href="'/beitrag.html?id=' + encodeURIComponent(t.beitrag_id)">Termin öffnen</a>
+                      </li>
+                    </template>
+                  </ul>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-top py-3">
+      <div class="container small text-body-secondary">Veranstaltungen</div>
+    </footer>
+  </div>
+
+  <script src="/app.js" defer></script>
+  <script src="/termine.js" defer></script>
+  <script src="/lib/bootstrap/bootstrap.bundle.min.js" defer></script>
+  <script src="/lib/alpinejs/alpine.min.js" defer></script>
+</body>
+</html>
