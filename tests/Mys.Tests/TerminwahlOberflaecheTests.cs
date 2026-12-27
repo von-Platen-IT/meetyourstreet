@@ -341,16 +341,16 @@ public class TerminwahlOberflaecheTests
             app, cookieLeitung, initiativeId, VorschlaegeBody(2), HttpStatusCode.OK);
         Assert.NotEqual(Guid.Empty, terminwahlId);
 
-        // Erneut: dieselbe offene Wahl.
-        var nochmal = await VorschlaegeAnlegenAsync(
-            app, cookieLeitung, initiativeId, VorschlaegeBody(2), HttpStatusCode.OK);
-        Assert.Equal(terminwahlId, nochmal);
-
         // Mitglied liest die Wahl: zwei Vorschlaege.
         var wahl = await WahlLesenAsync(app, cookieMitglied, terminwahlId);
         var vorschlaege = wahl.GetProperty("vorschlaege").EnumerateArray().ToList();
         Assert.Equal(2, vorschlaege.Count);
         var vorschlagId = vorschlaege[0].GetProperty("vorschlag_id").GetGuid();
+
+        // Erneut: dieselbe offene Wahl.
+        var nochmal = await VorschlaegeAnlegenAsync(
+            app, cookieLeitung, initiativeId, VorschlaegeBody(2), HttpStatusCode.OK);
+        Assert.Equal(terminwahlId, nochmal);
 
         // Mitglied stimmt ja, wechselt auf nein.
         var ja = await StimmeAsync(app, cookieMitglied, terminwahlId, vorschlagId, "ja");
