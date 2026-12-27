@@ -230,7 +230,7 @@ public class TerminwahlEndpunktTests
     {
         var antwort = await app.Client.SendAsync(MitCookie(
             HttpMethod.Post, $"{Basis}/initiativen", cookie,
-            new { ursprungBeitragId = beitragId }));
+            new { ursprung_beitrag_id = beitragId }));
         Assert.Equal(erwartet, antwort.StatusCode);
         var json = await antwort.Content.ReadAsStringAsync();
         using var dokument = JsonDocument.Parse(json);

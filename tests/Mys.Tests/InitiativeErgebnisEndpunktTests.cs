@@ -235,7 +235,7 @@ public class InitiativeErgebnisEndpunktTests
     {
         var antwort = await app.Client.SendAsync(MitCookie(
             HttpMethod.Post, $"{Basis}/initiativen", cookie,
-            new { ursprungBeitragId = beitragId }));
+            new { ursprung_beitrag_id = beitragId }));
         Assert.Equal(erwartet, antwort.StatusCode);
         var json = await antwort.Content.ReadAsStringAsync();
         using var dokument = JsonDocument.Parse(json);
@@ -383,7 +383,7 @@ public class InitiativeErgebnisEndpunktTests
         // Weiterverwenden: Abschliessen mit ergebnisBeitragId -> 200, zustand = abgeschlossen.
         var abschluss = await app.Client.SendAsync(MitCookie(
             HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/abschliessen", cookieLeitung,
-            new { ergebnisBeitragId = beitragId }));
+            new { ergebnis_beitrag_id = beitragId }));
         Assert.Equal(HttpStatusCode.OK, abschluss.StatusCode);
         using (var dokument = JsonDocument.Parse(await abschluss.Content.ReadAsStringAsync()))
         {

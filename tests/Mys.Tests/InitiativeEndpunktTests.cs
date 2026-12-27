@@ -208,7 +208,7 @@ public class InitiativeEndpunktTests
     {
         var antwort = await app.Client.SendAsync(MitCookie(
             HttpMethod.Post, $"{Basis}/initiativen", cookie,
-            new { ursprungBeitragId = beitragId }));
+            new { ursprung_beitrag_id = beitragId }));
         Assert.Equal(erwartet, antwort.StatusCode);
         var json = await antwort.Content.ReadAsStringAsync();
         using var dokument = JsonDocument.Parse(json);
@@ -251,19 +251,19 @@ public class InitiativeEndpunktTests
         // Fremder Beitrag: 403.
         var fremd = await app.Client.SendAsync(MitCookie(
             HttpMethod.Post, $"{Basis}/initiativen", cookieB,
-            new { ursprungBeitragId = beitragA }));
+            new { ursprung_beitrag_id = beitragA }));
         Assert.Equal(HttpStatusCode.Forbidden, fremd.StatusCode);
 
         // Unveroeffentlichter eigener Beitrag: 403.
         var entwurf = await app.Client.SendAsync(MitCookie(
             HttpMethod.Post, $"{Basis}/initiativen", cookieA,
-            new { ursprungBeitragId = entwurfA }));
+            new { ursprung_beitrag_id = entwurfA }));
         Assert.Equal(HttpStatusCode.Forbidden, entwurf.StatusCode);
 
         // Unbekannter Beitrag: 404.
         var unbekannt = await app.Client.SendAsync(MitCookie(
             HttpMethod.Post, $"{Basis}/initiativen", cookieA,
-            new { ursprungBeitragId = Guid.NewGuid() }));
+            new { ursprung_beitrag_id = Guid.NewGuid() }));
         Assert.Equal(HttpStatusCode.NotFound, unbekannt.StatusCode);
     }
 
@@ -380,13 +380,13 @@ public class InitiativeEndpunktTests
         // Fremder Ergebnisbeitrag: 403.
         var fremderBeitrag = await app.Client.SendAsync(MitCookie(
             HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/abschliessen", cookieA,
-            new { ergebnisBeitragId = beitragB }));
+            new { ergebnis_beitrag_id = beitragB }));
         Assert.Equal(HttpStatusCode.Forbidden, fremderBeitrag.StatusCode);
 
         // Unveroeffentlichter Ergebnisbeitrag: 403.
         var entwurfBeitrag = await app.Client.SendAsync(MitCookie(
             HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/abschliessen", cookieA,
-            new { ergebnisBeitragId = entwurfA }));
+            new { ergebnis_beitrag_id = entwurfA }));
         Assert.Equal(HttpStatusCode.Forbidden, entwurfBeitrag.StatusCode);
 
         // Unbekannte Initiative: 404.
@@ -397,7 +397,7 @@ public class InitiativeEndpunktTests
         // Leitung schliesst ab: 200, zustand = abgeschlossen, bleibt in der Liste.
         var abschliessen = await app.Client.SendAsync(MitCookie(
             HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/abschliessen", cookieA,
-            new { ergebnisBeitragId = beitragA }));
+            new { ergebnis_beitrag_id = beitragA }));
         Assert.Equal(HttpStatusCode.OK, abschliessen.StatusCode);
         var abschlussJson = await abschliessen.Content.ReadAsStringAsync();
         using (var dokument = JsonDocument.Parse(abschlussJson))
@@ -452,7 +452,7 @@ public class InitiativeEndpunktTests
         var id = Guid.NewGuid();
 
         var gruenden = await app.Client.PostAsJsonAsync(
-            $"{Basis}/initiativen", new { ursprungBeitragId = Guid.NewGuid() });
+            $"{Basis}/initiativen", new { ursprung_beitrag_id = Guid.NewGuid() });
         Assert.Equal(HttpStatusCode.Unauthorized, gruenden.StatusCode);
 
         var beitreten = await app.Client.PostAsync(
@@ -585,7 +585,7 @@ public class InitiativeEndpunktTests
         var beitragId = await BeitragAnlegenAsync("Erste Zeile des Aushangs\nZweite Zeile");
         var antwort = await app.Client.SendAsync(MitCookie(
             HttpMethod.Post, $"{Basis}/initiativen", cookieA,
-            new { ursprungBeitragId = beitragId, titel = "", ziel = "" }));
+            new { ursprung_beitrag_id = beitragId, titel = "", ziel = "" }));
         Assert.Equal(HttpStatusCode.Created, antwort.StatusCode);
         Guid initiativeId;
         using (var dokument = JsonDocument.Parse(await antwort.Content.ReadAsStringAsync()))
@@ -600,7 +600,7 @@ public class InitiativeEndpunktTests
         var beitrag2 = await BeitragAnlegenAsync("Zweiter Aushang");
         var antwort2 = await app.Client.SendAsync(MitCookie(
             HttpMethod.Post, $"{Basis}/initiativen", cookieA,
-            new { ursprungBeitragId = beitrag2, titel = "Mein Titel", ziel = "" }));
+            new { ursprung_beitrag_id = beitrag2, titel = "Mein Titel", ziel = "" }));
         Assert.Equal(HttpStatusCode.Created, antwort2.StatusCode);
         Guid initiativeId2;
         using (var dokument = JsonDocument.Parse(await antwort2.Content.ReadAsStringAsync()))
@@ -615,7 +615,7 @@ public class InitiativeEndpunktTests
         var leer = await BeitragAnlegenAsync(new string(' ', 10));
         var antwort3 = await app.Client.SendAsync(MitCookie(
             HttpMethod.Post, $"{Basis}/initiativen", cookieA,
-            new { ursprungBeitragId = leer, titel = "", ziel = "" }));
+            new { ursprung_beitrag_id = leer, titel = "", ziel = "" }));
         Assert.Equal(HttpStatusCode.Forbidden, antwort3.StatusCode);
 
         // Ohne ursprung_beitrag_id: 400.

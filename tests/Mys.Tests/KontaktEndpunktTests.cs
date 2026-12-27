@@ -263,7 +263,7 @@ public class KontaktEndpunktTests
     {
         var antwort = await app.Client.SendAsync(MitCookie(
             HttpMethod.Post, $"{Basis}/gespraeche/{gespraechId}/nachrichten", cookie,
-            new { text, idempotenzSchluessel = schluessel }));
+            new { text, idempotenz_schluessel = schluessel }));
         Assert.Equal(HttpStatusCode.Created, antwort.StatusCode);
         var json = await antwort.Content.ReadAsStringAsync();
         using var dokument = JsonDocument.Parse(json);
@@ -396,7 +396,7 @@ public class KontaktEndpunktTests
         var n2 = await NachrichtSendenAsync(app, cookieB, gespraechId, "Zweite Nachricht", "s-2");
         var durchC = await app.Client.SendAsync(MitCookie(
             HttpMethod.Post, $"{Basis}/gespraeche/{gespraechId}/nachrichten", cookieC,
-            new { text = "Ich bin dabei!", idempotenzSchluessel = "s-3" }));
+            new { text = "Ich bin dabei!", idempotenz_schluessel = "s-3" }));
         Assert.Equal(HttpStatusCode.Forbidden, durchC.StatusCode);
 
         // Lesen nur als aktiver Teilnehmer; ein bekannter Verweis oeffnet kein fremdes Gespraech.
@@ -659,6 +659,37 @@ public class KontaktEndpunktTests
         var gespraechB = gespraecheBDok.RootElement.EnumerateArray()
             .Single(e => e.GetProperty("gespraechId").GetGuid() == gespraechId);
         Assert.Equal("Anna", gespraechB.GetProperty("gegenueberAnzeigename").GetString());
+    }
+
+    [Fact]
+    public async Task NachrichtSendenNimmtDieNutzlastDerOberflaeche()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (a, cookieA) = await RegistriereUndMeldeAnAsync(app, ortId, "a@example.de");
+        var (b, cookieB) = await RegistriereUndMeldeAnAsync(app, ortId, "b@example.de");
+        var gespraechId = await GespraechStartenAsync(app, cookieA, cookieB, a, b);
+
+        // Beispiel: genau die Nutzlast der Seite (text, idempotenz_schluessel) -> 201 mit nachrichtId und sequenz.
+        var beispiel = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/gespraeche/{gespraechId}/nachrichten", cookieA,
+            new { text = "Hallo Nachbar", idempotenz_schluessel = "s-1" }));
+        Assert.Equal(HttpStatusCode.Created, beispiel.StatusCode);
+        using (var dokument = JsonDocument.Parse(await beispiel.Content.ReadAsStringAsync()))
+        {
+            Assert.NotEqual(Guid.Empty, dokument.RootElement.GetProperty("nachrichtId").GetGuid());
+            Assert.True(dokument.RootElement.GetProperty("sequenz").GetInt32() > 0);
+        }
+
+        // Gegenbeispiel: abweichende Schreibweise ohne Unterstrich -> 400.
+        var gegenbeispiel = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/gespraeche/{gespraechId}/nachrichten", cookieA,
+            new { text = "Hallo Nachbar", idempotenzSchluessel = "s-2" }));
+        Assert.Equal(HttpStatusCode.BadRequest, gegenbeispiel.StatusCode);
     }
 
     [Fact]

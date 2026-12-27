@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using ItKuemmerer.MeetYourStreet.Core;
 using ItKuemmerer.MeetYourStreet.Data;
 using Microsoft.AspNetCore.Builder;
@@ -30,7 +31,9 @@ public sealed record GespraechAntwort(
     int LetzteSequenz,
     string? GegenueberAnzeigename);
 
-public sealed record NachrichtSendenAnfrage(string? Text, string? IdempotenzSchluessel);
+public sealed record NachrichtSendenAnfrage(
+    [property: JsonPropertyName("text")] string? Text,
+    [property: JsonPropertyName("idempotenz_schluessel")] string? IdempotenzSchluessel);
 
 public sealed record NachrichtBearbeitenAnfrage(string? Text);
 

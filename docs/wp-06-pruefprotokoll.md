@@ -785,3 +785,56 @@ Rückmeldung des Agenten in `BERICHT.md`; hier steht, was Hermes **selbst** nach
   Screenreader) bleibt für WP-06e (`plans/06-echtzeit-pwa.md`, T-06).
 - **Nächster Schritt:** Folgeauftrag **MYS-06-23** (A10 „Initiative“ Teil 1 — die öffentliche Einladung lesen,
   beitreten und austreten; Entscheidungen E-MYS-81 und E-MYS-82).
+
+## MYS-06-23 · A10 „Initiative“ (Teil 1) — die öffentliche Einladung lesen, beitreten und austreten (M33, M37) — abgenommen am 27.12.2026
+
+- **Kopfzeilen:** `AUFTRAG.md` und `BERICHT.md` trugen dieselbe Kennung MYS-06-23; Bericht `FERTIG`,
+  blockierende Frage „keine“.
+- **Änderungsumfang:** `find -newermt '-8 hours'` über den Baum zeigte im Fenster des Pakets (04:56–05:07)
+  genau `InitiativeEndpunkte.cs`, `initiative.html`, `initiative.js`, `beitrag.html`, `beitrag.js`,
+  `uistructure.md`, `docs/01-mys-schnittstelle.md`, `InitiativeEndpunktTests.cs`, `OberflaecheTests.cs` sowie
+  die Hermes-eigenen Dateien `AUFTRAG.md`, `BERICHT.md`, `docs/entscheidungen.md`,
+  `docs/wp-06-pruefprotokoll.md` — genau die erlaubte Liste. Die älteren Zeitstempel (03:54–04:23) gehören zu
+  den vorigen Paketen.
+- **Bau:** `dotnet build Mys.slnx` — 0 Warnungen, 0 Fehler (19,5 s).
+- **Prüflauf:** `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank (Container `mys-mys-db-1`, Port
+  5435, Passwort vorher per `ALTER USER` gesetzt) — **336 gesamt, 336 erfolgreich, 0 fehlgeschlagen, 0
+  übersprungen** (3m 46s). Der Bericht nennt genau diese Zahlen; gegenüber dem vorigen Stand (334) kamen
+  **zwei** Prüfungen hinzu (`InitiativeLesenOeffentlichMitMitgliedUndLeitung`,
+  `InitiativeOberflaeche_A10`).
+- **Gegenprobe Endpunkt:** `LesenAsync` steht ohne `SitzungFilter` in der Map-Gruppe, die weiterhin den
+  gemeinsamen Kopf `Cache-Control: no-store` trägt; die Antwort trägt genau die elf vereinbarten Felder
+  (`initiative_id`, `titel`, `ziel`, `zustand`, `ursprung_beitrag_id`, `ergebnis_beitrag_id`, `erstellt_am`,
+  `abgeschlossen_am`, `geschlossen_am`, `mitglied`, `leitung`) und **keine** Konto-Kennung, keine
+  Mitgliederliste, keine Mitgliederzahl. `mitglied`/`leitung` sind nur für den Anrufer wahr; der Prüffall
+  führt Gast, Leitung, beigetretenes Mitglied sowie `abgeschlossen` und `geschlossen` (jeweils `200`, M37) und
+  als Gegenbeispiel eine unbekannte Kennung (`404`) und einen Beitritt zur geschlossenen Initiative
+  (`403`/`409`). `OptionaleKontoIdAsync` ist in `InitiativeEndpunkte.cs` klein nachgebaut (der Helfer in
+  `BeitragEndpunkte.cs` ist `private`).
+- **Gegenprobe Oberfläche:** `initiative.js`/`initiative.html` tragen `'/initiativen/'`,
+  `ursprung_beitrag_id`, `ergebnis_beitrag_id`, Titel, Ziel, den Zustandssatz, `/beitrag.html?id=` und
+  „Beitritt“ nur bei `aktiv`; `beitrag.html` trägt `/initiative.html?id=`; **kein** `localStorage`, kein
+  `innerHTML`, kein `window.confirm`, keine absolute Adresse, **kein** `abschliessen`, `weiterfuehren` oder
+  `/ergebnis`. Der `403`-Satz beim Gründen nennt jetzt beide Gründe (Korrektur aus MYS-06-22).
+- **Gegenprobe Unterlagen (U0):** `uistructure.md` Kopf **Fassung 0.19**, **Stand 27.12.2026**; neuer § 17 mit
+  17.1–17.8 im Aufbau von § 16; § 11 um A10 ergänzt; § 5.5 führt statt E-MYS-80 die Kennung **E-MYS-82**
+  `[ENT]` und verweist für „die Mitgliederliste bleibt intern“ auf **§ 17.6**; § 5.4 Zeile 4a und § 5.7 nennen
+  den erweiterten `403`-Satz. § 4 und § 6–§ 16 inhaltlich unverändert. `docs/01-mys-schnittstelle.md` Kopf
+  **Fassung 0.10** mit der Zeile „Initiative lesen“ (Zeile 70) und „Initiative lesen“ in der Gegenrichtung.
+- **Offen (kein Mangel):** die Geräteprobe im Browser (320–430 CSS-Pixel, Tastatur, Kontrast) bleibt für
+  WP-06e (`plans/06-echtzeit-pwa.md`, T-06).
+- **Zwei Mängel gefunden (dieselbe Ursache, gebündelt in MYS-06-24):** Die Oberfläche sendet die in
+  `docs/01`/`uistructure.md` genannten Feldnamen, drei Anfrage-Records tragen aber kein
+  `[property: JsonPropertyName(…)]` und verlangen camelCase. Dadurch ist **A3 „Initiative gründen“**
+  (`beitrag.js` Zeile 394 sendet `ursprung_beitrag_id`) und **A8 „Nachricht senden“** (`gespraeche.js` Zeile
+  370 sendet `idempotenz_schluessel`) im Browser nicht benutzbar — der Dienst antwortet `400`. Belegt durch:
+  (a) die Prüfungen lesen die Antwort camelCase (`initiativeId`), (b) ein Probelauf mit
+  `JsonSerializerDefaults.Web` bindet `{"ursprung_beitrag_id":…}` zu `NULL` und `{"ursprungBeitragId":…}`
+  richtig, (c) `grep` über `src/Mys.Api` und `src/Mys.Web` findet keine abweichende JSON-Einstellung. Die
+  bisherigen Prüfungen konnten den Fehler nicht sehen: die Oberflächen-Prüfungen lesen nur den Quelltext der
+  Seiten, die Endpunkt-Prüfungen senden camelCase. Entscheidungen **E-MYS-83** (dokumentierte Schreibweise
+  gilt) und **E-MYS-84** („Konto anlegen“ ohne Idempotenzschlüssel — die Doku wird richtiggestellt).
+- **Zählerstand:** `state.json` meldet für den 27.12.2026 **18** automatische Starts; das VM-Skript führt
+  `TAGESGRENZE = 40`, `HERMES-ZOOCODE.md` nennt 12 — Abweichung nur gemeldet, nicht angeglichen.
+- **Nächster Schritt:** Nachbesserungsauftrag **MYS-06-24** (die dokumentierte Schreibweise der Anfragefelder
+  gilt; Prüfungen auf die Nutzlast der Oberfläche umstellen; zwei neue Prüffälle mit echter Sitzung).

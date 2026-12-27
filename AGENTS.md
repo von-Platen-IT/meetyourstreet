@@ -35,5 +35,6 @@ Keine Geheimnisse lesen, ausgeben oder einchecken. Keine Änderungen außerhalb 
 ## Abschluss je Paket
 
 Erst Voraussetzungen und vorhandene Änderungen prüfen. Bei Code zuerst einen gezielten fehlschlagenden Test zeigen, dann minimal umsetzen und erneut prüfen. Nach Einrichtung der Projektmappe: `dotnet build Mys.slnx` und `dotnet test --solution Mys.slnx` mit dem in WP-01 festgelegten Testläufer. Ausgelassene Tests getrennt melden. Geräteproben nur mit echtem Ergebnis als bestanden bezeichnen.
+Prüffälle, die einen Weg der Oberfläche abdecken, senden genau die Nutzlast, die die Seite sendet (Feldnamen aus dem JavaScript), nicht eine eigene Schreibweise — sonst prüft der Prüffall einen anderen Weg als den ausgelieferten.
 
 Antwort auf Deutsch, höchstens acht Zeilen: Paket, geänderte Pfade, ausgeführte Prüfung mit Ergebnis, fehlende Nachweise, höchstens eine blockierende Frage. Danach anhalten.

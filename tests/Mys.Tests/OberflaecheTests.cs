@@ -949,4 +949,33 @@ public class OberflaecheTests
         var gast = await app.Client.GetAsync($"{Basis}/initiativen/{Guid.NewGuid()}");
         Assert.Equal(HttpStatusCode.NotFound, gast.StatusCode);
     }
+
+    [Fact]
+    public async Task InitiativgruendenNimmtDieNutzlastDerOberflaeche()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (kontoId, cookie) = await RegistriereUndMeldeAnAsync(app, ortId, "a@example.de");
+        var beitragId = await VeroeffentlichtenBeitragAnlegenAsync(ortId, kontoId);
+
+        // Beispiel: genau die Nutzlast der Seite (ursprung_beitrag_id, titel, ziel) -> 201 mit initiativeId.
+        var beispiel = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen", cookie,
+            new { ursprung_beitrag_id = beitragId, titel = "Mein Titel", ziel = "Mein Ziel" }));
+        Assert.Equal(HttpStatusCode.Created, beispiel.StatusCode);
+        using (var dokument = JsonDocument.Parse(await beispiel.Content.ReadAsStringAsync()))
+        {
+            Assert.NotEqual(Guid.Empty, dokument.RootElement.GetProperty("initiativeId").GetGuid());
+        }
+
+        // Gegenbeispiel: abweichende Schreibweise ohne Unterstrich -> 400.
+        var gegenbeispiel = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen", cookie,
+            new { ursprungBeitragId = beitragId, titel = "Mein Titel", ziel = "Mein Ziel" }));
+        Assert.Equal(HttpStatusCode.BadRequest, gegenbeispiel.StatusCode);
+    }
 }

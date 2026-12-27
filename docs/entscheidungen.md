@@ -990,3 +990,41 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
   Seite; der Weg vom Aushang zur Initiative ist der kürzeste konkrete Nutzen (P0).
 - **Verworfen:** den Titel dauerhaft als Text stehen lassen (die Seite bliebe ohne Eingang); den Eingang auf A2
   legen (dort gibt es noch keine Initiativen-Liste — eigener Auftrag).
+
+## 27.12.2026 · E-MYS-83 · Die dokumentierte Schreibweise der Anfragefelder gilt (M33, M37; A3/A8; Nachbesserung aus MYS-06-23)
+
+- **Frage:** Die Oberfläche sendet die in `docs/01-mys-schnittstelle.md` und `uistructure.md` genannten
+  Feldnamen (`ursprung_beitrag_id`, `idempotenz_schluessel`), drei Anfrage-Records des Dienstes
+  (`InitiativeGruendenAnfrage`, `InitiativeAbschliessenAnfrage`, `NachrichtSendenAnfrage`) tragen aber kein
+  `[property: JsonPropertyName(…)]` und verlangen damit die camelCase-Schreibweise — was gilt?
+- **Wahl `[ENT]`:** Die **dokumentierte** Schreibweise. Die drei Records tragen künftig ausdrücklich
+  `[property: JsonPropertyName(…)]` (`ursprung_beitrag_id`, `titel`, `ziel`, `ergebnis_beitrag_id`, `text`,
+  `idempotenz_schluessel`); die abweichende Schreibweise ohne Unterstrich wird **nicht** angenommen (`400`).
+  Die betroffenen Prüfungen senden genau die Nutzlast, die die Seite sendet. Damit sind A3 „Initiative
+  gründen“ (MYS-06-22) und A8 „Nachricht senden“ (MYS-06-14) im Browser benutzbar; im Quelltext ändert sich
+  an der Oberfläche nichts.
+- **Begründung:** Der Vertrag (`docs/01`, `uistructure.md` § 5.4/§ 5.5) nennt diese Namen; die Oberfläche ist
+  der einzige Verbraucher. Der Fehler blieb unbemerkt, weil die Endpunkt-Prüfungen camelCase sendeten und die
+  Oberflächen-Prüfungen nur den Quelltext der Seiten lesen — die Prüfungen prüften einen anderen Weg als den
+  ausgelieferten. Belegt: der Dienst antwortet camelCase (Prüfungen lesen `initiativeId`); ein Probelauf mit
+  `JsonSerializerDefaults.Web` bindet `{"ursprung_beitrag_id":…}` zu `NULL`, `{"ursprungBeitragId":…}` richtig;
+  nichts im Projekt überschreibt die JSON-Einstellungen.
+- **Verworfen:** die Oberfläche auf camelCase umstellen (widerspräche dem Vertrag und den abgenommenen
+  Unterlagen, der nächste Verbraucher stolpert genauso); beide Schreibweisen annehmen (zwei Namen für ein
+  Feld, der Fehler bliebe unsichtbar); nur die Unterlagen richtigstellen und den Code lassen (die beiden Wege
+  blieben im Browser unbenutzbar); das Ergebnis-Veröffentlichen gleich mitzubauen (eigener Umfang, folgt als
+  Teil 2 von A10).
+
+## 27.12.2026 · E-MYS-84 · „Konto anlegen“ ohne Idempotenzschlüssel (M02; A1; Nachbesserung aus MYS-06-23)
+
+- **Frage:** Die Zeile „Konto anlegen“ in `docs/01-mys-schnittstelle.md` nennt `idempotenz_schluessel` als
+  Eingabe; `RegistrierungAnfrage` und der Endpunkt nehmen das Feld nicht an, und `KontoAblaeufe` führt beim
+  Anlegen keine Idempotenz. Doku nachziehen oder Feld nachrüsten?
+- **Wahl `[ENT]`:** Die **Doku** wird richtiggestellt („kein Idempotenzschlüssel; doppelte E-Mail → `409`“),
+  der Endpunkt bleibt unverändert.
+- **Begründung:** Die doppelte Registrierung ist über die eindeutige E-Mail bereits ausgeschlossen (`409`);
+  ein Idempotenzschlüssel brächte hier keinen zusätzlichen Nutzen, kostete aber eine
+  eigene Zusicherung samt Prüfung. Ein stillschweigend ignoriertes Feld wäre der schlimmere Fehler, weil ein
+  Verbraucher sich auf eine Zusage verließe, die nicht gilt.
+- **Verworfen:** das Feld im Endpunkt nachrüsten (neue Zusicherung ohne Nutzen); die Zeile unverändert lassen
+  (die Doku nennt eine Eingabe, die nicht gilt).

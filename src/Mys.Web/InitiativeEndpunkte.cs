@@ -7,9 +7,13 @@ using Microsoft.AspNetCore.Routing;
 
 namespace ItKuemmerer.MeetYourStreet.Web;
 
-public sealed record InitiativeGruendenAnfrage(Guid? UrsprungBeitragId, string? Titel, string? Ziel);
+public sealed record InitiativeGruendenAnfrage(
+    [property: JsonPropertyName("ursprung_beitrag_id")] Guid? UrsprungBeitragId,
+    [property: JsonPropertyName("titel")] string? Titel,
+    [property: JsonPropertyName("ziel")] string? Ziel);
 
-public sealed record InitiativeAbschliessenAnfrage(Guid? ErgebnisBeitragId);
+public sealed record InitiativeAbschliessenAnfrage(
+    [property: JsonPropertyName("ergebnis_beitrag_id")] Guid? ErgebnisBeitragId);
 
 public sealed record InitiativeAntwort(Guid InitiativeId);
 
