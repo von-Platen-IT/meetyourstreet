@@ -816,3 +816,59 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
   Konto-Kennung wird angezeigt.
 - **Verworfen:** eigene Seite „Blockierte Konten“ in Stufe 1 (kein Listen-Endpunkt; später in A6);
   Rückkehr zu A2 nach dem Blockieren (der Beitrag bleibt lesbar).
+
+## 27.12.2026 · E-MYS-73 · A7 Thema: Zuordnung beim Anlegen und Bearbeiten (M14; A3/A4/A7; BEITRAG-06)
+
+- **Frage:** Wie wird ein Beitrag einem Thema zugeordnet, und wie viele Themen darf ein Beitrag tragen?
+  `datastructure.md` § 26 führt `beitrag.thema_id` als **einen** optionalen Verweis und lässt BEITRAG-06
+  offen („offen, ob mehrere“).
+- **Wahl `[ENT]`:** **Ein** Thema je Beitrag; BEITRAG-06 damit entschieden (nicht mehrere). Die Zuordnung
+  geschieht über ein optionales Feld `thema` (Name) in den **vorhandenen** Wegen
+  `POST /api/mys/v1/beitraege` (A4) und `PATCH /api/mys/v1/beitraege/{beitrag_id}` (A3) — **kein** eigener
+  Zuordnungsendpunkt, kein zweiter Schreibweg. Der Dienst normalisiert den Namen (Trimmen,
+  Mehrfach-Leerzeichen zusammengezogen, `name_normalisiert` kleingeschrieben), findet ein vorhandenes Thema
+  oder legt es neu an (`zustand = aktiv`, `erstellt_von_konto_id` = zuordnende Person). Grenze: 2–60 Zeichen
+  nach Trimmen, sonst `400`. Nur der **Verfasser** ordnet zu (wie „Bearbeiten“, E-MYS-40); ein `PATCH` ohne
+  `thema` lässt die bisherige Zuordnung unverändert. Ein **Entfernen** der Zuordnung ist in Stufe 1 nicht
+  vorgesehen und bleibt offen.
+- **Begründung:** `docs/01-mys-schnittstelle.md` § 2 führt M14 bereits als „Vorgang Anlegen/Bearbeiten mit
+  Thema; reine Ansicht A7“; kein neuer Endpunkt, keine Zwischentabelle, die leichte Form der Themen ist
+  beschlossen (README § 7.2 M14, E19).
+- **Verworfen:** mehrere Themen je Beitrag (Zwischentabelle ohne Bedarf; BEITRAG-06 → nein); ein eigener
+  Zuordnungsendpunkt; Themen ohne Beitrag anlegen (M14: „ein Thema ohne Beiträge gibt es nicht“);
+  Zuordnung durch Dritte (wäre Moderation, nicht M14).
+
+## 27.12.2026 · E-MYS-74 · A7 Themenseite: Leseweg und Inhalt (M14; A7)
+
+- **Frage:** Wie liest A7 das Bündel eines Themas **über alle Orte**?
+- **Wahl `[ENT]`:** Neuer **reiner Leseweg** `GET /api/mys/v1/themen/{thema_id}` → `200` mit
+  `{ thema_id, name, anzahl, beitraege }`; je Zeile `beitrag_id`, `art`, `veroeffentlicht_am`,
+  `anzeigename`, `ort`, `text_anfang` (höchstens 160 Zeichen). Nur **veröffentlichte** Beiträge
+  (`zustand = veroeffentlicht`), über alle Orte, neueste zuerst (`veroeffentlicht_am DESC, beitrag_id DESC`),
+  **keine** Konto-Kennung; **kein** Sitzungsfilter (auch ein Gast liest A7). Unbekanntes Thema oder ein
+  Thema **ohne** veröffentlichte Beiträge → `404`. Eigene Seite `/thema.html?id=<thema_id>`. Der
+  Einzelbeitrag (`GET /beitraege/{beitrag_id}`) trägt zusätzlich `thema_id` und `thema_name`; A3 zeigt das
+  Thema als Verweis auf A7.
+- **Begründung:** M14 verlangt die Themenseite als Bündel über alle Orte; die Seite ist öffentlich wie der
+  Beitrag; `404` statt leerer Seite, weil „ein Thema ohne Beiträge gibt es nicht“ (datastructure.md § 27).
+  Ein Suchweg über `thema(name_normalisiert)` genügt für das Finden beim Zuordnen.
+- **Verworfen:** eine Liste **aller** Themen in Stufe 1 (nicht verlangt, keine öffentliche Übersicht
+  beschlossen); ein Suchendpunkt `GET /themen?name=` (die Zuordnung geschieht beim Schreiben, der Dienst
+  findet das Thema dort); Themen aus dem RWI lesen (nur mys-Daten, § 5.3); Entwürfe anzeigen (ein Abgleich
+  darf keine Entwürfe veröffentlichen).
+
+## 27.12.2026 · E-MYS-75 · A7 Thema: kein RWI-Schreibweg in diesem Schritt (M14; § 5.3; abbildung-rwi.md)
+
+- **Frage:** Soll die Zuordnung eines Themas die RWI-Indexkarte ändern? `abbildung-rwi.md` Zeile 35
+  („Thema (Stufe 1)“) schlägt eine `ObjectRelation` (`gruppeGuid`) am Beitrag mit `relations.gruppeUrl` auf
+  die Themenseite vor; RWI-01 („konkrete mys-URL-Muster für Beiträge, Termine, Ergebnisse, Themen“) steht
+  dort auf `[OFF]`.
+- **Wahl `[ENT]`:** **Kein** RWI-Aufruf in diesem Paket. Das Thema bleibt in mys; die Indexkarte wird nicht
+  geändert. Die vorgeschlagene Relation bleibt ein Vorschlag und wird erst in einem eigenen Paket behandelt —
+  dann mit Prüfung des RWI-Vertrags (`rwi-projekt`, Endpunkte und Feldnamen per `grep` in
+  `~/webprojects/rwi/docs/02-api-vertrag.md`) und **ohne** Änderung am RWI.
+- **Begründung:** die Zuordnung muss nicht neu indexiert werden, um M14 zu erfüllen; die Kartenform ist
+  unbestätigt (`[OFF]` RWI-01); ein ungeprüfter Relationsschreibweg wäre ein zweiter Schreibweg und ein
+  Vertragsrisiko. Ein Abgleich darf keine Entwürfe veröffentlichen.
+- **Verworfen:** die Relation sofort mitschreiben (Vertrag ungeprüft, URL-Muster offen); die Themenseite im
+  RWI veröffentlichen (dort liegen nur Karten, das Bündel wird aus mys gelesen).

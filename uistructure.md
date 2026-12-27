@@ -1,6 +1,6 @@
 # MeetYourStreet · uistructure.md
 
-**Fassung:** 0.15 · **Stand:** 27.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
+**Fassung:** 0.16 · **Stand:** 27.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
 
 **Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3, A4, A6, A8, A9 und A11 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
 
@@ -74,13 +74,15 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 | **A4 Aushang schreiben** | Text, Art, Ort — drei Angaben, mehr nicht (Detail in § 12) | 1 | M06, M16, M27 | M48 |
 | **A5 Fremder Ort** | hineinschauen, deutlich sichtbar als Gast | 1 | M10, M11, M16 | M48 |
 | **A6 Mein Konto** | Anzeigename, Ort, Erscheinungsbild, Abmelden, Löschung (Detail in § 7) | 1 | M02–M04, M15, M19 | M45, M48 |
-| **A7 Thema** | Bündel zu einem Anliegen; Stufe 1 als Zuordnung am Beitrag | 1 (leicht), 2 (voll) | M14 | M48 |
+| **A7 Thema** | Bündel zu einem Anliegen; Stufe 1 als Zuordnung am Beitrag (Detail in § 16) | 1 (leicht), 2 (voll) | M14 | M48 |
 | **A8 Gespräche** | Anfragen, Einzelgespräche und Gruppen mit klarer Anzeige des Empfängerkreises (Detail in § 13) | 1 | M23, M25–M27, M43–M45 | M43, M44, M45, M48 |
 | **A9 Moderation** | vertraulicher Meldeeingang, Entscheidung und Begründung; nur Berechtigte (Detail in § 15) | 1 | M25–M27 | M45, M48 |
 | **A10 Initiative** | öffentliche Einladung und Ergebnis; getrennt davon interne Absprachen und Terminwahl | 1 | M32–M37, M43–M45 | M43, M44, M45, M48 |
 | **A11 Kalender** | Termine als Tagesliste, keine komplizierte Monatsansicht auf dem Telefon (Detail in § 14) | 1 | M17, M35, M43, M44 | M43, M44, M48 |
 
 **M43–M48 im Überblick:** M43 SignalR (A2, A3, A8, A10, A11); M44 Wiederanschluss (A2, A3, A8, A10, A11); M45 Rechtewechsel (A2, A3, A6, A8, A9, A10); M46 Installation (A1, A2, A3); M47 Netzausfall und Aktualisierung (A2, A3); M48 Fremdeinbau (alle Ansichten).
+
+A5 hat **keine** eigene Seite — die Funktion (Ortssuche, „Orte in der Nähe“, Hinweis „Du schaust in … hinein“ samt Rückweg) liegt in A2 (E-MYS-57).
 
 ## 4. A2 Meine Nachbarschaft — Detail
 
@@ -161,7 +163,7 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 ### 5.2 Skizze für schmale Bildschirme (320–430 CSS-Pixel)
 
 1. **Kopf:** Zurück zur Nachbarschaft · Ort · Zustand (mys/RWI) · „Weiterempfehlen“.
-2. **Beitrag:** Art, Zeit, Anzeigename, Text; bei fremdem Ort die Herkunft („aus Wassenberg“); bei Bearbeitung ein Hinweis („bearbeitet“).
+2. **Beitrag:** Art, Zeit, Anzeigename, Text; bei fremdem Ort die Herkunft („aus Wassenberg“); bei Bearbeitung ein Hinweis („bearbeitet“); das Thema des Beitrags erscheint als Verweis auf A7 (`/thema.html?id=<thema_id>`) mit dem Text `thema_name`, nur wenn vorhanden (E-MYS-73, E-MYS-74 `[ENT]`).
 3. **Hauptaktion:** genau **eine** passende Hauptaktion neben „Antworten“ (z. B. „Ich helfe“ oder „Ich mache mit“).
 4. **Antworten:** chronologisch; öffentliche Antworten mit Anzeigename und Text; gelöschte Elternbeiträge als neutraler Platzhalter ohne Namen und Text, Antworten bleiben erhalten. **Antwortformular** unter dem Verlauf, nur im Zustand „gefüllt“: mehrzeiliges Textfeld (10–2.000 Zeichen) mit Beschriftung, sichtbarer Empfängerkreis „Öffentlich für alle“ (keine Auswahl), Knopf „Antwort senden“; sendet über `POST /api/mys/v1/beitraege/{beitrag_id}/antworten` mit `text` und `idempotenz_schluessel` (E-MYS-60). Der Knopf „Antworten“ in der Aktionsleiste ist bedienbar und führt zum Feld.
 5. **Weitere Aktionen:** „Privater Kontakt“ (M23), „Melden“ (M25), „Blockieren“ (M25; mit Konto bedienbar, E-MYS-71, E-MYS-72 `[ENT]`), „Bearbeiten“/„Löschen“ nur beim eigenen Aushang und dort bedienbar (E-MYS-69 `[ENT]`).
@@ -186,7 +188,7 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 | 5 | „Privater Kontakt“ | Bei allen Arten außer „Gesuch“ bedienbar; sendet `POST /api/mys/v1/kontaktanfragen` mit `bezugBeitragId` und ohne `anKontoId` und ohne Text (M23, E-MYS-65 `[ENT]`); erst nach Annahme schreiben |
 | 6 | „Weiterempfehlen“ | Kopiert nur den öffentlichen Verweis |
 | 7 | „Danke“ | Persönliche Rückmeldung ohne öffentlichen Zähler |
-| 8 | „Melden“ / „Blockieren“ | Vertrauliche Meldung; Blockieren wirkt sofort (M25); „Blockieren“ sendet `POST /api/mys/v1/sperren` mit `{ bezugBeitragId }`, `201` mit `sperre_id`, `409` bei bestehender Sperre, `403` ohne bestätigte Ortszugehörigkeit, `400` beim eigenen Aushang, `404` bei unbekanntem Beitrag; Aufheben `DELETE /api/mys/v1/sperren/{sperre_id}`, `204` (E-MYS-71, E-MYS-72 `[ENT]`) |
+| 8 | „Melden“ / „Blockieren“ | Vertrauliche Meldung; Blockieren wirkt sofort (M25); „Blockieren“ sendet `POST /api/mys/v1/sperren` mit `{ bezugBeitragId }`, `201` mit `sperreId`, `409` bei bestehender Sperre, `403` ohne bestätigte Ortszugehörigkeit, `400` beim eigenen Aushang, `404` bei unbekanntem Beitrag; Aufheben `DELETE /api/mys/v1/sperren/{sperre_id}`, `204` (E-MYS-71, E-MYS-72 `[ENT]`) |
 | 9 | „Bearbeiten“ / „Löschen“ | Nur eigener Beitrag (`eigener_beitrag: true`); „Bearbeiten“ sendet `PATCH /api/mys/v1/beitraege/{beitrag_id}` mit `{ text }`, `200` mit `beitrag_id`, `zustand`, `bearbeitet_am`; „Löschen“ sendet `DELETE /api/mys/v1/beitraege/{beitrag_id}`, `204`; ohne bestätigte Ortszugehörigkeit bleiben beide erlaubt (E-MYS-39, E-MYS-40, E-MYS-69 `[ENT]`); Löschen entfernt Text und Verfasserzuordnung (M09, ZM5) |
 
 Bedienbar sind „Antworten“ (2), „Ich helfe“ (3, **nur** bei Art „Gesuch“), „Ich mache mit“ (3a, bei allen Arten außer „Gesuch“ und „Warnung“; E-MYS-68 `[ENT]`), „Privater Kontakt“ (5), „Weiterempfehlen“ (6), „Melden“ (8, Meldung senden, M25; bedienbar seit MYS-06-16), „Blockieren“ (8, M25; mit Konto bedienbar, E-MYS-71, E-MYS-72 `[ENT]`) sowie „Bearbeiten“/„Löschen“ (9, **nur** beim eigenen Aushang; E-MYS-69 `[ENT]`). „Beitritt“ (4) und „Danke“ (7) erscheinen bis zu ihren Paketen sichtbar, aber abgeschaltet mit dem Zusatz „folgt“ — ohne Ziel und ohne Aufruf `[ENT]`.
@@ -195,9 +197,9 @@ Bedienbar sind „Antworten“ (2), „Ich helfe“ (3, **nur** bei Art „Gesuc
 
 - **Beitrag:** fester Permalink; Art, Zeit, Anzeigename, Text, Ort, Herkunft, Bearbeitungshinweis. Der Einzelbeitrag (`GET /api/mys/v1/beitraege/{beitrag_id}`) trägt zusätzlich das Feld **`eigener_beitrag`** (Wahrheitswert): `true`, wenn die Sitzung zum Verfasser gehört, sonst `false` (auch für Gäste). Es dient nur der Anzeige; geprüft wird im Dienst (V4, E-MYS-69 `[ENT]`). Die feste Adresse ist `/beitrag.html?id=<beitrag_id>` (Abfrageparameter, kein Pfadsegment; E-MYS-59). Die gemeinsamen Helfer liegen einmal in `app.js` unter `window.Mys`; die Seitenkomponenten liegen in `app.js` (A2) und `beitrag.js` (A3); `beitrag.html` lädt `app.js` und `beitrag.js` (E-MYS-59).
 - **Bearbeiten / Löschen:** „Bearbeiten“ sendet `PATCH /api/mys/v1/beitraege/{beitrag_id}` mit `{ text }` (10–2.000 Zeichen) → `200` mit `beitrag_id`, `zustand`, `bearbeitet_am`; „Löschen“ sendet `DELETE /api/mys/v1/beitraege/{beitrag_id}` → `204` (auch bei RWI-Ausfall, E-MYS-39). Beide nur beim eigenen Aushang sichtbar (`eigener_beitrag: true`); ein Dritter erhält `403`, ohne Sitzung `401`, unbekannt `404`; ohne bestätigte Ortszugehörigkeit bleiben beide erlaubt (E-MYS-39, E-MYS-40, E-MYS-69 `[ENT]`). Keine Konto-Kennung in der Antwort.
-- **Blockieren:** kein neues Antwortfeld; die Blockierung wird über den Beitragsbezug ausgelöst: `POST /api/mys/v1/sperren` mit `{ bezugBeitragId }` → `201` mit `sperre_id`; der Dienst löst den Verfasser des Beitrags auf (V2/V4). Aufheben `DELETE /api/mys/v1/sperren/{sperre_id}` → `204`. Die Antwort trägt weiterhin **keine** Konto-Kennung (E-MYS-71, E-MYS-72 `[ENT]`).
+- **Blockieren:** kein neues Antwortfeld; die Blockierung wird über den Beitragsbezug ausgelöst: `POST /api/mys/v1/sperren` mit `{ bezugBeitragId }` → `201` mit `sperreId`; der Dienst löst den Verfasser des Beitrags auf (V2/V4). Aufheben `DELETE /api/mys/v1/sperren/{sperre_id}` → `204`. Die Antwort trägt weiterhin **keine** Konto-Kennung (E-MYS-71, E-MYS-72 `[ENT]`).
 - **Antworten:** chronologisch; `elternbeitrag_id`; gelöschter Elternbeitrag als neutraler Platzhalter ohne Namen und Text. **Antwortformular** unter dem Verlauf (nur Zustand „gefüllt“): mehrzeiliges Textfeld (10–2.000 Zeichen), Empfängerkreis „Öffentlich für alle“, Knopf „Antwort senden“; sendet `POST /api/mys/v1/beitraege/{beitrag_id}/antworten` mit `text` und `idempotenz_schluessel` (E-MYS-60). Der Schlüssel entsteht je Sendeversuch im Browser (`crypto.randomUUID()`, Rückfall über `crypto.getRandomValues`), bleibt bei Netzfehler derselbe, wird nach Erfolg verworfen und nie im `localStorage` gehalten. Nach Erfolg (`201`) wird der Verlauf über `GET /api/mys/v1/beitraege/{beitrag_id}` neu gelesen; bei RWI-Ausfall (`503`) bleibt der Verlauf unverändert und der Kopfhinweis „RWI nicht erreichbar“ steht. Die Vorprüfung (Konto vorhanden, `ortszugehoerigkeit_status = "bestaetigt"`) dient nur der Anzeige; geprüft wird im Dienst (V4).
-- **Thema:** optionale Zuordnung (M14); Themenseite listet das Bündel über alle Orte.
+- **Thema:** optionale Zuordnung (M14); der Einzelbeitrag trägt zusätzlich `thema_id` und `thema_name` (nur wenn vorhanden, keine Konto-Kennung); A3 zeigt das Thema als Verweis auf A7 (`/thema.html?id=<thema_id>`); die Themenseite listet das Bündel über alle Orte (E-MYS-73, E-MYS-74 `[ENT]`).
 - **Hilfegesuch:** Stand `gesucht`, `hilfe_gefunden`, `erledigt`; nur `gesucht` in der offenen Liste; keine öffentliche Nennung der helfenden Person (M34).
 - **Termin:** Beginn, Ende, Ort, Zeitzone, Absage, Sichtbarkeit (M35).
 - **Zusage:** `POST /api/mys/v1/beitraege/{beitrag_id}/zusagen` ohne Inhalt, `201` neu / `200` schon zugesagt; Rücknahme `DELETE /api/mys/v1/beitraege/{beitrag_id}/zusagen`, `204`; erscheint bei allen veröffentlichten Aushängen außer den Arten „Gesuch“ und „Warnung“ (E-MYS-68 `[ENT]`); eine Zusage ist kein Beitritt und öffnet weder Gruppe noch Privatgespräch (M32). **Zusageliste:** `GET /api/mys/v1/beitraege/{beitrag_id}/zusagen` → Liste mit `zusageId`, `beitragId`, `kontoId`, `zustand`, `zugesagtAm`, `zurueckgezogenAm` und **`anzeigename`**; nur die Organisation (Verfasser) sieht sie; die Ansicht zeigt Anzeigename und Zeit, **keine** Konto-Kennung.
@@ -236,6 +238,8 @@ Bedienbar sind „Antworten“ (2), „Ich helfe“ (3, **nur** bei Art „Gesuc
 | **Blockiert (`201`)** | Hinweis „Du hast diesen Nachbarn blockiert.“; Knopf „Blockierung aufheben“ | Blockierung wirkt sofort; der Beitrag bleibt lesbar; keine Konto-Kennung wird angezeigt |
 | **Blockierung aufgehoben (`204`)** | Hinweis „Blockierung aufgehoben.“ | Der Knopf „Blockieren“ erscheint wieder |
 | **Blockieren nicht erlaubt (`400`/`401`/`403`/`404`/`409`)** | `400` → „Den eigenen Aushang kannst du nicht blockieren.“; `401` → Weiterleitung zu A1 (`/anmelden.html`); `403` → „Zum Blockieren brauchst du ein Konto mit bestätigtem Ort.“; `404` → „Diesen Beitrag gibt es nicht oder er ist nicht mehr sichtbar.“; `409` → „Zwischen euch besteht bereits eine Blockierung.“ | Satz in einfacher Sprache mit technischem Code klein darunter (M16); der Dienst entscheidet |
+| **Thema gespeichert (`200`)** | Meldung „Deine Änderung ist gespeichert.“; Bearbeitungsbereich geschlossen | Kopf über `GET /api/mys/v1/beitraege/{beitrag_id}` neu lesen; das Thema erscheint als Verweis auf A7 (`thema_id`, `thema_name`), nur wenn vorhanden (E-MYS-73, E-MYS-74 `[ENT]`) |
+| **Thema nicht erlaubt (`400`/`401`/`403`/`404`)** | `400` → „Das Thema muss 2 bis 60 Zeichen haben.“; `401` → Weiterleitung zu A1 (`/anmelden.html`); `403` → „Nur der Verfasser darf seinen Beitrag bearbeiten.“; `404` → „Diesen Beitrag gibt es nicht oder er ist nicht mehr sichtbar.“ | Satz in einfacher Sprache mit technischem Code klein darunter (M16); der Dienst entscheidet; ein `PATCH` ohne `thema` lässt die bisherige Zuordnung unverändert (E-MYS-73 `[ENT]`) |
 
 Nach E-MYS-70 beginnt der Zusage-Knopf nach dem Neuladen wieder als „Ich mache mit“; ein erneuter Griff antwortet `200` (keine zweite Zusage), und es gibt **keinen** Merker im `localStorage` `[ENT]`.
 
@@ -440,7 +444,7 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 ## 11. Abnahme und Gegenprobe
 
 - A1–A11 sind als Übersicht vorhanden und M43–M48 zugeordnet.
-- A1, A2, A3, A4, A6, A8, A9 und A11 sind mit Zweck, Zugriff, Skizze für schmale Bildschirme, Unterschieden am Rechner, Reihenfolge, Aktionen, Datenbindungen, Rechten, Zuständen, Tastatur, Fokus, Kontrast und Sichtbarkeit beschrieben.
+- A1–A4, A6–A9, A11 und **A7** sind mit Zweck, Zugriff, Skizze für schmale Bildschirme, Unterschieden am Rechner, Reihenfolge, Aktionen, Datenbindungen, Rechten, Zuständen, Tastatur, Fokus, Kontrast und Sichtbarkeit beschrieben.
 - A1 ist M02–M04, M27 und M46 (Installation) zugeordnet; A6 ist M02–M04, M15, M19 und M45 (Rechtewechsel), M48 (Fremdeinbau) zugeordnet.
 - Die Rechtewechsel-Folge (M45) für A6 ist ausdrücklich behandelt: nach Abmelden, Sperre oder Sitzungsende sind keine alten Kontodaten mehr sichtbar.
 - A1 und A6 binden an die Endpunkte aus `MYS-03-03` unter `/api/mys/v1/konto` und an die Sitzung als httpOnly-Cookie `mys_sitzung` (E-MYS-06); die Endpunkte werden nicht umbenannt.
@@ -464,6 +468,7 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 1. **Kopf:** Rückweg zur Nachbarschaft · Ort („Orsbeck“) · Zustand (mys/RWI) · Hell/Dunkel.
 2. **Art:** Auswahl aus den acht Arten nach E-MYS-61 (Nachricht, Frage, Gesuch, Biete, Verschenke, Termin, Warnung, Verloren/Gefunden), Pflicht.
 3. **Text:** mehrzeiliges Textfeld (10–2.000 Zeichen) mit Beschriftung.
+3a. **Thema (freiwillig):** optionales Textfeld (2–60 Zeichen, `maxlength="60"`, `minlength="2"`), leer = kein Thema; kein Pflichtfeld, keine Vorbelegung (E-MYS-73 `[ENT]`).
 4. **Empfängerkreis:** sichtbar „Öffentlich für alle“ (keine Auswahl).
 5. **Aktion:** Knopf „Aushang veröffentlichen“.
 6. **Meldungen:** Erfolg, RWI-Ausfall (`503`) und Fehler nach E-MYS-61, technischer Code klein darunter (M16).
@@ -473,7 +478,7 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 
 - Zweispaltig: links das Formular, rechts eine ruhige Seitenspalte mit dem Empfängerkreis und dem Rückweg zur Nachbarschaft.
 - Der Ort im Kopf bleibt sichtbar; der Rückweg zur Nachbarschaft bleibt in einem Griff.
-- Kein Ortsfeld und kein Thema — der Ort ist die bestätigte Ortszugehörigkeit des Kontos (E-MYS-36).
+- Kein Ortsfeld — der Ort ist die bestätigte Ortszugehörigkeit des Kontos (E-MYS-36); das Thema ist freiwillig (E-MYS-73 `[ENT]`).
 
 ### 12.4 Reihenfolge und Aktionen
 
@@ -481,7 +486,7 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 |---|---|---|
 | 1 | Art wählen | Pflichtangabe aus den acht Arten (E-MYS-61) |
 | 2 | Text eingeben | 10–2.000 Zeichen; bleibt bei Fehlschlag stehen |
-| 3 | „Aushang veröffentlichen“ | Sendet `POST /api/mys/v1/beitraege` mit `text`, `art` und `idempotenz_schluessel` |
+| 3 | „Aushang veröffentlichen“ | Sendet `POST /api/mys/v1/beitraege` mit `text`, `art`, `idempotenz_schluessel` und optional `thema` (leer = kein Thema; E-MYS-73 `[ENT]`) |
 | 4 | Erfolg (`201`, veröffentlicht) | Meldung „Dein Aushang steht jetzt in der Nachbarschaft.“, Feld geleert, Verweis „Aushang öffnen“ auf `/beitrag.html?id=<beitrag_id>` |
 | 5 | RWI-Ausfall (`503`) | Meldung „Dein Aushang ist gespeichert und erscheint, sobald der Finder wieder erreichbar ist.“, Code `503` klein darunter, Feld geleert, kein Verweis auf einen noch unsichtbaren Beitrag |
 
@@ -489,7 +494,7 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 
 - **Zustand im Kopf:** `GET /api/mys/v1/meta` (M01) — mys und RWI erreichbar; Hinweis bei RWI-Ausfall.
 - **Eigenes Konto:** `GET /api/mys/v1/konto` (E-MYS-56) — Anzeigename, Heim-Ort und Ortszugehörigkeits-Zustand; die Vorprüfung (Konto vorhanden, `ortszugehoerigkeit_status = "bestaetigt"`) dient nur der Anzeige, geprüft wird im Dienst (V4).
-- **Aushang anlegen:** `POST /api/mys/v1/beitraege` mit `text`, `art` und `idempotenz_schluessel` (E-MYS-36). Der Schlüssel entsteht je Sendeversuch im Browser (`crypto.randomUUID()`, Rückfall über `crypto.getRandomValues`), bleibt bei Netzfehler derselbe, wird nach Erfolg verworfen und nie im `localStorage` gehalten (E-MYS-60). Kein Ortsfeld, kein Thema.
+- **Aushang anlegen:** `POST /api/mys/v1/beitraege` mit `text`, `art`, `idempotenz_schluessel` und optional `thema` (E-MYS-36, E-MYS-73 `[ENT]`). Der Schlüssel entsteht je Sendeversuch im Browser (`crypto.randomUUID()`, Rückfall über `crypto.getRandomValues`), bleibt bei Netzfehler derselbe, wird nach Erfolg verworfen und nie im `localStorage` gehalten (E-MYS-60). Kein Ortsfeld; `thema` ist optional (2–60 Zeichen, leer = kein Thema).
 - **Erfolg (`201`):** Meldung „Dein Aushang steht jetzt in der Nachbarschaft.“, Feld geleert, Verweis „Aushang öffnen“ auf `/beitrag.html?id=<beitrag_id>` (M07). Trägt die Antwort einen anderen Zustand als `veroeffentlicht`, gilt der Satz des Ausfallfalls (gesichert, erscheint später) — der Beitrag wird nicht als veröffentlicht gezeigt (E29).
 - **RWI-Ausfall (`503`):** Meldung „Dein Aushang ist gespeichert und erscheint, sobald der Finder wieder erreichbar ist.“, technischer Code `503` klein darunter (M16), Feld geleert; kein Verweis auf einen noch unsichtbaren Beitrag.
 - **Fehler:** `401` und fehlende bestätigte Ortszugehörigkeit → Formular sichtbar-abgeschaltet mit dem Hinweis „Zum Schreiben brauchst du ein Konto mit bestätigtem Ort.“; `400`, `403`, `409` zeigen den Satz aus der Antwort in einfacher Sprache mit technischem Code (M16), der Text bleibt stehen.
@@ -500,7 +505,7 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 - Gast: kein Schreiben; das Formular bleibt sichtbar-abgeschaltet.
 - Nachbar mit bestätigter Ortszugehörigkeit: darf schreiben; der Ort ist die bestätigte Ortszugehörigkeit des Kontos, kein freies Ortsfeld.
 - Sichtbar: Empfängerkreis „Öffentlich für alle“ vor dem Senden, Ort im Kopf, Zustand (mys/RWI).
-- Nicht sichtbar: Ortsfeld, Thema, Lesebestätigung, „schreibt gerade“, „zuletzt online“ (U8, M19).
+- Nicht sichtbar: Ortsfeld, Lesebestätigung, „schreibt gerade“, „zuletzt online“ (U8, M19).
 
 ### 12.7 Zustände
 
@@ -516,7 +521,7 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 
 ### 12.8 Tastatur, Fokus, Kontrast, Sichtbarkeit
 
-- Ohne Maus bedienbar; Tab-Reihenfolge: Kopf → Art → Text → „Aushang veröffentlichen“ → Rückweg.
+- Ohne Maus bedienbar; Tab-Reihenfolge: Kopf → Art → Text → Thema → „Aushang veröffentlichen“ → Rückweg.
 - Fokus deutlich sichtbar; Ziele ≥ 44 px; Grundschrift ≥ 16 px; Kontrast WCAG AA.
 - Nichts nur bei Mausberührung sichtbar; Statusmeldungen (Erfolg, Fehler) auch für Tastatur und Screenreader verständlich angekündigt.
 - Bei 320 Pixeln kein horizontales Rollen; bei geöffneter Bildschirmtastatur bleiben Eingabe und Senden erreichbar.
@@ -727,3 +732,67 @@ Nur lesen und entscheiden: kein Anlegen, Bearbeiten oder Löschen von Meldungen 
 - Nichts nur bei Mausberührung sichtbar; Statusmeldungen auch für Tastatur und Screenreader verständlich angekündigt.
 - Bei 320 Pixeln kein horizontales Rollen; bei geöffneter Bildschirmtastatur bleiben Eingabe und Senden erreichbar.
 - **M48 Fremdeinbau:** A9 setzt keinen Quelltext des Wirts voraus und keine fremden Speicher voraus.
+
+## 16. A7 Thema — Detail
+
+### 16.1 Zweck und Zugriff
+
+- **Zweck:** das Bündel eines Themas über alle Orte lesen — die veröffentlichten Beiträge, neueste zuerst, mit Art, Zeit, Anzeigename, Ort und Textanfang; Einstieg in den einzelnen Beitrag (M14; E-MYS-73, E-MYS-74 `[ENT]`).
+- **Zugriff:** Gast liest A7 ohne Konto und ohne Installation; kein Sitzungsfilter, kein Zwang zu Konto oder Installation. Der Dienst prüft bei jedem Zugriff (V4).
+- **Bindung:** Die Ansicht bindet an den reinen Leseweg `GET /api/mys/v1/themen/{thema_id}` (E-MYS-74 `[ENT]`). Kein Schreibweg, kein RWI-Aufruf, kein SignalR. Die feste Adresse ist `/thema.html?id=<thema_id>` (Abfrageparameter, kein Pfadsegment).
+
+### 16.2 Skizze für schmale Bildschirme (320–430 CSS-Pixel)
+
+1. **Kopf:** Zurück zur Nachbarschaft (`/`) · Ort („Orsbeck“) · Zustand (mys/RWI) · Hell/Dunkel.
+2. **Überschrift:** der Themenname (`name`).
+3. **Liste:** je Beitrag Art, Zeit, Anzeigename, Ort, Textanfang (höchstens 160 Zeichen); ein Griff öffnet A3 (`/beitrag.html?id=<beitrag_id>`).
+4. **Zustände:** lädt, Fehler, gefüllt; bei `404` der Satz „Dieses Thema gibt es nicht oder es hat keine Beiträge mehr.“ mit technischem Code `404` klein darunter und „Erneut versuchen“.
+5. **Meldungen:** Fehler als Satz in einfacher Sprache mit technischem Code klein darunter (M16).
+
+### 16.3 Unterschiede am Rechner
+
+- Einspaltige Liste; der Kopf bleibt oben sichtbar, der Rückweg zur Nachbarschaft bleibt in einem Griff.
+- Kein Monatsraster, keine Karte, keine fremde Spalte; die Liste bleibt chronologisch, neueste zuerst.
+- Der Ort im Kopf bleibt sichtbar; der Zustand (mys/RWI) bleibt sichtbar.
+
+### 16.4 Reihenfolge und Aktionen
+
+| Reihenfolge | Aktion | Wirkung |
+|---|---|---|
+| 1 | Themenseite laden | `GET /api/mys/v1/themen/{thema_id}`; `200` mit `{ thema_id, name, anzahl, beitraege }` |
+| 2 | Beitrag öffnen | Bedienbarer Verweis auf `/beitrag.html?id=<beitrag_id>` |
+| 3 | „Erneut versuchen“ | Lädt die Themenseite erneut |
+
+Nur lesend: kein Anlegen, Bearbeiten oder Zuordnen eines Themas aus A7 heraus; die Zuordnung geschieht beim Anlegen (A4) und Bearbeiten (A3) (E-MYS-73 `[ENT]`).
+
+### 16.5 Datenbindungen
+
+- **Zustand im Kopf:** `GET /api/mys/v1/meta` (M01) — mys und RWI erreichbar; Hinweis bei RWI-Ausfall.
+- **Ort:** der im Kopf gewählte Ort (`Mys.leseOrt()`), sonst der Heim-Ort aus `GET /api/mys/v1/konto` (E-MYS-56); die Vorprüfung dient nur der Anzeige, geprüft wird im Dienst (V4).
+- **Themenseite:** `GET /api/mys/v1/themen/{thema_id}` (E-MYS-74 `[ENT]`); Antwort `{ thema_id, name, anzahl, beitraege }`; je Zeile `beitrag_id`, `art`, `veroeffentlicht_am`, `anzeigename`, `ort`, `text_anfang` (höchstens 160 Zeichen). Nur veröffentlichte Beiträge, über alle Orte, neueste zuerst (`veroeffentlicht_am DESC, beitrag_id DESC`); **keine** Konto-Kennung; **kein** Sitzungsfilter (auch ein Gast liest).
+- **Unbekannt oder ohne Beiträge:** `404` mit dem Satz „Dieses Thema gibt es nicht oder es hat keine Beiträge mehr.“ (E-MYS-74 `[ENT]`).
+- **Keine Fachlogik im Browser:** Sichtbarkeit und Rechte prüft der Dienst (U2, V4).
+
+### 16.6 Rechte und Sichtbarkeit
+
+- Gast: liest A7 ohne Konto und ohne Installation; kein Sitzungsfilter.
+- Nachbar: liest A7 wie ein Gast; die Zuordnung eines Themas ist nur dem Verfasser beim Anlegen (A4) und Bearbeiten (A3) erlaubt (E-MYS-73 `[ENT]`).
+- Sichtbar: Themenname, Art, Zeit, Anzeigename, Ort, Textanfang, Ort im Kopf, Zustand (mys/RWI).
+- Nicht sichtbar: Konto-Kennung, Entwürfe, unveröffentlichte oder widerrufene Beiträge, Lesebestätigung, „schreibt gerade“, „zuletzt online“ (U8, M19).
+
+### 16.7 Zustände
+
+| Zustand | Anzeige | Verhalten |
+|---|---|---|
+| **Leer** | „Dieses Thema gibt es nicht oder es hat keine Beiträge mehr.“ | Rückweg zur Nachbarschaft anbieten; ein Thema ohne veröffentlichte Beiträge wird nicht als leere Seite gezeigt (`404`) |
+| **Lädt** | Ruhiger Platzhalter („Thema wird geladen …“) | Kein leerer Bildschirm; keine springende Liste |
+| **Fehler** | Satz in einfacher Sprache mit Vorschlag; technischer Code klein darunter (M16) | „Erneut versuchen“; bei `404` der Satz „Dieses Thema gibt es nicht oder es hat keine Beiträge mehr.“ mit technischem Code `404` klein darunter |
+| **Gefüllt** | Überschrift = Themenname, darunter die Liste (Art, Zeit, Anzeigename, Ort, Textanfang) mit Verweis auf `/beitrag.html?id=<beitrag_id>` | Neueste zuerst; `anzahl` stimmt mit der Liste überein |
+
+### 16.8 Tastatur, Fokus, Kontrast, Sichtbarkeit
+
+- Ohne Maus bedienbar; Tab-Reihenfolge: Kopf → Überschrift → Liste → Rückweg.
+- Fokus deutlich sichtbar; Ziele ≥ 44 px; Grundschrift ≥ 16 px; Kontrast WCAG AA.
+- Nichts nur bei Mausberührung sichtbar; Statusmeldungen auch für Tastatur und Screenreader verständlich angekündigt.
+- Bei 320 Pixeln kein horizontales Rollen; kein `localStorage`, kein `innerHTML`, kein `window.confirm`, keine absolute Adresse; Helfer aus `app.js` (`window.Mys`) benutzen.
+- **M48 Fremdeinbau:** A7 setzt keinen Quelltext des Wirts voraus und keine fremden Speicher voraus.

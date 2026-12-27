@@ -564,3 +564,54 @@ Rückmeldung des Agenten in `BERICHT.md`; hier steht, was Hermes **selbst** nach
   und § 5.7 (neue Zustände, E-MYS-70-Satz) sind vorhanden. Die Diff-Hunks liegen nur bei Kopf (Zeile 1),
   § 5.2 (164), § 5.4/§ 5.5 (187), § 5.6 (206) und § 5.7 (225); § 4 und § 6–§ 15 bleiben unverändert.
 - **Offen (kein Mangel):** Geräteprobe (320–430 CSS-Pixel, Bildschirmtastatur, Hell/Dunkel) bleibt für WP-06e.
+
+## MYS-06-19 · A3 „Blockieren" (M25) — einen Nachbarn blockieren und die Blockierung aufheben — abgenommen am 27.12.2026
+
+- **Kopfzeilen:** `AUFTRAG.md` und `BERICHT.md` trugen dieselbe Kennung MYS-06-19; Bericht `FERTIG`,
+  blockierende Frage „keine“.
+- **Änderungsumfang:** `find . -newermt '-4 hours' -type f` über den Baum zeigte für diesen Lauf genau
+  `uistructure.md`, `src/Mys.Web/MeldeEndpunkte.cs`, `src/Mys.Data/MeldeAblaeufe.cs`,
+  `src/Mys.Web/wwwroot/beitrag.html`, `beitrag.js` und `tests/Mys.Tests/OberflaecheTests.cs` — genau die
+  erlaubte Liste. Die übrigen Treffer (`AUFTRAG.md`, `BERICHT.md`, `docs/entscheidungen.md`,
+  `docs/wp-06-pruefprotokoll.md`) sind Hermes-eigene Dateien aus der Auftragszeit und abgezogen.
+- **Bau:** `dotnet build Mys.slnx` — 0 Warnungen, 0 Fehler (19,4 s).
+- **Prüflauf:** `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank (Container `mys-mys-db-1`,
+  Port 5435, Passwort vorher per `ALTER USER` gesetzt) — **318 gesamt, 318 erfolgreich, 0 fehlgeschlagen,
+  0 übersprungen** (3m 19s). Der Bericht nennt genau diese Zahlen; gegenüber dem vorigen Stand (317) kam
+  **eine** Prüfung hinzu (`BeitragsseiteBlockierenUndAufheben`).
+- **Gegenprobe Dienst (V2/V4):** `SperrenAnfrage` trägt zusätzlich `Guid? BezugBeitragId`; genau einer der
+  beiden Werte ist Pflicht, fehlt beides → `400`. `SperreAblaeufe.SperrenUeberBeitragAsync` löst den
+  **Verfasser** über `BeitragRepository.LesenAsync` → `VerfasserKontoId` auf; unbekannter oder nicht
+  veröffentlichter Beitrag → `404` (`NichtGefunden`), eigener Beitrag → `400` (`Abgewiesen`), sonst
+  `201` mit `sperreId`, `409` bei bestehender Sperre unverändert. Die Auflösung liegt im Dienst, nicht im
+  Browser; `AufhebenAsync`, `SperreRepository.cs` und die Moderation sind unberührt.
+- **Gegenprobe Oberfläche:** `beitrag.html` zeigt den Knopf „Blockieren“ nur bei
+  `!eigenerBeitrag()` und schaltet ihn ohne Konto ab (`:disabled="!darfBlockieren()"`); der Hinweis
+  „Zum Blockieren brauchst du ein Konto mit bestätigtem Ort.“ erscheint sichtbar. Die Rückfrage steht **in
+  der Seite** („Diesen Nachbarn blockieren?“ mit „Ja, blockieren“ und „Abbrechen“); `201` → „Du hast
+  diesen Nachbarn blockiert.“ mit Knopf „Blockierung aufheben“ (`DELETE /sperren/{id}` → `204` →
+  „Blockierung aufgehoben.“). Fehlersätze: `400` eigener Aushang, `403` ohne bestätigten Ort, `404`
+  unbekannter Beitrag, `409` bereits blockiert, `401` → `/anmelden.html`; jeder mit technischem Code klein
+  darunter (M16). `beitrag.js` enthält **kein** `window.confirm`, kein `innerHTML`, keinen
+  `localStorage`-Eintrag und keine absolute Adresse (selbst per `grep` geprüft).
+- **Gegenprobe Prüffall:** `BeitragsseiteBlockierenUndAufheben` prüft Blockieren ohne Sitzung `401`,
+  als Nachbar `201` mit `sperreId`, Aufheben einer fremden Sperre `403`, Aufheben der eigenen `204`,
+  Blockieren des eigenen Beitrags `400`, unbekannten Beitrag `404`; `beitrag.js` trägt `'/sperren'` und
+  `'bezugBeitragId'`.
+- **Unterlagen:** `uistructure.md` Kopf Fassung 0.15, Stand 27.12.2026; § 5.2 Punkt 5 „Blockieren“
+  bedienbar, Punkt 7 führt nur noch „Beitritt“ und „Danke“ als sichtbar-abgeschaltet mit „folgt“;
+  § 5.4 Zeile 8 und der Absatz „Bedienbar sind …“; § 5.5 „Blockieren“ ohne neues Antwortfeld; § 5.6;
+  § 5.7 drei neue Zustände („Blockiert (`201`)“, „Blockierung aufgehoben (`204`)“, „Blockieren nicht
+  erlaubt (`400`/`401`/`403`/`404`/`409`)“). § 4 und § 6–§ 15 bleiben inhaltlich unverändert.
+- **Mangel 1 (klein, gebündelt in MYS-06-20):** der Abnahmefall „schon gesperrt → `409`“ hat keinen
+  eigenen Prüffall; weder der Beitragsweg noch der direkte Weg prüft `409`. Wird als Prüffall
+  „Sperren besteht bereits“ in den Folgeauftrag gebündelt.
+- **Kleinigkeit (gebündelt in MYS-06-20):** § 5.4 Zeile 8, § 5.5 und § 5.7 nennen das Antwortfeld
+  `sperre_id`; der Dienst liefert tatsächlich `sperreId` (camelCase, wie `zusageId` in § 5.5). Der
+  Wortlaut wird im Folgeauftrag angeglichen.
+- **Beobachtung (kein Mangel):** nach `409` kennt die Seite keine `sperreId` und zeigt nur den Hinweis —
+  so im Auftrag beschlossen (E-MYS-72); das Aufheben einer bestehenden Sperre bleibt A6/A10 vorbehalten.
+- **Offen (kein Mangel):** die Geräteprobe (320–430 CSS-Pixel, Bildschirmtastatur, Hell/Dunkel,
+  Tastatur und Screenreader) bleibt für WP-06e (`plans/06-echtzeit-pwa.md`, T-06).
+- **Nächster Schritt:** Folgeauftrag **MYS-06-20** (A7 „Thema“, M14; Entscheidungen E-MYS-73 bis E-MYS-75,
+  plus die gebündelte Kleinigkeit).

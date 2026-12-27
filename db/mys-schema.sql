@@ -315,6 +315,18 @@ CREATE TABLE anlege_schutz (
 CREATE INDEX ix_anlege_schutz_gueltig_bis ON anlege_schutz (gueltig_bis);
 
 -- ---------------------------------------------------------------------------
+-- thema: freies Thema (Buendel von Beitraegen), Stufe 1 (datastructure.md § 27; M14)
+-- ---------------------------------------------------------------------------
+CREATE TABLE thema (
+    thema_id               uuid PRIMARY KEY DEFAULT uuidv7(),
+    name                   text NOT NULL,
+    name_normalisiert      text NOT NULL UNIQUE,
+    erstellt_am            timestamptz NOT NULL,
+    erstellt_von_konto_id  uuid REFERENCES konto (konto_id),
+    zustand                text NOT NULL
+);
+
+-- ---------------------------------------------------------------------------
 -- kontaktanfrage: Kontaktanfrage nach M23 (datastructure.md Teil 4 § 37)
 -- ---------------------------------------------------------------------------
 CREATE TABLE kontaktanfrage (
