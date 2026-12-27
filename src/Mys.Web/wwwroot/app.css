@@ -4,6 +4,7 @@
 :root {
   --bs-body-font-size: 1rem;
   --bs-body-line-height: 1.5;
+  --bs-focus-ring-color: var(--bs-emphasis-color);
 }
 
 body {
@@ -35,6 +36,26 @@ a:focus-visible,
 button:focus-visible {
   outline: 3px solid var(--bs-focus-ring-color);
   outline-offset: 2px;
+}
+
+/* Dunkle Darstellung: Fokusring und Outline-Schaltflaechen halten AA (U9). */
+[data-bs-theme=dark] {
+  --bs-focus-ring-color: var(--bs-emphasis-color);
+}
+
+[data-bs-theme=dark] .btn-outline-primary {
+  --bs-btn-color: var(--bs-link-color);
+  --bs-btn-border-color: var(--bs-link-color);
+}
+
+[data-bs-theme=dark] .btn-outline-secondary {
+  --bs-btn-color: var(--bs-secondary-color);
+  --bs-btn-border-color: var(--bs-secondary-color);
+}
+
+[data-bs-theme=dark] .btn-outline-danger {
+  --bs-btn-color: var(--bs-danger-text-emphasis);
+  --bs-btn-border-color: var(--bs-danger-text-emphasis);
 }
 
 /* Textanfang eines Beitrags: Zeilenumbrueche erhalten, lange Woerter brechen. */

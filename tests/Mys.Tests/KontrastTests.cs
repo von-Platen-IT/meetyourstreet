@@ -43,18 +43,27 @@ public class KontrastTests
             ?? throw new InvalidOperationException("MYS_TEST_CONNECTION fehlt.");
     }
 
-    private static Dictionary<string, string> ExtrahiereBlock(string css, string selektor)
+    private static Dictionary<string, string>? ExtrahiereBlockOptional(string css, string selektor)
     {
         Dictionary<string, string>? bester = null;
-        var suche = selektor + "{";
         var pos = 0;
         while (true)
         {
-            var start = css.IndexOf(suche, pos, StringComparison.Ordinal);
+            var start = css.IndexOf(selektor, pos, StringComparison.Ordinal);
             if (start < 0)
                 break;
-            var inhaltStart = start + suche.Length;
+            var nach = start + selektor.Length;
+            while (nach < css.Length && char.IsWhiteSpace(css[nach]))
+                nach++;
+            if (nach >= css.Length || css[nach] != '{')
+            {
+                pos = start + selektor.Length;
+                continue;
+            }
+            var inhaltStart = nach + 1;
             var ende = css.IndexOf('}', inhaltStart);
+            if (ende < 0)
+                break;
             var inhalt = css.Substring(inhaltStart, ende - inhaltStart);
 
             var dict = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -72,9 +81,24 @@ public class KontrastTests
                 bester = dict;
             pos = ende + 1;
         }
-        if (bester is null)
-            throw new InvalidOperationException($"Block {selektor} nicht gefunden.");
         return bester;
+    }
+
+    private static Dictionary<string, string> ExtrahiereBlock(string css, string selektor)
+    {
+        return ExtrahiereBlockOptional(css, selektor)
+            ?? throw new InvalidOperationException($"Block {selektor} nicht gefunden.");
+    }
+
+    private static Dictionary<string, string> Kopie(Dictionary<string, string> quelle)
+    {
+        return new Dictionary<string, string>(quelle, StringComparer.Ordinal);
+    }
+
+    private static void Ueberschreibe(Dictionary<string, string> ziel, Dictionary<string, string> quelle)
+    {
+        foreach (var kv in quelle)
+            ziel[kv.Key] = kv.Value;
     }
 
     private static (int r, int g, int b, double a) LoeseFarbe(string wert, Dictionary<string, string> vars)
@@ -176,8 +200,17 @@ public class KontrastTests
         var btnSecondary = ExtrahiereBlock(bootstrap, ".btn-secondary");
         var btnOutlinePrimary = ExtrahiereBlock(bootstrap, ".btn-outline-primary");
         var btnOutlineSecondary = ExtrahiereBlock(bootstrap, ".btn-outline-secondary");
+        var btnOutlineDanger = ExtrahiereBlock(bootstrap, ".btn-outline-danger");
         var nav = ExtrahiereBlock(bootstrap, ".nav");
         var listGroup = ExtrahiereBlock(bootstrap, ".list-group");
+
+        // app.css wird in jeder Vorlage nach bootstrap.min.css geladen und gewinnt daher.
+        Ueberschreibe(hell, ExtrahiereBlockOptional(appCss, ":root") ?? new Dictionary<string, string>());
+        Ueberschreibe(dunkel, ExtrahiereBlockOptional(appCss, "[data-bs-theme=dark]") ?? new Dictionary<string, string>());
+
+        var appOutlinePrimaryDunkel = ExtrahiereBlockOptional(appCss, "[data-bs-theme=dark] .btn-outline-primary") ?? new Dictionary<string, string>();
+        var appOutlineSecondaryDunkel = ExtrahiereBlockOptional(appCss, "[data-bs-theme=dark] .btn-outline-secondary") ?? new Dictionary<string, string>();
+        var appOutlineDangerDunkel = ExtrahiereBlockOptional(appCss, "[data-bs-theme=dark] .btn-outline-danger") ?? new Dictionary<string, string>();
 
         var fehler = new List<string>();
         void Sammle(string? meldung)
@@ -190,13 +223,24 @@ public class KontrastTests
         {
             var bodyBg = vars["--bs-body-bg"];
 
+            var outlinePrimary = Kopie(btnOutlinePrimary);
+            var outlineSecondary = Kopie(btnOutlineSecondary);
+            var outlineDanger = Kopie(btnOutlineDanger);
+            if (themeName == "dunkel")
+            {
+                Ueberschreibe(outlinePrimary, appOutlinePrimaryDunkel);
+                Ueberschreibe(outlineSecondary, appOutlineSecondaryDunkel);
+                Ueberschreibe(outlineDanger, appOutlineDangerDunkel);
+            }
+
             Sammle(PruefePaar($"{themeName} body", vars["--bs-body-color"], bodyBg, vars, 4.5));
             Sammle(PruefePaar($"{themeName} link", vars["--bs-link-color"], bodyBg, vars, 4.5));
             Sammle(PruefePaar($"{themeName} secondary", vars["--bs-secondary-color"], bodyBg, vars, 4.5));
             Sammle(PruefePaar($"{themeName} btn-primary", btnPrimary["--bs-btn-color"], btnPrimary["--bs-btn-bg"], vars, 4.5));
             Sammle(PruefePaar($"{themeName} btn-secondary", btnSecondary["--bs-btn-color"], btnSecondary["--bs-btn-bg"], vars, 4.5));
-            Sammle(PruefePaar($"{themeName} btn-outline-primary", btnOutlinePrimary["--bs-btn-color"], bodyBg, vars, 4.5));
-            Sammle(PruefePaar($"{themeName} btn-outline-secondary", btnOutlineSecondary["--bs-btn-color"], bodyBg, vars, 4.5));
+            Sammle(PruefePaar($"{themeName} btn-outline-primary", outlinePrimary["--bs-btn-color"], bodyBg, vars, 4.5));
+            Sammle(PruefePaar($"{themeName} btn-outline-secondary", outlineSecondary["--bs-btn-color"], bodyBg, vars, 4.5));
+            Sammle(PruefePaar($"{themeName} btn-outline-danger", outlineDanger["--bs-btn-color"], bodyBg, vars, 4.5));
             Sammle(PruefePaar($"{themeName} form-control", vars["--bs-body-color"], bodyBg, vars, 4.5));
             Sammle(PruefePaar($"{themeName} nav-link", nav["--bs-nav-link-color"], bodyBg, vars, 4.5));
             Sammle(PruefePaar($"{themeName} list-group-item", listGroup["--bs-list-group-color"], listGroup["--bs-list-group-bg"], vars, 4.5));
