@@ -1028,3 +1028,49 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
   Verbraucher sich auf eine Zusage verließe, die nicht gilt.
 - **Verworfen:** das Feld im Endpunkt nachrüsten (neue Zusicherung ohne Nutzen); die Zeile unverändert lassen
   (die Doku nennt eine Eingabe, die nicht gilt).
+
+## 27.12.2026 · E-MYS-85 · Ergebnis veröffentlichen mit zweistufiger Vorschau (M33, M37; A10 Teil 2; E29/M16)
+
+- **Frage:** `POST /api/mys/v1/initiativen/{id}/ergebnis` verlangt `vorschau_bestaetigt_am` und
+  `idempotenz_schluessel` als Pflicht; wie erfüllt die Oberfläche die Vorschau-Bestätigung (E29), ohne interne
+  Inhalte öffentlich zu machen?
+- **Wahl `[ENT]`:** **Zweistufig im Leitungsbereich der A10-Seite.** (1) „Vorschau anzeigen“ zeigt den
+  eingegebenen Text so, wie er öffentlich erscheint, mit dem Hinweis „Öffentlich sichtbar ist nur dieser Text;
+  die Gruppe bleibt intern.“ (2) „Ergebnis veröffentlichen“ sendet `{ text, vorschau_bestaetigt_am,
+  idempotenz_schluessel }`; `vorschau_bestaetigt_am` ist der Zeitpunkt der Bestätigung,
+  `idempotenz_schluessel` ein `crypto.randomUUID()` je Formularsitzung (Muster aus `beitrag.js`/`schreiben.js`).
+  Der Bereich erscheint nur bei `leitung: true`.
+- **Begründung:** E29/M16 verlangen eine bewusste Freigabe vor öffentlicher Sichtbarkeit; die zweistufige
+  Vorschau macht die Grenze zwischen intern und öffentlich sichtbar und bleibt einfach. Die Leitung entscheidet
+  der Dienst (`leitung` in der Leseantwort), nicht der Browser.
+- **Verworfen:** einstufig veröffentlichen (keine bewusste Vorschau); `vorschau_bestaetigt_am` automatisch
+  setzen (umginge E29); die Vorschau als eigene Seite (zu großer Umfang für diesen Durchgang).
+
+## 27.12.2026 · E-MYS-86 · Abschließen getrennt vom Ergebnis, Weiterführen nur bei `abgeschlossen` (M33, M37; A10 Teil 2)
+
+- **Frage:** `abschliessen` nimmt optional eine `ergebnis_beitrag_id`; `weiterfuehren` ist nur aus
+  `abgeschlossen` möglich. Wie ordnet die Oberfläche diese Vorgänge?
+- **Wahl `[ENT]`:** **Getrennte, einfache Knöpfe im Leitungsbereich.** „Ergebnis veröffentlichen“ legt den
+  Ergebnisbeitrag an (E-MYS-85); „Initiative abschließen“ schließt ab und sendet `ergebnis_beitrag_id` genau
+  dann mit, wenn bereits ein Ergebnisbeitrag vorhanden ist (aus der Leseantwort), sonst ohne Inhalt;
+  „Weiterführen“ erscheint nur bei `zustand = abgeschlossen` und sendet ohne Inhalt. Beide Vorgänge sind laut
+  Vertrag idempotent; nach Erfolg liest die Seite `GET /api/mys/v1/initiativen/{initiative_id}` neu.
+- **Begründung:** Der Vertrag erlaubt den Abschluss mit **und** ohne Ergebnis; getrennte Knöpfe halten beide
+  Wege sichtbar und lassen je Vorgang einen eigenen Zustandssatz zu.
+- **Verworfen:** ein Sammelknopf „Abschließen mit Ergebnis“ (verschleiert zwei Vorgänge und erzwingt ein
+  Ergebnis); „Weiterführen“ immer zeigen (führte sicher zu `409`); das Ergebnis verpflichtend vor dem Abschluss
+  (der Vertrag verlangt es nicht).
+
+## 27.12.2026 · E-MYS-87 · Der Leitungsbereich bleibt in mys, die öffentliche Vorschau trägt keine internen Angaben (M33, M36, M37; P1; A10 Teil 2)
+
+- **Frage:** Was zeigt die A10-Seite einem Gast/Mitglied und was nur der Leitung, und was davon wird öffentlich?
+- **Wahl `[ENT]`:** **Der Leitungsbereich (Ergebnisformular, „Abschließen“, „Weiterführen“) erscheint nur bei
+  `leitung: true`;** Gast und Mitglied sehen weiterhin nur Titel, Ziel, Zustandssatz, Verweise, Beitritt/
+  Austritt. Der veröffentlichte Ergebnisbeitrag enthält **nur** den freigegebenen Text (E-MYS-85) — keine
+  Mitgliederliste, keine Mitgliederzahl, keine Konto-Kennung, keine internen Texte. Der `403`-Satz für
+  Nicht-Leitung nennt den Grund („Nur die Leitung kann das Ergebnis veröffentlichen.“ / „… abschließen.“ /
+  „… weiterführen.“).
+- **Begründung:** P1/M36: interne Absprachen und Mitgliederliste bleiben in mys; nur der ausdrücklich bestätigte
+  Text ist öffentlich.
+- **Verworfen:** den Leitungsbereich auch Mitgliedern zeigen (verwirrt und führt zu `403`); den Ergebnistext
+  ohne Vorschau direkt an den Aushang hängen (umginge E29).

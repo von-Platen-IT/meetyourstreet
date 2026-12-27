@@ -938,9 +938,6 @@ public class OberflaecheTests
         Assert.DoesNotContain("window.confirm", initiativeJs, StringComparison.Ordinal);
         Assert.DoesNotContain("http://", initiativeJs, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("https://", initiativeJs, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("abschliessen", initiativeJs, StringComparison.Ordinal);
-        Assert.DoesNotContain("weiterfuehren", initiativeJs, StringComparison.Ordinal);
-        Assert.DoesNotContain("/ergebnis", initiativeJs, StringComparison.Ordinal);
 
         var beitragHtml = await app.Client.GetStringAsync("/beitrag.html");
         Assert.Contains("/initiative.html?id=", beitragHtml);
@@ -977,5 +974,173 @@ public class OberflaecheTests
             HttpMethod.Post, $"{Basis}/initiativen", cookie,
             new { ursprungBeitragId = beitragId, titel = "Mein Titel", ziel = "Mein Ziel" }));
         Assert.Equal(HttpStatusCode.BadRequest, gegenbeispiel.StatusCode);
+    }
+
+    private static async Task<Guid> InitiativeGruendenAsync(
+        TestAnwendung app, string cookie, Guid beitragId)
+    {
+        var antwort = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen", cookie,
+            new { ursprung_beitrag_id = beitragId }));
+        Assert.Equal(HttpStatusCode.Created, antwort.StatusCode);
+        using var dokument = JsonDocument.Parse(await antwort.Content.ReadAsStringAsync());
+        return dokument.RootElement.GetProperty("initiativeId").GetGuid();
+    }
+
+    [Fact]
+    public async Task ErgebnisVeroeffentlichenNimmtDieNutzlastDerOberflaeche()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (leitung, cookieLeitung) = await RegistriereUndMeldeAnAsync(app, ortId, "leitung@example.de");
+        var (_, cookieMitglied) = await RegistriereUndMeldeAnAsync(app, ortId, "mitglied@example.de");
+        var beitragId = await VeroeffentlichtenBeitragAnlegenAsync(ortId, leitung);
+        var initiativeId = await InitiativeGruendenAsync(app, cookieLeitung, beitragId);
+
+        var text = "Die Initiative hat den Platz erfolgreich begruent.";
+        var vorschau = DateTimeOffset.UtcNow;
+        var schluessel = "ergebnis-" + Guid.NewGuid();
+
+        // Beispiel: genau die Nutzlast der Seite (text, vorschau_bestaetigt_am, idempotenz_schluessel) -> 201 mit beitrag_id.
+        var beispiel = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/ergebnis", cookieLeitung,
+            new { text, vorschau_bestaetigt_am = vorschau, idempotenz_schluessel = schluessel }));
+        Assert.Equal(HttpStatusCode.Created, beispiel.StatusCode);
+        Guid ergebnisBeitragId;
+        using (var dokument = JsonDocument.Parse(await beispiel.Content.ReadAsStringAsync()))
+        {
+            ergebnisBeitragId = dokument.RootElement.GetProperty("beitrag_id").GetGuid();
+            Assert.NotEqual(Guid.Empty, ergebnisBeitragId);
+        }
+
+        // Wiederholung mit gleichem Schluessel und Text -> 200.
+        var wiederholung = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/ergebnis", cookieLeitung,
+            new { text, vorschau_bestaetigt_am = vorschau, idempotenz_schluessel = schluessel }));
+        Assert.Equal(HttpStatusCode.OK, wiederholung.StatusCode);
+
+        // Gegenbeispiel: ohne vorschau_bestaetigt_am -> 400.
+        var ohneVorschau = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/ergebnis", cookieLeitung,
+            new { text, idempotenz_schluessel = schluessel }));
+        Assert.Equal(HttpStatusCode.BadRequest, ohneVorschau.StatusCode);
+
+        // Gegenbeispiel: Nicht-Leitung -> 403.
+        var nichtLeitung = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/ergebnis", cookieMitglied,
+            new { text, vorschau_bestaetigt_am = vorschau, idempotenz_schluessel = schluessel }));
+        Assert.Equal(HttpStatusCode.Forbidden, nichtLeitung.StatusCode);
+
+        // Gegenbeispiel: unbekannte Initiative -> 404.
+        var unbekannt = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{Guid.NewGuid()}/ergebnis", cookieLeitung,
+            new { text, vorschau_bestaetigt_am = vorschau, idempotenz_schluessel = schluessel }));
+        Assert.Equal(HttpStatusCode.NotFound, unbekannt.StatusCode);
+    }
+
+    [Fact]
+    public async Task InitiativeAbschliessenUndWeiterfuehrenUeberDieOberflaeche()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (leitung, cookieLeitung) = await RegistriereUndMeldeAnAsync(app, ortId, "leitung@example.de");
+        var (_, cookieMitglied) = await RegistriereUndMeldeAnAsync(app, ortId, "mitglied@example.de");
+        var beitragId = await VeroeffentlichtenBeitragAnlegenAsync(ortId, leitung);
+        var initiativeId = await InitiativeGruendenAsync(app, cookieLeitung, beitragId);
+
+        // Gegenbeispiel: Nicht-Leitung abschliessen -> 403.
+        var nichtLeitung = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/abschliessen", cookieMitglied));
+        Assert.Equal(HttpStatusCode.Forbidden, nichtLeitung.StatusCode);
+
+        // Gegenbeispiel: weiterfuehren aus aktiv -> 409.
+        var ausAktiv = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/weiterfuehren", cookieLeitung));
+        Assert.Equal(HttpStatusCode.Conflict, ausAktiv.StatusCode);
+
+        // Beispiel: Leitung, POST abschliessen ohne Inhalt -> 200, zustand = abgeschlossen.
+        var abschluss = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/abschliessen", cookieLeitung));
+        Assert.Equal(HttpStatusCode.OK, abschluss.StatusCode);
+        using (var dokument = JsonDocument.Parse(await abschluss.Content.ReadAsStringAsync()))
+        {
+            Assert.Equal("abgeschlossen", dokument.RootElement.GetProperty("zustand").GetString());
+        }
+
+        // Beispiel: danach POST weiterfuehren ohne Inhalt -> 200, zustand = aktiv.
+        var weiter = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/weiterfuehren", cookieLeitung));
+        Assert.Equal(HttpStatusCode.OK, weiter.StatusCode);
+        using (var dokument = JsonDocument.Parse(await weiter.Content.ReadAsStringAsync()))
+        {
+            Assert.Equal("aktiv", dokument.RootElement.GetProperty("zustand").GetString());
+        }
+
+        // Beispiel: bei vorhandenem Ergebnisbeitrag sendet die Seite ergebnis_beitrag_id mit.
+        var text = "Die Initiative hat den Platz erfolgreich begruent.";
+        var ergebnis = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/ergebnis", cookieLeitung,
+            new
+            {
+                text,
+                vorschau_bestaetigt_am = DateTimeOffset.UtcNow,
+                idempotenz_schluessel = "ergebnis-" + Guid.NewGuid()
+            }));
+        Assert.Equal(HttpStatusCode.Created, ergebnis.StatusCode);
+        Guid ergebnisBeitragId;
+        using (var dokument = JsonDocument.Parse(await ergebnis.Content.ReadAsStringAsync()))
+        {
+            ergebnisBeitragId = dokument.RootElement.GetProperty("beitrag_id").GetGuid();
+        }
+
+        var abschlussMitErgebnis = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/abschliessen", cookieLeitung,
+            new { ergebnis_beitrag_id = ergebnisBeitragId }));
+        Assert.Equal(HttpStatusCode.OK, abschlussMitErgebnis.StatusCode);
+        using (var dokument = JsonDocument.Parse(await abschlussMitErgebnis.Content.ReadAsStringAsync()))
+        {
+            Assert.Equal("abgeschlossen", dokument.RootElement.GetProperty("zustand").GetString());
+        }
+    }
+
+    [Fact]
+    public async Task LeitungsbereichNurFuerDieLeitung()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var initiativeHtml = await app.Client.GetStringAsync("/initiative.html");
+        Assert.Contains("initiative && initiative.leitung === true", initiativeHtml);
+        Assert.Contains("Vorschau anzeigen", initiativeHtml);
+        Assert.Contains("Ergebnis veröffentlichen", initiativeHtml);
+        Assert.Contains("Öffentlich sichtbar ist nur dieser Text; die Gruppe bleibt intern.", initiativeHtml);
+        Assert.Contains("Initiative abschließen", initiativeHtml);
+        Assert.Contains("Weiterführen", initiativeHtml);
+        Assert.Contains("initiative.zustand === 'abgeschlossen'", initiativeHtml);
+
+        var initiativeJs = await app.Client.GetStringAsync("/initiative.js");
+        Assert.Contains("vorschau_bestaetigt_am", initiativeJs);
+        Assert.Contains("idempotenz_schluessel", initiativeJs);
+        Assert.Contains("ergebnis_beitrag_id", initiativeJs);
+        Assert.Contains("'/ergebnis'", initiativeJs);
+        Assert.Contains("'/abschliessen'", initiativeJs);
+        Assert.Contains("'/weiterfuehren'", initiativeJs);
+        Assert.Contains("randomUUID", initiativeJs);
+        Assert.DoesNotContain("localStorage", initiativeJs, StringComparison.Ordinal);
+        Assert.DoesNotContain("innerHTML", initiativeJs, StringComparison.Ordinal);
+        Assert.DoesNotContain("window.confirm", initiativeJs, StringComparison.Ordinal);
+        Assert.DoesNotContain("http://", initiativeJs, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("https://", initiativeJs, StringComparison.OrdinalIgnoreCase);
+
+        // Gast und Mitglied sehen den Leitungsbereich nicht: der Bereich haengt an leitung === true.
+        var gast = await app.Client.GetAsync($"{Basis}/initiativen/{Guid.NewGuid()}");
+        Assert.Equal(HttpStatusCode.NotFound, gast.StatusCode);
     }
 }

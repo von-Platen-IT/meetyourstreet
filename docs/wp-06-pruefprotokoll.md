@@ -838,3 +838,43 @@ Rückmeldung des Agenten in `BERICHT.md`; hier steht, was Hermes **selbst** nach
   `TAGESGRENZE = 40`, `HERMES-ZOOCODE.md` nennt 12 — Abweichung nur gemeldet, nicht angeglichen.
 - **Nächster Schritt:** Nachbesserungsauftrag **MYS-06-24** (die dokumentierte Schreibweise der Anfragefelder
   gilt; Prüfungen auf die Nutzlast der Oberfläche umstellen; zwei neue Prüffälle mit echter Sitzung).
+
+## MYS-06-24 · Nachbesserung — die dokumentierte Schreibweise der Anfragefelder gilt (M33, M37; A3/A8; aus MYS-06-23) — abgenommen am 27.12.2026
+
+- **Kopfzeilen:** `AUFTRAG.md` und `BERICHT.md` trugen dieselbe Kennung MYS-06-24; Bericht `FERTIG`,
+  blockierende Frage „keine“.
+- **Änderungsumfang:** `find -newermt "2026-12-27 04:00"` über den Baum zeigte im Fenster des Pakets
+  (05:20–05:27) genau `src/Mys.Web/InitiativeEndpunkte.cs`, `src/Mys.Web/KontaktEndpunkte.cs`,
+  `tests/Mys.Tests/InitiativeEndpunktTests.cs`, `InitiativeErgebnisEndpunktTests.cs`,
+  `TerminwahlEndpunktTests.cs`, `TerminwahlFreigabeEndpunktTests.cs`, `KontaktEndpunktTests.cs`,
+  `OberflaecheTests.cs`, `docs/01-mys-schnittstelle.md`, `AGENTS.md` sowie die Hermes-eigenen Dateien
+  `AUFTRAG.md`, `BERICHT.md`, `docs/entscheidungen.md`, `docs/wp-06-pruefprotokoll.md` — genau die erlaubte
+  Liste. Die Oberfläche (`*.html`, `*.js`) blieb unberührt; kein Eintrag unter `scripts/`.
+- **Bau:** `dotnet build Mys.slnx` — 0 Warnungen, 0 Fehler (19,5 s).
+- **Prüflauf:** `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank (Container `mys-mys-db-1`, Port
+  5435, Passwort vorher per `ALTER USER` gesetzt) — **338 gesamt, 338 erfolgreich, 0 fehlgeschlagen, 0
+  übersprungen** (3m 46s). Der Bericht nennt genau diese Zahlen; gegenüber dem vorigen Stand (336) kamen
+  **zwei** Prüfungen hinzu (`InitiativgruendenNimmtDieNutzlastDerOberflaeche` in `OberflaecheTests.cs`,
+  `NachrichtSendenNimmtDieNutzlastDerOberflaeche` in `KontaktEndpunktTests.cs`).
+- **Gegenprobe Code:** `InitiativeGruendenAnfrage` trägt jetzt `[property: JsonPropertyName("ursprung_beitrag_id")]`,
+  `("titel")`, `("ziel")`, `InitiativeAbschliessenAnfrage` `("ergebnis_beitrag_id")`, `NachrichtSendenAnfrage`
+  `("text")`, `("idempotenz_schluessel")` — genau die in `docs/01` und `uistructure.md` genannten Namen
+  (E-MYS-83). Wege, Antwortcodes und Antwortfelder sind unverändert.
+- **Gegenprobe Prüfungen:** die Nutzlasten in `InitiativeEndpunktTests.cs` (8× `ursprung_beitrag_id`, 3×
+  `ergebnis_beitrag_id`), `InitiativeErgebnisEndpunktTests.cs` (2×), `TerminwahlEndpunktTests.cs` (1×),
+  `TerminwahlFreigabeEndpunktTests.cs` (1×) und `KontaktEndpunktTests.cs` (2× `idempotenz_schluessel`) senden
+  die dokumentierte Schreibweise; die beiden neuen Prüffälle führen Beispiel (dokumentierte Schreibweise →
+  `201` mit `initiativeId` bzw. `nachrichtId`+`sequenz`) und Gegenbeispiel (camelCase → `400`) mit echter
+  Sitzung und genau der Nutzlast der Seite.
+- **Gegenprobe Unterlagen:** `docs/01-mys-schnittstelle.md` Kopf **Fassung 0.11**, **Stand 27.12.2026**; neuer
+  Satz „Schreibweise der Anfragefelder“ in § 1; die Zeile „Konto anlegen“ nennt statt `idempotenz_schluessel`
+  „kein Idempotenzschlüssel; doppelte E-Mail → `409`“ (E-MYS-84). `AGENTS.md` trägt unter „Abschluss je Paket“
+  die neue Zeile zur Nutzlast der Oberfläche.
+- **Kleiner Mangel (gebündelt in MYS-06-25):** in der Zeile „Konto anlegen“ in `docs/01` steht in der Spalte
+  „Wiederholung“ noch „gleicher Schlüssel + gleicher Inhalt → dasselbe Konto“, obwohl die Zeile jetzt „kein
+  Idempotenzschlüssel“ sagt — der Rest der Zeile wurde nicht mitgezogen (der Auftrag hatte nur die Spalte
+  „Eingabe“ benannt).
+- **Zählerstand:** `state.json` meldet für den 27.12.2026 **19** automatische Starts; das VM-Skript führt
+  `TAGESGRENZE = 40`, `HERMES-ZOOCODE.md` nennt 12 — Abweichung erneut nur gemeldet, nicht angeglichen.
+- **Nächster Schritt:** Folgeauftrag **MYS-06-25** (A10 Teil 2 — die Leitungswerkzeuge: Ergebnis
+  veröffentlichen mit Vorschau, abschließen, weiterführen).

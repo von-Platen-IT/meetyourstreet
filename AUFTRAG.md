@@ -1,100 +1,94 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-06-24
+Kennung: MYS-06-25
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-06 · Teil 24: Nachbesserung — die dokumentierte Schreibweise der Anfragefelder gilt
+## WP-06 · Teil 25: A10 „Initiative“ (Teil 2) — die Leitungswerkzeuge: Ergebnis veröffentlichen, abschließen, weiterführen
 
-Rolle: Dienst und Prüfungen. Die **Oberfläche bleibt unverändert** (sie sendet bereits die richtigen
-Feldnamen; der Dienst nimmt sie nur nicht an).
+Rolle: Oberfläche (A10) und Prüfungen. Der **Dienst ist fertig** — die Endpunkte
+`POST /api/mys/v1/initiativen/{initiative_id}/ergebnis`, `…/abschliessen` und `…/weiterfuehren` stehen
+(`InitiativeEndpunkte.cs`, `InitiativeAblaeufe.cs`, `InitiativeErgebnisAblaeufe.cs`); dieser Auftrag baut
+**nur** die Oberfläche und die Prüfungen dazu. Es wird **kein** Dienstcode geändert.
 
-Teil 23 (MYS-06-23) ist geprüft und **vollständig** übernommen: A10 „Initiative“ liest öffentlich, Beitritt
-und Austritt sind bedienbar. **336 Prüffälle grün** (von Hermes selbst reproduziert: `dotnet build Mys.slnx`
-0 Warnungen/0 Fehler; `dotnet test --solution Mys.slnx` 336 gesamt, 336 erfolgreich, 0 übersprungen).
+Teil 24 (MYS-06-24) ist geprüft und übernommen: die dokumentierte Schreibweise der Anfragefelder gilt,
+**338 Prüffälle grün** (von Hermes selbst reproduziert: `dotnet build Mys.slnx` 0 Warnungen/0 Fehler;
+`dotnet test --solution Mys.slnx` 338 gesamt, 338 erfolgreich, 0 übersprungen).
 
-**Befund aus der Prüfung — zwei echte Mängel mit derselben Ursache.** Drei Anfrage-Records tragen kein
-`[property: JsonPropertyName(…)]`; damit gilt die Standard-Schreibweise des Dienstes (camelCase), die
-Oberfläche sendet aber die in `docs/01-mys-schnittstelle.md` und `uistructure.md` genannten Namen:
-
-| Weg | Was die Seite sendet | Was der Dienst verlangt | Wirkung heute |
-|---|---|---|---|
-| A3 „Initiative gründen“ (`beitrag.js`, Zeile 394) | `ursprung_beitrag_id` | `ursprungBeitragId` | `400` „ursprung_beitrag_id ist Pflicht.“ |
-| A8 „Nachricht senden“ (`gespraeche.js`, Zeile 370) | `idempotenz_schluessel` | `idempotenzSchluessel` | `400` „Text und Idempotenzschluessel sind noetig.“ |
-
-**Belegt, nicht vermutet:** der Dienst antwortet camelCase (die Prüfungen lesen `initiativeId` aus
-`InitiativeAntwort`); ein Probelauf mit den Web-Standardeinstellungen (`JsonSerializerDefaults.Web`) bindet
-`{"ursprung_beitrag_id":…}` zu `NULL` und `{"ursprungBeitragId":…}` richtig; nichts im Projekt überschreibt
-die JSON-Einstellungen (`grep` nach `JsonOptions`, `NamingPolicy`, `SerializerOptions` in `src/Mys.Api` und
-`src/Mys.Web` findet nur `HttpRwiZugriff.cs`). Die bisherigen Prüfungen konnten das nicht sehen: die
-Oberflächen-Prüfungen lesen nur den Quelltext der Seiten, die Endpunkt-Prüfungen senden camelCase.
-
-Die Entscheidungen für dieses Paket stehen in **E-MYS-83** und **E-MYS-84** in `docs/entscheidungen.md` —
-dort bereits protokolliert, **nicht** ändern.
+**Ziel:** Die Leitung einer Initiative kann auf der A10-Seite das öffentliche **Ergebnis veröffentlichen**
+(mit Vorschau-Bestätigung, E29), die Initiative **abschließen** und eine abgeschlossene Initiative
+**weiterführen**. Die Entscheidungen stehen in **E-MYS-85, E-MYS-86, E-MYS-87** in `docs/entscheidungen.md`
+— dort bereits protokolliert, **nicht** ändern.
 
 **Erlaubte Änderungen (nur diese Dateien):**
 
-1. `src/Mys.Web/InitiativeEndpunkte.cs` — `InitiativeGruendenAnfrage` und `InitiativeAbschliessenAnfrage`
-   bekommen je Feld ein `[property: JsonPropertyName(…)]` in der dokumentierten Schreibweise:
-   `ursprung_beitrag_id`, `titel`, `ziel` sowie `ergebnis_beitrag_id` (Muster: `BeitragAnlegenAnfrage` in
-   `BeitragEndpunkte.cs`). Wege, Antwortcodes und Antwortfelder bleiben **unverändert**.
-2. `src/Mys.Web/KontaktEndpunkte.cs` — `NachrichtSendenAnfrage` bekommt
-   `[property: JsonPropertyName("text")]` und `[property: JsonPropertyName("idempotenz_schluessel")]`.
-   Sonst nichts an dieser Datei.
-3. Prüfungen auf die Nutzlast der Oberfläche umstellen — **nur die Nutzlasten**, keine Umbauten; lokale
-   Variablennamen dürfen bleiben, wie sie sind:
-   - `tests/Mys.Tests/InitiativeEndpunktTests.cs` — 11 Stellen: `ursprungBeitragId` → `ursprung_beitrag_id`
-     (Zeilen 211, 254, 260, 266, 455, 588, 603, 618) und `ergebnisBeitragId` → `ergebnis_beitrag_id`
-     (Zeilen 383, 389, 400).
-   - `tests/Mys.Tests/InitiativeErgebnisEndpunktTests.cs` — Zeilen 238 (`ursprung_beitrag_id`) und 386
-     (`ergebnis_beitrag_id`).
-   - `tests/Mys.Tests/TerminwahlEndpunktTests.cs` — Zeile 233 (`ursprung_beitrag_id`).
-   - `tests/Mys.Tests/TerminwahlFreigabeEndpunktTests.cs` — Zeile 237 (`ursprung_beitrag_id`).
-   - `tests/Mys.Tests/KontaktEndpunktTests.cs` — Zeilen 266 und 399 (`idempotenz_schluessel`).
-   - `tests/Mys.Tests/OberflaecheTests.cs` Zeile 882 sendet bereits `ursprung_beitrag_id` und bleibt.
-4. Zwei neue Prüffälle mit Beispiel und Gegenbeispiel (echte Sitzung, **genau** die Nutzlast der Seite):
-   a. `tests/Mys.Tests/OberflaecheTests.cs` — `InitiativgruendenNimmtDieNutzlastDerOberflaeche`:
-      `POST /api/mys/v1/initiativen` mit `{ ursprung_beitrag_id = <eigener veröffentlichter Beitrag>,
-      titel, ziel }` → `201` mit `initiativeId`; **Gegenbeispiel:** derselbe Aufruf mit
-      `{ ursprungBeitragId = … }` → `400`. Muster: `InitiativeGruendenOberflaeche_A3`,
-      `VeroeffentlichtenBeitragAnlegenAsync`, `MitCookie`.
-   b. `tests/Mys.Tests/KontaktEndpunktTests.cs` — `NachrichtSendenNimmtDieNutzlastDerOberflaeche`:
-      `POST /api/mys/v1/gespraeche/{id}/nachrichten` mit `{ text, idempotenz_schluessel }` → `201` mit
-      `nachrichtId` und `sequenz`; **Gegenbeispiel:** `{ text, idempotenzSchluessel }` → `400`.
-      Muster: `GespraechStartenAsync`.
-5. `docs/01-mys-schnittstelle.md` — Kopf **Fassung 0.11**, **Stand 27.12.2026**:
-   - in der Einleitung ein Satz zur Schreibweise: „Anfragefelder tragen die hier genannten Namen in
-     Kleinschreibung mit Unterstrich (`ursprung_beitrag_id`, `ergebnis_beitrag_id`, `idempotenz_schluessel`);
-     die abweichende Schreibweise ohne Unterstrich wird nicht angenommen (`400`).“
-   - in der Zeile **„Konto anlegen“** den Teil `idempotenz_schluessel` **entfernen** und stattdessen
-     „kein Idempotenzschlüssel; doppelte E-Mail → `409`“ nennen (der Dienst führt beim Anlegen keine
-     Idempotenz — E-MYS-84). Alle übrigen Zeilen bleiben unverändert.
-6. `AGENTS.md` — **eine** Zeile unter „Abschluss je Paket“: „Prüffälle, die einen Weg der Oberfläche
-   abdecken, senden genau die Nutzlast, die die Seite sendet (Feldnamen aus dem JavaScript), nicht eine
-   eigene Schreibweise — sonst prüft der Prüffall einen anderen Weg als den ausgelieferten.“ Sonst nichts
-   an `AGENTS.md`.
+1. `src/Mys.Web/wwwroot/initiative.html` und `src/Mys.Web/wwwroot/initiative.js` — ein **Leitungsbereich**,
+   der **nur** bei `initiative.leitung === true` erscheint:
+   - **Ergebnis veröffentlichen (zweistufig, E-MYS-85):** Textfeld + Knopf „Vorschau anzeigen“; die Vorschau
+     zeigt den Text so, wie er öffentlich erscheint, mit dem Hinweis „Öffentlich sichtbar ist nur dieser Text;
+     die Gruppe bleibt intern.“ und dem Knopf „Ergebnis veröffentlichen“, der
+     `POST /api/mys/v1/initiativen/{initiative_id}/ergebnis` mit `{ text, vorschau_bestaetigt_am,
+     idempotenz_schluessel }` sendet. `vorschau_bestaetigt_am` = Zeitpunkt der Bestätigung als ISO-Zeichenkette;
+     `idempotenz_schluessel` per `crypto.randomUUID()` je Formularsitzung (Muster aus `beitrag.js` Zeile 543 /
+     `schreiben.js` Zeile 79, mit Rückfall wie dort). `201`/`200` → Meldung „Das Ergebnis ist veröffentlicht.“,
+     Seite neu lesen, „Zum Ergebnis“ erscheint.
+   - **Abschließen (E-MYS-86):** Knopf „Initiative abschließen“ sendet `POST …/abschliessen`; ist bereits ein
+     Ergebnisbeitrag vorhanden (`ergebnis_beitrag_id` aus der Leseantwort), mit `{ ergebnis_beitrag_id }`, sonst
+     ohne Inhalt; `200` → Seite neu lesen (`zustand = abgeschlossen`).
+   - **Weiterführen (E-MYS-86):** Knopf „Weiterführen“ **nur** bei `zustand === 'abgeschlossen'`, sendet
+     `POST …/weiterfuehren` ohne Inhalt; `200` → Seite neu lesen (`zustand = aktiv`).
+   - Fehler wie gehabt in einfacher Sprache mit technischem Code klein darunter (M16); `401` → `/anmelden.html`;
+     `403` → der passende Leitungssatz; `409` → „Das ist im aktuellen Zustand nicht möglich.“
+   - **Unverändert:** der bestehende Lese-, Beitritts- und Austrittsbereich; **kein** `localStorage`, kein
+     `innerHTML`, kein `window.confirm`, keine absolute Adresse; Helfer aus `app.js` (`window.Mys`).
+2. `uistructure.md` — Kopf **Fassung 0.20**, **Stand 27.12.2026**:
+   - neuer Abschnitt **§ 17.9 „Leitungswerkzeuge“** im Aufbau von § 17.1–17.8 (Zweck/Zugriff nur Leitung;
+     Skizze; Reihenfolge; Datenbindungen mit `text`, `vorschau_bestaetigt_am`, `idempotenz_schluessel` bzw.
+     `ergebnis_beitrag_id`; Rechte/Sichtbarkeit mit dem Hinweis „Öffentlich sichtbar ist nur der freigegebene
+     Ergebnistext; die Gruppe bleibt intern.“; Zustände `201`/`200` Ergebnis, `200` abgeschlossen, `200`
+     weitergeführt, `403`/`409`; Tastatur/Fokus).
+   - § 17.4: die Zeile „Nicht zu diesem Abschnitt gehörig …“ anpassen — Ergebnis-Formular, `abschliessen` und
+     `weiterfuehren` gehören jetzt zu § 17.9.
+   - § 17.6: die Leitung darf das Ergebnis verfassen und abschließen (Quelle: `docs/01` Zeilen 76–78).
+   - § 11 und § 4–§ 16 inhaltlich unverändert.
+3. `docs/01-mys-schnittstelle.md` — Kopf **Fassung 0.12**, **Stand 27.12.2026**: in den Zeilen „Ergebnis
+   veröffentlichen“, „Initiative abschließen“ und „Initiative weiterführen“ (76–78) die Eingabefelder nennen
+   (`text`, `vorschau_bestaetigt_am`, `idempotenz_schluessel` bzw. `ergebnis_beitrag_id`); Wege, Antwortcodes
+   und Antwortfelder bleiben **unverändert**. Sonst nichts an dieser Datei.
+4. `tests/Mys.Tests/OberflaecheTests.cs` — neue Prüffälle mit **echter Sitzung** und **genau** der Nutzlast der
+   Seite (Feldnamen aus dem JavaScript; Regel aus `AGENTS.md`, Abschnitt „Abschluss je Paket“); je Beispiel und
+   Gegenbeispiel:
+   - `ErgebnisVeroeffentlichenNimmtDieNutzlastDerOberflaeche`: Leitung, `{ text, vorschau_bestaetigt_am,
+     idempotenz_schluessel }` → `201` mit `beitrag_id`; **Gegenbeispiel:** ohne `vorschau_bestaetigt_am` →
+     `400`; Nicht-Leitung → `403`; unbekannte Initiative → `404`.
+   - `InitiativeAbschliessenUndWeiterfuehrenUeberDieOberflaeche`: Leitung, `POST …/abschliessen` → `200`,
+     `zustand = abgeschlossen`; danach `POST …/weiterfuehren` → `200`, `zustand = aktiv`; **Gegenbeispiel:**
+     `weiterfuehren` aus `aktiv` → `409`; Nicht-Leitung `abschliessen` → `403`.
+   - `LeitungsbereichNurFuerDieLeitung`: die ausgelieferte A10-Seite enthält die Leitungsbereich-Bausteine nur
+     hinter `leitung` (Quelltext-Prüfung wie `InitiativeOberflaeche_A10`); Gast/Mitglied sehen sie nicht.
+   Muster: `InitiativeGruendenOberflaeche_A3`, `VeroeffentlichtenBeitragAnlegenAsync`,
+   `RegistriereUeberEndpunktAsync`, `MeldeAnAsync(geraet:)`, `MitCookie`.
 
 **Abnahme (jeder Fall Beispiel und Gegenbeispiel):**
 
 | Fall | Beispiel | Gegenbeispiel |
 |---|---|---|
-| Gründen | echte Sitzung, eigener veröffentlichter Beitrag, Nutzlast `{ ursprung_beitrag_id, titel, ziel }` → `201` mit `initiativeId` | `{ ursprungBeitragId, … }` → `400`; ohne Sitzung weiterhin `401`; fremder oder unveröffentlichter Beitrag → `403` |
-| Nachricht | aktiver Teilnehmer, `{ text, idempotenz_schluessel }` → `201` mit `nachrichtId` und `sequenz` | `{ text, idempotenzSchluessel }` → `400`; kein aktiver Teilnehmer → `403` |
-| Abschließen | Leitung, `{ ergebnis_beitrag_id }` mit eigenem veröffentlichten Beitrag → `200`, `zustand = abgeschlossen` | fremder Entwurf als Ergebnisbeitrag → `403`; unbekannte Kennung → `404`; Feld ohne Unterstrich → `400` |
-| Unterlagen | `docs/01` Fassung 0.11 mit dem Schreibweise-Satz und der berichtigten Zeile „Konto anlegen“; `AGENTS.md` mit der neuen Zeile | keine Datei außerhalb der Liste angefasst; Wege, Antwortcodes und Antwortfelder unverändert |
-| Frühere Pakete bleiben | MYS-06-23 und alle früheren Pakete funktionieren unverändert | `uistructure.md`, `datastructure.md`, `README.md`, `db/mys-schema.sql` und die Oberfläche (`*.html`, `*.js`) bleiben unverändert |
+| Ergebnis | Leitung, `{ text, vorschau_bestaetigt_am, idempotenz_schluessel }` → `201` mit `beitrag_id`; Wiederholung mit gleichem Schlüssel und Text → `200` | ohne `vorschau_bestaetigt_am` → `400`; Nicht-Leitung → `403`; unbekannte Initiative → `404` |
+| Abschließen | Leitung, `POST …/abschliessen` → `200`, `zustand = abgeschlossen`; bei vorhandenem Ergebnisbeitrag sendet die Seite `ergebnis_beitrag_id` mit | Nicht-Leitung → `403`; unbekannte Kennung → `404` |
+| Weiterführen | Leitung, `POST …/weiterfuehren` aus `abgeschlossen` → `200`, `zustand = aktiv` | aus `aktiv` → `409`; Nicht-Leitung → `403` |
+| Oberfläche | Leitungsbereich nur bei `leitung: true`; kein `localStorage`/`innerHTML`/`window.confirm`/absolute Adresse | Gast und Mitglied sehen den Leitungsbereich nicht; Lese-, Beitritts- und Austrittsbereich unverändert |
+| Unterlagen | `uistructure.md` Fassung 0.20 mit § 17.9; `docs/01` Fassung 0.12 mit den genannten Feldern | keine Datei außerhalb der Liste angefasst; Wege, Antwortcodes und Antwortfelder unverändert |
+| Frühere Pakete bleiben | MYS-06-24 und alle früheren Pakete funktionieren unverändert | `datastructure.md`, `README.md`, `db/mys-schema.sql`, `abbildung-rwi.md`, die übrigen `*.html`/`*.js` und `src/**` bleiben unverändert |
 
-**Ausgeschlossen:** keine Änderung an der Oberfläche (`*.html`, `*.js`), an `uistructure.md`,
+**Ausgeschlossen:** keine Änderung am Dienst (`src/Mys.Web/*.cs`, `src/Mys.Data/**`, `src/Mys.Core/**`), kein
+neuer Endpunkt, keine neue Tabelle, keine Schema- oder Migrationsänderung; keine Änderung an
 `datastructure.md`, `README.md`, `abbildung-rwi.md`, `db/mys-schema.sql`, `docs/entscheidungen.md`,
-`docs/wp-06-pruefprotokoll.md`, `KontoEndpunkte.cs` (die Zeile „Konto anlegen“ wird nur in `docs/01`
-richtiggestellt, nicht im Code); kein neuer Endpunkt, keine neue Tabelle, keine Schema- oder
-Migrationsänderung; keine Umbenennung von Wegen oder Antwortfeldern; kein SignalR, kein RWI-Aufruf;
-keine Git-Befehle, keine fremden Server. Nur bei echt offener fachlicher Frage selbst entscheiden und in
+`docs/wp-06-pruefprotokoll.md`; kein SignalR, kein RWI-Aufruf; keine Git-Befehle, keine fremden Server; kein
+Eintrag unter `scripts/`. Nur bei echt offener fachlicher Frage selbst entscheiden und in
 `docs/entscheidungen.md` protokollieren.
 
 **Prüfung am Ende:** `dotnet build Mys.slnx`; `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank
 (Container `mys-mys-db-1`, Port 5435). Die Rolle `mys` hat oft kein nutzbares Passwort — vor dem Lauf selbst
 setzen: `docker exec mys-mys-db-1 psql -U mys -d postgres -c "ALTER USER mys PASSWORD '<wert>';"` und genau
-diesen Wert in `MYS_TEST_CONNECTION` verwenden. Derzeit sind 336 Prüffälle grün; die zwei neuen kommen hinzu
-(erwartet **338**). Ausgelassene Tests getrennt melden. Bericht in `BERICHT.md` mit Kennung **MYS-06-24**,
-danach Stopp.
+diesen Wert in `MYS_TEST_CONNECTION` verwenden. Derzeit sind 338 Prüffälle grün; die neuen kommen hinzu.
+Ausgelassene Tests getrennt melden. Bericht in `BERICHT.md` mit Kennung **MYS-06-25**, danach Stopp.

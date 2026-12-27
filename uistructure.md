@@ -1,6 +1,6 @@
 # MeetYourStreet · uistructure.md
 
-**Fassung:** 0.19 · **Stand:** 27.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
+**Fassung:** 0.20 · **Stand:** 27.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
 
 **Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3, A4, A6, A8, A9, A10 und A11 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
 
@@ -839,7 +839,7 @@ Nur lesend: kein Anlegen, Bearbeiten oder Zuordnen eines Themas aus A7 heraus; d
 | 5 | „Austritt“ | Nur für Mitglieder; sendet `DELETE /api/mys/v1/initiativen/{initiative_id}/mitglieder/{konto_id}` mit der **eigenen** `konto_id` aus `GET /api/mys/v1/konto`, `204` |
 | 6 | „Erneut versuchen“ | Lädt die Initiativseite erneut |
 
-**Nicht** zu diesem Abschnitt gehörig: Mitgliederliste, Mitgliederzahl, Terminwahl, Ergebnis-Formular sowie `abschliessen` und `weiterfuehren` (Teil 2). Keine Konto-Kennung nach außen.
+**Nicht** zu diesem Abschnitt gehörig: Mitgliederliste, Mitgliederzahl, Terminwahl. Das Ergebnis-Formular sowie `abschliessen` und `weiterfuehren` gehören jetzt zu § 17.9. Keine Konto-Kennung nach außen.
 
 ### 17.5 Datenbindungen
 
@@ -853,6 +853,7 @@ Nur lesend: kein Anlegen, Bearbeiten oder Zuordnen eines Themas aus A7 heraus; d
 
 - Gast: liest A10 ohne Konto und ohne Installation; kein Sitzungsfilter; `mitglied` und `leitung` sind `false`.
 - Nachbar mit bestätigter Ortszugehörigkeit: tritt bei und tritt aus; ohne Bestätigung `403`.
+- Leitung: darf das Ergebnis verfassen und die Initiative abschließen sowie eine abgeschlossene Initiative weiterführen (Quelle: `docs/01` Zeilen 76–78); der Leitungsbereich erscheint nur bei `leitung: true` (§ 17.9).
 - Sichtbar: Titel, Ziel, Zustandssatz, Verweis auf Aushang und Ergebnis, Hinweis „Öffentlich sichtbar ist nur der Aushang; die Gruppe bleibt intern.“, Ort im Kopf, Zustand (mys/RWI).
 - Nicht sichtbar: Mitgliederliste, Mitgliederzahl, Konto-Kennung, interne Texte, Lesebestätigung, „schreibt gerade“, „zuletzt online“ (U8, M19).
 
@@ -876,3 +877,27 @@ Nur lesend: kein Anlegen, Bearbeiten oder Zuordnen eines Themas aus A7 heraus; d
 - Nichts nur bei Mausberührung sichtbar; Statusmeldungen auch für Tastatur und Screenreader verständlich angekündigt.
 - Bei 320 Pixeln kein horizontales Rollen; kein `localStorage`, kein `innerHTML`, kein `window.confirm`, keine absolute Adresse; Helfer aus `app.js` (`window.Mys`) benutzen.
 - **M48 Fremdeinbau:** A10 setzt keinen Quelltext des Wirts voraus und keine fremden Speicher voraus.
+
+### 17.9 Leitungswerkzeuge
+
+- **Zweck:** Die Leitung einer Initiative veröffentlicht das öffentliche Ergebnis (zweistufig mit Vorschau, E-MYS-85), schließt die Initiative ab und führt eine abgeschlossene Initiative weiter (E-MYS-86, E-MYS-87).
+- **Zugriff:** nur Leitung; der Bereich erscheint ausschließlich bei `leitung: true` aus der Leseantwort. Gast und Mitglied sehen ihn nicht. Der Dienst prüft bei jedem Zugriff (V4).
+- **Skizze (schmale Bildschirme):**
+  1. **Überschrift:** „Leitung“.
+  2. **Ergebnis:** Textfeld (`ergebnis-text`) und Knopf „Vorschau anzeigen“.
+  3. **Vorschau:** der eingegebene Text so, wie er öffentlich erscheint, mit dem Hinweis „Öffentlich sichtbar ist nur dieser Text; die Gruppe bleibt intern.“ und dem Knopf „Ergebnis veröffentlichen“.
+  4. **Aktionen:** „Initiative abschließen“; „Weiterführen“ nur bei `zustand = abgeschlossen`.
+  5. **Meldungen:** Erfolg und Fehler in einfacher Sprache mit technischem Code klein darunter (M16).
+- **Reihenfolge und Aktionen:**
+
+| Reihenfolge | Aktion | Wirkung |
+|---|---|---|
+| 1 | „Vorschau anzeigen“ | Prüft den Text (10–2.000 Zeichen), zeigt die Vorschau und setzt `vorschau_bestaetigt_am` (ISO-Zeitpunkt der Bestätigung) sowie `idempotenz_schluessel` (`crypto.randomUUID()` je Formularsitzung, Muster aus `beitrag.js`/`schreiben.js`) |
+| 2 | „Ergebnis veröffentlichen“ | Sendet `POST /api/mys/v1/initiativen/{initiative_id}/ergebnis` mit `{ text, vorschau_bestaetigt_am, idempotenz_schluessel }`; `201`/`200` → Meldung „Das Ergebnis ist veröffentlicht.“, Seite neu lesen, „Zum Ergebnis“ erscheint |
+| 3 | „Initiative abschließen“ | Sendet `POST /api/mys/v1/initiativen/{initiative_id}/abschliessen`; bei vorhandenem Ergebnisbeitrag mit `{ ergebnis_beitrag_id }` aus der Leseantwort, sonst ohne Inhalt; `200` → Seite neu lesen (`zustand = abgeschlossen`) |
+| 4 | „Weiterführen“ | Nur bei `zustand = abgeschlossen`; sendet `POST /api/mys/v1/initiativen/{initiative_id}/weiterfuehren` ohne Inhalt; `200` → Seite neu lesen (`zustand = aktiv`) |
+
+- **Datenbindungen:** `text`, `vorschau_bestaetigt_am`, `idempotenz_schluessel` beim Ergebnis; `ergebnis_beitrag_id` aus der Leseantwort beim Abschließen. Keine Fachlogik im Browser (U2).
+- **Rechte und Sichtbarkeit:** Öffentlich sichtbar ist nur der freigegebene Ergebnistext; die Gruppe bleibt intern. Der veröffentlichte Ergebnisbeitrag enthält keine Mitgliederliste, keine Mitgliederzahl, keine Konto-Kennung und keine internen Texte (E-MYS-87).
+- **Zustände:** `201`/`200` Ergebnis veröffentlicht; `200` abgeschlossen; `200` weitergeführt; `401` → `/anmelden.html`; `403` → passender Leitungssatz („Nur die Leitung kann das Ergebnis veröffentlichen.“ / „… abschließen.“ / „… weiterführen.“); `404` → „Diese Initiative gibt es nicht mehr.“; `409` → „Das ist im aktuellen Zustand nicht möglich.“; Netzfehler mit Rückfalltext.
+- **Tastatur/Fokus:** Ohne Maus bedienbar; Tab-Reihenfolge: Textfeld → „Vorschau anzeigen“ → „Ergebnis veröffentlichen“ → „Initiative abschließen“ → „Weiterführen“; Fokus deutlich sichtbar; Ziele ≥ 44 px; Statusmeldungen auch für Tastatur und Screenreader verständlich angekündigt; kein `localStorage`, kein `innerHTML`, kein `window.confirm`, keine absolute Adresse.

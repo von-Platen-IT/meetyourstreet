@@ -106,6 +106,57 @@
               <p class="small mb-0" x-text="beitrittFehlerCode ? 'Technischer Code: ' + beitrittFehlerCode : ''"></p>
             </div>
           </section>
+
+          <section class="mb-3" x-show="initiative && initiative.leitung === true">
+            <h2 class="h5">Leitung</h2>
+
+            <div class="mb-3">
+              <label class="form-label" for="ergebnis-text">Ergebnis der Initiative</label>
+              <textarea id="ergebnis-text" class="form-control" rows="4"
+                        x-model="ergebnisText" :disabled="ergebnisLaeuft"></textarea>
+              <button type="button" class="btn btn-outline-primary mt-2"
+                      :disabled="ergebnisLaeuft"
+                      @click="vorschauAnzeigen()">Vorschau anzeigen</button>
+            </div>
+
+            <div class="card mb-3" x-show="ergebnisVorschau">
+              <div class="card-body">
+                <h3 class="h6">Vorschau</h3>
+                <p class="mb-2" x-text="ergebnisVorschauText"></p>
+                <p class="small text-body-secondary">
+                  Öffentlich sichtbar ist nur dieser Text; die Gruppe bleibt intern.
+                </p>
+                <button type="button" class="btn btn-primary"
+                        :disabled="ergebnisLaeuft"
+                        @click="ergebnisVeroeffentlichen()">Ergebnis veröffentlichen</button>
+              </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-outline-secondary"
+                      :disabled="leitungLaeuft"
+                      @click="abschliessenSenden()">Initiative abschließen</button>
+              <button type="button" class="btn btn-outline-secondary"
+                      x-show="initiative && initiative.zustand === 'abgeschlossen'"
+                      :disabled="leitungLaeuft"
+                      @click="weiterfuehrenSenden()">Weiterführen</button>
+            </div>
+
+            <div class="alert alert-success mt-3" role="status" x-show="ergebnisMeldung">
+              <p class="mb-0" x-text="ergebnisMeldung"></p>
+            </div>
+            <div class="alert alert-danger mt-3" role="alert" x-show="ergebnisFehlerText">
+              <p class="mb-1" x-text="ergebnisFehlerText"></p>
+              <p class="small mb-0" x-text="ergebnisFehlerCode ? 'Technischer Code: ' + ergebnisFehlerCode : ''"></p>
+            </div>
+            <div class="alert alert-success mt-3" role="status" x-show="leitungMeldung">
+              <p class="mb-0" x-text="leitungMeldung"></p>
+            </div>
+            <div class="alert alert-danger mt-3" role="alert" x-show="leitungFehlerText">
+              <p class="mb-1" x-text="leitungFehlerText"></p>
+              <p class="small mb-0" x-text="leitungFehlerCode ? 'Technischer Code: ' + leitungFehlerCode : ''"></p>
+            </div>
+          </section>
         </div>
       </section>
     </main>

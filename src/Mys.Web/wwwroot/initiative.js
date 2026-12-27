@@ -38,6 +38,19 @@
         beitrittMeldung: '',
         beitrittFehlerText: '',
         beitrittFehlerCode: '',
+        ergebnisText: '',
+        ergebnisVorschau: false,
+        ergebnisVorschauText: '',
+        ergebnisVorschauBestaetigtAm: '',
+        ergebnisSchluessel: '',
+        ergebnisLaeuft: false,
+        ergebnisMeldung: '',
+        ergebnisFehlerText: '',
+        ergebnisFehlerCode: '',
+        leitungLaeuft: false,
+        leitungMeldung: '',
+        leitungFehlerText: '',
+        leitungFehlerCode: '',
 
         async init() {
           this.dunkel = Mys.leseThema() === 'dark';
@@ -290,6 +303,188 @@
           var fehler = await Mys.fehlerAus(antwort);
           this.beitrittFehlerText = fehler.text;
           this.beitrittFehlerCode = fehler.code;
+        },
+
+        schluesselErzeugen() {
+          if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+            return window.crypto.randomUUID();
+          }
+          var bytes = new Uint8Array(16);
+          window.crypto.getRandomValues(bytes);
+          bytes[6] = (bytes[6] & 0x0f) | 0x40;
+          bytes[8] = (bytes[8] & 0x3f) | 0x80;
+          var hex = [];
+          for (var i = 0; i < 16; i++) {
+            hex.push((bytes[i] + 0x100).toString(16).slice(1));
+          }
+          return hex[0] + hex[1] + hex[2] + hex[3] + '-'
+            + hex[4] + hex[5] + '-'
+            + hex[6] + hex[7] + '-'
+            + hex[8] + hex[9] + '-'
+            + hex[10] + hex[11] + hex[12] + hex[13] + hex[14] + hex[15];
+        },
+
+        vorschauAnzeigen() {
+          var text = (this.ergebnisText || '').trim();
+          this.ergebnisMeldung = '';
+          this.ergebnisFehlerText = '';
+          this.ergebnisFehlerCode = '';
+          if (text.length < 10 || text.length > 2000) {
+            this.ergebnisVorschau = false;
+            this.ergebnisFehlerText = 'Der Ergebnistext muss zwischen 10 und 2.000 Zeichen lang sein.';
+            this.ergebnisFehlerCode = '400';
+            return;
+          }
+          this.ergebnisVorschauText = text;
+          this.ergebnisVorschauBestaetigtAm = new Date().toISOString();
+          if (!this.ergebnisSchluessel) {
+            this.ergebnisSchluessel = this.schluesselErzeugen();
+          }
+          this.ergebnisVorschau = true;
+        },
+
+        async ergebnisVeroeffentlichen() {
+          if (this.ergebnisLaeuft || !this.initiative) {
+            return;
+          }
+          this.ergebnisLaeuft = true;
+          this.ergebnisMeldung = '';
+          this.ergebnisFehlerText = '';
+          this.ergebnisFehlerCode = '';
+          try {
+            var antwort = await fetch(
+              Mys.API_BASIS + '/initiativen/' + encodeURIComponent(this.initiativeId) + '/ergebnis',
+              {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  text: this.ergebnisVorschauText,
+                  vorschau_bestaetigt_am: this.ergebnisVorschauBestaetigtAm,
+                  idempotenz_schluessel: this.ergebnisSchluessel
+                })
+              });
+            if (antwort.status === 201 || antwort.status === 200) {
+              this.ergebnisMeldung = 'Das Ergebnis ist veröffentlicht.';
+              this.ergebnisVorschau = false;
+              this.ergebnisText = '';
+              this.ergebnisVorschauText = '';
+              this.ergebnisVorschauBestaetigtAm = '';
+              this.ergebnisSchluessel = '';
+              await this.initiativeLaden(true);
+              return;
+            }
+            await this.leitungFehlerAus(antwort, 'ergebnis');
+          } catch (e) {
+            this.ergebnisFehlerText = 'Das Ergebnis konnte nicht veröffentlicht werden. Bitte prüfe deine Verbindung und versuche es noch einmal.';
+            this.ergebnisFehlerCode = 'netz';
+          } finally {
+            this.ergebnisLaeuft = false;
+          }
+        },
+
+        async abschliessenSenden() {
+          if (this.leitungLaeuft || !this.initiative) {
+            return;
+          }
+          this.leitungLaeuft = true;
+          this.leitungMeldung = '';
+          this.leitungFehlerText = '';
+          this.leitungFehlerCode = '';
+          try {
+            var anfrage = { method: 'POST', headers: { 'Accept': 'application/json' } };
+            if (this.initiative.ergebnis_beitrag_id) {
+              anfrage.headers['Content-Type'] = 'application/json';
+              anfrage.body = JSON.stringify({ ergebnis_beitrag_id: this.initiative.ergebnis_beitrag_id });
+            }
+            var antwort = await fetch(
+              Mys.API_BASIS + '/initiativen/' + encodeURIComponent(this.initiativeId) + '/abschliessen',
+              anfrage);
+            if (antwort.status === 200) {
+              this.leitungMeldung = 'Die Initiative ist abgeschlossen.';
+              await this.initiativeLaden(true);
+              return;
+            }
+            await this.leitungFehlerAus(antwort, 'abschliessen');
+          } catch (e) {
+            this.leitungFehlerText = 'Die Initiative konnte nicht abgeschlossen werden. Bitte prüfe deine Verbindung und versuche es noch einmal.';
+            this.leitungFehlerCode = 'netz';
+          } finally {
+            this.leitungLaeuft = false;
+          }
+        },
+
+        async weiterfuehrenSenden() {
+          if (this.leitungLaeuft || !this.initiative) {
+            return;
+          }
+          this.leitungLaeuft = true;
+          this.leitungMeldung = '';
+          this.leitungFehlerText = '';
+          this.leitungFehlerCode = '';
+          try {
+            var antwort = await fetch(
+              Mys.API_BASIS + '/initiativen/' + encodeURIComponent(this.initiativeId) + '/weiterfuehren',
+              { method: 'POST', headers: { 'Accept': 'application/json' } });
+            if (antwort.status === 200) {
+              this.leitungMeldung = 'Die Initiative läuft wieder.';
+              await this.initiativeLaden(true);
+              return;
+            }
+            await this.leitungFehlerAus(antwort, 'weiterfuehren');
+          } catch (e) {
+            this.leitungFehlerText = 'Die Initiative konnte nicht weitergeführt werden. Bitte prüfe deine Verbindung und versuche es noch einmal.';
+            this.leitungFehlerCode = 'netz';
+          } finally {
+            this.leitungLaeuft = false;
+          }
+        },
+
+        async leitungFehlerAus(antwort, aktion) {
+          if (antwort.status === 401) {
+            window.location.assign('/anmelden.html');
+            return;
+          }
+          if (antwort.status === 403) {
+            if (aktion === 'ergebnis') {
+              this.ergebnisFehlerText = 'Nur die Leitung kann das Ergebnis veröffentlichen.';
+              this.ergebnisFehlerCode = '403';
+            } else if (aktion === 'abschliessen') {
+              this.leitungFehlerText = 'Nur die Leitung kann die Initiative abschließen.';
+              this.leitungFehlerCode = '403';
+            } else {
+              this.leitungFehlerText = 'Nur die Leitung kann die Initiative weiterführen.';
+              this.leitungFehlerCode = '403';
+            }
+            return;
+          }
+          if (antwort.status === 404) {
+            if (aktion === 'ergebnis') {
+              this.ergebnisFehlerText = 'Diese Initiative gibt es nicht mehr.';
+              this.ergebnisFehlerCode = '404';
+            } else {
+              this.leitungFehlerText = 'Diese Initiative gibt es nicht mehr.';
+              this.leitungFehlerCode = '404';
+            }
+            return;
+          }
+          if (antwort.status === 409) {
+            if (aktion === 'ergebnis') {
+              this.ergebnisFehlerText = 'Das ist im aktuellen Zustand nicht möglich.';
+              this.ergebnisFehlerCode = '409';
+            } else {
+              this.leitungFehlerText = 'Das ist im aktuellen Zustand nicht möglich.';
+              this.leitungFehlerCode = '409';
+            }
+            return;
+          }
+          var fehler = await Mys.fehlerAus(antwort);
+          if (aktion === 'ergebnis') {
+            this.ergebnisFehlerText = fehler.text;
+            this.ergebnisFehlerCode = fehler.code;
+          } else {
+            this.leitungFehlerText = fehler.text;
+            this.leitungFehlerCode = fehler.code;
+          }
         }
       };
     });
