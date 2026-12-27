@@ -11,7 +11,8 @@ namespace ItKuemmerer.MeetYourStreet.Web;
 public sealed record BeitragAnlegenAnfrage(
     [property: JsonPropertyName("text")] string? Text,
     [property: JsonPropertyName("art")] string? Art,
-    [property: JsonPropertyName("idempotenz_schluessel")] string? IdempotenzSchluessel);
+    [property: JsonPropertyName("idempotenz_schluessel")] string? IdempotenzSchluessel,
+    [property: JsonPropertyName("thema")] string? Thema);
 
 public sealed record BeitragAnlegenAntwort(
     [property: JsonPropertyName("beitrag_id")] Guid BeitragId,
@@ -29,7 +30,8 @@ public sealed record BeitragAntwortAntwort(
     [property: JsonPropertyName("veroeffentlicht_am")] DateTimeOffset? VeroeffentlichtAm);
 
 public sealed record BeitragBearbeitenAnfrage(
-    [property: JsonPropertyName("text")] string? Text);
+    [property: JsonPropertyName("text")] string? Text,
+    [property: JsonPropertyName("thema")] string? Thema);
 
 public sealed record BeitragBearbeitenAntwort(
     [property: JsonPropertyName("beitrag_id")] Guid BeitragId,
@@ -115,7 +117,8 @@ public static class BeitragEndpunkte
                 anfrage?.Art,
                 anfrage?.Text,
                 anfrage?.IdempotenzSchluessel,
-                cancellationToken);
+                cancellationToken,
+                anfrage?.Thema);
 
             switch (ergebnis.Fehler)
             {
@@ -123,6 +126,10 @@ public static class BeitragEndpunkte
                     return ProblemHelfer.Fehler(
                         http, 400, "eingabe", "Ungueltige Eingabe",
                         "Text (10 bis 2000 Zeichen), Art und idempotenz_schluessel sind Pflicht.");
+                case BeitragAnlegenFehler.ThemaUngueltig:
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "Das Thema muss 2 bis 60 Zeichen haben.");
                 case BeitragAnlegenFehler.Konflikt:
                     return ProblemHelfer.Fehler(
                         http, 409, "beitrag_konflikt", "Beitrag besteht bereits",
@@ -266,7 +273,8 @@ public static class BeitragEndpunkte
                 beitragId,
                 kontext.Konto.KontoId,
                 anfrage?.Text,
-                cancellationToken);
+                cancellationToken,
+                anfrage?.Thema);
 
             switch (ergebnis.Fehler)
             {
@@ -282,6 +290,10 @@ public static class BeitragEndpunkte
                     return ProblemHelfer.Fehler(
                         http, 400, "eingabe", "Ungueltige Eingabe",
                         "Text (10 bis 2000 Zeichen) ist Pflicht.");
+                case BeitragAnlegenFehler.ThemaUngueltig:
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "Das Thema muss 2 bis 60 Zeichen haben.");
             }
 
             // Kein RWI-Aufruf: die Indexkarte traegt keinen Text.

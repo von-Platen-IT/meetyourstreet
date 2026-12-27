@@ -676,20 +676,24 @@ public sealed class BeitragRepository
     }
 
     /// <summary>
-    /// Aendert nur den Text eines eigenen, nicht widerrufenen/geloeschten Beitrags (E-MYS-40).
-    /// Setzt bearbeitet_am und zuletzt_geaendert_am. Rueckgabe true, wenn eine Zeile geaendert wurde.
+    /// Aendert den Text eines eigenen, nicht widerrufenen/geloeschten Beitrags (E-MYS-40) und
+    /// optional die Themenzuordnung (E-MYS-73). Ist <paramref name="themaId"/> leer, bleibt die
+    /// bisherige Zuordnung unveraendert. Setzt bearbeitet_am und zuletzt_geaendert_am.
+    /// Rueckgabe true, wenn eine Zeile geaendert wurde.
     /// </summary>
     public async Task<bool> BearbeitenAsync(
         Guid beitragId,
         Guid verfasserKontoId,
         string text,
-        DateTimeOffset jetzt)
+        DateTimeOffset jetzt,
+        Guid? themaId = null)
     {
         using var connection = _db.Oeffne();
         var geaendert = await connection.ExecuteAsync(
             """
             UPDATE beitrag
             SET text = @Text,
+                thema_id = COALESCE(@ThemaId, thema_id),
                 bearbeitet_am = @Jetzt,
                 zuletzt_geaendert_am = @Jetzt
             WHERE beitrag_id = @BeitragId
@@ -700,7 +704,8 @@ public sealed class BeitragRepository
             BeitragId = beitragId,
             VerfasserKontoId = verfasserKontoId,
             Text = text,
-            Jetzt = jetzt
+            Jetzt = jetzt,
+            ThemaId = themaId
         });
         return geaendert > 0;
     }

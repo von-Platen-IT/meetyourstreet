@@ -14,7 +14,8 @@ public static class ThemaRegeln
 
     /// <summary>
     /// Normalisierter Name fuer <c>thema.name_normalisiert</c>: Trimmen, Mehrfach-Leerzeichen
-    /// zu einem Leerzeichen, kleingeschrieben (E-MYS-73).
+    /// zu einem Leerzeichen, kleingeschrieben (E-MYS-73); ss/ß werden gleich behandelt, damit
+    /// „Straßenlaterne“ und „strassenlaterne“ dasselbe Thema treffen.
     /// </summary>
     public static string Normalisiere(string? name)
     {
@@ -23,7 +24,7 @@ public static class ThemaRegeln
             return string.Empty;
         }
 
-        return Anzeigeform(name).ToLowerInvariant();
+        return Anzeigeform(name).ToLowerInvariant().Replace("ß", "ss");
     }
 
     /// <summary>

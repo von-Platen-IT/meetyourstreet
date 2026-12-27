@@ -17,7 +17,9 @@ public sealed record BeitragVerlaufKopf(
     [property: JsonPropertyName("ort_id")] Guid OrtId,
     [property: JsonPropertyName("ort")] string? Ort,
     [property: JsonPropertyName("elternbeitrag_id")] Guid? ElternbeitragId,
-    [property: JsonPropertyName("eigener_beitrag")] bool EigenerBeitrag);
+    [property: JsonPropertyName("eigener_beitrag")] bool EigenerBeitrag,
+    [property: JsonPropertyName("thema_id")] Guid? ThemaId,
+    [property: JsonPropertyName("thema_name")] string? ThemaName);
 
 /// <summary>
 /// Eine Antwort im Verlauf (README.md § 7.2 M08; uistructure.md § 5; E-MYS-55).
@@ -50,15 +52,18 @@ public sealed class BeitragVerlaufAblaeufe
     private readonly BeitragRepository _beitraege;
     private readonly KontoRepository _konten;
     private readonly OrtRepository _orte;
+    private readonly ThemaRepository _themen;
 
     public BeitragVerlaufAblaeufe(
         BeitragRepository beitraege,
         KontoRepository konten,
-        OrtRepository orte)
+        OrtRepository orte,
+        ThemaRepository themen)
     {
         _beitraege = beitraege;
         _konten = konten;
         _orte = orte;
+        _themen = themen;
     }
 
     /// <summary>
@@ -81,6 +86,7 @@ public sealed class BeitragVerlaufAblaeufe
         var kopf = verlauf.Kopf;
         var kopfAnzeigename = await AnzeigenameAsync(kopf.VerfasserKontoId);
         var ortName = await OrtsnameAsync(kopf.OrtId);
+        var themaName = await ThemennameAsync(kopf.ThemaId);
 
         var eigenerBeitrag = leserKontoId is Guid leser
             && leser != Guid.Empty
@@ -96,7 +102,9 @@ public sealed class BeitragVerlaufAblaeufe
             kopf.OrtId,
             ortName,
             kopf.ElternbeitragId,
-            eigenerBeitrag);
+            eigenerBeitrag,
+            kopf.ThemaId,
+            themaName);
 
         var antworten = new List<BeitragVerlaufAntwort>(verlauf.Antworten.Count);
         foreach (var eintrag in verlauf.Antworten)
@@ -134,5 +142,16 @@ public sealed class BeitragVerlaufAblaeufe
 
         var ort = await _orte.LesenAsync(ortId);
         return ort?.Name;
+    }
+
+    private async Task<string?> ThemennameAsync(Guid? themaId)
+    {
+        if (themaId is not Guid id || id == Guid.Empty)
+        {
+            return null;
+        }
+
+        var thema = await _themen.LesenAsync(id);
+        return thema?.Name;
     }
 }

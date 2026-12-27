@@ -41,6 +41,7 @@ public static class DependencyInjection
         HilfeEndpunkte.Map(endpoints);
         InitiativeEndpunkte.Map(endpoints);
         BeitragEndpunkte.Map(endpoints);
+        ThemaEndpunkte.Map(endpoints);
         TerminEndpunkte.Map(endpoints);
         TerminwahlEndpunkte.Map(endpoints);
         OrteEndpunkte.Map(endpoints);

@@ -61,6 +61,12 @@
                       x-model="text" :disabled="!darfSchreiben() || laeuft"></textarea>
           </div>
 
+          <div class="mb-2">
+            <label class="form-label" for="aushang-thema">Thema (freiwillig)</label>
+            <input id="aushang-thema" type="text" class="form-control" minlength="2" maxlength="60"
+                   x-model="thema" :disabled="!darfSchreiben() || laeuft">
+          </div>
+
           <p class="small text-body-secondary mb-2">Empfängerkreis: <strong>Öffentlich für alle</strong></p>
 
           <button type="button" class="btn btn-primary"
