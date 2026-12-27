@@ -7,11 +7,13 @@ Auto-Weiter: JA
 ## WP-06a · Teil 2: die Bereiche `board`, `calendar` und `poll`; API-05 füllen (M43, M45; README § 3.8; E-MYS-91, E-MYS-93)
 
 **Voraussetzung:** MYS-06-29 ist abgenommen (Bau 0 Warnungen/0 Fehler, Prüflauf 351 grün — von Hermes
-selbst nachgerechnet, siehe `docs/wp-06a-pruefprotokoll.md`). Der Kanal aus Teil 1 bleibt **unverändert**:
-`src/Mys.Web/Realtime/EchtzeitHub.cs`, `src/Mys.Web/Realtime/EchtzeitVerbindungen.cs`,
-`src/Mys.Web/DependencyInjection.cs` und `src/Mys.Web/KontaktEndpunkte.cs` werden in diesem Paket **nicht**
-angefasst. Wird dort doch eine Änderung für nötig gehalten, nicht ändern, sondern im Bericht als
-blockierende Frage melden.
+selbst nachgerechnet, siehe `docs/wp-06a-pruefprotokoll.md`). Der Kanal aus Teil 1 bleibt im **Verhalten**
+unverändert: `EchtzeitHub.cs`, `DependencyInjection.cs` und `KontaktEndpunkte.cs` werden nicht angefasst.
+**Erlaubt und ausdrücklich vorgesehen:** `src/Mys.Web/Realtime/EchtzeitVerbindungen.cs` um eine lesende
+Methode zu erweitern, die die Kontokennungen aller offenen Verbindungen der Instanz liefert (z. B.
+`IReadOnlyCollection<Guid> VerbundeneKontoIds()` oder gleichwertig), damit `MeldeAnOrtAsync` die Orte der
+verbundenen Konten auflösen kann. Sie ändert bestehendes Verhalten nicht. Ist eine weitere Änderung nötig,
+die kleinste praktische Lösung wählen und im Bericht knapp nennen — nicht anhalten.
 
 **Entscheidung E-MYS-93 (gilt, nicht neu verhandeln; steht in `docs/entscheidungen.md`):**
 `inbox` bleibt privat. `board` und `calendar` sind **öffentliche** Bereiche:
@@ -21,7 +23,7 @@ Inhalt (Vergleich `konto.OrtId`), jede Zustellung mit erneuter Sitzungs- und Rec
 Der Hinweis trägt in allen drei Bereichen **keine** Inhalte und **keine** Kennungen — genau ein Feld
 `bereich`.
 
-**Erlaubte Änderungen (nur diese sechs Dateien):**
+**Erlaubte Änderungen (diese Dateien):** zusätzlich `EchtzeitVerbindungen.cs` (nur die lesende Methode)
 
 1. `src/Mys.Web/Realtime/EchtzeitHinweise.cs` — neben dem vorhandenen
    `MeldeAsync(string bereich, IEnumerable<Guid> kontoIds)` eine zweite öffentliche Methode

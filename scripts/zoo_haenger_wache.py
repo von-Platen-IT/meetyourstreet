@@ -51,7 +51,7 @@ def letzte_aufgabe():
 
 
 def haengt(ordner):
-    """True, wenn die letzten Einträge eine Fehlerschleife zeigen."""
+    """True, wenn in den letzten Einträgen eine Fehlerschleife steckt."""
     try:
         m = json.loads((ordner / "ui_messages.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -59,17 +59,15 @@ def haengt(ordner):
     if not m:
         return False, 0
     letzter = m[-1].get("ts", 0) / 1000.0
-    if time.time() - letzter > 20 * 60:
+    if time.time() - letzter > 25 * 60:
         return False, 0
     fehl = 0
-    for x in reversed(m[-14:]):
+    for x in m[-30:]:
         t = str(x.get("text", ""))
         if any(mark in t for mark in FEHL_MUSTER) or x.get("say") == "api_req_retry_delayed":
             fehl += 1
-        elif x.get("say") == "api_req_started":
-            if fehl >= 2:
-                break
-            fehl = 0
+        if "209716" in t and x.get("say") == "api_req_started":
+            fehl += 1
     return fehl >= 3, fehl
 
 

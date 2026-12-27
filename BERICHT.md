@@ -1,7 +1,7 @@
 # Rückmeldung von Zoo Code
 
 Kennung: MYS-06-30
-Status: IN_ARBEIT
+Status: AUSSTEHEND
 
 Geänderte Dateien: –
 Prüfung und Ergebnis: –
