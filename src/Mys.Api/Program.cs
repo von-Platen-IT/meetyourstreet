@@ -12,10 +12,41 @@ builder.Services.AddMysWeb(builder.Configuration);
 
 var app = builder.Build();
 
+var pfadbasis = builder.Configuration["MeetYourStreet:Pfadbasis"];
+if (IstGueltigePfadbasis(pfadbasis))
+{
+    app.UsePathBase(pfadbasis);
+}
+
 app.UseRateLimiter();
 MysOberflaeche.Verdrahte(app);
 app.MapMysApi();
 
 app.Run();
+
+static bool IstGueltigePfadbasis(string? pfad)
+{
+    if (string.IsNullOrWhiteSpace(pfad))
+    {
+        return false;
+    }
+    if (!pfad.StartsWith('/'))
+    {
+        return false;
+    }
+    if (pfad == "/")
+    {
+        return false;
+    }
+    if (pfad.Contains("//"))
+    {
+        return false;
+    }
+    if (pfad.Contains("://"))
+    {
+        return false;
+    }
+    return true;
+}
 
 public partial class Program { }

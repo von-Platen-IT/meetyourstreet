@@ -6,7 +6,11 @@
 
   var ORT_SCHLUESSEL = 'mys.ort';
   var THEMA_SCHLUESSEL = 'mys.thema';
-  var API_BASIS = '/api/mys/v1';
+  var PFADBASIS = (function () {
+    var p = window.location.pathname;
+    return p.substring(0, p.lastIndexOf('/') + 1) || '/';
+  })();
+  var API_BASIS = PFADBASIS + 'api/mys/v1';
 
   function leseOrt() {
     try {

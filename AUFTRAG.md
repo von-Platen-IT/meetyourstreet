@@ -1,128 +1,125 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-06-35
+Kennung: MYS-06-36
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-06d · Netzausfall und Versionswechsel (M47; README § 3.9; T-08/T-09; E-MYS-101, E-MYS-102)
+## WP-06e Teil 1 · Einbaupfad unter abweichendem Unterpfad (M48; T-10; E-MYS-103)
 
-**Voraussetzung:** MYS-06-34 ist abgenommen (Bau 0 Warnungen/0 Fehler, Prüflauf 368 grün — von Hermes
-selbst nachgerechnet, siehe `docs/wp-06c-pruefprotokoll.md`). WP-06c ist damit vollständig. Dieser
-Auftrag baut den Netzausfall- und Versionswechsel-Teil. Der Fremdeinbau unter abweichendem Unterpfad
-(M48, `/_content/`, T-10/T-11) gehört zu WP-06e und ist **hier ausdrücklich nicht** zu bauen.
+**Voraussetzung:** MYS-06-35 ist abgenommen (Bau 0 Warnungen/0 Fehler, Prüflauf 373 grün — von Hermes
+selbst nachgerechnet). WP-06d ist damit vollständig. Dieser Auftrag ist **Teil 1** der Einbauprobe
+WP-06e: die Oberfläche und die Webschnittstelle unter einem vom Wirt gewählten Unterpfad tragfähig
+machen und das automatisiert belegen. Der **getrennte Verbraucherwirt** mit lokaler Paketinstallation
+(`tests/Mys.Verbraucher/`, `plans/06-nachweis.md`, T-11 und Pfadkonflikt) gehört zu **Teil 2** und ist
+**hier ausdrücklich nicht** zu bauen.
 
-Maßgeblich: `plans/06-echtzeit-pwa.md` (Abschnitt WP-06d), `README.md` § 3.9 (Zeilen „Ohne Netz",
-„Vertrauliche Daten", „Aktualisierung"), `uistructure.md` § 10 (neue Zeile UI-12). Die Entscheidungen
-**E-MYS-101** und **E-MYS-102** stehen in `docs/entscheidungen.md` und gelten — nicht neu verhandeln.
+Maßgeblich: `plans/06-echtzeit-pwa.md` (WP-06e, Fälle T-10/T-11), `README.md` § 3.9 (Zeile „Einbau als
+Paket", Unterpfad z. B. `/verein/mys/`), `uistructure.md` § 10 (neue Zeile UI-13). Die Entscheidung
+**E-MYS-103** steht in `docs/entscheidungen.md` und gilt — nicht neu verhandeln.
 
-**Entscheidung E-MYS-101 (Umfang und Speicherfreigabe — umzusetzen, nicht zu verhandeln):**
+**Entscheidung E-MYS-103 (umzusetzen, nicht zu verhandeln):**
 
-- `sw.js` liegt im Anwendungsstamm `src/Mys.Web/wwwroot/sw.js` und wird unter dem Anwendungspfad
-  ausgeliefert (**nicht** unter `/_content/`).
-- Registrierung **relativ** in `js/pwa.js`: `navigator.serviceWorker.register('sw.js')` — keine
-  absolute Adresse, kein `/_content/`-Pfad. Nur bei sicherem Ursprung
-  (`window.isSecureContext` bzw. HTTPS oder `localhost`) registrieren; Fehler nur als Konsolen-Notiz,
-  die Seite bleibt ohne Registrierung voll benutzbar.
-- **Speicherfreigabe als Positivliste** (nie nach Dateiendung, nie „alle erfolgreichen Antworten"):
-  `offline.html`, `app.css`, `lib/bootstrap/bootstrap.min.css`, `lib/bootstrap/bootstrap.bundle.min.js`,
-  `lib/alpinejs/alpine.min.js`, `lib/signalr/signalr.min.js`, `app.js`, `js/echtzeit.js`, `js/pwa.js`,
-  `icons/icon-192.png`, `icons/icon-512.png`, `icons/maskable-192.png`, `icons/maskable-512.png`,
-  `icons/apple-touch-icon.png`, `manifest.webmanifest`, `anmelden.js`, `beitrag.js`, `gespraeche.js`,
-  `initiative.js`, `konto.js`, `moderation.js`, `schreiben.js`, `termine.js`, `terminwahl.js`,
-  `thema.js`.
-- **Nicht speichern:** jede HTML-Ansichtsseite, jede Antwort unter `/api/…`, jede SignalR-Aushandlung,
-  jede Anmeldeantwort, alles außerhalb der eigenen Auslieferung, jede Antwort mit `Cache-Control:
-  no-store`.
-- **Behandlung:** Navigationsabrufe (`request.mode === 'navigate'`) zuerst ans Netz; nur bei echtem
-  Netzfehler (`TypeError`, nicht bei HTTP 4xx/5xx) `offline.html` mit „Erneut versuchen". Ein
-  HTTP-500 bleibt als Serverfehler sichtbar und wird **nicht** durch die Ersatzseite maskiert.
-  Freigegebene eigene Dateien aus dem Speicher; alles Übrige unverändert ans Netz durchreichen und
-  nie aus dem Speicher bedienen.
-
-**Entscheidung E-MYS-102 (Versionswechsel und Abschaltung — umzusetzen, nicht zu verhandeln):**
-
-- Je Fassung ein eigener Speicher mit Präfix `mys-app-` und Versionsnummer (`mys-app-v1`).
-- `install`: nur die Positivliste vorladen; **kein** `skipWaiting`.
-- `activate`: ausschließlich eigene alte Speicher mit dem Präfix `mys-app-` löschen
-  (`caches.delete`), fremde Speicher unangetastet; danach `clients.claim()`.
-- Neue Fassung: der neue Dienst bleibt **wartend**. `js/pwa.js` erkennt den wartenden Dienst
-  (`registration.waiting` und/oder `updatefound`/`statechange`) und zeigt einen **schließbaren**
-  Hinweis „Neue Fassung verfügbar" mit Knopf „Aktualisieren"; erst auf Klick `skipWaiting` senden und
-  nach `controllerchange` neu laden. **Kein erzwungenes Neuladen**, kein Verlust ungesendeten Textes.
-- Abschaltung: eine kleine, dokumentierte Hilfsroutine im selben `pwa.js` entfernt die **eigene**
-  Registrierung (`registration.unregister()`) und die **eigenen** `mys-app-`-Speicher; fremde
-  Registrierungen und Speicher bleiben unberührt.
+- `Mys.Api` liest optional `MeetYourStreet:Pfadbasis` (z. B. `/verein/mys`) und ruft bei gültigem Wert
+  `app.UsePathBase(...)` **vor** `app.UseRateLimiter()` und `MysOberflaeche.Verdrahte(app)` auf. Ohne
+  Angabe bleibt der Betrieb an der Wurzel unverändert.
+- Alle **eigenen** Verweise der Oberfläche sind relativ (ohne führenden Schrägstrich); „Zurück zur
+  Nachbarschaft" zeigt auf `./`.
+- Der API-Basispfad wird **einmal** in `app.js` aus dem Verzeichnis der ladenden Seite abgeleitet;
+  `js/echtzeit.js` verwendet denselben Wert (`window.Mys.API_BASIS`). Navigationsadressen der
+  Ansichtsskripte sind relativ.
 
 **Erlaubte Änderungen (nur diese Dateien):**
 
-- `src/Mys.Web/wwwroot/sw.js` (neu)
-- `src/Mys.Web/wwwroot/offline.html` (neu)
-- `src/Mys.Web/wwwroot/js/pwa.js` (ergänzen: Registrierung, Fassungshinweis, Abschalt-Hilfsroutine)
-- `uistructure.md` (**nur** die neue Zeile UI-12 in § 10, Wortlaut in Punkt 4)
-- `tests/Mys.Tests/PwaOfflineTests.cs` (neu) — oder Ergänzung in `tests/Mys.Tests/PwaTests.cs`; nicht
-  beides nötig
+- `src/Mys.Api/Program.cs` (Pfadbasis lesen, `UsePathBase`)
+- `src/Mys.Web/wwwroot/app.js` (API-Basispfad relativ ableiten)
+- `src/Mys.Web/wwwroot/js/echtzeit.js` (denselben Basispfad verwenden)
+- die 11 Ansichtsseiten: `src/Mys.Web/wwwroot/anmelden.html`, `beitrag.html`, `gespraeche.html`,
+  `index.html`, `initiative.html`, `konto.html`, `moderation.html`, `schreiben.html`, `termine.html`,
+  `terminwahl.html`, `thema.html` (Verweise relativ)
+- die Ansichtsskripte: `src/Mys.Web/wwwroot/anmelden.js`, `beitrag.js`, `gespraeche.js`,
+  `initiative.js`, `konto.js`, `moderation.js`, `schreiben.js`, `termine.js`, `terminwahl.js`,
+  `thema.js` (nur führende `/`-Adressen eigener Seiten → relativ)
+- `uistructure.md` (**nur** die neue Zeile UI-13 in § 10, Wortlaut in Punkt 5)
+- `tests/Mys.Tests/EinbaupfadTests.cs` (neu)
 - `BERICHT.md`
 
-**Ausgeschlossen:** keine Änderung an `src/Mys.Web/wwwroot/*.html` (der Kopfblock aus E-MYS-100 trägt
-bereits `js/pwa.js`; die Registrierung kommt dort hinein), an `lib/**`, `js/echtzeit.js`,
-`app.js`/`beitrag.js`/`gespraeche.js`/`initiative.js`/`termine.js`/`terminwahl.js`/`anmelden.js`/
-`konto.js`/`moderation.js`/`schreiben.js`/`thema.js`, `app.css`, den Symbolen, dem Manifest, an
-`src/Mys.Web/Realtime/**`, `DependencyInjection.cs`, Endpunktdateien, an `datastructure.md`,
-`README.md`, `db/mys-schema.sql`, `abbildung-rwi.md`, `AGENTS.md`, `VORAB-PLAN.md`,
-`HERMES-ZOOCODE.md`, `plans/`, `docs/` (außer den Nachweisen unten), `AUFTRAG.md`; keine Änderung
-unter `scripts/`; keine neue Tabelle, keine Migration, kein neues NuGet-Paket, keine neue Baukette,
-kein RWI-Aufruf; **keine Systemmeldungen, kein Web-Push, keine Hintergrundsynchronisation, keine
-Gerätebenachrichtigungen** (E28 bleibt außerhalb von Stufe 1); keine Änderung außerhalb des
+**Ausgeschlossen:** keine Änderung an `src/Mys.Web/wwwroot/sw.js`, `offline.html`, `js/pwa.js`,
+`manifest.webmanifest`, den Symbolen (`icons/**`), `app.css`, `lib/**`, `src/Mys.Web/Realtime/**`,
+`src/Mys.Web/DependencyInjection.cs`, den Endpunktdateien (`src/Mys.Web/*Endpunkte.cs`),
+`Oberflaeche.cs`, `Drosselung.cs`, `Sitzung.cs`, `datastructure.md`, `README.md`, `db/mys-schema.sql`,
+`abbildung-rwi.md`, `AGENTS.md`, `VORAB-PLAN.md`, `HERMES-ZOOCODE.md`, `plans/`, `docs/` (außer den
+Nachweisen unten), `AUFTRAG.md`; keine Änderung unter `scripts/`; keine neue Tabelle, keine Migration,
+kein neues NuGet-Paket, keine neue Baukette, kein RWI-Aufruf; keine Systemmeldung, kein Web-Push,
+keine Hintergrundsynchronisation, keine Gerätebenachrichtigung; keine Änderung außerhalb des
 Projektordners; keine Git-Befehle; keine fremden Server; keine Ausgabe von Zugangsdaten.
+**Keine Änderung der API-Routen und keine Präfixe/Ports in `MapMysApi`** — die vorhandenen Routen
+(`/api/mys/v1/...`) bleiben Wort für Wort unverändert; allein `UsePathBase` verschiebt sie unter den
+Unterpfad.
 
-### 1. Auslieferung und Registrierung
+### 1. Pfadbasis im Wirt (`Mys.Api/Program.cs`)
 
-`sw.js` so ablegen, dass mys es unter dem Anwendungspfad ausliefert (relativ erreichbar als `sw.js`
-neben den Seiten). Die Registrierung gehört in `js/pwa.js`, relativ, nur bei sicherem Ursprung,
-fehlertolerant. Die Seite bleibt ohne Registrierung voll benutzbar.
+Nur ergänzen: Wert `builder.Configuration["MeetYourStreet:Pfadbasis"]` lesen; ist er gesetzt, beginnt
+mit `/`, ist nicht `/` allein, enthält kein `//` und kein Schema, dann `app.UsePathBase(pfad)` **vor**
+`app.UseRateLimiter()` aufrufen. Fehlt der Wert oder ist er unbrauchbar, bleibt alles wie bisher. Kein
+neuer Dienst, kein Paket, keine weitere Änderung an `Program.cs`.
 
-### 2. `sw.js` (M47)
+### 2. Oberfläche relativ (die 11 HTML-Seiten)
 
-Nach E-MYS-101: Positivliste vorladen, Navigationsabrufe netz-zuerst mit Ersatzseite nur bei echtem
-Netzfehler, freigegebene Dateien aus dem Speicher, alles Übrige durchreichen. Kein Zugriff auf fremde
-Dienste oder Speicher. Keine Speicherung nach Dateiendung, keine Speicherung von `/api/…`, SignalR
-oder Anmeldeantworten, keine Antwort mit `Cache-Control: no-store`.
+Alle **eigenen** Verweise ohne führenden Schrägstrich: `/lib/bootstrap/...` → `lib/bootstrap/...`,
+`/app.css` → `app.css`, `/app.js` → `app.js`, `/anmelden.html` → `anmelden.html`,
+`/lib/alpinejs/alpine.min.js` → `lib/alpinejs/alpine.min.js` usw., in `<link href>`, `<script src>` und
+`<a href>`. `href="/"` („Zurück zur Nachbarschaft") → `./`. Der Kopf bleibt sonst unverändert:
+`manifest.webmanifest`, die Symbole (`icons/...`), die `apple-*`-Metas und `js/pwa.js` sind bereits
+relativ und bleiben Wort für Wort stehen.
 
-### 3. `offline.html` (M47)
+### 3. API-Basispfad (`app.js`, `js/echtzeit.js`)
 
-Neutrale Ersatzseite **ohne externe Abhängigkeit** (kein Bootstrap, kein CDN, keine fremde Adresse;
-schlichtes eigenes CSS im Dokument, relative Adressen). Kurzer Text „Keine Verbindung", Knopf
-„Erneut versuchen" (relativ, z. B. Verweis auf `./` bzw. `location.reload()`). Keine Kontokennung,
-keine Sitzungsdaten, keine privaten Inhalte; funktioniert später auch unter einem Unterpfad.
+- In `app.js` `API_BASIS` nicht mehr fest `'/api/mys/v1'`, sondern aus dem Verzeichnis der ladenden
+  Seite ableiten, z. B.:
+  ```
+  var PFADBASIS = (function () {
+    var p = window.location.pathname;
+    return p.substring(0, p.lastIndexOf('/') + 1) || '/';
+  })();
+  var API_BASIS = PFADBASIS + 'api/mys/v1';
+  ```
+  `window.Mys.API_BASIS` bleibt die einzige Quelle für alle Seiten. Keine absolute Wurzel.
+- `js/echtzeit.js` verwendet `window.Mys.API_BASIS` (bzw. dieselbe Ableitung aus dem Seitenverzeichnis);
+  `var REALTIME_PFAD = API_BASIS + '/realtime';` bleibt. Nur die Adressableitung ändert sich, keine
+  Funktion.
 
-### 4. UI-12 (Wortlaut, in `uistructure.md` § 10 als neue Zeile einfügen)
+### 4. Navigationsadressen in den Ansichtsskripten
+
+Führende `/`-Adressen **eigener** Seiten relativ setzen: `window.location.assign('/anmelden.html')` →
+`window.location.assign('anmelden.html')`, `ANMELDEN_PFAD = '/anmelden.html'` → `'anmelden.html'`,
+`window.location.assign('/')` → `window.location.assign('./')` usw. Keine Adresse mit fremdem Ursprung
+einführen; keine Adresse ändern, die bereits relativ ist.
+
+### 5. UI-13 (Wortlaut, in `uistructure.md` § 10 als neue Zeile einfügen)
 
 ```text
-| UI-12 | Netzausfall und Versionswechsel | `[ENT]` | `sw.js` im Anwendungsstamm, relative Registrierung in `js/pwa.js` (sicherer Ursprung); Speicherfreigabe als Positivliste eigener Programmdateien und `offline.html`; Navigation netz-zuerst, Ersatzseite nur bei echtem Netzfehler (kein Ersatz bei HTTP 4xx/5xx); keine HTML-Ansichtsseiten, keine `/api/…`-, SignalR- oder Anmeldeantworten im Speicher; getrennte Fassungsspeicher `mys-app-<n>`, beim Übernehmen nur eigene alte löschen; neue Fassung wartend mit schließbarem „Aktualisieren"-Hinweis, kein erzwungenes Neuladen (E-MYS-101, E-MYS-102) | — |
+| UI-13 | Einbaupfad unter wechselndem Unterpfad | `[ENT]` | Wirt bestimmt den Einbaupfad (`MeetYourStreet:Pfadbasis`, `UsePathBase`); alle eigenen Adressen der Oberfläche relativ (HTML-Verweise ohne führenden Schrägstrich, „Zurück" = `./`); API-Basispfad einmal in `app.js` aus dem Seitenverzeichnis abgeleitet, `js/echtzeit.js` nutzt denselben; vorhandene Routen `/api/mys/v1/...` unverändert (E-MYS-103) | — |
 ```
 
-### 5. Tests
+### 6. Tests (`tests/Mys.Tests/EinbaupfadTests.cs`, neu)
 
-Im Muster von `tests/Mys.Tests/PwaTests.cs` (neu `tests/Mys.Tests/PwaOfflineTests.cs` oder dort
-ergänzt):
+Im Muster von `tests/Mys.Tests/PwaOfflineTests.cs` (eigene `TestAnwendung`, `MYS_TEST_CONNECTION`):
 
-- `GET /sw.js` → `200`; enthält `offline.html`, den Speichernamen mit Präfix `mys-app-`; enthält kein
-  `http://`/`https://`, kein `/_content/`, keinen Eintrag `'/api/` in der Vorladeliste.
-- `GET /offline.html` → `200`; enthält „Erneut versuchen"; keine Angabe `http://`/`https://`, kein
-  Bootstrap-/Alpine-Verweis.
-- `js/pwa.js` enthält `serviceWorker.register`, die relative Adresse `'sw.js'` und **nicht**
-  `/_content/`; die Registrierung ist an einen sicheren Ursprung gebunden (`isSecureContext` o. ä.).
-- `js/pwa.js` enthält den Fassungshinweis (`waiting`/`updatefound` und „Aktualisieren") und die
-  Abschalt-Hilfsroutine (`unregister`); enthält kein `http://`/`https://`, kein `innerHTML`.
-- Gegenprobe: keine Ansicht registriert den Dienst selbsttätig und keine Ansicht erzwingt ein
-  Neuladen (kein `skipWaiting`/`location.reload` in den HTML-Seiten); der Ersatzweg löst nur bei
-  Netzfehler aus (im `sw.js` steht die Ersatzseite nicht als Antwort auf einen Serverfehler-Status).
+- Wirt mit `MeetYourStreet:Pfadbasis=/verein/mys` starten (Config-Wert im Test host ergänzen).
+- `GET /verein/mys/index.html` → `200`; Rumpf enthält **kein** `href="/` und **kein** `src="/`.
+- `GET /verein/mys/app.js` → `200`; `API_BASIS` wird abgeleitet (kein fester Wert `'/api/mys/v1'` mehr;
+  das Endstück `api/mys/v1` bleibt zulässig).
+- `GET /verein/mys/api/mys/v1/meta` → `200` (Endpunkt unter dem Unterpfad erreichbar).
+- `POST /verein/mys/api/mys/v1/realtime/negotiate` → **nicht** `404` (SignalR-Aushandlung unter dem
+  Unterpfad erreichbar; `200`/`401`/`403` sind zulässig).
+- **Gegenprobe** ohne `Pfadbasis`: `GET /` → `200`, `GET /api/mys/v1/meta` → `200` (Betrieb an der
+  Wurzel unverändert).
 
-### 6. Nachweis, der im Bericht zu benennen ist
+### 7. Nachweis, der im Bericht zu benennen ist
 
-Was automatisiert nicht prüfbar ist (echtes Trennen des Netzes mit laufendem Hintergrunddienst,
-Serverfehler 500 im echten Betrieb, Wechsel der Fassung ohne Textverlust) offen benennen. Die
-Gerätefälle T-08/T-09 gehören zur Einbauprobe WP-06e und hier **nicht** als bestanden behaupten.
+Was nur im echten Wirt/Browser prüfbar ist (T-10 im getrennten Verbraucherwirt, T-11 Pfadkonflikt),
+offen benennen und **nicht** als bestanden behaupten. Die Gerätefälle T-08/T-09 bleiben bei WP-06e
+Teil 2.
 
 **Abnahme:**
 
@@ -130,14 +127,13 @@ Gerätefälle T-08/T-09 gehören zur Einbauprobe WP-06e und hier **nicht** als b
 |---|---|---|
 | Bau | `dotnet build Mys.slnx` — 0 Warnungen, 0 Fehler | — |
 | Prüflauf | `dotnet test --solution Mys.slnx` — kein Fehlschlag; Gesamtzahl selbst nennen | kein Fall übersprungen |
-| Registrierung | `sw.js` unter dem Anwendungspfad abrufbar; `js/pwa.js` registriert relativ und nur bei sicherem Ursprung | keine `/_content/`-Adresse, keine absolute Registrierung |
-| Speicherliste | Positivliste im `sw.js`; enthält `offline.html` | kein `/api/`, kein SignalR, keine Anmeldeantwort, kein HTML-Ansichtsblatt im Speicher |
-| Navigation | Netz zuerst; echte Netzfehler zeigen `offline.html` mit „Erneut versuchen" | HTTP 4xx/5xx bleiben als Serverfehler sichtbar, keine Ersatzseite |
-| Fassungswechsel | getrennte `mys-app-`-Speicher; neue Fassung wartend mit schließbarem „Aktualisieren" | kein erzwungenes Neuladen, kein Verlust ungesendeten Textes |
-| Umfang | nur die im Auftrag genannten Dateien geändert | keine Änderung an `wwwroot/*.html`, `lib/`, `echtzeit.js`, den Ansichtsskripten, `Realtime/`; kein Web-Push, keine Systemmeldung, keine Hintergrundsynchronisation, keine neue Tabelle, kein Paket |
+| Pfadbasis | mit `Pfadbasis=/verein/mys`: Oberfläche und `/verein/mys/api/mys/v1/...` erreichbar | ohne `Pfadbasis` alles unverändert an der Wurzel |
+| Verweise | HTML ruft eigene Dateien relativ ab; „Zurück" = `./` | kein `href="/`/`src="/` mehr in den 11 Seiten |
+| API-Basis | `app.js` leitet `API_BASIS` aus dem Seitenverzeichnis ab; SignalR unter dem Unterpfad erreichbar | kein festes `'/api/mys/v1'` mehr in `app.js`/`echtzeit.js` |
+| Umfang | nur die genannten Dateien geändert | keine Änderung an `MapMysApi`/Routen, `lib/`, `sw.js`, `pwa.js`, Manifest, `Realtime/`, `*Endpunkte.cs`; kein Paket, keine neue Tabelle |
 
 **Prüfung am Ende:** `dotnet build Mys.slnx`; `dotnet test --solution Mys.slnx` mit eigener
-Prüfdatenbank (Container `mys-mys-db-1`, Port 5435). Die Rolle `mys` hat oft kein nutzbares Passwort —
-vor dem Lauf selbst setzen: `docker exec mys-mys-db-1 psql -U mys -d postgres -c "ALTER USER mys PASSWORD '<wert>';"`
-und genau diesen Wert in `MYS_TEST_CONNECTION` verwenden. Ausgelassene Tests getrennt melden. Bericht
-in `BERICHT.md` mit Kennung **MYS-06-35**, danach Stopp.
+Prüfdatenbank (Container `mys-mys-db-1`, Port **5435**). Vor dem Lauf das Passwort selbst setzen:
+`docker exec mys-mys-db-1 psql -U mys -d postgres -c "ALTER USER mys PASSWORD '<wert>';"` und genau
+diesen Wert in `MYS_TEST_CONNECTION` verwenden. Ausgelassene Tests getrennt melden. Bericht in
+`BERICHT.md` mit Kennung **MYS-06-36**, danach Stopp.

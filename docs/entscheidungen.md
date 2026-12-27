@@ -1392,3 +1392,27 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
 - **Verworfen:** `skipWaiting()` sofort beim Installieren (erzwungenes Neuladen, Textverlust); alle
   Speicher der Herkunft löschen (greift fremde Bestände an); Abschaltung durch stilles Entfernen ohne
   Rücknahme der eigenen Registrierung (bliebe als Leiche im Browser).
+
+## E-MYS-103 · Adressen beim Fremdeinbau unter einem Unterpfad (27.12.2026)
+
+- **Frage:** Wie arbeitet mys unter einem vom Wirt gewählten Unterpfad (z. B. `/verein/mys/`) mit
+  richtigen Adressen für Oberfläche, Webschnittstelle und SignalR-Aushandlung, ohne den Wirt zu
+  übernehmen (M48, T-10)?
+- **Wahl `[ENT]`:** Der Wirt bestimmt den Einbaupfad; mys leitet alle **eigenen** Adressen relativ ab.
+  - `Mys.Api` liest optional `MeetYourStreet:Pfadbasis` (z. B. `/verein/mys`) und ruft bei gültigem
+    Wert `app.UsePathBase(...)` **vor** der Oberfläche (`UseRateLimiter`, `MysOberflaeche.Verdrahte`)
+    auf. Ohne Angabe bleibt der Betrieb an der Wurzel unverändert.
+  - Die statischen Verweise (Stylesheets, Skripte, Symbole, Seitenverweise, „Zurück zur
+    Nachbarschaft") stehen in den HTML-Seiten **ohne führenden Schrägstrich** (gleiches Verzeichnis);
+    „Zurück zur Nachbarschaft" zeigt auf `./`.
+  - Der API-Basispfad wird **einmal** in `app.js` aus dem Verzeichnis der ladenden Seite abgeleitet
+    (`basis + 'api/mys/v1'`); `js/echtzeit.js` verwendet denselben Wert (`window.Mys.API_BASIS`).
+    Navigationsadressen der Ansichtsskripte sind ebenfalls relativ.
+- **Begründung:** Oberfläche und Webschnittstelle liegen gemeinsam unter demselben Einbaupfad;
+  relative Adressen bleiben damit unter jedem Unterpfad gültig, ohne dass der Wirt Adressen
+  umschreiben muss. `UsePathBase` verschiebt die bestehenden, unveränderten Routen
+  (`/api/mys/v1/...`, `/api/mys/v1/realtime`) samt statischer Auslieferung verlustfrei unter den Pfad;
+  an der Wurzel ändert sich nichts, die bisherigen Prüfungen bleiben gültig.
+- **Verworfen:** feste `/api/mys/v1`- und `/anmelden.html`-Adressen (brechen unter einem Unterpfad,
+  T-10); Umschreibe-Regeln im Wirt (nicht portabel, setzt Wirtswissen voraus); mys die Wurzel `/`
+  übernehmen lassen (verboten, README § 3.9 „Einbau als Paket").
