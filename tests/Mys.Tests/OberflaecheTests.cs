@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Text.Json;
 using Dapper;
 using ItKuemmerer.MeetYourStreet.Core;
+using ItKuemmerer.MeetYourStreet.Core.Rwi;
 using ItKuemmerer.MeetYourStreet.Data;
 using ItKuemmerer.MeetYourStreet.Web;
 using Microsoft.AspNetCore.Hosting;
@@ -27,6 +28,24 @@ public class OberflaecheTests
         }
     }
 
+    private sealed class TestRwiZugriff : IRwiZugriff
+    {
+        public Task<RwiAufloesung> AufloesenAsync(string url, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(new RwiAufloesung(RwiErgebnis.Gefunden, Guid.NewGuid()));
+        }
+
+        public Task<RwiKartenAnlage> KarteAnlegenAsync(RwiKarte karte, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(new RwiKartenAnlage(RwiKartenErgebnis.Neu, Guid.NewGuid()));
+        }
+
+        public Task<RwiWiderrufErgebnis> KarteWiderrufenAsync(string kennung, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(RwiWiderrufErgebnis.Bestaetigt);
+        }
+    }
+
     private sealed class TestAnwendung : IAsyncDisposable
     {
         public WebApplicationFactory<Program> Factory { get; }
@@ -45,6 +64,8 @@ public class OberflaecheTests
                 {
                     services.RemoveAll<IVersandNaht>();
                     services.AddSingleton<IVersandNaht>(Naht);
+                    services.RemoveAll<IRwiZugriff>();
+                    services.AddSingleton<IRwiZugriff>(new TestRwiZugriff());
                 });
             });
 
