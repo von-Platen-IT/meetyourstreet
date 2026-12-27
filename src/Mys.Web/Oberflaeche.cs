@@ -14,15 +14,30 @@ public static class MysOberflaeche
 {
     private const string InhaltsPraefix = "_content/ItKuemmerer.MeetYourStreet.Web";
 
-    public static void Verdrahte(WebApplication app)
+    public static void Verdrahte(WebApplication app, string? pfadbasis = null)
     {
         // Die statischen Webinhalte der Bibliothek liegen im Static-Web-Assets-Manifest
         // unter _content/<Assembly>. Fuer die Oberflaeche werden sie am Wurzelpfad
         // angeboten, damit /, /app.css, /app.js und /lib/... erreichbar sind.
         StaticWebAssetsLoader.UseStaticWebAssets(app.Environment, app.Configuration);
         var provider = new UnterpfadFileProvider(app.Environment.WebRootFileProvider, InhaltsPraefix);
-        app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = provider });
-        app.UseStaticFiles(new StaticFileOptions { FileProvider = provider });
+
+        if (string.IsNullOrWhiteSpace(pfadbasis))
+        {
+            app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = provider });
+            app.UseStaticFiles(new StaticFileOptions { FileProvider = provider });
+            return;
+        }
+
+        // Mit Pfadbasis liefert mys nur unter dem freigegebenen Unterpfad aus;
+        // die Wurzel und fremde Pfade des Wirts bleiben unberuehrt (README § 3.9).
+        app.UseWhen(
+            context => string.Equals(context.Request.PathBase.Value, pfadbasis, StringComparison.OrdinalIgnoreCase),
+            branch =>
+            {
+                branch.UseDefaultFiles(new DefaultFilesOptions { FileProvider = provider });
+                branch.UseStaticFiles(new StaticFileOptions { FileProvider = provider });
+            });
     }
 
     private sealed class UnterpfadFileProvider : IFileProvider

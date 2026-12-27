@@ -1,7 +1,7 @@
 # Rückmeldung von Zoo Code
 
 Kennung: MYS-07-01
-Status: AUSSTEHEND
+Status: IN_ARBEIT
 
 Geänderte Dateien: –
 Prüfung und Ergebnis: –

@@ -1,6 +1,6 @@
 # MeetYourStreet · Schnittstelle von mys
 
-**Fassung:** 0.16 · **Stand:** 27.12.2026 · **Rolle:** Schnittstellen · **Geltungsbereich:** WP-00d, zweiter Durchgang. Kein Programmcode, kein SQL, keine Änderung am RWI, keine Änderung an `datastructure.md` oder `uistructure.md`.
+**Fassung:** 0.17 · **Stand:** 27.12.2026 · **Rolle:** Schnittstellen · **Geltungsbereich:** WP-00d, zweiter Durchgang; Einbau-Abschnitt aus WP-07. Kein SQL, keine Änderung am RWI, keine Änderung an `datastructure.md` oder `uistructure.md`.
 
 **Quellen:** README §§ 3.2–3.9, 5, 7; VORAB-PLAN.md WP-00d; `uistructure.md` A1–A11 (nur für die Zuordnung der Ansichten); `abbildung-rwi.md` (RWI-Zuordnung). **Was nicht belegt ist, bleibt als Vorschlag markiert.** Die Endpunkte sind teils offen (UI-01); die hier genannten Pfade sind Vorschläge, keine erfundenen Zusagen.
 
@@ -202,3 +202,35 @@ Die drei Zeilen „Terminwahl: Vorschläge", „Terminwahl: verwerfen" und „Te
 - Wiederholbarkeit und Ausfälle: `idempotenz_schluessel` (409), Keyset-Nachladen, RWI-Ausfall, unterbrochene Echtzeit und fehlendes Netz getrennt; PWA-Regeln nach README § 3.9.
 - Offene Punkte als Tabelle mit Vorschlag und Blockiert-Spalte; keine Zugangsdaten, keine feste Betreiber-Domain.
 - Kein Programmcode, kein SQL, keine Änderung am RWI, keine Änderung an `datastructure.md` oder `uistructure.md`.
+
+## 9. Einbau in einen Wirt (WP-07)
+
+Die Pakete `ItKuemmerer.MeetYourStreet.Core`, `.Data` und `.Web` (Fassung 0.1.0) werden als NuGet-Pakete referenziert; `.Web` zieht `.Data` und `.Core` transitiv. Der Wirt braucht keine Quelldateien von mys.
+
+**Fassade in `ItKuemmerer.MeetYourStreet.Web`:**
+
+```csharp
+builder.Services.AddMeetYourStreet(builder.Configuration); // prueft Heimatadresse, verdrahtet Data und Web
+var app = builder.Build();
+app.UseMeetYourStreet();   // frueh: Pfadbasis und statische Oberflaeche, vor Routing und Wirts-Inhalten
+app.UseRateLimiter();      // Drosselung der mys-Endpunkte (falls der Wirt sie nicht schon einhaengt)
+app.MapMeetYourStreet();   // mys-Endpunkte und Echtzeit-Hub
+```
+
+- `AddMeetYourStreet` verweigert den Start ohne gueltige `MeetYourStreet:Heimatadresse` (A5).
+- `UseMeetYourStreet` setzt `MeetYourStreet:Pfadbasis` per `UsePathBase` und liefert die Oberflaeche nur unter diesem Unterpfad aus. Ohne Pfadbasis im Aufruf bleibt `/api/mys/...` unerreichbar; die Wurzel des Wirts bleibt frei (README § 3.9). Ohne gueltige Pfadbasis bleibt mys an der Wurzel (eigenstaendiger Betrieb).
+- `MapMeetYourStreet` meldet die Endpunkte aus § 2 und den Hub `realtime` an.
+
+**Konfigurationsschluessel (`MeetYourStreet:`):**
+
+| Schluessel | Pflicht | Bedeutung |
+|---|---|---|
+| `Heimatadresse` | ja | absolute `http`/`https`-Adresse der Instanz (A1–A5, ZM8) |
+| `Pfadbasis` | nein | Unterpfad beim Einbau, z. B. `/verein/mys`; leer = Wurzel |
+| `RwiAdresse` | nein | absolute Adresse der RWI-Webschnittstelle; fehlt sie, startet mys und meldet RWI-Ausfall |
+| `Drosselung:Anmeldung:Anzahl` / `:FensterSekunden` | nein | Vorgabe 10 / 300 |
+| `Drosselung:Registrierung:Anzahl` / `:FensterSekunden` | nein | Vorgabe 5 / 3600 |
+| `Drosselung:PasswortReset:Anzahl` / `:FensterSekunden` | nein | Vorgabe 5 / 3600 |
+| `Betreiber:Name`, `:Anschrift`, `:Impressum`, `:Kontakt` | nein | Betreiberangaben (O1) |
+
+**Datenbank:** eigene mys-Datenbank, Verbindungszeichenfolge `ConnectionStrings:Mys`; Schema aus `db/mys-schema.sql`. Keine Migration beim Start, keine gemeinsame Datenbank mit dem Wirt (V1, V3).
