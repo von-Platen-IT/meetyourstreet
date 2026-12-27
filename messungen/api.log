@@ -17,9 +17,9 @@ info: Microsoft.AspNetCore.Http.Result.JsonResult[3]
 info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
       Executed endpoint 'HTTP: GET /api/mys/v1/meta => MetaAsync'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/meta - 200 - application/json;+charset=utf-8 792.0308ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/meta - 200 - application/json;+charset=utf-8 791.6775ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
-      Request starting HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b855-2a68-7009-9dfd-310a63f3b922 - - -
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b85b-d492-7346-accc-5df005a5817d - - -
 info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
       Executing endpoint 'HTTP: GET /api/mys/v1/beitraege => PinnwandAsync'
 info: Microsoft.AspNetCore.Http.Result.JsonResult[1]
@@ -29,9 +29,9 @@ info: Microsoft.AspNetCore.Http.Result.JsonResult[3]
 info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
       Executed endpoint 'HTTP: GET /api/mys/v1/beitraege => PinnwandAsync'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b855-2a68-7009-9dfd-310a63f3b922 - 200 - application/json;+charset=utf-8 221.4179ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b85b-d492-7346-accc-5df005a5817d - 200 - application/json;+charset=utf-8 242.1298ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
-      Request starting HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b855-2a68-7009-9dfd-310a63f3b922 - - -
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b85b-d492-7346-accc-5df005a5817d - - -
 info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
       Executing endpoint 'HTTP: GET /api/mys/v1/beitraege => PinnwandAsync'
 info: Microsoft.AspNetCore.Http.Result.JsonResult[1]
@@ -41,9 +41,9 @@ info: Microsoft.AspNetCore.Http.Result.JsonResult[3]
 info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
       Executed endpoint 'HTTP: GET /api/mys/v1/beitraege => PinnwandAsync'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b855-2a68-7009-9dfd-310a63f3b922 - 200 - application/json;+charset=utf-8 19.2652ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b85b-d492-7346-accc-5df005a5817d - 200 - application/json;+charset=utf-8 17.2869ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
-      Request starting HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b855-2a68-7009-9dfd-310a63f3b922 - - -
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b85b-d492-7346-accc-5df005a5817d - - -
 info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
       Executing endpoint 'HTTP: GET /api/mys/v1/beitraege => PinnwandAsync'
 info: Microsoft.AspNetCore.Http.Result.JsonResult[1]
@@ -53,9 +53,9 @@ info: Microsoft.AspNetCore.Http.Result.JsonResult[3]
 info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
       Executed endpoint 'HTTP: GET /api/mys/v1/beitraege => PinnwandAsync'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b855-2a68-7009-9dfd-310a63f3b922 - 200 - application/json;+charset=utf-8 29.7772ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b85b-d492-7346-accc-5df005a5817d - 200 - application/json;+charset=utf-8 16.5060ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
-      Request starting HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b855-2a68-7009-9dfd-310a63f3b922 - - -
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b85b-d492-7346-accc-5df005a5817d - - -
 info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
       Executing endpoint 'HTTP: GET /api/mys/v1/beitraege => PinnwandAsync'
 info: Microsoft.AspNetCore.Http.Result.JsonResult[1]
@@ -65,9 +65,9 @@ info: Microsoft.AspNetCore.Http.Result.JsonResult[3]
 info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
       Executed endpoint 'HTTP: GET /api/mys/v1/beitraege => PinnwandAsync'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b855-2a68-7009-9dfd-310a63f3b922 - 200 - application/json;+charset=utf-8 17.7328ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b85b-d492-7346-accc-5df005a5817d - 200 - application/json;+charset=utf-8 16.3220ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
-      Request starting HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b855-2a68-7009-9dfd-310a63f3b922 - - -
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b85b-d492-7346-accc-5df005a5817d - - -
 info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
       Executing endpoint 'HTTP: GET /api/mys/v1/beitraege => PinnwandAsync'
 info: Microsoft.AspNetCore.Http.Result.JsonResult[1]
@@ -77,366 +77,882 @@ info: Microsoft.AspNetCore.Http.Result.JsonResult[3]
 info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
       Executed endpoint 'HTTP: GET /api/mys/v1/beitraege => PinnwandAsync'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b855-2a68-7009-9dfd-310a63f3b922 - 200 - application/json;+charset=utf-8 18.7333ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b85b-d492-7346-accc-5df005a5817d - 200 - application/json;+charset=utf-8 16.3973ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b85b-d492-7346-accc-5df005a5817d&limit=50 - - -
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+      Executing endpoint 'HTTP: GET /api/mys/v1/beitraege => PinnwandAsync'
+info: Microsoft.AspNetCore.Http.Result.JsonResult[1]
+      Setting HTTP status code 200.
+info: Microsoft.AspNetCore.Http.Result.JsonResult[3]
+      Writing value of type 'PinnwandAntwort' as Json.
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint 'HTTP: GET /api/mys/v1/beitraege => PinnwandAsync'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b85b-d492-7346-accc-5df005a5817d&limit=50 - 200 - application/json;+charset=utf-8 45.3823ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b85b-d492-7346-accc-5df005a5817d&limit=50 - - -
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+      Executing endpoint 'HTTP: GET /api/mys/v1/beitraege => PinnwandAsync'
+info: Microsoft.AspNetCore.Http.Result.JsonResult[1]
+      Setting HTTP status code 200.
+info: Microsoft.AspNetCore.Http.Result.JsonResult[3]
+      Writing value of type 'PinnwandAntwort' as Json.
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint 'HTTP: GET /api/mys/v1/beitraege => PinnwandAsync'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b85b-d492-7346-accc-5df005a5817d&limit=50 - 200 - application/json;+charset=utf-8 36.8017ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b85b-d492-7346-accc-5df005a5817d&limit=50 - - -
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+      Executing endpoint 'HTTP: GET /api/mys/v1/beitraege => PinnwandAsync'
+info: Microsoft.AspNetCore.Http.Result.JsonResult[1]
+      Setting HTTP status code 200.
+info: Microsoft.AspNetCore.Http.Result.JsonResult[3]
+      Writing value of type 'PinnwandAntwort' as Json.
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint 'HTTP: GET /api/mys/v1/beitraege => PinnwandAsync'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b85b-d492-7346-accc-5df005a5817d&limit=50 - 200 - application/json;+charset=utf-8 39.9385ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b85b-d492-7346-accc-5df005a5817d&limit=50 - - -
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+      Executing endpoint 'HTTP: GET /api/mys/v1/beitraege => PinnwandAsync'
+info: Microsoft.AspNetCore.Http.Result.JsonResult[1]
+      Setting HTTP status code 200.
+info: Microsoft.AspNetCore.Http.Result.JsonResult[3]
+      Writing value of type 'PinnwandAntwort' as Json.
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint 'HTTP: GET /api/mys/v1/beitraege => PinnwandAsync'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b85b-d492-7346-accc-5df005a5817d&limit=50 - 200 - application/json;+charset=utf-8 51.7253ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b85b-d492-7346-accc-5df005a5817d&limit=50 - - -
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+      Executing endpoint 'HTTP: GET /api/mys/v1/beitraege => PinnwandAsync'
+info: Microsoft.AspNetCore.Http.Result.JsonResult[1]
+      Setting HTTP status code 200.
+info: Microsoft.AspNetCore.Http.Result.JsonResult[3]
+      Writing value of type 'PinnwandAntwort' as Json.
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint 'HTTP: GET /api/mys/v1/beitraege => PinnwandAsync'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b85b-d492-7346-accc-5df005a5817d&limit=50 - 200 - application/json;+charset=utf-8 41.7511ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b85b-d492-7346-accc-5df005a5817d&limit=51 - - -
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+      Executing endpoint 'HTTP: GET /api/mys/v1/beitraege => PinnwandAsync'
+info: Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult[1]
+      Setting HTTP status code 400.
+info: Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult[3]
+      Writing value of type 'ProblemDetails' as Json.
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint 'HTTP: GET /api/mys/v1/beitraege => PinnwandAsync'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b85b-d492-7346-accc-5df005a5817d&limit=51 - 400 - application/problem+json 29.1581ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/index.html - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/index.html'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/index.html'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/index.html - 200 12535 text/html 16.2317ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/index.html - 200 13442 text/html 18.0985ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.css - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/app.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.css'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.css - 200 877 text/css 6.4464ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.css - 200 877 text/css 7.9931ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/app.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.js - 200 17835 text/javascript 1.2746ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.js - 200 17835 text/javascript 1.4646ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/js/pwa.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/js/pwa.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - 200 7434 text/javascript 0.7954ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - 200 7434 text/javascript 1.5990ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/js/echtzeit.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/js/echtzeit.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/js/echtzeit.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/echtzeit.js - 200 6798 text/javascript 0.6038ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/echtzeit.js - 200 6798 text/javascript 1.3900ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/manifest.webmanifest'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/manifest.webmanifest'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - 200 728 application/manifest+json 0.5582ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - 200 728 application/manifest+json 0.5018ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/lib/bootstrap/bootstrap.min.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/bootstrap/bootstrap.min.css'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - 200 232832 text/css 1.7510ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - 200 232832 text/css 8.6156ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.bundle.min.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/lib/bootstrap/bootstrap.bundle.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/bootstrap/bootstrap.bundle.min.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.bundle.min.js - 200 80680 text/javascript 10.0843ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.bundle.min.js - 200 80680 text/javascript 1.3091ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/signalr/signalr.min.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/lib/signalr/signalr.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/signalr/signalr.min.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/signalr/signalr.min.js - 200 47658 text/javascript 0.7701ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/signalr/signalr.min.js - 200 47658 text/javascript 0.7725ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/lib/alpinejs/alpine.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/alpinejs/alpine.min.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - 200 44742 text/javascript 0.6788ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - 200 44742 text/javascript 0.6719ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/index.html - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/index.html'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/index.html'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/index.html - 200 12535 text/html 0.6243ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/index.html - 200 13442 text/html 0.5867ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.css - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/app.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.css'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.css - 200 877 text/css 0.6254ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.css - 200 877 text/css 0.4431ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/app.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.js - 200 17835 text/javascript 0.5077ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.js - 200 17835 text/javascript 0.5671ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/js/pwa.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/js/pwa.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - 200 7434 text/javascript 0.5409ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - 200 7434 text/javascript 0.4888ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/js/echtzeit.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/js/echtzeit.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/js/echtzeit.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/echtzeit.js - 200 6798 text/javascript 0.5231ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/echtzeit.js - 200 6798 text/javascript 0.4439ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/manifest.webmanifest'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/manifest.webmanifest'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - 200 728 application/manifest+json 0.5143ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - 200 728 application/manifest+json 0.4172ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/lib/bootstrap/bootstrap.min.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/bootstrap/bootstrap.min.css'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - 200 232832 text/css 1.5744ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - 200 232832 text/css 2.0032ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.bundle.min.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/lib/bootstrap/bootstrap.bundle.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/bootstrap/bootstrap.bundle.min.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.bundle.min.js - 200 80680 text/javascript 1.7348ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.bundle.min.js - 200 80680 text/javascript 0.9914ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/signalr/signalr.min.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/lib/signalr/signalr.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/signalr/signalr.min.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/signalr/signalr.min.js - 200 47658 text/javascript 0.6278ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/signalr/signalr.min.js - 200 47658 text/javascript 0.6526ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/lib/alpinejs/alpine.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/alpinejs/alpine.min.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - 200 44742 text/javascript 0.5657ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - 200 44742 text/javascript 0.5257ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/index.html - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/index.html'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/index.html'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/index.html - 200 12535 text/html 0.4721ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/index.html - 200 13442 text/html 0.7066ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.css - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/app.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.css'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.css - 200 877 text/css 6.9940ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.css - 200 877 text/css 0.7534ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/app.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.js - 200 17835 text/javascript 0.3996ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.js - 200 17835 text/javascript 0.4485ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/js/pwa.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/js/pwa.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - 200 7434 text/javascript 0.4614ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - 200 7434 text/javascript 0.4703ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/js/echtzeit.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/js/echtzeit.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/js/echtzeit.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/echtzeit.js - 200 6798 text/javascript 0.4744ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/echtzeit.js - 200 6798 text/javascript 0.3924ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/manifest.webmanifest'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/manifest.webmanifest'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - 200 728 application/manifest+json 0.4042ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - 200 728 application/manifest+json 0.4245ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/lib/bootstrap/bootstrap.min.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/bootstrap/bootstrap.min.css'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - 200 232832 text/css 0.9434ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - 200 232832 text/css 0.9877ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.bundle.min.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/lib/bootstrap/bootstrap.bundle.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/bootstrap/bootstrap.bundle.min.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.bundle.min.js - 200 80680 text/javascript 1.1030ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.bundle.min.js - 200 80680 text/javascript 1.4679ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/signalr/signalr.min.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/lib/signalr/signalr.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/signalr/signalr.min.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/signalr/signalr.min.js - 200 47658 text/javascript 0.6200ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/signalr/signalr.min.js - 200 47658 text/javascript 0.5659ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/lib/alpinejs/alpine.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/alpinejs/alpine.min.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - 200 44742 text/javascript 0.9822ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - 200 44742 text/javascript 0.4638ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/index.html - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/index.html'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/index.html'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/index.html - 200 12535 text/html 0.4305ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/index.html - 200 13442 text/html 0.4810ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.css - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/app.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.css'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.css - 200 877 text/css 0.3693ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.css - 200 877 text/css 0.3640ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/app.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.js - 200 17835 text/javascript 0.4464ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.js - 200 17835 text/javascript 0.4634ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/js/pwa.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/js/pwa.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - 200 7434 text/javascript 0.3957ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - 200 7434 text/javascript 0.5653ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/js/echtzeit.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/js/echtzeit.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/js/echtzeit.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/echtzeit.js - 200 6798 text/javascript 2.8093ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/echtzeit.js - 200 6798 text/javascript 0.6277ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/manifest.webmanifest'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/manifest.webmanifest'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - 200 728 application/manifest+json 0.4082ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - 200 728 application/manifest+json 0.3824ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/lib/bootstrap/bootstrap.min.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/bootstrap/bootstrap.min.css'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - 200 232832 text/css 1.4394ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - 200 232832 text/css 1.2426ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.bundle.min.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/lib/bootstrap/bootstrap.bundle.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/bootstrap/bootstrap.bundle.min.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.bundle.min.js - 200 80680 text/javascript 0.7317ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.bundle.min.js - 200 80680 text/javascript 0.5807ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/signalr/signalr.min.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/lib/signalr/signalr.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/signalr/signalr.min.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/signalr/signalr.min.js - 200 47658 text/javascript 0.4651ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/signalr/signalr.min.js - 200 47658 text/javascript 0.3441ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/lib/alpinejs/alpine.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/alpinejs/alpine.min.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - 200 44742 text/javascript 0.4533ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - 200 44742 text/javascript 0.4331ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/index.html - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/index.html'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/index.html'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/index.html - 200 12535 text/html 0.3637ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/index.html - 200 13442 text/html 0.2669ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.css - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/app.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.css'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.css - 200 877 text/css 0.3091ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.css - 200 877 text/css 0.3811ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/app.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.js - 200 17835 text/javascript 2.2307ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.js - 200 17835 text/javascript 0.3487ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/js/pwa.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/js/pwa.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - 200 7434 text/javascript 0.2963ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - 200 7434 text/javascript 0.3465ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/js/echtzeit.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/js/echtzeit.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/js/echtzeit.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/echtzeit.js - 200 6798 text/javascript 0.2588ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/echtzeit.js - 200 6798 text/javascript 0.3789ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/manifest.webmanifest'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/manifest.webmanifest'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - 200 728 application/manifest+json 0.3297ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - 200 728 application/manifest+json 0.4172ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/lib/bootstrap/bootstrap.min.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/bootstrap/bootstrap.min.css'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - 200 232832 text/css 0.6893ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - 200 232832 text/css 0.8830ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.bundle.min.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/lib/bootstrap/bootstrap.bundle.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/bootstrap/bootstrap.bundle.min.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.bundle.min.js - 200 80680 text/javascript 0.6319ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.bundle.min.js - 200 80680 text/javascript 0.5870ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/signalr/signalr.min.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/lib/signalr/signalr.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/signalr/signalr.min.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/signalr/signalr.min.js - 200 47658 text/javascript 0.3195ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/signalr/signalr.min.js - 200 47658 text/javascript 0.5302ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/lib/alpinejs/alpine.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/alpinejs/alpine.min.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - 200 44742 text/javascript 0.3828ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - 200 44742 text/javascript 0.6204ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/index.html - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/index.html'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/index.html'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/index.html - 200 12535 text/html 0.3799ms
-info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
-      Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.css - - -
-info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
-      Sending file. Request path: '/app.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.css'
-info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.css - 200 877 text/css 0.4673ms
-info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
-      Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.js - - -
-info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
-      Sending file. Request path: '/app.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.js'
-info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.js - 200 17835 text/javascript 0.3643ms
-info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
-      Request starting HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - - -
-info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
-      Sending file. Request path: '/js/pwa.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/js/pwa.js'
-info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - 200 7434 text/javascript 0.3107ms
-info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
-      Request starting HTTP/1.1 GET http://127.0.0.1:5080/js/echtzeit.js - - -
-info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
-      Sending file. Request path: '/js/echtzeit.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/js/echtzeit.js'
-info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/echtzeit.js - 200 6798 text/javascript 0.4632ms
-info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
-      Request starting HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - - -
-info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
-      Sending file. Request path: '/manifest.webmanifest'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/manifest.webmanifest'
-info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - 200 728 application/manifest+json 0.3051ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/index.html - 200 - text/html 14.3826ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/lib/bootstrap/bootstrap.min.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/bootstrap/bootstrap.min.css'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - 200 232832 text/css 0.7603ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - 200 - text/css 2.5639ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
-      Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.bundle.min.js - - -
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
-      Sending file. Request path: '/lib/bootstrap/bootstrap.bundle.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/bootstrap/bootstrap.bundle.min.js'
+      Sending file. Request path: '/app.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.bundle.min.js - 200 80680 text/javascript 0.8190ms
-info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
-      Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/signalr/signalr.min.js - - -
-info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
-      Sending file. Request path: '/lib/signalr/signalr.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/signalr/signalr.min.js'
-info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/signalr/signalr.min.js - 200 47658 text/javascript 0.3635ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.js - 200 - text/javascript 0.7193ms
 info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
       Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - - -
 info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
       Sending file. Request path: '/lib/alpinejs/alpine.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/alpinejs/alpine.min.js'
 info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
-      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - 200 44742 text/javascript 0.3850ms
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - 200 - text/javascript 1.1180ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/index.html - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/index.html'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/index.html'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/index.html - 200 - text/html 0.5778ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.css - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/app.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.css'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.css - 200 - text/css 0.4220ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/app.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.js - 200 - text/javascript 0.5970ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/js/pwa.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/js/pwa.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - 200 - text/javascript 0.5057ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/manifest.webmanifest'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/manifest.webmanifest'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - 200 - application/manifest+json 0.4525ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/lib/bootstrap/bootstrap.min.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/bootstrap/bootstrap.min.css'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - 200 - text/css 2.1891ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/lib/alpinejs/alpine.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/alpinejs/alpine.min.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - 200 - text/javascript 1.8912ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/index.html - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/index.html'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/index.html'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/index.html - 200 - text/html 0.6704ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.css - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/app.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.css'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.css - 200 - text/css 0.5540ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/app.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.js - 200 - text/javascript 0.6126ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/js/pwa.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/js/pwa.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - 200 - text/javascript 0.6528ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/manifest.webmanifest'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/manifest.webmanifest'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - 200 - application/manifest+json 1.0208ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/lib/bootstrap/bootstrap.min.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/bootstrap/bootstrap.min.css'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - 200 - text/css 2.0778ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/lib/alpinejs/alpine.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/alpinejs/alpine.min.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - 200 - text/javascript 0.9114ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/index.html - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/index.html'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/index.html'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/index.html - 200 - text/html 0.7052ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.css - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/app.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.css'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.css - 200 - text/css 8.9156ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/app.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.js - 200 - text/javascript 0.7351ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/js/pwa.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/js/pwa.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - 200 - text/javascript 0.3996ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/manifest.webmanifest'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/manifest.webmanifest'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - 200 - application/manifest+json 0.4946ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/lib/bootstrap/bootstrap.min.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/bootstrap/bootstrap.min.css'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - 200 - text/css 1.8874ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/lib/alpinejs/alpine.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/alpinejs/alpine.min.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - 200 - text/javascript 2.9083ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/index.html - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/index.html'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/index.html'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/index.html - 200 - text/html 0.4815ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.css - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/app.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.css'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.css - 200 - text/css 0.3874ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/app.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.js - 200 - text/javascript 0.5412ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/js/pwa.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/js/pwa.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - 200 - text/javascript 0.4098ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/manifest.webmanifest'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/manifest.webmanifest'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - 200 - application/manifest+json 0.7566ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/lib/bootstrap/bootstrap.min.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/bootstrap/bootstrap.min.css'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - 200 - text/css 1.7746ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/lib/alpinejs/alpine.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/alpinejs/alpine.min.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - 200 - text/javascript 0.7631ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/index.html - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/index.html'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/index.html'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/index.html - 200 - text/html 0.8471ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.css - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/app.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.css'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.css - 200 - text/css 0.6745ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/app.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.js - 200 - text/javascript 0.5963ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/js/pwa.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/js/pwa.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - 200 - text/javascript 0.3538ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/manifest.webmanifest'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/manifest.webmanifest'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - 200 - application/manifest+json 0.2923ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/lib/bootstrap/bootstrap.min.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/bootstrap/bootstrap.min.css'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - 200 - text/css 1.9406ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/lib/alpinejs/alpine.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/alpinejs/alpine.min.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - 200 - text/javascript 0.9124ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/index.html - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/index.html'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/index.html'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/index.html - 200 13442 text/html 0.4058ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.css - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/app.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.css'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.css - 200 877 text/css 0.2241ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/app.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.js - 200 17835 text/javascript 0.2634ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/js/pwa.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/js/pwa.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - 200 7434 text/javascript 0.3007ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/manifest.webmanifest'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/manifest.webmanifest'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - 200 728 application/manifest+json 0.2438ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/lib/bootstrap/bootstrap.min.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/bootstrap/bootstrap.min.css'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - 200 232832 text/css 0.7627ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/lib/alpinejs/alpine.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/alpinejs/alpine.min.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - 200 44742 text/javascript 0.2471ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/index.html - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/index.html'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/index.html'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/index.html - 200 13442 text/html 0.2098ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.css - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/app.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.css'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.css - 200 877 text/css 0.2154ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/app.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.js - 200 17835 text/javascript 0.1910ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/js/pwa.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/js/pwa.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - 200 7434 text/javascript 0.1752ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/manifest.webmanifest'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/manifest.webmanifest'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - 200 728 application/manifest+json 0.2168ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/lib/bootstrap/bootstrap.min.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/bootstrap/bootstrap.min.css'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - 200 232832 text/css 0.6155ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/lib/alpinejs/alpine.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/alpinejs/alpine.min.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - 200 44742 text/javascript 0.3081ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/index.html - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/index.html'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/index.html'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/index.html - 200 13442 text/html 0.2513ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.css - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/app.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.css'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.css - 200 877 text/css 0.2227ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/app.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.js - 200 17835 text/javascript 0.2234ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/js/pwa.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/js/pwa.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - 200 7434 text/javascript 0.2446ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/manifest.webmanifest'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/manifest.webmanifest'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - 200 728 application/manifest+json 0.2611ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/lib/bootstrap/bootstrap.min.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/bootstrap/bootstrap.min.css'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - 200 232832 text/css 0.6540ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/lib/alpinejs/alpine.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/alpinejs/alpine.min.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - 200 44742 text/javascript 0.2475ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/index.html - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/index.html'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/index.html'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/index.html - 200 13442 text/html 0.2625ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.css - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/app.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.css'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.css - 200 877 text/css 0.1760ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/app.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.js - 200 17835 text/javascript 0.2643ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/js/pwa.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/js/pwa.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - 200 7434 text/javascript 0.2519ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/manifest.webmanifest'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/manifest.webmanifest'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - 200 728 application/manifest+json 0.4128ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/lib/bootstrap/bootstrap.min.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/bootstrap/bootstrap.min.css'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - 200 232832 text/css 0.6728ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/lib/alpinejs/alpine.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/alpinejs/alpine.min.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - 200 44742 text/javascript 0.2908ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/index.html - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/index.html'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/index.html'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/index.html - 200 13442 text/html 0.3416ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.css - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/app.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.css'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.css - 200 877 text/css 0.2073ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/app.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.js - 200 17835 text/javascript 0.4318ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/js/pwa.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/js/pwa.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - 200 7434 text/javascript 0.9250ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/manifest.webmanifest'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/manifest.webmanifest'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - 200 728 application/manifest+json 0.1837ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/lib/bootstrap/bootstrap.min.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/bootstrap/bootstrap.min.css'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - 200 232832 text/css 0.7367ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/lib/alpinejs/alpine.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/alpinejs/alpine.min.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - 200 44742 text/javascript 0.2808ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/index.html - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/index.html'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/index.html'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/index.html - 200 13442 text/html 0.3694ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.css - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/app.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.css'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.css - 200 877 text/css 0.2348ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/app.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/app.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/app.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/app.js - 200 17835 text/javascript 0.2800ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/js/pwa.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/js/pwa.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/pwa.js - 200 7434 text/javascript 0.3650ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/js/echtzeit.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/js/echtzeit.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/js/echtzeit.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/js/echtzeit.js - 200 6798 text/javascript 0.1982ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/manifest.webmanifest'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/manifest.webmanifest'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/manifest.webmanifest - 200 728 application/manifest+json 0.2123ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/lib/bootstrap/bootstrap.min.css'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/bootstrap/bootstrap.min.css'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.min.css - 200 232832 text/css 0.7341ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.bundle.min.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/lib/bootstrap/bootstrap.bundle.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/bootstrap/bootstrap.bundle.min.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/bootstrap/bootstrap.bundle.min.js - 200 80680 text/javascript 0.4092ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/signalr/signalr.min.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/lib/signalr/signalr.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/signalr/signalr.min.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/signalr/signalr.min.js - 200 47658 text/javascript 0.2993ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - - -
+info: Microsoft.AspNetCore.StaticFiles.StaticFileMiddleware[2]
+      Sending file. Request path: '/lib/alpinejs/alpine.min.js'. Physical path: '/home/bernd/webprojects/mys/src/Mys.Web/wwwroot/lib/alpinejs/alpine.min.js'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:5080/lib/alpinejs/alpine.min.js - 200 44742 text/javascript 0.2507ms
 info: Microsoft.Hosting.Lifetime[0]
       Application is shutting down...

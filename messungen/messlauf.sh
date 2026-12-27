@@ -39,8 +39,14 @@ fi
   echo "=== NFA-01 Pinnwand ==="
   sh messungen/nfa-01-pinnwand.sh
   echo
+  echo "=== NFA-01 Pinnwand limit=50 ==="
+  sh messungen/nfa-01-pinnwand-limit50.sh
+  echo
   echo "=== NFA-03 Erste Anzeige ==="
   sh messungen/nfa-03-erste-anzeige.sh
+  echo
+  echo "=== NFA-03 Erste Anzeige komprimiert ==="
+  sh messungen/nfa-03-erste-anzeige-komprimiert.sh
   echo
   echo "=== NFA-04 Fremde Server ==="
   sh messungen/nfa-04-fremde-server.sh

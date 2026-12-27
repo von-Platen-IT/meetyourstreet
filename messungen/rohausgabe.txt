@@ -1,26 +1,64 @@
 === Setup ===
-Ort: 01a2b855-2a68-7009-9dfd-310a63f3b922
+Ort: 01a2b85b-d492-7346-accc-5df005a5817d
 Veroeffentlichte Beitraege des Ortes: 1000
 
 === NFA-01 Pinnwand ===
-Aufruf: GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b855-2a68-7009-9dfd-310a63f3b922 (Standard-limit=20)
+Aufruf: GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b85b-d492-7346-accc-5df005a5817d (Standard-limit=20)
 Datenmenge (veroeffentlichte Beitraege des Ortes): 1000
 Lauf;time_total_s;size_download_bytes;http_code;gelieferte_beitraege
-1;0.223678;5062;200;20
-2;0.020329;5062;200;20
-3;0.030900;5062;200;20
-4;0.018913;5062;200;20
-5;0.019895;5062;200;20
+1;0.245406;5062;200;20
+2;0.018263;5062;200;20
+3;0.017539;5062;200;20
+4;0.017286;5062;200;20
+5;0.017594;5062;200;20
+
+=== NFA-01 Pinnwand limit=50 ===
+Aufruf: GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b85b-d492-7346-accc-5df005a5817d&limit=50
+Lauf;time_total_s;size_download_bytes;http_code;gelieferte_beitraege
+1;0.046578;12472;200;50
+2;0.038008;12472;200;50
+3;0.040888;12472;200;50
+4;0.052735;12472;200;50
+5;0.044671;12472;200;50
+
+=== Grenze limit=51 ===
+http_code=400
 
 === NFA-03 Erste Anzeige ===
 Drosselung: curl --limit-rate 50000 (Bytes/s), sequentiell, ohne Bilder
 Dateien: index.html app.css app.js js/pwa.js js/echtzeit.js manifest.webmanifest lib/bootstrap/bootstrap.min.css lib/bootstrap/bootstrap.bundle.min.js lib/signalr/signalr.min.js lib/alpinejs/alpine.min.js
 Lauf;bytes_summe;zeit_summe_s
-1;452119;7.039584
-2;452119;7.020199
-3;452119;7.032194
-4;452119;7.022418
-5;452119;7.020010
+1;453026;7.042575
+2;453026;7.022007
+3;453026;7.020518
+4;453026;7.020091
+5;453026;7.015556
+
+=== NFA-03 Erste Anzeige komprimiert ===
+Drosselung: curl --limit-rate 50000 (Bytes/s), sequentiell, ohne Bilder
+Dateien (erste Anzeige): index.html app.css app.js js/pwa.js manifest.webmanifest lib/bootstrap/bootstrap.min.css lib/alpinejs/alpine.min.js
+
+=== Content-Encoding-Beleg ===
+index.html: Content-Encoding: br
+lib/bootstrap/bootstrap.min.css: Content-Encoding: br
+app.js: Content-Encoding: br
+lib/alpinejs/alpine.min.js: Content-Encoding: br
+
+=== Komprimiert (curl --compressed) ===
+Lauf;bytes_summe;zeit_summe_s
+1;80652;0.514882
+2;80652;0.515458
+3;80652;0.523417
+4;80652;0.514047
+5;80652;0.514165
+
+=== Unkomprimiert (ohne Accept-Encoding) ===
+Lauf;bytes_summe;zeit_summe_s
+1;317890;5.010300
+2;317890;5.011662
+3;317890;5.009374
+4;317890;5.008449
+5;317890;5.010228
 
 === NFA-04 Fremde Server ===
 index.html: keine fremde Adresse (https?://)
