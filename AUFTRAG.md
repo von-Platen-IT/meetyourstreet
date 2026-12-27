@@ -1,8 +1,8 @@
 # Auftrag an Zoo Code
 
 Kennung: MYS-08-15
-Freigabe: BEREIT
-Auto-Weiter: JA
+Freigabe: WARTE
+Auto-Weiter: NEIN
 
 ## WP-08l · Stufe-1-Abnahme durch Bernd vorbereiten (Abnahmeplan für die äußeren Grenzen)
 
