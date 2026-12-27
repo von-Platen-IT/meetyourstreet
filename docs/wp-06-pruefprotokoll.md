@@ -476,3 +476,57 @@ Rückmeldung des Agenten in `BERICHT.md`; hier steht, was Hermes **selbst** nach
   Tastatur und Screenreader) bleibt für WP-06e (`plans/06-echtzeit-pwa.md`, T-06).
 - **Nächster Schritt:** Folgeauftrag **MYS-06-17** (A3 „Ich mache mit“, Zusage und Zusageliste, M32;
   Entscheidung E-MYS-68).
+
+## MYS-06-17 · A3 „Ich mache mit“ (Zusage, M32) und die Zusageliste der Organisation — abgenommen am 27.12.2026
+
+- **Kopfzeilen:** `AUFTRAG.md` und `BERICHT.md` trugen dieselbe Kennung MYS-06-17; Bericht `FERTIG`,
+  blockierende Frage „Keine“.
+- **Änderungsumfang:** `find . -newermt '-8 hours'` über den Baum zeigte für diesen Lauf genau
+  `uistructure.md`, `src/Mys.Web/wwwroot/beitrag.html`, `beitrag.js`, `src/Mys.Web/HilfeEndpunkte.cs`,
+  `src/Mys.Data/ZusageAblaeufe.cs` und `tests/Mys.Tests/OberflaecheTests.cs` (03:05–03:06) — genau die
+  erlaubte Liste; `BERICHT.md` (03:10) ist die Rückmeldung. `AUFTRAG.md`, `docs/entscheidungen.md` und
+  `docs/wp-06-pruefprotokoll.md` (03:04) sind Hermes-eigene Dateien. `BeitragEndpunkte.cs`,
+  `MeldeEndpunkte.cs`, `KontoEndpunkte.cs`, `InitiativeEndpunkte.cs`, `KontaktEndpunkte.cs`,
+  `datastructure.md`, `README.md`, `abbildung-rwi.md` und `docs/01-mys-schnittstelle.md` blieben unberührt.
+- **Bau:** `dotnet build Mys.slnx` — 0 Warnungen, 0 Fehler (18,4 s), von Hermes selbst reproduziert.
+- **Prüflauf:** `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank (Container `mys-mys-db-1`,
+  Port 5435, Passwort vorher selbst per `ALTER USER` gesetzt) — **316 gesamt, 316 erfolgreich,
+  0 fehlgeschlagen, 0 übersprungen** (3m 20s), selbst reproduziert; die Zahlen des Berichts stimmen.
+  Gegenüber 315 kam **eine** Prüfung hinzu (`BeitragsseiteZusagenUndZusagelisteNurFuerVerfasser`).
+- **Gegenprobe Zusage (M32):** `beitrag.js` sendet `POST /api/mys/v1/beitraege/{beitrag_id}/zusagen` ohne
+  Inhalt; `201`/`200` → der Knopf wird zu „Zusage zurücknehmen“, `DELETE` → `204`; `401` →
+  `/anmelden.html`; `403` → „Zum Mitmachen brauchst du ein Konto mit bestätigtem Ort.“; `404` → „Diesen
+  Beitrag gibt es nicht oder er ist nicht mehr sichtbar.“ Jeder Fehler steht als Satz in einfacher Sprache
+  mit technischem Code klein darunter (M16).
+- **Gegenprobe Abgrenzung („Eine Zusage belegt keine Teilnahme“):** `ZusageAblaeufe.ZusagenAsync` berührt
+  ausschließlich die Tabelle `zusage` — kein Gruppenbeitritt, keine Kontaktfreigabe, kein RWI-Aufruf;
+  `beitrag.html` lässt „Beitritt“, „Danke“, „Blockieren“, „Bearbeiten“ und „Löschen“ unverändert
+  `disabled`/`aria-disabled` mit „folgt“. Die Sichtbarkeit folgt E-MYS-68: bei „Gesuch“ und „Warnung“
+  erscheint „Ich mache mit“ nicht (`zeigeMitmachen()`).
+- **Gegenprobe Zusageliste:** `GET /beitraege/{beitrag_id}/zusagen`; `ZusageRegeln.DarfZusagelisteLesen`
+  lässt nur den Verfasser durch; `ZusageRepository.ZusagelisteAsync` liest `WHERE zustand = 'zugesagt'`;
+  `HilfeEndpunkte.Mappe` füllt das neue Feld `anzeigename` (camelCase, `ZusageEintragAntwort`); die
+  Vorlage zeigt Anzeigename und `Mys.zeitText(z.zugesagtAm)` — **keine** Konto-Kennung. `403` → der
+  Bereich bleibt verborgen, `404` → „Diesen Beitrag gibt es nicht oder er ist nicht mehr sichtbar.“
+  Prüffall `BeitragsseiteZusagenUndZusagelisteNurFuerVerfasser` (ohne Sitzung `401`, ohne bestätigten Ort
+  `403`, Verfasser `200` mit `anzeigename`, Dritter `403`).
+- **Gegenprobe Oberfläche:** kein `innerHTML`, kein `x-html`, kein `http://`/`https://` und kein
+  `localStorage` in `beitrag.html`/`beitrag.js` (selbst per `grep` geprüft).
+- **Gegenprobe Unterlagen (U0):** `uistructure.md` Kopf **Fassung 0.13**, **Stand 27.12.2026**; § 5.2
+  Punkt 7, § 5.4 Zeile 3a und der Absatz „Bedienbar sind …“, § 5.5 „Zusage“, § 5.6 und § 5.7 (zwei neue
+  Zustandszeilen) tragen `[ENT]` (E-MYS-68). Die Abschnittszählung § 4 bis § 15 ist unverändert; § 5 hat
+  nur die Zeile 3a bekommen.
+- **Mangel 1 (klein, gebündelt in MYS-06-18):** § 5.2 Punkt 7 und der Absatz „Bedienbar sind …“ in § 5.4
+  führen „Melden“ weiter als sichtbar-abgeschaltet mit „folgt“, obwohl „Melden“ auf A3 seit MYS-06-16
+  bedienbar ist (`beitrag.html`, Knopf „Meldung senden“). Der Auftrag MYS-06-17 hat diese Zeilen bewusst
+  unberührt gelassen („die übrigen Aktionen bleiben folgt“); die Berichtigung wird gebündelt nachgeholt.
+- **Beobachtung (kein Mangel):** `BeitragRepository.LesenAsync` liefert jeden Beitrag, auch einen Entwurf;
+  ein `POST /zusagen` auf einen Entwurf wäre damit möglich (nur dem Verfasser bekannt, ohne öffentliche
+  Wirkung). Vorbestehend aus MYS-06-14, nicht Teil dieses Pakets; für die Diensthärtung vorgemerkt.
+- **Beobachtung (kein Mangel):** Nach dem Neuladen beginnt der Knopf wieder als „Ich mache mit“, weil es
+  keinen Leseweg für die eigene Zusage gibt (die Liste ist der Organisation vorbehalten). Der Dienst
+  bleibt idempotent (`200`, keine zweite Zusage) — als E-MYS-70 festgehalten.
+- **Offen (kein Mangel):** die Sichtprüfung im Browser (320–430 CSS-Pixel, Bildschirmtastatur, Hell/Dunkel,
+  Tastatur und Screenreader) bleibt für WP-06e (`plans/06-echtzeit-pwa.md`, T-06).
+- **Nächster Schritt:** Folgeauftrag **MYS-06-18** (A3 „Bearbeiten“/„Löschen“ des eigenen Beitrags, M09;
+  Entscheidungen E-MYS-69 und E-MYS-70, plus Mangel 1).

@@ -742,3 +742,48 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
   „Ich helfe“, bei „Warnung“ sinnlos); „Beitritt“ gleich mitnehmen (braucht die Initiativenkennung, die
   die Beitragsantwort nicht trägt — eigenes Paket); ein neuer Endpunkt (keiner nötig); den Anzeigenamen
   erst in einem zweiten Paket nachreichen (die Liste wäre sonst unbrauchbar).
+
+## 27.12.2026 · E-MYS-69 · A3 „Bearbeiten“ und „Löschen“ des eigenen Beitrags (M09; A3)
+
+- **Frage:** Wie werden „Bearbeiten“ und „Löschen“ auf A3 bedienbar, wenn die Beitragsantwort keine
+  Konto-Kennung trägt (uistructure § 15.6) und der Browser deshalb nicht erkennen kann, ob der Aushang
+  der eigene ist?
+- **Wahl:**
+  1. **Sichtbarkeit:** `BeitragVerlaufKopf` (Einzelbeitrag, `GET /api/mys/v1/beitraege/{beitrag_id}`)
+     erhält das Feld **`eigener_beitrag`** (Wahrheitswert, snake_case wie die übrigen Felder dieses
+     Datensatzes). Es ist `true`, wenn die Sitzung zum Verfasser gehört. Nur dann erscheinen „Bearbeiten“
+     und „Löschen“ auf A3; Gast und Dritte sehen die beiden Knöpfe **nicht**. „Beitritt“, „Danke“ und
+     „Blockieren“ bleiben sichtbar-abgeschaltet mit „folgt“.
+  2. **Bearbeiten:** Textfeld (10–2.000 Zeichen, mit dem vorhandenen Text vorbelegt) und Knopf „Änderung
+     senden“ → `PATCH /api/mys/v1/beitraege/{beitrag_id}` mit `{ text }`; `200` → der Kopf wird neu
+     gelesen, der neue Text steht da und „bearbeitet“ erscheint. `400` (Text zu kurz oder zu lang),
+     `403` (fremder Beitrag), `404` (unbekannt), `401` → A1. Nach E-MYS-40 prüft der Dienst **kein**
+     `DarfSchreiben`: der Verfasser darf berichtigen, auch wenn die Ortszugehörigkeit entzogen wurde.
+  3. **Löschen:** „Löschen“ → Rückfrage **in der Seite** („Wirklich löschen?“ mit „Ja, löschen“ und
+     „Abbrechen“, kein Browser-Dialog) → `DELETE /api/mys/v1/beitraege/{beitrag_id}`; `204` → zurück zur
+     Nachbarschaft (`/`). Nach E-MYS-39 bleibt es auch bei RWI-Ausfall bei `204`; der Widerruf der
+     Indexkarte wird vom Abgleichlauf nachgeholt.
+  4. **Keine Fachlogik im Browser:** der Dienst entscheidet bei jedem Aufruf (V4); `eigener_beitrag` dient
+     nur der Anzeige.
+- **Begründung:** M09 verlangt das Ändern und Löschen des eigenen Aushangs; beide Wege stehen fertig und
+  geprüft in `src/Mys.Web/BeitragEndpunkte.cs` (`PATCH`, `DELETE`; `BeitragBearbeitenEndpunktTests`,
+  `BeitragLoeschenEndpunktTests`). Ohne das neue Feld müsste der Browser den Verfasser raten
+  (Anzeigenamen vergleichen) — das wäre Fachlogik im Browser (U2) und bei gleichen Anzeigenamen falsch.
+  Ein neuer Endpunkt ist nicht nötig.
+- **Verworfen:** „Bearbeiten“/„Löschen“ allen zeigen und den Dienst `403` antworten lassen (widerspricht
+  § 5.2 Punkt 5 „nur beim eigenen Beitrag“ und führt in die Irre); ein eigener Endpunkt
+  `GET /beitraege/{id}/rechte` (unnötig); die Verfasser-Konto-Kennung in der Antwort (verboten, § 15.6);
+  ein Browser-Dialog `window.confirm` (nicht tastaturfreundlich und schlecht prüfbar).
+
+## 27.12.2026 · E-MYS-70 · Zusage-Knopf nach dem Neuladen (M32; A3)
+
+- **Frage:** Soll der Knopf „Ich mache mit“ nach dem Neuladen der Seite den bestehenden Zusagestand zeigen?
+- **Wahl:** Nein. Es gibt keinen Leseweg für die eigene Zusage: `GET /beitraege/{beitrag_id}/zusagen` ist
+  nach E-MYS-68 der Organisation vorbehalten. Der Knopf beginnt nach dem Neuladen als „Ich mache mit“;
+  ein erneuter Griff antwortet `200` (keine zweite Zusage, E-MYS-32) und der Knopf wird danach zu
+  „Zusage zurücknehmen“. **Kein** Merker im `localStorage`.
+- **Begründung:** praktisch und einfach; kein neuer Endpunkt, kein zusätzlicher Datenschutzverlust, kein
+  falscher Zustand — die Doppelbetätigung ist folgenlos (idempotent). Eine für alle sichtbare Zusage-Liste
+  wäre eine Zahl, die drängt (U8).
+- **Verworfen:** ein Endpunkt „meine Zusagen“ (neuer Umfang, in Stufe 1 nicht nötig); ein Merker im
+  `localStorage` (Spur im Gerät ohne Nutzen, P5); die Zusageliste für alle öffnen (Datenschutz).
