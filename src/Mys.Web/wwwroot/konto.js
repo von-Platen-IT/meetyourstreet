@@ -230,6 +230,10 @@
           this.suchFehler = '';
         },
 
+        ortAnzeige(ort) {
+          return Mys.ortAnzeige(ort);
+        },
+
         async wohnortWechseln() {
           if (this.laeuft) {
             return;

@@ -831,7 +831,7 @@ Die Nummern bleiben bei einem Stufenwechsel erhalten. Maßgeblich ist die Übers
 | M07 | M | **Beitrag lesen** | je Beitrag eine **eigene Adresse** (Permalink), mit Art, Ort, Zeit, Anzeigename, Text |
 | M08 | M | **Antworten** | Antwort hängt am Beitrag, erscheint in dessen Verlauf, chronologisch; eine Antwort auf eine Antwort ist möglich |
 | M09 | M | **Eigenen Beitrag löschen** | Nach Bestätigung ist der Beitrag **sofort** aus der Pinnwand verschwunden **und** Text sowie Verfasserzuordnung in mys gelöscht (ZM5); die RWI-Karte trägt keine personenbezogene Kennung (E30) |
-| M10 | M | **In fremden Orten umsehen** | Ortssuche nach PLZ **oder** Ortsname; die Pinnwand des fremden Ortes ist lesbar; es ist **deutlich sichtbar**, dass es nicht der eigene Ort ist; der Rückweg gelingt in **einem** Griff |
+| M10 | M | **In fremden Orten umsehen** | Ortssuche nach PLZ **oder** Ortsname; Treffer nennen Name, PLZ, Landkreis und Region, damit gleichnamige Orte unterscheidbar sind (E-MYS-125); die Pinnwand des fremden Ortes ist lesbar; es ist **deutlich sichtbar**, dass es nicht der eigene Ort ist; der Rückweg gelingt in **einem** Griff |
 | M11 | M | **Orte in der Nähe** | Liste der Orte im Umkreis aus dem Katalog, ein Griff zum Wechseln |
 | M12 | M | **Die Zeitachse** | Umschaltbar: heute / letzte 7 Tage / freier Zeitraum / älter. Die Liste bleibt **immer chronologisch**, neueste zuerst; ein leerer Zeitraum wird **erklärt** |
 | M13 | M | **Der Art-Filter** | Mehrfachauswahl der Arten; leeres Ergebnis wird **erklärt**, nicht leer gelassen |

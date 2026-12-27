@@ -441,6 +441,10 @@
           this.suchErgebnis = [];
           this.suchWert = '';
           this.suchFehler = '';
+        },
+
+        ortAnzeige(ort) {
+          return Mys.ortAnzeige(ort);
         }
       };
     });

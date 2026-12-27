@@ -115,7 +115,7 @@
                     <template x-for="o in suchErgebnis" :key="o.ort_id">
                       <li class="list-group-item">
                         <button type="button" class="btn btn-link p-0 text-start"
-                                @click="ortWaehlen(o)" x-text="o.name"></button>
+                                @click="ortWaehlen(o)" x-text="ortAnzeige(o)"></button>
                       </li>
                     </template>
                   </ul>

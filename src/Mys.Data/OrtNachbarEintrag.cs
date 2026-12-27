@@ -11,4 +11,7 @@ public sealed class OrtNachbarEintrag
     public string Name { get; set; } = string.Empty;
     public int EntfernungM { get; set; }
     public int Rang { get; set; }
+    public string? Landkreis { get; set; }
+    public string? Region { get; set; }
+    public string[] Plz { get; set; } = [];
 }

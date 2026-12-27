@@ -173,7 +173,7 @@ Keine Tabelle für SignalR-Verbindungen oder Gerätebenachrichtigungen. Keine se
 | Suchweg | Zweck | Zugriff | Suchindex (fachlich) |
 |---|---|---|---|
 | PLZ-Zugang | Ort zu Land + PLZ finden (M02, M10) | `ort_plz` → `ort` | `ort_plz(land, plz)`; `ort_plz(ort_id)` |
-| Namenssuche | Ort nach Name finden (M10) | `ort` | `ort(land, name_normalisiert)`; `ort(name_normalisiert)` |
+| Namenssuche | Ort nach Name finden (M10); nur bewohnte Orte (`feature_class = 'P'`, E-MYS-125) | `ort` | `ort(land, name_normalisiert)`; `ort(name_normalisiert)` |
 | geonames-Zugang | Ort über geonames-Kennung finden (weltweit) | `ort` | `ort(geonames_id)` |
 | Umkreissuche | Orte im Umkreis finden (M11) | `ort_nachbar` oder `ort` | `ort_nachbar(ort_id, entfernung_m, nachbar_ort_id)`; `ort(raster_zelle)` |
 | Nachbarorte | Liste der nächsten Orte (M11) | `ort_nachbar` | `ort_nachbar(ort_id, rang)` |
@@ -182,7 +182,7 @@ Keine Tabelle für SignalR-Verbindungen oder Gerätebenachrichtigungen. Keine se
 
 **Rasterzelle:** Die Umkreissuche nutzt die beim Import berechnete `raster_zelle`, um Kandidaten vorzufiltern; die exakte Entfernung wird über die Anker berechnet. Das Verfahren orientiert sich am RWI; die Zellgröße und der maximale Suchradius (Ausgangswert 50 km) werden in WP-02 anhand echter Daten geprüft (ORT-05).
 
-**Keine Volltextsuche:** Der Ortskatalog hat keine Volltextsuche; die Namenssuche ist eine normalisierte Präfix-/Teilstringsuche auf `name_normalisiert`.
+**Keine Volltextsuche:** Der Ortskatalog hat keine Volltextsuche; die Namenssuche ist eine normalisierte Präfix-/Teilstringsuche auf `name_normalisiert`. Die Namenssuche der Ortsauswahl liefert nur bewohnte Orte (`feature_class = 'P'`); Verwaltungsgebiete und sonstige Objekte bleiben in `ort`, erscheinen aber nicht in Trefferlisten (E-MYS-125).
 
 ## 9. Import, Schutz vor unvollständigen Importen und Aktualisierung
 

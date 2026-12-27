@@ -92,6 +92,30 @@
     return d.toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
   }
 
+  function ortAnzeige(ort) {
+    if (!ort) {
+      return '';
+    }
+    var teile = [];
+    if (ort.name) {
+      teile.push(ort.name);
+    }
+    if (Array.isArray(ort.plz) && ort.plz.length > 0) {
+      teile.push(ort.plz.join(', '));
+    }
+    var verwaltung = [];
+    if (ort.landkreis) {
+      verwaltung.push(ort.landkreis);
+    }
+    if (ort.region) {
+      verwaltung.push(ort.region);
+    }
+    if (verwaltung.length > 0) {
+      teile.push(verwaltung.join(', '));
+    }
+    return teile.join(' · ');
+  }
+
   function fehlerAus(antwort) {
     return antwort.json().then(function (koerper) {
       var detail = koerper && typeof koerper.detail === 'string' ? koerper.detail : null;
@@ -120,6 +144,7 @@
     alsIso: alsIso,
     textAnfang: textAnfang,
     zeitText: zeitText,
+    ortAnzeige: ortAnzeige,
     fehlerAus: fehlerAus
   };
 
@@ -543,6 +568,10 @@
 
         zeitText(iso) {
           return Mys.zeitText(iso);
+        },
+
+        ortAnzeige(ort) {
+          return Mys.ortAnzeige(ort);
         }
       };
     });

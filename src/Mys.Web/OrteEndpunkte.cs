@@ -10,7 +10,10 @@ namespace ItKuemmerer.MeetYourStreet.Web;
 public sealed record OrtZeile(
     [property: JsonPropertyName("ort_id")] Guid OrtId,
     [property: JsonPropertyName("land")] string Land,
-    [property: JsonPropertyName("name")] string Name);
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("plz")] IReadOnlyList<string> Plz,
+    [property: JsonPropertyName("landkreis")] string? Landkreis,
+    [property: JsonPropertyName("region")] string? Region);
 
 public sealed record OrteAntwort(
     [property: JsonPropertyName("orte")] IReadOnlyList<OrtZeile> Orte);
@@ -20,7 +23,10 @@ public sealed record NachbarZeile(
     [property: JsonPropertyName("land")] string Land,
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("entfernung_m")] int EntfernungM,
-    [property: JsonPropertyName("rang")] int Rang);
+    [property: JsonPropertyName("rang")] int Rang,
+    [property: JsonPropertyName("plz")] IReadOnlyList<string> Plz,
+    [property: JsonPropertyName("landkreis")] string? Landkreis,
+    [property: JsonPropertyName("region")] string? Region);
 
 public sealed record NachbarnAntwort(
     [property: JsonPropertyName("nachbarn")] IReadOnlyList<NachbarZeile> Nachbarn);
@@ -108,13 +114,13 @@ public static class OrteEndpunkte
             }
 
             var repository = new OrtRepository(db);
-            IReadOnlyList<OrtEintrag> treffer = plzAngegeben
+            IReadOnlyList<OrtSuchEintrag> treffer = plzAngegeben
                 ? await repository.SucheNachLandUndPlzAsync(landNorm, plz!)
                 : await repository.SucheNachLandUndNameAsync(landNorm, nameNormalisiert!);
 
             var orte = treffer
                 .Take(MaxTreffer)
-                .Select(o => new OrtZeile(o.OrtId, o.Land, o.Name))
+                .Select(o => new OrtZeile(o.OrtId, o.Land, o.Name, o.Plz, o.Landkreis, o.Region))
                 .ToList();
 
             return Results.Json(new OrteAntwort(orte), statusCode: StatusCodes.Status200OK);
@@ -146,7 +152,7 @@ public static class OrteEndpunkte
 
             var nachbarn = await repository.NachbarnAsync(id, MaxNachbarn);
             var zeilen = nachbarn
-                .Select(n => new NachbarZeile(n.OrtId, n.Land, n.Name, n.EntfernungM, n.Rang))
+                .Select(n => new NachbarZeile(n.OrtId, n.Land, n.Name, n.EntfernungM, n.Rang, n.Plz, n.Landkreis, n.Region))
                 .ToList();
 
             return Results.Json(new NachbarnAntwort(zeilen), statusCode: StatusCodes.Status200OK);

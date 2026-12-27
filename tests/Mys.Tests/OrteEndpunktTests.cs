@@ -125,6 +125,30 @@ public class OrteEndpunktTests
         });
     }
 
+    private static async Task<Guid> OrtAnlegenMitAsync(
+        string geonamesId, string name, string land, string featureClass, string featureCode,
+        string? admin1Name, string? admin2Name)
+    {
+        var repository = new OrtRepository(Db());
+        return await repository.AnlegenAsync(new OrtEintrag
+        {
+            GeonamesId = geonamesId,
+            Land = land,
+            Name = name,
+            NameNormalisiert = OrtsnameNormalisierer.Normalisiere(name),
+            FeatureClass = featureClass,
+            FeatureCode = featureCode,
+            Admin1Name = admin1Name,
+            Admin2Name = admin2Name,
+            AnkerLat = 51.09,
+            AnkerLon = 6.15,
+            RasterZelle = Rasterzelle.Berechne(51.09, 6.15),
+            UmkreisM = 8000,
+            GueltigVon = DateTimeOffset.UtcNow,
+            ZuletztGesehenAm = DateTimeOffset.UtcNow
+        });
+    }
+
     private static async Task PlzAnlegenAsync(Guid ortId, string plz)
     {
         await using var connection = new NpgsqlConnection(ConnectionString());
@@ -267,6 +291,66 @@ public class OrteEndpunktTests
 
         // Oeffentlichkeit: Gast liest Orte und Nachbarn ohne Sitzung; kein RWI-Aufruf.
         Assert.Equal(0, app.Rwi.Aufrufe);
+    }
+
+    [Fact]
+    public async Task NamenssucheNurBewohnteOrteMitUnterscheidendenAngaben()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+
+        // (a) Siedlung Wassenberg im Kreis Heinsberg, Nordrhein-Westfalen.
+        var siedlungId = await OrtAnlegenMitAsync(
+            "2813786", "Wassenberg", "DE", "P", "PPL", "Nordrhein-Westfalen", "Kreis Heinsberg");
+        await PlzAnlegenAsync(siedlungId, "41849");
+
+        // (b) Verwaltungsgebiet und sonstiges Objekt mit gleichem Namen.
+        await OrtAnlegenMitAsync(
+            "6557548", "Wassenberg", "DE", "A", "ADM4", "Nordrhein-Westfalen", "Kreis Heinsberg");
+        await OrtAnlegenMitAsync(
+            "13657485", "Wassenberg", "DE", "S", "FRM", "Niedersachsen", "Landkreis Vechta");
+
+        // (c) Gleichnamige bewohnte Orte in zwei Regionen.
+        var neustadtA = await OrtAnlegenMitAsync(
+            "2867542", "Neustadt", "DE", "P", "PPL", "Rheinland-Pfalz", "Kreisfreie Stadt Neustadt");
+        var neustadtB = await OrtAnlegenMitAsync(
+            "2867543", "Neustadt", "DE", "P", "PPL", "Sachsen", "Landkreis Sächsische Schweiz");
+        await PlzAnlegenAsync(neustadtA, "67433");
+        await PlzAnlegenAsync(neustadtB, "01844");
+
+        await using var app = new TestAnwendung(ConnectionString());
+
+        // (a) Genau ein Treffer der Klasse P mit PLZ, Landkreis und Region.
+        var wassenberg = await GetAsync(app, $"{Basis}/orte?land=DE&name=Wassenberg");
+        var wassenbergOrte = wassenberg.GetProperty("orte").EnumerateArray().ToList();
+        Assert.Single(wassenbergOrte);
+        Assert.Equal(siedlungId, wassenbergOrte[0].GetProperty("ort_id").GetGuid());
+        Assert.Equal("41849", wassenbergOrte[0].GetProperty("plz")[0].GetString());
+        Assert.Equal("Kreis Heinsberg", wassenbergOrte[0].GetProperty("landkreis").GetString());
+        Assert.Equal("Nordrhein-Westfalen", wassenbergOrte[0].GetProperty("region").GetString());
+
+        // (b) A/ADM4 und S/FRM erscheinen nicht.
+        Assert.DoesNotContain(wassenbergOrte, e => e.GetProperty("name").GetString() == "Wassenberg"
+            && e.GetProperty("ort_id").GetGuid() != siedlungId);
+
+        // (c) Gleichnamige bewohnte Orte sind über Landkreis/Region unterscheidbar.
+        var neustadt = await GetAsync(app, $"{Basis}/orte?land=DE&name=Neustadt");
+        var neustadtOrte = neustadt.GetProperty("orte").EnumerateArray().ToList();
+        Assert.Equal(2, neustadtOrte.Count);
+        Assert.Contains(neustadtOrte, e => e.GetProperty("landkreis").GetString() == "Kreisfreie Stadt Neustadt"
+            && e.GetProperty("region").GetString() == "Rheinland-Pfalz");
+        Assert.Contains(neustadtOrte, e => e.GetProperty("landkreis").GetString() == "Landkreis Sächsische Schweiz"
+            && e.GetProperty("region").GetString() == "Sachsen");
+
+        // (d) PLZ-Suche liefert weiter die Zuordnung mit den neuen Feldern.
+        var plzTreffer = await GetAsync(app, $"{Basis}/orte?land=DE&plz=41849");
+        var plzOrte = plzTreffer.GetProperty("orte").EnumerateArray().ToList();
+        Assert.Single(plzOrte);
+        Assert.Equal(siedlungId, plzOrte[0].GetProperty("ort_id").GetGuid());
+        Assert.Equal("41849", plzOrte[0].GetProperty("plz")[0].GetString());
+        Assert.Equal("Kreis Heinsberg", plzOrte[0].GetProperty("landkreis").GetString());
+        Assert.Equal("Nordrhein-Westfalen", plzOrte[0].GetProperty("region").GetString());
     }
 
     [Fact]
