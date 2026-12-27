@@ -5,8 +5,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 BASIS=${BASIS:-http://127.0.0.1:5098}
+PARALLEL=${PARALLEL:-200}
 ORT_ID=$(cat messungen/lasttest-ort-id.txt)
 
 python3 messungen/lasttest.py leser \
   --basis "$BASIS" --ort-id "$ORT_ID" \
-  --parallel 200 --dauer 10 --limit 50 --laeufe 5
+  --parallel "$PARALLEL" --dauer 10 --limit 50 --laeufe 5

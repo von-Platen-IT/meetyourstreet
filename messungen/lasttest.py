@@ -27,6 +27,7 @@ def leser_lauf(host, port, pfad, parallel, dauer):
     ende = time.perf_counter() + dauer
     latenzen = []
     status = {}
+    arten = {}
     fehler = 0
     lock = threading.Lock()
 
@@ -36,26 +37,33 @@ def leser_lauf(host, port, pfad, parallel, dauer):
         lokal_lat = []
         lokal_status = {}
         lokal_fehler = 0
+        lokal_arten = {}
         while time.perf_counter() < ende:
             t0 = time.perf_counter()
             try:
                 if conn is None:
-                    conn = http.client.HTTPConnection(host, port, timeout=15)
+                    conn = http.client.HTTPConnection(host, port, timeout=45)
                 conn.request("GET", pfad, headers={"Connection": "keep-alive"})
                 antwort = conn.getresponse()
-                antwort.read()
                 code = antwort.status
+                try:
+                    antwort.read()
+                except Exception:
+                    pass
                 if antwort.will_close:
                     conn.close()
                     conn = None
-            except Exception:
+            except Exception as ex:
                 lokal_fehler += 1
+                name = type(ex).__name__
+                lokal_arten[name] = lokal_arten.get(name, 0) + 1
                 if conn is not None:
                     try:
                         conn.close()
                     except Exception:
                         pass
                     conn = None
+                time.sleep(0.1)
                 continue
             t1 = time.perf_counter()
             lokal_lat.append((t1 - t0) * 1000.0)
@@ -69,6 +77,8 @@ def leser_lauf(host, port, pfad, parallel, dauer):
             latenzen.extend(lokal_lat)
             for k, v in lokal_status.items():
                 status[k] = status.get(k, 0) + v
+            for k, v in lokal_arten.items():
+                arten[k] = arten.get(k, 0) + v
             fehler += lokal_fehler
 
     start = time.perf_counter()
@@ -85,6 +95,7 @@ def leser_lauf(host, port, pfad, parallel, dauer):
         "rate": rate,
         "fehler": fehler,
         "status": status,
+        "exceptions": arten,
         "p50": percentile(latenzen, 50),
         "p95": percentile(latenzen, 95),
         "p99": percentile(latenzen, 99),
@@ -123,7 +134,7 @@ def schreiber_lauf(host, port, pfad, token, rate, dauer, lauf):
             t0 = time.perf_counter()
             try:
                 if conn is None:
-                    conn = http.client.HTTPConnection(host, port, timeout=15)
+                    conn = http.client.HTTPConnection(host, port, timeout=45)
                 conn.request("POST", pfad, body=rumpf, headers={
                     "Content-Type": "application/json",
                     "Cookie": f"mys_sitzung={token}",
@@ -182,9 +193,16 @@ def schreiber_lauf(host, port, pfad, token, rate, dauer, lauf):
 
 def reset_beitraege(container, db):
     sql = "DELETE FROM beitrag WHERE idempotenz_schluessel LIKE 'last-%';"
-    subprocess.run(
-        ["docker", "exec", container, "psql", "-U", "mys", "-d", db, "-c", sql],
-        check=True, stdout=subprocess.DEVNULL)
+    letzter = ""
+    for _ in range(1, 6):
+        r = subprocess.run(
+            ["docker", "exec", container, "psql", "-U", "mys", "-d", db, "-c", sql],
+            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+        if r.returncode == 0:
+            return
+        letzter = r.stderr
+        time.sleep(5)
+    raise RuntimeError(f"Ruecksetzen fehlgeschlagen: {letzter}")
 
 
 def main():
@@ -216,14 +234,15 @@ def main():
     if args.befehl == "leser":
         pfad = f"/api/mys/v1/beitraege?ort_id={args.ort_id}&limit={args.limit}"
         print(f"Aufruf: GET {args.basis}{pfad} (parallel={args.parallel}, dauer={args.dauer}s, laeufe={args.laeufe})")
-        print("Lauf;parallel;dauer_s;anfragen;anfragen_pro_s;fehler;http_200;p50_ms;p95_ms;p99_ms;max_ms")
+        print("Lauf;parallel;dauer_s;anfragen;anfragen_pro_s;fehler;http_200;p50_ms;p95_ms;p99_ms;max_ms;fehlerarten")
         ergebnisse = []
         for lauf in range(1, args.laeufe + 1):
             r = leser_lauf(host, port, pfad, args.parallel, args.dauer)
             ergebnisse.append(r)
+            arten_text = ",".join(f"{k}:{v}" for k, v in sorted(r["exceptions"].items())) or "-"
             print(f"{lauf};{args.parallel};{r['elapsed']:.3f};{r['anfragen']};{r['rate']:.1f};"
                   f"{r['fehler']};{r['status'].get(200, 0)};{r['p50']:.1f};{r['p95']:.1f};"
-                  f"{r['p99']:.1f};{r['max']:.1f}")
+                  f"{r['p99']:.1f};{r['max']:.1f};{arten_text}")
         print(f"Spanne anfragen_pro_s: {min(e['rate'] for e in ergebnisse):.1f}-{max(e['rate'] for e in ergebnisse):.1f}")
         print(f"Spanne p50_ms: {min(e['p50'] for e in ergebnisse):.1f}-{max(e['p50'] for e in ergebnisse):.1f}")
         print(f"Spanne p95_ms: {min(e['p95'] for e in ergebnisse):.1f}-{max(e['p95'] for e in ergebnisse):.1f}")

@@ -46,22 +46,32 @@ export ASPNETCORE_URLS="$BASIS"
 export ConnectionStrings__Mys="Host=127.0.0.1;Port=$PORT;Database=$DB;Username=mys;Password=mys_last_lokal"
 unset MeetYourStreet__RwiAdresse || true
 
-dotnet "$KOPIE/src/Mys.Api/bin/Release/net10.0/Mys.Api.dll" > messungen/lasttest-api.log 2>&1 &
-API_PID=$!
-trap 'kill "$API_PID" 2>/dev/null || true; docker rm -f "$CONTAINER" >/dev/null 2>&1 || true' EXIT
-
-CODE=000
-for _ in $(seq 1 30); do
-  CODE=$(curl -s -o /dev/null -w '%{http_code}' "$BASIS/api/mys/v1/meta" || true)
-  if [ "$CODE" = "200" ]; then
-    break
+API_PID=""
+start_api() {
+  dotnet "$KOPIE/src/Mys.Api/bin/Release/net10.0/Mys.Api.dll" >> messungen/lasttest-api.log 2>&1 &
+  API_PID=$!
+  local code=000
+  for _ in $(seq 1 30); do
+    code=$(curl -s -o /dev/null -w '%{http_code}' "$BASIS/api/mys/v1/meta" || true)
+    if [ "$code" = "200" ]; then
+      return 0
+    fi
+    sleep 1
+  done
+  echo "Mys.Api nicht erreichbar (HTTP $code). Siehe messungen/lasttest-api.log." >&2
+  return 1
+}
+stop_api() {
+  if [ -n "$API_PID" ]; then
+    kill "$API_PID" 2>/dev/null || true
+    wait "$API_PID" 2>/dev/null || true
+    API_PID=""
   fi
-  sleep 1
-done
-if [ "$CODE" != "200" ]; then
-  echo "Mys.Api nicht erreichbar (HTTP $CODE). Siehe messungen/lasttest-api.log." >&2
-  exit 1
-fi
+}
+trap 'stop_api; docker rm -f "$CONTAINER" >/dev/null 2>&1 || true' EXIT
+
+: > messungen/lasttest-api.log
+start_api
 
 {
   echo "=== Aufbau ==="
@@ -76,7 +86,16 @@ fi
   echo "=== NFA-02 Leser (200 gleichzeitig, limit=50) ==="
   bash messungen/lasttest-leser.sh
   echo
+  echo "=== Zusatz zur Eingrenzung: 50 gleichzeitige Leser (nicht NFA-02-Soll) ==="
+  stop_api
+  sleep 3
+  start_api
+  PARALLEL=50 bash messungen/lasttest-leser.sh
+  echo
   echo "=== NFA-02 Schreiber (20/s, ohne RWI) ==="
+  stop_api
+  sleep 3
+  start_api
   bash messungen/lasttest-schreiber.sh
   echo
   echo "=== Gegenprobe: unveroeffentlichte Testbeitraege nach dem Lauf ==="
@@ -84,8 +103,7 @@ fi
     -c "SELECT count(*) FROM beitrag WHERE idempotenz_schluessel LIKE 'last-%' AND zustand <> 'veroeffentlicht';"
 } > messungen/lasttest-rohausgabe.txt 2>&1
 
-kill "$API_PID" 2>/dev/null || true
-wait "$API_PID" 2>/dev/null || true
+stop_api
 docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
 trap - EXIT
 echo "Lasttest abgeschlossen: messungen/lasttest-rohausgabe.txt"

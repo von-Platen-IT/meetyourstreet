@@ -2,7 +2,34 @@
 Kopie: /home/bernd/mys-verbraucherprobe/lasttest/mys
 Container: mys-probe-last-db (Port 5437, DB mys_last, Pruef-DB mys_last_test)
 API: http://127.0.0.1:5098, MeetYourStreet__RwiAdresse nicht gesetzt
-Ort: 01a2b8d5-5d4d-7835-831e-0a5c2b690068
+Ort: 01a2b8d8-05a7-7542-ba25-8bb29e1c5ee3
 Veroeffentlichte Beitraege des Ortes: 1000
 
 === NFA-02 Leser (200 gleichzeitig, limit=50) ===
+Aufruf: GET http://127.0.0.1:5098/api/mys/v1/beitraege?ort_id=01a2b8d8-05a7-7542-ba25-8bb29e1c5ee3&limit=50 (parallel=200, dauer=10.0s, laeufe=5)
+Lauf;parallel;dauer_s;anfragen;anfragen_pro_s;fehler;http_200;p50_ms;p95_ms;p99_ms;max_ms
+1;200;10.036;0;0.0;53329;0;0.0;0.0;0.0;0.0
+2;200;10.031;0;0.0;53090;0;0.0;0.0;0.0;0.0
+3;200;10.037;0;0.0;52209;0;0.0;0.0;0.0;0.0
+4;200;10.032;0;0.0;52235;0;0.0;0.0;0.0;0.0
+5;200;10.037;0;0.0;52925;0;0.0;0.0;0.0;0.0
+Spanne anfragen_pro_s: 0.0-0.0
+Spanne p50_ms: 0.0-0.0
+Spanne p95_ms: 0.0-0.0
+Spanne max_ms: 0.0-0.0
+
+=== NFA-02 Schreiber (20/s, ohne RWI) ===
+Aufruf: POST http://127.0.0.1:5098/api/mys/v1/beitraege (rate=20.0/s, dauer=10.0s, laeufe=5)
+Lauf;ziel_rate;dauer_s;versuche;tatsaechliche_rate;http_503;http_201;http_200;http_429;http_500;fehler;p50_ms;p95_ms;p99_ms;max_ms
+1;20;9.959;200;20.1;200;0;0;0;0;0;10.3;33.3;130.0;231.5
+2;20;9.975;200;20.0;200;0;0;0;0;0;8.5;27.8;31.3;38.7
+3;20;9.962;200;20.1;200;0;0;0;0;0;8.5;27.1;40.8;50.5
+4;20;9.990;200;20.0;200;0;0;0;0;0;8.4;24.8;30.7;38.2
+5;20;9.960;200;20.1;200;0;0;0;0;0;8.3;25.9;30.6;46.1
+Spanne tatsaechliche_rate: 20.0-20.1
+Spanne p50_ms: 8.3-10.3
+Spanne p95_ms: 24.8-33.3
+Spanne max_ms: 38.2-231.5
+
+=== Gegenprobe: unveroeffentlichte Testbeitraege nach dem Lauf ===
+200
