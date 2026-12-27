@@ -8,7 +8,13 @@
     return;
   }
 
-  var API_BASIS = '/api/mys/v1';
+  var API_BASIS = (window.Mys && window.Mys.API_BASIS)
+    ? window.Mys.API_BASIS
+    : (function () {
+        var p = window.location.pathname;
+        var basis = p.substring(0, p.lastIndexOf('/') + 1) || '/';
+        return basis + 'api/mys/v1';
+      })();
   var REALTIME_PFAD = API_BASIS + '/realtime';
   var ABSTAENDE = [1000, 2000, 4000, 8000, 16000];
   var HINWEIS_BUENDELUNG_MS = 250;

@@ -168,7 +168,7 @@
               { headers: { 'Accept': 'application/json' } });
             if (antwort.status === 401) {
               this.anzeigeLeeren();
-              window.location.assign('/anmelden.html');
+              window.location.assign('anmelden.html');
               return;
             }
             if (antwort.status === 403) {
@@ -218,7 +218,7 @@
               { headers: { 'Accept': 'application/json' } });
             if (antwort.status === 401) {
               this.anzeigeLeeren();
-              window.location.assign('/anmelden.html');
+              window.location.assign('anmelden.html');
               return;
             }
             if (antwort.status === 403) {
@@ -280,7 +280,7 @@
         },
 
         initiativeAdresse() {
-          return '/initiative.html?id=' + encodeURIComponent(this.initiativeId);
+          return 'initiative.html?id=' + encodeURIComponent(this.initiativeId);
         },
 
         zustandSatz() {
@@ -522,7 +522,7 @@
 
         async fehlerAus(antwort, aktion) {
           if (antwort.status === 401) {
-            window.location.assign('/anmelden.html');
+            window.location.assign('anmelden.html');
             return;
           }
           var text = '';

@@ -69,7 +69,7 @@
     } catch (e) {
       /* Vorgabe */
     }
-    return '/';
+    return './';
   }
 
   document.addEventListener('alpine:init', function () {

@@ -12,15 +12,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Nachbarschaft">
   <script src="js/pwa.js" defer></script>
-  <link rel="stylesheet" href="/lib/bootstrap/bootstrap.min.css">
-  <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="lib/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="app.css">
 </head>
 <body>
   <div x-data="thema" x-cloak>
     <header class="border-bottom">
       <div class="container py-2">
         <div class="d-flex flex-wrap align-items-center gap-2">
-          <a class="btn btn-outline-secondary" href="/">Zurück zur Nachbarschaft</a>
+          <a class="btn btn-outline-secondary" href="./">Zurück zur Nachbarschaft</a>
           <h1 class="h4 mb-0">Thema</h1>
           <span class="badge text-bg-secondary" x-text="ort ? ort.name : 'Ort wählen'"></span>
           <span class="badge" :class="meta.mys ? 'text-bg-success' : 'text-bg-danger'"
@@ -62,7 +62,7 @@
                   <span x-text="b.ort || ''"></span>
                 </div>
                 <p class="mb-1 beitrag-text" x-text="b.text_anfang"></p>
-                <a class="btn btn-link p-0" :href="'/beitrag.html?id=' + encodeURIComponent(b.beitrag_id)">
+                <a class="btn btn-link p-0" :href="'beitrag.html?id=' + encodeURIComponent(b.beitrag_id)">
                   Beitrag öffnen
                 </a>
               </li>
@@ -77,9 +77,9 @@
     </footer>
   </div>
 
-  <script src="/app.js" defer></script>
-  <script src="/thema.js" defer></script>
-  <script src="/lib/bootstrap/bootstrap.bundle.min.js" defer></script>
-  <script src="/lib/alpinejs/alpine.min.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="thema.js" defer></script>
+  <script src="lib/bootstrap/bootstrap.bundle.min.js" defer></script>
+  <script src="lib/alpinejs/alpine.min.js" defer></script>
 </body>
 </html>

@@ -12,15 +12,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Nachbarschaft">
   <script src="js/pwa.js" defer></script>
-  <link rel="stylesheet" href="/lib/bootstrap/bootstrap.min.css">
-  <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="lib/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="app.css">
 </head>
 <body>
   <div x-data="terminwahl" x-cloak>
     <header class="border-bottom">
       <div class="container py-2">
         <div class="d-flex flex-wrap align-items-center gap-2">
-          <a class="btn btn-outline-secondary" href="/">Zurück zur Nachbarschaft</a>
+          <a class="btn btn-outline-secondary" href="./">Zurück zur Nachbarschaft</a>
           <h1 class="h4 mb-0">Terminwahl</h1>
           <span class="badge text-bg-secondary" x-text="ort ? ort.name : 'Ort wählen'"></span>
           <span class="badge" :class="meta.mys ? 'text-bg-success' : 'text-bg-danger'"
@@ -52,7 +52,7 @@
         <div class="alert alert-secondary" role="status" x-show="zustand === 'unbekannt'">
           <p class="mb-1" x-text="fehlerText"></p>
           <p class="small mb-2" x-text="fehlerCode ? 'Technischer Code: ' + fehlerCode : ''"></p>
-          <a class="btn btn-outline-secondary" href="/">Zurück zur Nachbarschaft</a>
+          <a class="btn btn-outline-secondary" href="./">Zurück zur Nachbarschaft</a>
         </div>
 
         <div class="alert alert-secondary" role="status" x-show="zustand === 'kein_mitglied'">
@@ -199,7 +199,7 @@
 
             <div class="alert alert-success mt-3" role="status" x-show="freigabeMeldung">
               <p class="mb-1" x-text="freigabeMeldung"></p>
-              <a class="btn btn-outline-primary" href="/termine.html">Zu den Terminen</a>
+              <a class="btn btn-outline-primary" href="termine.html">Zu den Terminen</a>
             </div>
             <div class="alert alert-danger mt-3" role="alert" x-show="freigabeFehlerText">
               <p class="mb-1" x-text="freigabeFehlerText"></p>
@@ -215,11 +215,11 @@
     </footer>
   </div>
 
-  <script src="/app.js" defer></script>
-  <script src="/terminwahl.js" defer></script>
-  <script src="/lib/signalr/signalr.min.js" defer></script>
-  <script src="/js/echtzeit.js" defer></script>
-  <script src="/lib/bootstrap/bootstrap.bundle.min.js" defer></script>
-  <script src="/lib/alpinejs/alpine.min.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="terminwahl.js" defer></script>
+  <script src="lib/signalr/signalr.min.js" defer></script>
+  <script src="js/echtzeit.js" defer></script>
+  <script src="lib/bootstrap/bootstrap.bundle.min.js" defer></script>
+  <script src="lib/alpinejs/alpine.min.js" defer></script>
 </body>
 </html>

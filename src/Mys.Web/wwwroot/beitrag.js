@@ -283,7 +283,7 @@
               }
             }
             if (antwort.status === 401) {
-              window.location.assign('/anmelden.html');
+              window.location.assign('anmelden.html');
               return;
             }
             if (antwort.status === 403) {
@@ -321,7 +321,7 @@
             if (this.beitrag.initiative_mitglied) {
               var kontoAntwort = await fetch(Mys.API_BASIS + '/konto', { headers: { 'Accept': 'application/json' } });
               if (kontoAntwort.status === 401) {
-                window.location.assign('/anmelden.html');
+                window.location.assign('anmelden.html');
                 return;
               }
               if (!kontoAntwort.ok) {
@@ -357,7 +357,7 @@
               }
             }
             if (antwort.status === 401) {
-              window.location.assign('/anmelden.html');
+              window.location.assign('anmelden.html');
               return;
             }
             if (antwort.status === 403) {
@@ -439,7 +439,7 @@
               return;
             }
             if (antwort.status === 401) {
-              window.location.assign('/anmelden.html');
+              window.location.assign('anmelden.html');
               return;
             }
             if (antwort.status === 403) {
@@ -514,7 +514,7 @@
               return;
             }
             if (antwort.status === 401) {
-              window.location.assign('/anmelden.html');
+              window.location.assign('anmelden.html');
               return;
             }
             var fehler = await Mys.fehlerAus(antwort);
@@ -555,7 +555,7 @@
               return;
             }
             if (antwort.status === 401) {
-              window.location.assign('/anmelden.html');
+              window.location.assign('anmelden.html');
               return;
             }
             if (antwort.status === 403) {
@@ -708,7 +708,7 @@
               return;
             }
             if (antwort.status === 401) {
-              window.location.assign('/anmelden.html');
+              window.location.assign('anmelden.html');
               return;
             }
             if (antwort.status === 400) {
@@ -761,11 +761,11 @@
               Mys.API_BASIS + '/beitraege/' + encodeURIComponent(this.beitragId),
               { method: 'DELETE', headers: { 'Accept': 'application/json' } });
             if (antwort.status === 204) {
-              window.location.assign('/');
+              window.location.assign('./');
               return;
             }
             if (antwort.status === 401) {
-              window.location.assign('/anmelden.html');
+              window.location.assign('anmelden.html');
               return;
             }
             if (antwort.status === 403) {
@@ -831,7 +831,7 @@
               return;
             }
             if (antwort.status === 401) {
-              window.location.assign('/anmelden.html');
+              window.location.assign('anmelden.html');
               return;
             }
             if (antwort.status === 403) {
@@ -883,7 +883,7 @@
               return;
             }
             if (antwort.status === 401) {
-              window.location.assign('/anmelden.html');
+              window.location.assign('anmelden.html');
               return;
             }
             if (antwort.status === 403) {
