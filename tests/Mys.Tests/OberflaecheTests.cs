@@ -82,6 +82,8 @@ public class OberflaecheTests
         "/app.js",
         "/beitrag.html",
         "/beitrag.js",
+        "/initiative.html",
+        "/initiative.js",
         "/schreiben.html",
         "/schreiben.js",
         "/thema.html",
@@ -863,7 +865,7 @@ public class OberflaecheTests
         Assert.Contains("beitrag.eigener_beitrag === true && !beitrag.initiative_id", beitragHtml);
         Assert.Contains("Öffentlich sichtbar wird nur der Aushang; die Gruppe bleibt intern.", beitragHtml);
         Assert.Contains("initiative_titel", beitragHtml);
-        Assert.DoesNotContain("/initiative.html", beitragHtml);
+        Assert.Contains("/initiative.html?id=", beitragHtml);
         Assert.Contains("Danke <span class=\"small\">(folgt)</span>", beitragHtml);
 
         var beitragJs = await app.Client.GetStringAsync("/beitrag.js");
@@ -903,5 +905,48 @@ public class OberflaecheTests
         Assert.DoesNotContain("window.confirm", beitragJs, StringComparison.Ordinal);
         Assert.DoesNotContain("http://", beitragJs, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("https://", beitragJs, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task InitiativeOberflaeche_A10()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var initiativeHtml = await app.Client.GetStringAsync("/initiative.html");
+        Assert.Contains("Zurück zur Nachbarschaft", initiativeHtml);
+        Assert.Contains("Weiterempfehlen", initiativeHtml);
+        Assert.Contains("Erneut versuchen", initiativeHtml);
+        Assert.Contains("Zum Aushang", initiativeHtml);
+        Assert.Contains("Zum Ergebnis", initiativeHtml);
+        Assert.Contains("Öffentlich sichtbar ist nur der Aushang; die Gruppe bleibt intern.", initiativeHtml);
+        Assert.Contains("Diese Initiative nimmt keine neuen Mitglieder auf.", initiativeHtml);
+        Assert.Contains("Beitritt", initiativeHtml);
+        Assert.Contains("Austritt", initiativeHtml);
+
+        var initiativeJs = await app.Client.GetStringAsync("/initiative.js");
+        Assert.Contains("'/initiativen/'", initiativeJs);
+        Assert.Contains("ursprung_beitrag_id", initiativeJs);
+        Assert.Contains("ergebnis_beitrag_id", initiativeJs);
+        Assert.Contains("titel", initiativeJs);
+        Assert.Contains("ziel", initiativeJs);
+        Assert.Contains("zustand", initiativeJs);
+        Assert.Contains("/beitrag.html?id=", initiativeJs);
+        Assert.Contains("'aktiv'", initiativeJs);
+        Assert.Contains("'/mitglieder'", initiativeJs);
+        Assert.DoesNotContain("localStorage", initiativeJs, StringComparison.Ordinal);
+        Assert.DoesNotContain("innerHTML", initiativeJs, StringComparison.Ordinal);
+        Assert.DoesNotContain("window.confirm", initiativeJs, StringComparison.Ordinal);
+        Assert.DoesNotContain("http://", initiativeJs, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("https://", initiativeJs, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("abschliessen", initiativeJs, StringComparison.Ordinal);
+        Assert.DoesNotContain("weiterfuehren", initiativeJs, StringComparison.Ordinal);
+        Assert.DoesNotContain("/ergebnis", initiativeJs, StringComparison.Ordinal);
+
+        var beitragHtml = await app.Client.GetStringAsync("/beitrag.html");
+        Assert.Contains("/initiative.html?id=", beitragHtml);
+
+        // Gegenbeispiel: Gast liest A10 ohne Konto; unbekannte Initiative ist 404, nicht 401.
+        var gast = await app.Client.GetAsync($"{Basis}/initiativen/{Guid.NewGuid()}");
+        Assert.Equal(HttpStatusCode.NotFound, gast.StatusCode);
     }
 }

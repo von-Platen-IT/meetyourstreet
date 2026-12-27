@@ -734,3 +734,54 @@ Rückmeldung des Agenten in `BERICHT.md`; hier steht, was Hermes **selbst** nach
   hat keinen Weg zum Gründen. Mit A3 „Initiative gründen“ (E-MYS-79) wird der Kreis geschlossen.
 - **Nächster Schritt:** Folgeauftrag **MYS-06-22** (A3 „Initiative gründen“, M33 Teil 1; Entscheidungen E-MYS-79
   und E-MYS-80).
+
+## MYS-06-22 · A3 „Initiative gründen“ (M33, Teil 1) — der Verfasser macht aus seinem Aushang eine Initiative — abgenommen am 27.12.2026
+
+- **Auftrag:** A3/§ 5.2 Punkt 7, § 5.4 (neue Zeile 4a und der Absatz „Bedienbar sind …“), § 5.5 (Zeile
+  „Initiative“), § 5.7 (zwei neue Zustände); Oberfläche `beitrag.html`/`beitrag.js`; Entscheidungen E-MYS-79 und
+  E-MYS-80. Dienst und Oberfläche in **einem** Paket — der Weg `POST /api/mys/v1/initiativen` stand bereits
+  vollständig in `InitiativeEndpunkte.cs` und ist **nicht** angefasst worden.
+- **Bericht:** `dotnet build Mys.slnx` 0 Warnungen/0 Fehler; `dotnet test --solution Mys.slnx` 334 gesamt, 334
+  erfolgreich, 0 übersprungen. **Von Hermes selbst reproduziert** (eigene Prüfdatenbank `mys_test`, Container
+  `mys-mys-db-1`, Port 5435, Passwort vor dem Lauf per `ALTER USER` gesetzt): Build 0 Warnungen/0 Fehler;
+  **334 gesamt, 334 erfolgreich, 0 übersprungen** (3m 39s). Die Zahlen des Berichts stimmen; gegenüber dem
+  vorigen Stand (332) kamen **zwei** Prüfungen hinzu: `OberflaecheTests.InitiativeGruendenOberflaeche_A3` und
+  `InitiativeEndpunktTests.GruendenMitTitelZielUndVorschlag`.
+- **Gegenprobe Dienstweg (unverändert):** `GruendenAsync` in `InitiativeEndpunkte.cs` verlangt
+  `ursprung_beitrag_id` (`400` sonst) und bildet den Ablauf ab: Erfolg → `201` neu / `200` besteht schon mit
+  `{ initiative_id }`, `NichtGefunden` → `404`, `Konflikt` → `409`, sonst → `403`. `InitiativeAblaeufe.GruendenAsync`
+  weist fremden Verfasser, unveröffentlichten Aushang und ungültigen Titel/Ziel ab, setzt für leere Felder den
+  Vorschlag (`VorschlagAusBeitrag`, erste nicht leere Zeile, höchstens 120 Zeichen), legt Leitung als erstes
+  Mitglied und den Gruppenraum an und ist je Ursprungsbeitrag idempotent.
+- **Gegenprobe Oberfläche:** `beitrag.html` zeigt „Initiative gründen“ **nur** bei
+  `beitrag.eigener_beitrag === true && !beitrag.initiative_id`; das Formular steht **in** der Seite (kein
+  `window.confirm`, keine neue Seite) mit zwei freiwilligen Feldern, vorbelegt aus `vorschlagAusText()`; der
+  Hinweis „Öffentlich sichtbar wird nur der Aushang; die Gruppe bleibt intern.“ steht darunter. `beitrag.js`
+  sendet `POST /initiativen` mit `{ ursprung_beitrag_id, titel, ziel }`, liest nach `201`/`200` den Kopf über
+  `verlaufLaden(true)` neu und bildet `401`/`403`/`404`/`409`/`400` als Sätze mit technischem Code ab. „Danke“
+  bleibt `disabled` mit „folgt“. `grep` über `beitrag.html` und `beitrag.js`: **kein** `localStorage`,
+  `innerHTML`, `window.confirm`, `http://`, `https://` (rc=1); **kein** `/initiative.html` (E-MYS-80).
+- **Gegenprobe Prüffälle:** `GruendenMitTitelZielUndVorschlag` prüft Beispiel und Gegenbeispiel: leeres `titel`
+  und leeres `ziel` → beide werden „Erste Zeile des Aushangs“; ein gefülltes Feld bleibt, das leere bekommt den
+  Vorschlag; leerer Aushangtext (nur Leerzeichen) und leere Felder → `403`; ohne `ursprung_beitrag_id` → `400`.
+  `InitiativeGruendenOberflaeche_A3` prüft den Knopf samt Bedingung, den Hinweistext, den Verweis auf
+  `initiative_titel`, das Fehlen von `/initiative.html`, `'/initiativen'`, `ursprung_beitrag_id`, die verbotenen
+  Muster und als Gegenbeispiel `401` ohne Sitzung.
+- **Gegenprobe Unterlagen (U0):** `uistructure.md` Kopf **Fassung 0.18**, **Stand 27.12.2026**; § 5.2 Punkt 7
+  („Initiative gründen“ bedienbar, nur noch „Danke“ als „folgt“), § 5.4 Zeile 4a und der Absatz „Bedienbar sind …“,
+  § 5.5 Zeile „Initiative“ (Weg zum Gründen, `initiative_titel` als **Text**) und § 5.7 (zwei neue Zustände)
+  tragen E-MYS-79/E-MYS-80 `[ENT]`. § 4 und § 6–§ 16 inhaltlich unverändert. `datastructure.md`, `abbildung-rwi.md`,
+  `docs/01-mys-schnittstelle.md` und `docs/entscheidungen.md` blieben unberührt.
+- **Änderungsumfang ohne Git-Befehle:** `find . -newermt '-6 hours' -type f -not -path '*/bin/*' -not -path '*/obj/*'
+  -not -path './.git/*' -printf '%TH:%TM %p\n' | sort` — im Fenster des Pakets (04:36–04:46) genau die fünf
+  erlaubten Dateien: `uistructure.md`, `beitrag.html`, `beitrag.js`, `OberflaecheTests.cs`,
+  `InitiativeEndpunktTests.cs`. `InitiativeEndpunkte.cs`, `InitiativeAblaeufe.cs`, `db/mys-schema.sql` und die
+  übrigen Dateien sind älter und blieben unberührt.
+- **Kleinigkeiten (kein Mangel; in MYS-06-23 gebündelt):** (a) der Fehlersatz für `403` beim Gründen nennt nur
+  „fremder oder unveröffentlichter Aushang“, der Dienst antwortet `403` aber auch bei leerem Titel/leerem Ziel —
+  der Satz muss beide Gründe nennen. (b) § 5.5 verweist für „die Mitgliederliste bleibt intern“ auf `(§ 15.6)`,
+  das ist A9 (Moderation); richtig ist der A10-Abschnitt.
+- **Offen (kein Mangel):** die Geräteprobe (320–430 CSS-Pixel, Bildschirmtastatur, Hell/Dunkel, Tastatur und
+  Screenreader) bleibt für WP-06e (`plans/06-echtzeit-pwa.md`, T-06).
+- **Nächster Schritt:** Folgeauftrag **MYS-06-23** (A10 „Initiative“ Teil 1 — die öffentliche Einladung lesen,
+  beitreten und austreten; Entscheidungen E-MYS-81 und E-MYS-82).

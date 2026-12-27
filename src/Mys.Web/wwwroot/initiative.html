@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="de" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Initiative</title>
+  <link rel="stylesheet" href="/lib/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div x-data="initiative" x-cloak>
+    <header class="border-bottom">
+      <div class="container py-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <a class="btn btn-outline-secondary" href="/">Zurück zur Nachbarschaft</a>
+          <h1 class="h4 mb-0">Initiative</h1>
+          <span class="badge text-bg-secondary" x-text="ort ? ort.name : 'Ort wählen'"></span>
+          <span class="badge" :class="meta.mys ? 'text-bg-success' : 'text-bg-danger'"
+                x-text="meta.mys ? 'mys erreichbar' : 'mys nicht erreichbar'"></span>
+          <span class="badge" :class="meta.rwi ? 'text-bg-success' : 'text-bg-warning'"
+                x-text="meta.rwi ? 'RWI erreichbar' : 'RWI nicht erreichbar'"></span>
+          <button type="button" class="btn btn-outline-primary ms-auto"
+                  @click="weiterempfehlen()">Weiterempfehlen</button>
+          <button type="button" class="btn btn-outline-secondary"
+                  @click="themaWechseln()" x-text="dunkel ? 'Hell' : 'Dunkel'"></button>
+        </div>
+        <div class="small text-body-secondary mt-1" x-show="konto"
+             x-text="konto ? 'Angemeldet als ' + (konto.anzeigename || '') : ''"></div>
+      </div>
+    </header>
+
+    <main class="container py-3">
+      <div class="alert alert-warning" role="status" x-show="meta && !meta.rwi">
+        Der Finder ist gerade nicht erreichbar. Bekannte Ortsbeiträge bleiben lesbar.
+      </div>
+
+      <div class="alert alert-info" role="status" x-show="kopiert">
+        Die Adresse wurde kopiert.
+      </div>
+      <div class="mb-3" x-show="adresseZeigen">
+        <label class="form-label" for="weiterempfehlen-adresse">Adresse zum Weiterempfehlen</label>
+        <input id="weiterempfehlen-adresse" type="text" class="form-control" readonly
+               :value="adresse" @focus="$event.target.select()">
+      </div>
+
+      <section aria-live="polite">
+        <p class="text-body-secondary" x-show="zustand === 'laedt'">Initiative wird geladen …</p>
+
+        <div class="alert alert-danger" role="alert" x-show="zustand === 'fehler'">
+          <p class="mb-1" x-text="fehlerText"></p>
+          <p class="small mb-2" x-text="fehlerCode ? 'Technischer Code: ' + fehlerCode : ''"></p>
+          <button type="button" class="btn btn-outline-danger" @click="erneutVersuchen()">Erneut versuchen</button>
+        </div>
+
+        <div class="alert alert-secondary" role="status" x-show="zustand === 'unbekannt'">
+          <p class="mb-1" x-text="fehlerText"></p>
+          <p class="small mb-2" x-text="fehlerCode ? 'Technischer Code: ' + fehlerCode : ''"></p>
+          <a class="btn btn-outline-secondary" href="/">Zurück zur Nachbarschaft</a>
+        </div>
+
+        <div x-show="zustand === 'gefuellt'">
+          <article class="card mb-3">
+            <div class="card-body">
+              <h2 class="h5" x-text="initiative ? initiative.titel : ''"></h2>
+              <p class="mb-2" x-text="initiative ? initiative.ziel : ''"></p>
+              <p class="text-body-secondary mb-2" x-text="zustandSatz()"></p>
+              <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-outline-primary"
+                   x-show="initiative && initiative.ursprung_beitrag_id"
+                   :href="'/beitrag.html?id=' + encodeURIComponent(initiative ? initiative.ursprung_beitrag_id : '')">
+                  Zum Aushang
+                </a>
+                <a class="btn btn-outline-primary"
+                   x-show="initiative && initiative.ergebnis_beitrag_id"
+                   :href="'/beitrag.html?id=' + encodeURIComponent(initiative ? initiative.ergebnis_beitrag_id : '')">
+                  Zum Ergebnis
+                </a>
+              </div>
+              <p class="small text-body-secondary mt-2">
+                Öffentlich sichtbar ist nur der Aushang; die Gruppe bleibt intern.
+              </p>
+            </div>
+          </article>
+
+          <section class="mb-3">
+            <h2 class="h5">Mitmachen</h2>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-primary"
+                      x-show="initiative && initiative.zustand === 'aktiv' && !initiative.mitglied"
+                      :disabled="beitrittLaeuft"
+                      @click="beitrittSenden()">Beitritt</button>
+              <button type="button" class="btn btn-outline-primary"
+                      x-show="initiative && initiative.mitglied"
+                      :disabled="beitrittLaeuft"
+                      @click="austrittSenden()">Austritt</button>
+            </div>
+            <p class="small text-body-secondary mt-2"
+               x-show="initiative && initiative.zustand !== 'aktiv' && !initiative.mitglied">
+              Diese Initiative nimmt keine neuen Mitglieder auf.
+            </p>
+            <div class="alert alert-success mt-3" role="status" x-show="beitrittMeldung">
+              <p class="mb-0" x-text="beitrittMeldung"></p>
+            </div>
+            <div class="alert alert-danger mt-3" role="alert" x-show="beitrittFehlerText">
+              <p class="mb-1" x-text="beitrittFehlerText"></p>
+              <p class="small mb-0" x-text="beitrittFehlerCode ? 'Technischer Code: ' + beitrittFehlerCode : ''"></p>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-top py-3">
+      <div class="container small text-body-secondary">Initiative</div>
+    </footer>
+  </div>
+
+  <script src="/app.js" defer></script>
+  <script src="/initiative.js" defer></script>
+  <script src="/lib/bootstrap/bootstrap.bundle.min.js" defer></script>
+  <script src="/lib/alpinejs/alpine.min.js" defer></script>
+</body>
+</html>

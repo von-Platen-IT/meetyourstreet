@@ -953,3 +953,40 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
   Ansicht vier saubere Zustände, keine tote Weiterleitung. Der Text allein belegt die Zuordnung sichtbar.
 - **Verworfen:** den Verweis jetzt setzen (toter Verweis); den Titel gar nicht zeigen (die Zuordnung bliebe
   unsichtbar, obwohl § 5.5 das Feld führt).
+
+## 27.12.2026 · E-MYS-81 · A10 „Initiative“ bekommt eine eigene Seite mit öffentlichem Lese-Endpunkt (M33, M37; A10/§ 17)
+
+- **Frage:** Wie wird die Ansicht A10 erreichbar, ohne interne Angaben preiszugeben? A10 hat bislang keinen
+  Detailabschnitt und keinen Lese-Endpunkt; der Aushangskopf trägt nur `initiative_id`, `initiative_titel` und
+  `initiative_mitglied` — weder `ziel` noch `zustand` noch den Ergebnisbeitrag.
+- **Wahl `[ENT]`:** **Ein** neuer öffentlicher Lese-Endpunkt `GET /api/mys/v1/initiativen/{initiative_id}` mit
+  genau den Feldern `initiative_id`, `titel`, `ziel`, `zustand`, `ursprung_beitrag_id`, `ergebnis_beitrag_id`,
+  `erstellt_am`, `abgeschlossen_am`, `geschlossen_am`, `mitglied` und `leitung` (die beiden letzten nur für den
+  Anrufer wahr, Gast `false`; leere Werte `null`; `200` auch bei `abgeschlossen`/`geschlossen`, `404` unbekannt;
+  **keine** Mitgliederliste, **keine** Mitgliederzahl, **keine** Konto-Kennung). Dazu die Seite
+  `/initiative.html?id=<initiative_id>` mit Titel, Ziel, Zustandssatz in einfacher Sprache, Verweis „Zum Aushang“
+  auf `/beitrag.html?id=<ursprung_beitrag_id>`, Verweis „Zum Ergebnis“ bei vorhandenem Ergebnisbeitrag und den
+  Knöpfen „Beitritt“/„Austritt“ über die **vorhandenen** Wege `POST`/`DELETE …/mitglieder`. Der neue
+  Detailabschnitt steht als **§ 17** in `uistructure.md` (Fassung 0.19), die Zeile „Initiative lesen“ in
+  `docs/01-mys-schnittstelle.md` (Fassung 0.10). Leitungswerkzeuge (`abschliessen`, `weiterfuehren`, Ergebnis)
+  und Terminwahl folgen als Teil 2.
+- **Begründung:** M37 verlangt, dass eine abgeschlossene Initiative **als Ergebnis auffindbar bleibt** — das
+  braucht einen stabilen Lese-Weg, den der Aushangskopf nicht leistet; der Weg bleibt öffentlich, weil die
+  Einladung selbst öffentlich ist (M33). `InitiativeRepository.LesenAsync` und `AktivesMitgliedAsync` stehen
+  bereits; es fehlt nur die Auslieferung. Mitgliederliste, Summen und Konto-Kennungen bleiben in mys (P1, § 5.5).
+- **Verworfen:** A10 ohne Lese-Endpunkt aus dem Beitragskopf bauen (dort fehlen `ziel` und `zustand`); eine
+  Mitgliederzahl anzeigen (die Mitgliederliste bleibt intern); die Leitungswerkzeuge gleich mitbauen (zu großer
+  Umfang für einen Durchgang, eigene Entscheidung nötig); A10 weiter verschieben (die Initiative wäre dann nur
+  über den Dienst auffindbar, der Kreis um A3 bliebe offen).
+
+## 27.12.2026 · E-MYS-82 · Der Aushang verweist jetzt auf die A10-Seite (löst E-MYS-80 ab)
+
+- **Frage:** Bleibt `initiative_titel` auf A3 ein reiner Text, solange es keine A10-Seite gibt? (E-MYS-80)
+- **Wahl `[ENT]`:** **Nein.** Mit der ausgelieferten Seite `/initiative.html?id=<initiative_id>` wird
+  `initiative_titel` auf A3 ein **Verweis** (nur wenn `initiative_id` vorhanden); der Text bleibt daneben stehen.
+  E-MYS-80 ist damit **abgelöst**; § 5.5 führt statt E-MYS-80 die Kennung E-MYS-82 `[ENT]`. Die Zeile zu E-MYS-80
+  bleibt als getroffene Entscheidung stehen.
+- **Begründung:** der Grund von E-MYS-80 (toter Verweis auf eine nicht ausgelieferte Seite) entfällt mit der
+  Seite; der Weg vom Aushang zur Initiative ist der kürzeste konkrete Nutzen (P0).
+- **Verworfen:** den Titel dauerhaft als Text stehen lassen (die Seite bliebe ohne Eingang); den Eingang auf A2
+  legen (dort gibt es noch keine Initiativen-Liste — eigener Auftrag).

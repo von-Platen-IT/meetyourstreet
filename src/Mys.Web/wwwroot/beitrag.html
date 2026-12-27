@@ -69,7 +69,12 @@
               </div>
               <p class="mb-1 beitrag-text" x-text="beitrag ? beitrag.text : ''"></p>
               <p class="small text-body-secondary mt-1" x-show="beitrag && beitrag.initiative_titel">
-                Initiative: <span x-text="beitrag ? beitrag.initiative_titel : ''"></span>
+                Initiative:
+                <a x-show="beitrag && beitrag.initiative_id"
+                   :href="'/initiative.html?id=' + encodeURIComponent(beitrag ? beitrag.initiative_id : '')"
+                   x-text="beitrag ? beitrag.initiative_titel : ''"></a>
+                <span x-show="!(beitrag && beitrag.initiative_id)"
+                      x-text="beitrag ? beitrag.initiative_titel : ''"></span>
               </p>
               <div class="small text-body-secondary mt-2">
                 <span x-text="beitrag ? (istFremderOrt() ? 'aus ' + (beitrag.ort || '') : (beitrag.ort || '')) : ''"></span>

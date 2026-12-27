@@ -408,7 +408,7 @@
               return;
             }
             if (antwort.status === 403) {
-              this.initiativeFehlerText = 'Eine Initiative entsteht nur aus deinem eigenen, veröffentlichten Aushang.';
+              this.initiativeFehlerText = 'Eine Initiative entsteht nur aus deinem eigenen, veröffentlichten Aushang; Titel und Ziel dürfen nicht leer sein.';
               this.initiativeFehlerCode = '403';
               return;
             }

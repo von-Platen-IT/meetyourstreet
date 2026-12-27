@@ -626,6 +626,96 @@ public class InitiativeEndpunktTests
     }
 
     [Fact]
+    public async Task InitiativeLesenOeffentlichMitMitgliedUndLeitung()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (a, cookieA) = await RegistriereUndMeldeAnAsync(app, ortId, "a@example.de");
+        var (b, cookieB) = await RegistriereUndMeldeAnAsync(app, ortId, "b@example.de");
+
+        var beitragA = await VeroeffentlichtenBeitragAnlegenAsync(ortId, a);
+        var initiativeId = await InitiativeGruendenAsync(app, cookieA, beitragA);
+
+        // Gast liest ohne Sitzung: 200 mit Titel, Ziel, Zustand, Ursprung; mitglied/leitung false.
+        var gast = await app.Client.GetAsync($"{Basis}/initiativen/{initiativeId}");
+        Assert.Equal(HttpStatusCode.OK, gast.StatusCode);
+        using (var dokument = JsonDocument.Parse(await gast.Content.ReadAsStringAsync()))
+        {
+            var wurzel = dokument.RootElement;
+            Assert.Equal(initiativeId, wurzel.GetProperty("initiative_id").GetGuid());
+            Assert.False(string.IsNullOrWhiteSpace(wurzel.GetProperty("titel").GetString()));
+            Assert.False(string.IsNullOrWhiteSpace(wurzel.GetProperty("ziel").GetString()));
+            Assert.Equal(InitiativeRegeln.ZustandAktiv, wurzel.GetProperty("zustand").GetString());
+            Assert.Equal(beitragA, wurzel.GetProperty("ursprung_beitrag_id").GetGuid());
+            Assert.Equal(JsonValueKind.Null, wurzel.GetProperty("ergebnis_beitrag_id").ValueKind);
+            Assert.False(wurzel.GetProperty("mitglied").GetBoolean());
+            Assert.False(wurzel.GetProperty("leitung").GetBoolean());
+            Assert.False(wurzel.TryGetProperty("konto_id", out _));
+            Assert.False(wurzel.TryGetProperty("mitglieder", out _));
+            Assert.False(wurzel.TryGetProperty("mitgliederzahl", out _));
+        }
+
+        // Unbekannte Kennung: 404.
+        var unbekannt = await app.Client.GetAsync($"{Basis}/initiativen/{Guid.NewGuid()}");
+        Assert.Equal(HttpStatusCode.NotFound, unbekannt.StatusCode);
+
+        // Leitung liest: mitglied true, leitung true.
+        var leitung = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/initiativen/{initiativeId}", cookieA));
+        Assert.Equal(HttpStatusCode.OK, leitung.StatusCode);
+        using (var dokument = JsonDocument.Parse(await leitung.Content.ReadAsStringAsync()))
+        {
+            Assert.True(dokument.RootElement.GetProperty("mitglied").GetBoolean());
+            Assert.True(dokument.RootElement.GetProperty("leitung").GetBoolean());
+        }
+
+        // Nachbar tritt bei und liest: mitglied true, leitung false.
+        var beitritt = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/mitglieder", cookieB));
+        Assert.Equal(HttpStatusCode.Created, beitritt.StatusCode);
+        var mitglied = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/initiativen/{initiativeId}", cookieB));
+        Assert.Equal(HttpStatusCode.OK, mitglied.StatusCode);
+        using (var dokument = JsonDocument.Parse(await mitglied.Content.ReadAsStringAsync()))
+        {
+            Assert.True(dokument.RootElement.GetProperty("mitglied").GetBoolean());
+            Assert.False(dokument.RootElement.GetProperty("leitung").GetBoolean());
+        }
+
+        // Abgeschlossene Initiative bleibt lesbar (M37).
+        var abschliessen = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/abschliessen", cookieA));
+        Assert.Equal(HttpStatusCode.OK, abschliessen.StatusCode);
+        var abgeschlossen = await app.Client.GetAsync($"{Basis}/initiativen/{initiativeId}");
+        Assert.Equal(HttpStatusCode.OK, abgeschlossen.StatusCode);
+        using (var dokument = JsonDocument.Parse(await abgeschlossen.Content.ReadAsStringAsync()))
+        {
+            Assert.Equal(InitiativeRegeln.ZustandAbgeschlossen, dokument.RootElement.GetProperty("zustand").GetString());
+        }
+
+        // Geschlossene Initiative bleibt lesbar, nimmt aber keinen Beitritt mehr an.
+        await connection.ExecuteAsync(
+            "UPDATE initiative SET zustand = 'geschlossen', geschlossen_am = @Jetzt WHERE initiative_id = @I;",
+            new { Jetzt = DateTimeOffset.UtcNow, I = initiativeId });
+        var geschlossen = await app.Client.GetAsync($"{Basis}/initiativen/{initiativeId}");
+        Assert.Equal(HttpStatusCode.OK, geschlossen.StatusCode);
+        using (var dokument = JsonDocument.Parse(await geschlossen.Content.ReadAsStringAsync()))
+        {
+            Assert.Equal(InitiativeRegeln.ZustandGeschlossen, dokument.RootElement.GetProperty("zustand").GetString());
+        }
+
+        var beitrittGeschlossen = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/mitglieder", cookieB));
+        Assert.True(
+            beitrittGeschlossen.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Conflict,
+            $"Erwartet 403/409, war {beitrittGeschlossen.StatusCode}.");
+    }
+
+    [Fact]
     public void KeinRwiZugriffInInitiativeEndpunkten()
     {
         var felder = typeof(InitiativeEndpunkte).GetFields(

@@ -28,6 +28,19 @@ public sealed record InitiativeZustandAntwort(
     string Zustand,
     DateTimeOffset? AbgeschlossenAm);
 
+public sealed record InitiativeLesenAntwort(
+    [property: JsonPropertyName("initiative_id")] Guid InitiativeId,
+    [property: JsonPropertyName("titel")] string Titel,
+    [property: JsonPropertyName("ziel")] string Ziel,
+    [property: JsonPropertyName("zustand")] string Zustand,
+    [property: JsonPropertyName("ursprung_beitrag_id")] Guid UrsprungBeitragId,
+    [property: JsonPropertyName("ergebnis_beitrag_id")] Guid? ErgebnisBeitragId,
+    [property: JsonPropertyName("erstellt_am")] DateTimeOffset ErstelltAm,
+    [property: JsonPropertyName("abgeschlossen_am")] DateTimeOffset? AbgeschlossenAm,
+    [property: JsonPropertyName("geschlossen_am")] DateTimeOffset? GeschlossenAm,
+    [property: JsonPropertyName("mitglied")] bool Mitglied,
+    [property: JsonPropertyName("leitung")] bool Leitung);
+
 /// <summary>
 /// HTTP-Endpunkte fuer Initiative und Mitgliedschaft (M33, M37; E-MYS-35).
 /// Basis /api/mys/v1. Die Rechtepruefung sitzt im Dienst (V4); die Kernregeln
@@ -48,6 +61,7 @@ public static class InitiativeEndpunkte
                 return await next(context);
             });
 
+        gruppe.MapGet("/initiativen/{initiativeId:guid}", LesenAsync);
         gruppe.MapPost("/initiativen", GruendenAsync)
             .AddEndpointFilter<SitzungFilter>();
         gruppe.MapPost("/initiativen/{initiativeId:guid}/mitglieder", BeitretenAsync)
@@ -60,6 +74,53 @@ public static class InitiativeEndpunkte
             .AddEndpointFilter<SitzungFilter>();
         gruppe.MapPost("/initiativen/{initiativeId:guid}/ergebnis", ErgebnisAsync)
             .AddEndpointFilter<SitzungFilter>();
+    }
+
+    private static async Task<IResult> LesenAsync(
+        Guid initiativeId,
+        HttpContext http,
+        MysDb db,
+        CancellationToken cancellationToken)
+    {
+        return await FuehreAus(http, async () =>
+        {
+            var repository = new InitiativeRepository(db, new GespraechRepository(db));
+            var initiative = await repository.LesenAsync(initiativeId);
+            if (initiative is null)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 404, "initiative_nicht_gefunden", "Initiative nicht gefunden",
+                    "Die Initiative besteht nicht.");
+            }
+
+            var mitglied = false;
+            var leitung = false;
+            var kontoId = await OptionaleKontoIdAsync(http, db);
+            if (kontoId is Guid id)
+            {
+                var eintrag = await repository.AktivesMitgliedAsync(initiativeId, id);
+                if (eintrag is not null)
+                {
+                    mitglied = true;
+                    leitung = InitiativeRegeln.LeitungGueltig(eintrag.Rolle, eintrag.GueltigBis);
+                }
+            }
+
+            return Results.Json(
+                new InitiativeLesenAntwort(
+                    initiative.InitiativeId,
+                    initiative.Titel,
+                    initiative.Ziel,
+                    initiative.Zustand,
+                    initiative.UrsprungBeitragId,
+                    initiative.ErgebnisBeitragId,
+                    initiative.ErstelltAm,
+                    initiative.AbgeschlossenAm,
+                    initiative.GeschlossenAm,
+                    mitglied,
+                    leitung),
+                statusCode: StatusCodes.Status200OK);
+        });
     }
 
     private static async Task<IResult> GruendenAsync(
@@ -323,6 +384,34 @@ public static class InitiativeEndpunkte
             new InitiativeRepository(db, gespraeche),
             new BeitragRepository(db),
             gespraeche);
+    }
+
+    /// <summary>
+    /// Liest die optionale Sitzung fuer den oeffentlichen Lese-Endpunkt (E-MYS-81). Eine fehlende
+    /// oder ungueltige Sitzung gilt als Gast (<c>null</c>).
+    /// </summary>
+    private static async Task<Guid?> OptionaleKontoIdAsync(HttpContext http, MysDb db)
+    {
+        if (!http.Request.Cookies.TryGetValue(SitzungCookie.Name, out var schluessel)
+            || string.IsNullOrEmpty(schluessel))
+        {
+            return null;
+        }
+
+        var sitzung = await new SitzungRepository(db).LadenNachSchluesselAsync(schluessel);
+        if (sitzung is null
+            || !SitzungRegeln.IstGueltig(sitzung.GueltigBis, sitzung.WiderrufenAm, DateTimeOffset.UtcNow))
+        {
+            return null;
+        }
+
+        var konto = await new KontoRepository(db).LadenAsync(sitzung.KontoId);
+        if (konto is null || !KontoRegeln.DarfAnmelden(konto.Zustand))
+        {
+            return null;
+        }
+
+        return konto.KontoId;
     }
 
     private static SitzungKontext SitzungKontextAus(HttpContext http) =>

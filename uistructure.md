@@ -1,8 +1,8 @@
 # MeetYourStreet · uistructure.md
 
-**Fassung:** 0.18 · **Stand:** 27.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
+**Fassung:** 0.19 · **Stand:** 27.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
 
-**Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3, A4, A6, A8, A9 und A11 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
+**Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3, A4, A6, A8, A9, A10 und A11 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
 
 **Quellen:** README §§ 1.5, 3.8–3.9, 6, 7.2; VORAB-PLAN.md WP-00c; AGENTS.md U0. **Regel U0:** Jede Änderung an der Oberfläche beginnt hier — vor Vorlage, Stil und Verhalten.
 
@@ -185,7 +185,7 @@ A5 hat **keine** eigene Seite — die Funktion (Ortssuche, „Orte in der Nähe�
 | 3 | Hauptaktion | Bei Art „Gesuch“ „Ich helfe“, bei allen anderen Arten „Privater Kontakt“; sendet `POST /api/mys/v1/kontaktanfragen` mit `bezugBeitragId` und ohne `anKontoId` und ohne Text (M23, E-MYS-65 `[ENT]`) |
 | 3a | „Ich mache mit“ | Zusage, kein Beitritt; erscheint bei allen veröffentlichten Aushängen außer den Arten „Gesuch“ und „Warnung“; sendet `POST /api/mys/v1/beitraege/{beitrag_id}/zusagen` ohne Inhalt, `201` neu / `200` schon zugesagt; Rücknahme `DELETE /api/mys/v1/beitraege/{beitrag_id}/zusagen`, `204`; öffnet weder Gruppe noch Privatgespräch (M32, E-MYS-68 `[ENT]`) |
 | 4 | „Beitritt“ (nur Initiative) | Bedienbar nach E-MYS-76 `[ENT]`; erscheint nur bei vorhandener `initiative_id`; sendet `POST /api/mys/v1/initiativen/{initiative_id}/mitglieder` ohne Inhalt, `201` neu / `200` schon Mitglied; „Austritt“ `DELETE /api/mys/v1/initiativen/{initiative_id}/mitglieder/{konto_id}`, `204`; Zusage ist kein Beitritt (M33) |
-| 4a | „Initiative gründen“ | Nur beim eigenen Aushang (`eigener_beitrag: true`) und **nur** ohne vorhandene `initiative_id`; Formular in der Seite mit zwei freiwilligen Feldern „Titel“ und „Ziel“ (vorbelegt mit dem Vorschlag); sendet `POST /api/mys/v1/initiativen` mit `{ ursprung_beitrag_id, titel, ziel }`, `201` neu / `200` besteht schon, beide `{ initiative_id }`; `400` ohne `ursprung_beitrag_id`, `401` ohne Sitzung, `403` fremder oder unveröffentlichter Beitrag bzw. leerer Titel/leeres Ziel, `404` unbekannter Beitrag, `409` Konflikt (E-MYS-79 `[ENT]`) |
+| 4a | „Initiative gründen“ | Nur beim eigenen Aushang (`eigener_beitrag: true`) und **nur** ohne vorhandene `initiative_id`; Formular in der Seite mit zwei freiwilligen Feldern „Titel“ und „Ziel“ (vorbelegt mit dem Vorschlag); sendet `POST /api/mys/v1/initiativen` mit `{ ursprung_beitrag_id, titel, ziel }`, `201` neu / `200` besteht schon, beide `{ initiative_id }`; `400` ohne `ursprung_beitrag_id`, `401` ohne Sitzung, `403` → „Eine Initiative entsteht nur aus deinem eigenen, veröffentlichten Aushang; Titel und Ziel dürfen nicht leer sein.“, `404` unbekannter Beitrag, `409` Konflikt (E-MYS-79 `[ENT]`) |
 | 5 | „Privater Kontakt“ | Bei allen Arten außer „Gesuch“ bedienbar; sendet `POST /api/mys/v1/kontaktanfragen` mit `bezugBeitragId` und ohne `anKontoId` und ohne Text (M23, E-MYS-65 `[ENT]`); erst nach Annahme schreiben |
 | 6 | „Weiterempfehlen“ | Kopiert nur den öffentlichen Verweis |
 | 7 | „Danke“ | Persönliche Rückmeldung ohne öffentlichen Zähler |
@@ -204,7 +204,7 @@ Bedienbar sind „Antworten“ (2), „Ich helfe“ (3, **nur** bei Art „Gesuc
 - **Hilfegesuch:** Stand `gesucht`, `hilfe_gefunden`, `erledigt`; nur `gesucht` in der offenen Liste; keine öffentliche Nennung der helfenden Person (M34).
 - **Termin:** Beginn, Ende, Ort, Zeitzone, Absage, Sichtbarkeit (M35).
 - **Zusage:** `POST /api/mys/v1/beitraege/{beitrag_id}/zusagen` ohne Inhalt, `201` neu / `200` schon zugesagt; Rücknahme `DELETE /api/mys/v1/beitraege/{beitrag_id}/zusagen`, `204`; erscheint bei allen veröffentlichten Aushängen außer den Arten „Gesuch“ und „Warnung“ (E-MYS-68 `[ENT]`); eine Zusage ist kein Beitritt und öffnet weder Gruppe noch Privatgespräch (M32). **Zusageliste:** `GET /api/mys/v1/beitraege/{beitrag_id}/zusagen` → Liste mit `zusageId`, `beitragId`, `kontoId`, `zustand`, `zugesagtAm`, `zurueckgezogenAm` und **`anzeigename`**; nur die Organisation (Verfasser) sieht sie; die Ansicht zeigt Anzeigename und Zeit, **keine** Konto-Kennung.
-- **Initiative:** öffentliche Einladung und Ergebnis; interne Absprachen und Terminwahl getrennt (M33, M36, M37). Der **Einzelbeitrag** trägt zusätzlich `initiative_id`, `initiative_titel` (nur wenn der Beitrag der **Ursprungsbeitrag** einer Initiative ist; sonst leer) und `initiative_mitglied` (Wahrheitswert, nur für den Anrufer; Gast `false`) — **keine** Konto-Kennung. Der Weg zum Gründen: „Initiative gründen“ nur beim eigenen Aushang (`eigener_beitrag: true`) und **nur** ohne vorhandene `initiative_id`; sendet `POST /api/mys/v1/initiativen` mit `{ ursprung_beitrag_id, titel, ziel }`, `201` neu / `200` besteht schon, beide `{ initiative_id }` (E-MYS-79 `[ENT]`). `initiative_titel` wird auf A3 als **Text** gezeigt, **kein** Verweis auf `/initiative.html` (E-MYS-80 `[ENT]`). Der Knopf „Beitritt“ erscheint **nur** bei vorhandener `initiative_id`; „Austritt“ verwendet die **eigene** `konto_id` aus `GET /api/mys/v1/konto`. Eine Zusage ist **kein** Beitritt (M32). Die Mitgliederliste bleibt intern (§ 15.6). (E-MYS-76 `[ENT]`)
+- **Initiative:** öffentliche Einladung und Ergebnis; interne Absprachen und Terminwahl getrennt (M33, M36, M37). Der **Einzelbeitrag** trägt zusätzlich `initiative_id`, `initiative_titel` (nur wenn der Beitrag der **Ursprungsbeitrag** einer Initiative ist; sonst leer) und `initiative_mitglied` (Wahrheitswert, nur für den Anrufer; Gast `false`) — **keine** Konto-Kennung. Der Weg zum Gründen: „Initiative gründen“ nur beim eigenen Aushang (`eigener_beitrag: true`) und **nur** ohne vorhandene `initiative_id`; sendet `POST /api/mys/v1/initiativen` mit `{ ursprung_beitrag_id, titel, ziel }`, `201` neu / `200` besteht schon, beide `{ initiative_id }` (E-MYS-79 `[ENT]`). `initiative_titel` wird auf A3 als **Verweis** auf `/initiative.html?id=<initiative_id>` gezeigt (nur wenn `initiative_id` vorhanden); der Text bleibt daneben stehen (E-MYS-82 `[ENT]`). Der Knopf „Beitritt“ erscheint **nur** bei vorhandener `initiative_id`; „Austritt“ verwendet die **eigene** `konto_id` aus `GET /api/mys/v1/konto`. Eine Zusage ist **kein** Beitritt (M32). Die Mitgliederliste bleibt intern (§ 17.6). (E-MYS-76 `[ENT]`)
 - **Echtzeit:** SignalR `Changed` mit Bereich `board` oder `inbox`; keine Inhalte im Hinweis; erst nach erfolgreicher Speicherung und Veröffentlichung (E29).
 
 ### 5.6 Rechte und Sichtbarkeit
@@ -235,7 +235,7 @@ Bedienbar sind „Antworten“ (2), „Ich helfe“ (3, **nur** bei Art „Gesuc
 | **Austritt vollzogen (`204`)** | Meldung „Dein Austritt ist vollzogen.“; der Knopf wird wieder „Beitritt“ | Kopf über `GET /api/mys/v1/beitraege/{beitrag_id}` neu lesen; `initiative_mitglied: false`; wiederholter Austritt bleibt `204` (E-MYS-76 `[ENT]`) |
 | **Beitritt nicht erlaubt (`401`/`403`/`404`/`409`)** | `401` → Weiterleitung zu A1 (`/anmelden.html`); `403` → „Zum Beitreten brauchst du ein Konto mit bestätigtem Ort.“; `404` → „Diese Initiative gibt es nicht mehr.“; `409` → „Der Beitritt konnte nicht gespeichert werden.“ | Satz in einfacher Sprache mit technischem Code klein darunter (M16); der Dienst entscheidet (E-MYS-76 `[ENT]`) |
 | **Initiative gegründet (`201`/`200`)** | Meldung „Die Initiative ist angelegt.“; Formular geschlossen | Kopf über `GET /api/mys/v1/beitraege/{beitrag_id}` neu lesen; `initiative_titel` erscheint als Text, der Knopf „Beitritt“ wird bedienbar; doppelte Betätigung erzeugt keine zweite Initiative (E-MYS-79 `[ENT]`) |
-| **Initiative nicht gegründet (`400`/`401`/`403`/`404`/`409`)** | `400` → „Für die Initiative brauchst du einen Titel und ein Ziel.“; `401` → Weiterleitung zu A1 (`/anmelden.html`); `403` → „Eine Initiative entsteht nur aus deinem eigenen, veröffentlichten Aushang.“; `404` → „Diesen Beitrag gibt es nicht oder er ist nicht mehr sichtbar.“; `409` → „Die Initiative konnte nicht eindeutig angelegt werden.“ | Satz in einfacher Sprache mit technischem Code klein darunter (M16); der Dienst entscheidet (E-MYS-79 `[ENT]`) |
+| **Initiative nicht gegründet (`400`/`401`/`403`/`404`/`409`)** | `400` → „Für die Initiative brauchst du einen Titel und ein Ziel.“; `401` → Weiterleitung zu A1 (`/anmelden.html`); `403` → „Eine Initiative entsteht nur aus deinem eigenen, veröffentlichten Aushang; Titel und Ziel dürfen nicht leer sein.“; `404` → „Diesen Beitrag gibt es nicht oder er ist nicht mehr sichtbar.“; `409` → „Die Initiative konnte nicht eindeutig angelegt werden.“ | Satz in einfacher Sprache mit technischem Code klein darunter (M16); der Dienst entscheidet (E-MYS-79 `[ENT]`) |
 | **Zusageliste (`200`/`403`/`404`)** | `200` → Liste mit Anzeigename und Zeit; `403` → der Bereich bleibt verborgen; `404` → „Diesen Beitrag gibt es nicht oder er ist nicht mehr sichtbar.“ | Nur die Organisation (Verfasser) sieht die Zusageliste; keine Konto-Kennung wird angezeigt |
 | **Änderung gesendet (`200`)** | Meldung „Deine Änderung ist gespeichert.“; Bearbeitungsbereich geschlossen | Kopf über `GET /api/mys/v1/beitraege/{beitrag_id}` neu lesen; der neue Text steht da und „bearbeitet“ erscheint |
 | **Beitrag gelöscht (`204`)** | Rückkehr zur Nachbarschaft (`/`) | Löschen entfernt Text und Verfasserzuordnung; auch bei RWI-Ausfall `204`, der Widerruf der Indexkarte folgt später (E-MYS-39) |
@@ -450,7 +450,7 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 ## 11. Abnahme und Gegenprobe
 
 - A1–A11 sind als Übersicht vorhanden und M43–M48 zugeordnet.
-- A1–A4, A6–A9, A11 und **A7** sind mit Zweck, Zugriff, Skizze für schmale Bildschirme, Unterschieden am Rechner, Reihenfolge, Aktionen, Datenbindungen, Rechten, Zuständen, Tastatur, Fokus, Kontrast und Sichtbarkeit beschrieben.
+- A1–A4, A6–A9, A10, A11 und **A7** sind mit Zweck, Zugriff, Skizze für schmale Bildschirme, Unterschieden am Rechner, Reihenfolge, Aktionen, Datenbindungen, Rechten, Zuständen, Tastatur, Fokus, Kontrast und Sichtbarkeit beschrieben.
 - A1 ist M02–M04, M27 und M46 (Installation) zugeordnet; A6 ist M02–M04, M15, M19 und M45 (Rechtewechsel), M48 (Fremdeinbau) zugeordnet.
 - Die Rechtewechsel-Folge (M45) für A6 ist ausdrücklich behandelt: nach Abmelden, Sperre oder Sitzungsende sind keine alten Kontodaten mehr sichtbar.
 - A1 und A6 binden an die Endpunkte aus `MYS-03-03` unter `/api/mys/v1/konto` und an die Sitzung als httpOnly-Cookie `mys_sitzung` (E-MYS-06); die Endpunkte werden nicht umbenannt.
@@ -802,3 +802,77 @@ Nur lesend: kein Anlegen, Bearbeiten oder Zuordnen eines Themas aus A7 heraus; d
 - Nichts nur bei Mausberührung sichtbar; Statusmeldungen auch für Tastatur und Screenreader verständlich angekündigt.
 - Bei 320 Pixeln kein horizontales Rollen; kein `localStorage`, kein `innerHTML`, kein `window.confirm`, keine absolute Adresse; Helfer aus `app.js` (`window.Mys`) benutzen.
 - **M48 Fremdeinbau:** A7 setzt keinen Quelltext des Wirts voraus und keine fremden Speicher voraus.
+
+## 17. A10 Initiative — Detail
+
+### 17.1 Zweck und Zugriff
+
+- **Zweck:** die öffentliche Einladung und das Ergebnis einer Initiative lesen — Titel, Ziel, Zustand in einfacher Sprache, Verweis auf den Aushang und bei vorhandenem Ergebnisbeitrag auf das Ergebnis; Einstieg in Beitritt und Austritt (M33, M37; E-MYS-81 `[ENT]`). Interne Absprachen und Terminwahl bleiben getrennt und sind **nicht** Teil dieses Abschnitts.
+- **Zugriff:** Gast liest A10 ohne Konto und ohne Installation; kein Sitzungsfilter, kein Zwang zu Konto oder Installation. Nachbar mit bestätigter Ortszugehörigkeit tritt bei und tritt aus. Der Dienst prüft bei jedem Zugriff (V4).
+- **Bindung:** Die Ansicht bindet an den reinen Leseweg `GET /api/mys/v1/initiativen/{initiative_id}` (E-MYS-81 `[ENT]`). Kein Schreibweg außer den vorhandenen Wegen `POST`/`DELETE …/mitglieder`, kein RWI-Aufruf, kein SignalR. Die feste Adresse ist `/initiative.html?id=<initiative_id>` (Abfrageparameter, kein Pfadsegment).
+
+### 17.2 Skizze für schmale Bildschirme (320–430 CSS-Pixel)
+
+1. **Kopf:** Zurück zur Nachbarschaft (`/`) · Ort („Orsbeck“) · Zustand (mys/RWI) · „Weiterempfehlen“ · Hell/Dunkel.
+2. **Überschrift:** der Titel (`titel`).
+3. **Ziel:** das Ziel (`ziel`).
+4. **Zustandssatz:** „Diese Initiative läuft.“ / „Diese Initiative ist abgeschlossen.“ / „Diese Initiative wurde geschlossen.“
+5. **Verweise:** „Zum Aushang“ auf `/beitrag.html?id=<ursprung_beitrag_id>`; bei vorhandenem Ergebnisbeitrag „Zum Ergebnis“ auf `/beitrag.html?id=<ergebnis_beitrag_id>`.
+6. **Hinweis:** „Öffentlich sichtbar ist nur der Aushang; die Gruppe bleibt intern.“
+7. **Aktionen:** „Beitritt“ nur bei `zustand = aktiv`; bei `abgeschlossen`/`geschlossen` steht statt des Knopfes „Diese Initiative nimmt keine neuen Mitglieder auf.“ (M37); „Austritt“ bleibt für Mitglieder möglich.
+8. **Zustände:** lädt, Fehler, unbekannt (`404`), gefüllt; Meldungen mit technischem Code klein darunter (M16).
+
+### 17.3 Unterschiede am Rechner
+
+- Einspaltige Ansicht; der Kopf bleibt oben sichtbar, der Rückweg zur Nachbarschaft bleibt in einem Griff.
+- Kein Monatsraster, keine Karte, keine Mitgliederliste; die Ansicht bleibt ruhig und lesbar.
+- Der Ort im Kopf bleibt sichtbar; der Zustand (mys/RWI) bleibt sichtbar.
+
+### 17.4 Reihenfolge und Aktionen
+
+| Reihenfolge | Aktion | Wirkung |
+|---|---|---|
+| 1 | Initiativseite laden | `GET /api/mys/v1/initiativen/{initiative_id}`; `200` mit `initiative_id`, `titel`, `ziel`, `zustand`, `ursprung_beitrag_id`, `ergebnis_beitrag_id`, `erstellt_am`, `abgeschlossen_am`, `geschlossen_am`, `mitglied`, `leitung` |
+| 2 | „Zum Aushang“ | Bedienbarer Verweis auf `/beitrag.html?id=<ursprung_beitrag_id>` |
+| 3 | „Zum Ergebnis“ | Bedienbarer Verweis auf `/beitrag.html?id=<ergebnis_beitrag_id>`, nur bei vorhandenem Ergebnisbeitrag |
+| 4 | „Beitritt“ | Nur bei `zustand = aktiv`; sendet `POST /api/mys/v1/initiativen/{initiative_id}/mitglieder` ohne Inhalt, `201` neu / `200` schon Mitglied |
+| 5 | „Austritt“ | Nur für Mitglieder; sendet `DELETE /api/mys/v1/initiativen/{initiative_id}/mitglieder/{konto_id}` mit der **eigenen** `konto_id` aus `GET /api/mys/v1/konto`, `204` |
+| 6 | „Erneut versuchen“ | Lädt die Initiativseite erneut |
+
+**Nicht** zu diesem Abschnitt gehörig: Mitgliederliste, Mitgliederzahl, Terminwahl, Ergebnis-Formular sowie `abschliessen` und `weiterfuehren` (Teil 2). Keine Konto-Kennung nach außen.
+
+### 17.5 Datenbindungen
+
+- **Zustand im Kopf:** `GET /api/mys/v1/meta` (M01) — mys und RWI erreichbar; Hinweis bei RWI-Ausfall.
+- **Ort:** der im Kopf gewählte Ort (`Mys.leseOrt()`), sonst der Heim-Ort aus `GET /api/mys/v1/konto` (E-MYS-56); die Vorprüfung dient nur der Anzeige, geprüft wird im Dienst (V4).
+- **Initiative:** `GET /api/mys/v1/initiativen/{initiative_id}` (E-MYS-81 `[ENT]`); Antwort `{ initiative_id, titel, ziel, zustand, ursprung_beitrag_id, ergebnis_beitrag_id, erstellt_am, abgeschlossen_am, geschlossen_am, mitglied, leitung }`; leere Zeitpunkte und ein fehlender Ergebnisbeitrag als `null`; `mitglied`/`leitung` nur für den Anrufer wahr (Gast: beide `false`); **keine** Mitgliederliste, **keine** Mitgliederzahl, **keine** Konto-Kennung; `200` auch bei `abgeschlossen`/`geschlossen` (M37), `404` unbekannt; **kein** Sitzungsfilter.
+- **Beitritt/Austritt:** die **vorhandenen** Wege `POST /api/mys/v1/initiativen/{initiative_id}/mitglieder` und `DELETE /api/mys/v1/initiativen/{initiative_id}/mitglieder/{konto_id}`; die eigene `konto_id` kommt aus `GET /api/mys/v1/konto` (Muster aus A3).
+- **Keine Fachlogik im Browser:** Sichtbarkeit und Rechte prüft der Dienst (U2, V4).
+
+### 17.6 Rechte und Sichtbarkeit
+
+- Gast: liest A10 ohne Konto und ohne Installation; kein Sitzungsfilter; `mitglied` und `leitung` sind `false`.
+- Nachbar mit bestätigter Ortszugehörigkeit: tritt bei und tritt aus; ohne Bestätigung `403`.
+- Sichtbar: Titel, Ziel, Zustandssatz, Verweis auf Aushang und Ergebnis, Hinweis „Öffentlich sichtbar ist nur der Aushang; die Gruppe bleibt intern.“, Ort im Kopf, Zustand (mys/RWI).
+- Nicht sichtbar: Mitgliederliste, Mitgliederzahl, Konto-Kennung, interne Texte, Lesebestätigung, „schreibt gerade“, „zuletzt online“ (U8, M19).
+
+### 17.7 Zustände
+
+| Zustand | Anzeige | Verhalten |
+|---|---|---|
+| **Lädt** | Ruhiger Platzhalter („Initiative wird geladen …“) | Kein leerer Bildschirm; keine springende Leseposition |
+| **Fehler** | Satz in einfacher Sprache mit Vorschlag; technischer Code klein darunter (M16) | „Erneut versuchen“; bei RWI-Ausfall Hinweis und bekannte Inhalte aus mys |
+| **Unbekannt (`404`)** | „Diese Initiative gibt es nicht oder ist nicht mehr sichtbar.“ mit technischem Code `404` klein darunter | Rückweg zur Nachbarschaft (`/`) |
+| **Gefüllt** | Titel, Ziel, Zustandssatz, Verweise, Hinweis, Aktionen | `200` auch bei `abgeschlossen`/`geschlossen` (M37) |
+| **Beitritt gesendet (`201`/`200`)** | Meldung „Dein Beitritt ist gespeichert.“; der Knopf wird zu „Austritt“ | Seite über `GET /api/mys/v1/initiativen/{initiative_id}` neu lesen; `mitglied: true`; doppelte Betätigung erzeugt keine zweite Mitgliedschaft |
+| **Austritt vollzogen (`204`)** | Meldung „Dein Austritt ist vollzogen.“; der Knopf wird wieder „Beitritt“ (bei `aktiv`) | Seite neu lesen; `mitglied: false`; wiederholter Austritt bleibt `204` |
+| **Nicht erlaubt (`401`/`403`/`404`/`409`)** | `401` → Weiterleitung zu A1 (`/anmelden.html`); `403` → „Zum Beitreten brauchst du ein Konto mit bestätigtem Ort.“; `404` → „Diese Initiative gibt es nicht mehr.“; `409` → „Der Beitritt konnte nicht gespeichert werden.“ | Satz in einfacher Sprache mit technischem Code klein darunter (M16); der Dienst entscheidet |
+| **Kein Beitritt mehr (`abgeschlossen`/`geschlossen`)** | „Diese Initiative nimmt keine neuen Mitglieder auf.“ statt des Knopfes „Beitritt“ (M37) | „Austritt“ bleibt für Mitglieder möglich |
+
+### 17.8 Tastatur, Fokus, Kontrast, Sichtbarkeit
+
+- Ohne Maus bedienbar; Tab-Reihenfolge: Kopf → Überschrift → Ziel → Zustandssatz → Verweise → Aktionen → Rückweg.
+- Fokus deutlich sichtbar; Ziele ≥ 44 px; Grundschrift ≥ 16 px; Kontrast WCAG AA.
+- Nichts nur bei Mausberührung sichtbar; Statusmeldungen auch für Tastatur und Screenreader verständlich angekündigt.
+- Bei 320 Pixeln kein horizontales Rollen; kein `localStorage`, kein `innerHTML`, kein `window.confirm`, keine absolute Adresse; Helfer aus `app.js` (`window.Mys`) benutzen.
+- **M48 Fremdeinbau:** A10 setzt keinen Quelltext des Wirts voraus und keine fremden Speicher voraus.
