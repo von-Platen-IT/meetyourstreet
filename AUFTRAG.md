@@ -1,44 +1,58 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-08-15
-Freigabe: WARTE
-Auto-Weiter: NEIN
+Kennung: MYS-09-01
+Freigabe: BEREIT
+Auto-Weiter: JA
 
-## WP-08l · Stufe-1-Abnahme durch Bernd vorbereiten (Abnahmeplan für die äußeren Grenzen)
+## WP-09e · Nachbesserung aus Bernds erstem Test: Ortsauswahl unmissverständlich
 
-Rolle: **Dokument** (kein Programmcode, keine Tests, kein Container). **MYS-08-14 ist geprüft und bestanden** (WP-08k): `dotnet build Mys.slnx` 0 Warnungen/0 Fehler; `dotnet test --solution Mys.slnx` **391 gesamt/391 erfolgreich/0 fehlgeschlagen/0 übersprungen** (eigene Prüfdatenbank); die vier Kontrast-Funde sind behoben, `.btn-outline-danger` als Paar aufgenommen; `app.css` führt weiterhin **keine** eigenen Farbwerte (nur `var()` auf Bootstrap-Variablen); `bootstrap.min.css` byte-gleich (SHA-256 `c9d46529…` = UI-02); Tabellenzahl 46 unverändert; `~/webprojects/rwi` und `~/webprojects/buergerlobby` unberührt.
+Rolle: **Nachbesserung** (Betrieb). Befund aus Bernds Durchstich der Testinstanz am 27.12.2026: Die Suche
+nach „Wassenberg“ liefert **drei gleich beschriftete Treffer** – Wassenberg (Stadt, 41849, Kreis Heinsberg),
+Wassenberg (Verwaltungsgebiet `A/ADM4`, gleicher Ort) und Wassenberg (`S/FRM`, ein Hof in Niedersachsen,
+Landkreis Vechta). Die Oberfläche zeigt nur den Namen; Bernd konnte nicht erkennen, welchen er wählen muss.
 
-### Ausgangslage
+### Entscheidung (Hermes, E-MYS-125)
 
-Alle technisch prüfbaren Muss-Anforderungen der Stufe 1 sind belegt (`docs/08-abnahmeprotokoll.md` § 1–§ 4). Offen sind ausschließlich die **äußeren Grenzen** — Personen-, Geräte- und Browserproben, die nur Bernd auf seinen Geräten und mit echten Personen durchführen kann — sowie der Einbau in das fremde Schwesterprojekt `buergerlobby.org` (M28, gesonderter Auftrag nach E-MYS-104). Es fehlt eine **einzige übersichtliche Sammelseite**, die diese Reste bündelt, für jeden Rest die **Fundstelle der Schritte** nennt (statt sie abzuschreiben) und für die beiden Personenproben — die bisher keinen Schrittkatalog haben — konkrete Schritte ergänzt.
+1. **Die Namenssuche für die Ortsauswahl bietet nur bewohnte Orte an** – `feature_class = 'P'`
+   (PPL, PPLA*, PPLL, PPLX …). Verwaltungsgebiete (`A/ADM4`) und sonstige Objekte (`S/FRM`, Höfe,
+   Schulen, Kirchen) bleiben in der `ort`-Tabelle und behalten ihre Kennungen (ORT-01), erscheinen aber
+   **nicht** in Trefferlisten der Namenssuche. Die **PLZ-Suche bleibt unverändert** (sie liefert über
+   `ort_plz` weiter genau die zugeordneten Orte).
+2. **Jeder Treffer nennt unterscheidende Angaben**, soweit vorhanden: **PLZ**, **Landkreis** (`admin2_name`)
+   und **Bundesland/Region** (`admin1_name`). Ohne Angabe entfällt das Feld, kein Platzhalter.
+3. Damit bleiben gleichnamige Orte (z. B. Neustadt an der Weinstraße vs. Neustadt in Sachsen)
+   unterscheidbar; die Auswahl wird für Personen ohne Vorwissen eindeutig.
 
 ### Ziel
 
-1. **Neu `docs/07-abnahme-durch-bernd.md`** — der Abnahmeplan (Vorlage, die Bernd ausfüllt; sie ersetzt die Abnahme nicht):
-   - **Kopf:** Fassung, Stand (27.12.2026), Zweck; dieser Plan **bereitet die Abnahme durch Bernd vor** und ersetzt sie nicht (`[ENT]` E-MYS-123).
-   - **§ 1 Stand:** Stufe 1 technisch belegt — Verweis auf `docs/08-abnahmeprotokoll.md` § 4; knappe Nennung, was noch offen ist.
-   - **§ 2 Rest-Tabelle:** je offener Rest eine Zeile mit den Spalten **Anforderung/Fall → Fundstelle der Schritte → was Bernd festhält**. Aufzunehmen: M20, NFA-05-Personenteil, M25/M26 (Ernstfall), T-06, T-07, T-08, T-09, T-10, T-11 (M43–M48), M28. Die Schritte der T-Fälle stehen im Prüfkatalog von `plans/06-echtzeit-pwa.md` (Zeilen T-01…T-11) und in `docs/wp-06e-pruefprotokoll.md` (Abschnitt „Offen" in `plans/06-nachweis.md`); **diese Schritte nicht abschreiben** — nur die Fundstelle und die Kennung nennen. Für M28 die Fundstelle `docs/06-betrieb-fuer-fremde.md` und den Hinweis auf E-MYS-104.
-   - **§ 3 Personenproben (neu — diese Schritte fehlen bisher):** konkrete Schrittfolge für **M20 und den NFA-05-Personenteil** (eine Person über 60 ohne Chat-Erfahrung): Konto anlegen → Aushang schreiben → antworten, **ohne fremde Hilfe**; dazu Beobachtungsfragen (Tastaturbedienung ohne Maus, Schriftgröße ≥ 16 px, Ziele ≥ 44 px, Fokus deutlich sichtbar, Fehler melden sich verständlich mit Vorschlag). Und für den **M25/M26-Ernstfall**: zwei Personen — eine meldet einen Beitrag und blockiert ein Konto, eine moderiert (sieht Meldung und beigefügten Inhalt, **nicht** das ganze private Gespräch); was zu beobachten ist. Nur künstliche Testdaten (plans/06-echtzeit-pwa.md, „Prüfkatalog").
-   - **§ 4 Rückmeldung:** Vorlage je Fall — Datum, geprüfte Fassung, Gerät/Browser + Version, Pfad, Soll/Ist, Ergebnis (**bestanden / fehlgeschlagen / nicht geprüft**), Beleg. Satz: kein offener Fall zählt als bestanden; Größenemulation ersetzt kein Gerät (aus `plans/06-echtzeit-pwa.md`).
-   - **§ 5 Einbau in `buergerlobby.org` (M28):** äußere Grenze; gesonderter Auftrag (E-MYS-104) — nur benennen, **nicht** ausführen.
-2. **`docs/08-abnahmeprotokoll.md` § 4:** den Absatz „**Äußere Grenzen:**" um **einen** Verweis auf `docs/07-abnahme-durch-bernd.md` ergänzen (Sammelseite für diese Reste). **Sonst nichts** in § 4 und nichts in § 1–§ 3 ändern.
-3. **Aufräumen:** keine neue Tabelle (die Aufräum-Blöcke `DROP … CASCADE` in `tests/Mys.Tests/*.cs` **unverändert** lassen); **keine** Probecontainer, **kein** Browser, **kein** RWI-Lauf, **kein** Git-Befehl.
-
-### Regeln (verbindlich)
-
-- Nur die Dateien aus „Erlaubte Änderungen" ändern. **Kein** Programmcode in `src/`, `db/`, `tests/`; **keine** Änderung an Vorlagen, Skripten oder Bibliotheken. **Kein** Eingriff in `~/webprojects/rwi` oder `~/webprojects/buergerlobby` selbst.
-- Keine Zugangsdaten, keine echten Betreiberangaben, keine erfundenen Zahlen oder Ergebnisse. Alles Offene bleibt Offenes.
-- **Nur Bezeichner nennen, die es wirklich gibt.** Vor dem Schreiben gegen die Quellen prüfen: `docs/08-abnahmeprotokoll.md` (§ 1–§ 4), `plans/06-echtzeit-pwa.md` (Prüfkatalog), `plans/06-nachweis.md`, `docs/wp-06e-pruefprotokoll.md`, `docs/06-betrieb-fuer-fremde.md`, `README.md` § 7.1/§ 7.2. Die Kennungen T-01…T-11 und M-/NFA-Kennungen **wörtlich** aus den Quellen übernehmen (keine erfundenen Fälle).
-- **Selbstnachweis:** `dotnet build Mys.slnx` → **0 Warnungen/0 Fehler** (kein Testlauf nötig — kein Code, keine Tabelle). Änderungsumfang ohne Git belegen: `find . -newermt '-3 hours' -type f -not -path '*/bin/*' -not -path '*/obj/*' -not -path './.git/*' -printf '%TH:%TM %p\n' | sort` und gegen die erlaubte Liste halten. Tabellenzahl melden: `grep -l "DROP[[:space:]]*TABLE IF EXISTS" tests/Mys.Tests/*.cs | wc -l` (unverändert 46).
-
-### Erlaubte Änderungen
-
-`docs/07-abnahme-durch-bernd.md` (neu), `docs/08-abnahmeprotokoll.md` (§ 4, nur der Verweis), `BERICHT.md`.
+1. **`GET /api/mys/v1/orte`** (Namenssuche): nur Orte mit `feature_class = 'P'`; Antwort je Treffer
+   erweitert um `plz` (Liste der zugeordneten Postleitzahlen, aufsteigend; leer, wenn keine),
+   `landkreis` (`admin2_name`, null wenn leer) und `region` (`admin1_name`, null wenn leer).
+   Reihenfolge und Höchstzahl 20 bleiben. `plz`-Suche unverändert in der Filterlogik (alle über
+   `ort_plz` gefundenen Orte), Antwort aber in derselben erweiterten Form.
+   Fundstellen: `src/Mys.Data/OrtRepository.cs` (Suchabfrage; keine Schemaänderung),
+   `src/Mys.Web/OrteEndpunkte.cs` (Antwortmodell `OrtZeile`).
+2. **Oberfläche** (`wwwroot/anmelden.js`, `wwwroot/konto.js`, `wwwroot/app.js` und die zugehörigen
+   HTML-Vorlagen – überall dort, wo die Ortssuche/-auswahl erscheint): Trefferzeile zeigt
+   **Name · PLZ · Landkreis, Region**, z. B. „Wassenberg · 41849 · Kreis Heinsberg, Nordrhein-Westfalen“;
+   in der Trefferliste der Konto-Anlage als klickbare Zeile, in „Orte in der Nähe“ ebenso. Fehlende
+   Angaben werden übersprungen. Vorlesetext/Wert der Schaltfläche bleibt der Ortsname plus Zusatz
+   (Schaltflächenbeschriftung darf mehrzeilig sein). Keine neue Bibliothek, gleiche Gestaltung.
+3. **Schnittstellendokument** `docs/01-mys-schnittstelle.md` (Zeile „Ortskatalog: Orte suchen“) und
+   `uistructure.md` anpassen; in `README.md` und `datastructure.md` **nur**, wo die Trefferliste oder
+   die Unterscheidbarkeit beschrieben ist – nichts sonst umschreiben.
+4. **Tests** (`tests/Mys.Tests/`): (a) Namenssuche „Wassenberg“ mit Ort des Kreis Heinsberg liefert
+   **genau einen** Treffer der Klasse `P` mit PLZ 41849, Landkreis „Kreis Heinsberg“, Region
+   „Nordrhein-Westfalen“; (b) ein `A/ADM4`- und ein `S/FRM`-Eintrag mit gleichem Namen erscheinen
+   **nicht**; (c) gleichnamige bewohnte Orte in zwei Ländern sind über Landkreis/Region
+   unterscheidbar; (d) PLZ-Suche liefert weiter die PLZ-Zuordnung mit den neuen Feldern.
+5. **Gegenprobe an der Probe-Datenbank** (nur lesend gegen `mys_demo` im Container `mys-mys-db-1`
+   zulässig, keine Schreibvorgänge): `Wassenberg` → ein Treffer, `Neustadt` → mehrere mit
+   unterscheidenden Angaben. Ergebnis in `BERICHT.md` nennen.
+6. **Keine** Schemaänderung, **kein** neuer Import, **kein** Eingriff in RWI/Bürgerlobby, **keine**
+   Änderung an `ortsimport`; die Testinstanz (`~/mys-demo`) wird **nicht** gestartet oder verändert.
 
 ### Abnahme
 
-- `docs/07-abnahme-durch-bernd.md` vorhanden; nennt je offenen Rest die **Fundstelle** der Schritte; **wiederholt** die T-Schritte **nicht**; enthält die Schrittfolge der Personenproben (M20, NFA-05-Personenteil, M25/M26-Ernstfall) und die Rückmeldungs-Vorlage; benennt M28 als äußere Grenze (E-MYS-104).
-- `docs/08-abnahmeprotokoll.md` § 4 verweist auf die neue Seite; § 1–§ 3 unverändert.
-- `dotnet build Mys.slnx` 0/0; keine neue Tabelle (46); `src/`, `db/`, `tests/` unberührt; kein Probecontainer zurückgelassen.
-- `~/webprojects/rwi` und `~/webprojects/buergerlobby` unberührt (leerer `git status --short`).
-- Kurzbericht gemäß AGENTS.md. Keine Folgeaufträge, dann Stopp.
+- `dotnet build Mys.slnx` 0 Warnungen/0 Fehler; `dotnet test --solution Mys.slnx` alle grün (Zahl im Bericht).
+- Kurzbericht gemäß AGENTS.md. Keine Folgeaufträge.
