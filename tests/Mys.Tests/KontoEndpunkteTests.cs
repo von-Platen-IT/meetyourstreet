@@ -552,27 +552,28 @@ public class KontoEndpunkteTests
         var cookie2 = await MeldeAnAsync(app, geraet: "geraet-2");
         var cookie3 = await MeldeAnAsync(app, geraet: "geraet-3");
 
-        // Sitzungskennungen aus der Ablage lesen.
-        async Task<Guid> Kennung(string geraet) => await connection.ExecuteScalarAsync<Guid>(
-            "SELECT sitzung_id FROM sitzung WHERE konto_id = @KontoId AND geraet_kennung = @Geraet;",
-            new { KontoId = kontoId, Geraet = geraet });
-        var sitzung1 = await Kennung("geraet-1");
-        var sitzung2 = await Kennung("geraet-2");
-        var sitzung3 = await Kennung("geraet-3");
+        // Sitzungskennungen ueber den Schluessel-Hash des Cookies aus der Ablage lesen.
+        async Task<Guid> Kennung(string cookie) => await connection.ExecuteScalarAsync<Guid>(
+            "SELECT sitzung_id FROM sitzung WHERE schluessel_hash = @Hash;",
+            new { Hash = TokenHasher.Hashe(cookie) });
+        var sitzung1 = await Kennung(cookie1);
+        var sitzung2 = await Kennung(cookie2);
+        var sitzung3 = await Kennung(cookie3);
 
         // (a) Eigene Sitzung abmelden -> 204, danach 401, Zeile widerrufen mit Grund abgemeldet.
         var eigene = await app.Client.SendAsync(MitCookie(
             HttpMethod.Delete, $"{Basis}/sitzungen/{sitzung1}", cookie1));
         Assert.Equal(HttpStatusCode.NoContent, eigene.StatusCode);
 
-        var kontoNachher = await app.Client.SendAsync(MitCookie(HttpMethod.Get, $"{Basis}/konto", cookie1));
+        var kontoNachher = await app.Client.SendAsync(MitCookie(HttpMethod.Get, Basis, cookie1));
         Assert.Equal(HttpStatusCode.Unauthorized, kontoNachher.StatusCode);
 
-        var widerrufenAm = await connection.ExecuteScalarAsync<DateTimeOffset?>(
-            "SELECT widerrufen_am FROM sitzung WHERE sitzung_id = @Id;", new { Id = sitzung1 });
+        var widerrufen = await connection.ExecuteScalarAsync<long>(
+            "SELECT count(*) FROM sitzung WHERE sitzung_id = @Id AND widerrufen_am IS NOT NULL;",
+            new { Id = sitzung1 });
         var grund = await connection.ExecuteScalarAsync<string?>(
             "SELECT widerrufen_grund FROM sitzung WHERE sitzung_id = @Id;", new { Id = sitzung1 });
-        Assert.NotNull(widerrufenAm);
+        Assert.Equal(1, widerrufen);
         Assert.Equal(KontoRegeln.WiderrufAbgemeldet, grund);
 
         // (b) Dieselbe Kennung ein zweites Mal -> 404 (kein 500).
@@ -585,24 +586,22 @@ public class KontoEndpunkteTests
             HttpMethod.Delete, $"{Basis}/sitzungen/{sitzung2}", cookie2));
         Assert.Equal(HttpStatusCode.NoContent, zweitesGeraet.StatusCode);
 
-        var zweitesGeraetKonto = await app.Client.SendAsync(MitCookie(HttpMethod.Get, $"{Basis}/konto", cookie2));
+        var zweitesGeraetKonto = await app.Client.SendAsync(MitCookie(HttpMethod.Get, Basis, cookie2));
         Assert.Equal(HttpStatusCode.Unauthorized, zweitesGeraetKonto.StatusCode);
 
-        var erstesGeraetKonto = await app.Client.SendAsync(MitCookie(HttpMethod.Get, $"{Basis}/konto", cookie3));
+        var erstesGeraetKonto = await app.Client.SendAsync(MitCookie(HttpMethod.Get, Basis, cookie3));
         Assert.Equal(HttpStatusCode.OK, erstesGeraetKonto.StatusCode);
 
         // (d) Sitzung eines fremden Kontos -> 404, die fremde Sitzung bleibt offen.
         var (_, _) = await RegistriereUeberEndpunktAsync(app, ortId, "fremd@example.de");
         var cookieFremd = await MeldeAnAsync(app, email: "fremd@example.de", geraet: "geraet-fremd");
-        var fremdeSitzung = await connection.ExecuteScalarAsync<Guid>(
-            "SELECT sitzung_id FROM sitzung WHERE geraet_kennung = @Geraet;",
-            new { Geraet = "geraet-fremd" });
+        var fremdeSitzung = await Kennung(cookieFremd);
 
         var fremdAbmelden = await app.Client.SendAsync(MitCookie(
             HttpMethod.Delete, $"{Basis}/sitzungen/{fremdeSitzung}", cookie3));
         Assert.Equal(HttpStatusCode.NotFound, fremdAbmelden.StatusCode);
 
-        var fremdKonto = await app.Client.SendAsync(MitCookie(HttpMethod.Get, $"{Basis}/konto", cookieFremd));
+        var fremdKonto = await app.Client.SendAsync(MitCookie(HttpMethod.Get, Basis, cookieFremd));
         Assert.Equal(HttpStatusCode.OK, fremdKonto.StatusCode);
         var fremdOffen = await connection.ExecuteScalarAsync<long>(
             "SELECT count(*) FROM sitzung WHERE sitzung_id = @Id AND widerrufen_am IS NULL;",
