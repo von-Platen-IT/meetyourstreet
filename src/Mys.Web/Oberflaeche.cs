@@ -24,8 +24,7 @@ public static class MysOberflaeche
 
         if (string.IsNullOrWhiteSpace(pfadbasis))
         {
-            app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = provider });
-            app.UseStaticFiles(new StaticFileOptions { FileProvider = provider });
+            HaengeOberflaecheEin(app, provider);
             return;
         }
 
@@ -33,11 +32,23 @@ public static class MysOberflaeche
         // die Wurzel und fremde Pfade des Wirts bleiben unberuehrt (README § 3.9).
         app.UseWhen(
             context => string.Equals(context.Request.PathBase.Value, pfadbasis, StringComparison.OrdinalIgnoreCase),
-            branch =>
+            branch => HaengeOberflaecheEin(branch, provider));
+    }
+
+    private static void HaengeOberflaecheEin(IApplicationBuilder app, IFileProvider provider)
+    {
+        // "/" wird ausdruecklich auf index.html abgebildet, statt sich auf die
+        // Verzeichnisauflistung des Wirts-WebRootFileProviders zu verlassen.
+        app.Use(async (context, next) =>
+        {
+            if (!context.Request.Path.HasValue || context.Request.Path == "/")
             {
-                branch.UseDefaultFiles(new DefaultFilesOptions { FileProvider = provider });
-                branch.UseStaticFiles(new StaticFileOptions { FileProvider = provider });
-            });
+                context.Request.Path = "/index.html";
+            }
+
+            await next();
+        });
+        app.UseStaticFiles(new StaticFileOptions { FileProvider = provider });
     }
 
     private sealed class UnterpfadFileProvider : IFileProvider
