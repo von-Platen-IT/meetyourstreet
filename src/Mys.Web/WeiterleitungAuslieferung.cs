@@ -35,9 +35,25 @@ public static class WeiterleitungAuslieferung
             }
 
             var adresse = $"{context.Request.Scheme}://{context.Request.Host}{context.Request.PathBase}{context.Request.Path}";
-            var repository = new WeiterleitungRepository(
-                context.RequestServices.GetRequiredService<MysDb>());
-            var eintrag = await repository.FindeNachAlterAdresseAsync(adresse);
+            WeiterleitungEintrag? eintrag;
+            try
+            {
+                var repository = new WeiterleitungRepository(
+                    context.RequestServices.GetRequiredService<MysDb>());
+                eintrag = await repository.FindeNachAlterAdresseAsync(adresse);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception)
+            {
+                // Die Weiterleitung ist eine Zusatzfunktion: fehlt die Tabelle oder ist die
+                // eigene Ablage nicht erreichbar, bleibt die normale Auslieferung unberuehrt.
+                await next();
+                return;
+            }
+
             if (eintrag is null)
             {
                 await next();
