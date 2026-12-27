@@ -1,8 +1,8 @@
 # Auftrag an Zoo Code
 
 Kennung: MYS-09-01
-Freigabe: BEREIT
-Auto-Weiter: JA
+Freigabe: WARTE
+Auto-Weiter: NEIN
 
 ## WP-09e · Nachbesserung aus Bernds erstem Test: Ortsauswahl unmissverständlich
 

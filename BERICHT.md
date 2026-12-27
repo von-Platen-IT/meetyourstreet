@@ -1,9 +1,23 @@
 # Rückmeldung von Zoo Code
 
 Kennung: MYS-09-01
-Status: FERTIG
+Status: BLOCKIERT
 
 Geänderte Dateien: `src/Mys.Data/OrtSuchEintrag.cs` (neu), `src/Mys.Data/OrtNachbarEintrag.cs`, `src/Mys.Data/OrtRepository.cs`, `src/Mys.Web/OrteEndpunkte.cs`, `src/Mys.Web/wwwroot/app.js`, `anmelden.js`, `konto.js`, `anmelden.html`, `konto.html`, `index.html`, `tests/Mys.Tests/OrteEndpunktTests.cs`, `docs/01-mys-schnittstelle.md`, `uistructure.md`, `README.md`, `datastructure.md`, `BERICHT.md`.
 Prüfung und Ergebnis: `dotnet build Mys.slnx` 0 Warnungen/0 Fehler. `dotnet test --solution Mys.slnx` 392 gesamt, 392 erfolgreich, 0 fehlgeschlagen, 0 übersprungen. Gegenprobe an `mys_demo` (nur lesend): `Wassenberg` → genau ein Treffer der Klasse P (PPL, PLZ 41849, Landkreis „Regierungsbezirk Köln“, Region „Nordrhein-Westfalen“); `Neustadt` → 20 Treffer mit unterscheidenden Angaben (Region/Landkreis/PLZ, teils leer). Hinweis: In der echten Datenbank ist `admin2_name` für Wassenberg „Regierungsbezirk Köln“, nicht „Kreis Heinsberg“; der Test (a) prüft den beauftragten Wert synthetisch.
 Noch nicht geprüft: –
 Blockierende Frage: –
+
+## Hermes · Prüfergebnis und Haltegrund
+
+**Prüfergebnis `MYS-09-01` (WP-09e · Ortsauswahl unmissverständlich): bestanden.** Kopfzeilen von `AUFTRAG.md` und `BERICHT.md` deckungsgleich (Kennung `MYS-09-01`, `Status: FERTIG`), keine blockierende Frage. Nur die erlaubten Dateien geändert (`find . -newermt '-4 hours'` deckt sich mit der Berichtsliste zuzüglich der Hermes-eigenen `AUFTRAG.md`, `docs/entscheidungen.md`, `BERICHT.md`): `src/Mys.Data/OrtSuchEintrag.cs` (neu), `src/Mys.Data/OrtNachbarEintrag.cs`, `src/Mys.Data/OrtRepository.cs`, `src/Mys.Web/OrteEndpunkte.cs`, `src/Mys.Web/wwwroot/{app.js,anmelden.js,konto.js,anmelden.html,konto.html,index.html}`, `tests/Mys.Tests/OrteEndpunktTests.cs`, `docs/01-mys-schnittstelle.md`, `uistructure.md`, `README.md`, `datastructure.md` — **kein** Eingriff in `db/`, `ortsimport` oder fremde Projekte.
+
+Nachgeprüft: die Namenssuche filtert auf `feature_class = 'P'` (`OrtRepository.SucheNachLandUndNameAsync`), die PLZ-Suche bleibt unverändert; `OrtZeile`/`NachbarZeile` tragen `plz` (aufsteigend), `landkreis` (`admin2_name`, `null` wenn leer) und `region` (`admin1_name`); die Trefferzeile wird in `app.js` `ortAnzeige` als „Name · PLZ · Landkreis, Region“ gebildet und in `anmelden.js`, `konto.js`, `app.js` samt Vorlagen verwendet; `docs/01-mys-schnittstelle.md` (Zeilen „Orte suchen“/„Orte in der Nähe“) und `uistructure.md` § „Orte“ tragen die Fassung mit `E-MYS-125/haben`; die Prüffälle (a)–(d) stehen in `tests/Mys.Tests/OrteEndpunktTests.cs` (ein P-Treffer mit PLZ 41849 / Landkreis / Region; A-ADM4 und S-FRM erscheinen nicht; gleichnamige bewohnte Orte über Landkreis/Region unterscheidbar; PLZ-Suche mit neuen Feldern).
+
+Selbst nachgefahren: `dotnet build Mys.slnx` **0 Warnungen/0 Fehler**; `dotnet test --solution Mys.slnx` **392 gesamt/392 erfolgreich/0 fehlgeschlagen/0 übersprungen** (eigene Prüfdatenbank, Container `mys-mys-db-1`, Port 5435, Passwort vorher per `ALTER USER` gesetzt) — deckungsgleich mit dem Bericht. **Gegenprobe an der laufenden Testinstanz** (`mys_demo`, nur lesend): `GET /api/mys/v1/orte?land=DE&name=Wassenberg` → **genau ein** Treffer mit `plz:["41849"]`, `landkreis:"Regierungsbezirk Köln"`, `region:"Nordrhein-Westfalen"` — der Befund aus Bernds Test (drei gleich beschriftete Treffer) ist behoben. Der Hinweis im Bericht (echtes `admin2_name` = „Regierungsbezirk Köln“ statt „Kreis Heinsberg“) stimmt und ist kein Mangel.
+
+**Testinstanz neu gebaut und neu gestartet** (Bericht ist `FERTIG`): `dotnet build Mys.slnx -c Release` (0/0), Einheit `mys-demo` neu gestartet, `GET /api/mys/v1/meta` → `{"mys":true,"rwi":true}`.
+
+**Haltegrund:** Nach WP-09e ist die technisch prüfbare **Stufe 1 vollständig belegt**; offen sind allein die **äußeren Grenzen** — Personen-, Geräte- und Browserproben (T-06…T-11, M20, NFA-05-Personenteil, M25/M26-Ernstfall) auf Bernds Geräten und mit echten Personen, der Einbau in das echte `buergerlobby.org` (M28, gesonderter Auftrag `E-MYS-104`) sowie **Stufe 2/3** (M22, M24, M29–M31, M39–M42), die nach `E-MYS-120`–`E-MYS-124` erst **nach** Bernds Stufe-1-Abnahme beginnt. Kein Folgeauftrag, keine neue Kennung (`E-MYS-126`). `Freigabe: WARTE`, `Auto-Weiter: NEIN`.
+
+**Frage an Bernd:** Bitte die Testinstanz (`http://localhost:5088/`) erneut durchklicken — die Ortsauswahl zeigt jetzt je Treffer **Name · PLZ · Landkreis, Region**, und „Wassenberg“ liefert genau einen Eintrag —, danach die Stufe-1-Abnahme nach **`docs/07-abnahme-durch-bernd.md`** durchführen (Personenproben M20/NFA-05-Personenteil/M25-M26-Ernstfall, Geräte-/Browserproben T-06…T-11). Soll Stufe 2/3 beginnen, ist das eine eigene Freigabe.
