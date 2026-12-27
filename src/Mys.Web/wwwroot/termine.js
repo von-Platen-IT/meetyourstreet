@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var ANMELDEN_PFAD = 'anmelden.html';
+  var ANMELDEN_PFAD = './anmelden.html';
   var ZEITZONE = 'Europe/Berlin';
 
   function zweiZiffern(n) {

@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var ANMELDEN_PFAD = 'anmelden.html';
+  var ANMELDEN_PFAD = './anmelden.html';
 
   document.addEventListener('alpine:init', function () {
     Alpine.data('gespraeche', function () {

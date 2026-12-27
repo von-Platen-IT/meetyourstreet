@@ -12,8 +12,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Nachbarschaft">
   <script src="js/pwa.js" defer></script>
-  <link rel="stylesheet" href="lib/bootstrap/bootstrap.min.css">
-  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="./lib/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="./app.css">
 </head>
 <body>
   <div x-data="gespraeche" x-cloak>
@@ -77,7 +77,7 @@
                           <span x-text="zeitText(a.erstelltAm)"></span>
                         </div>
                         <div class="small" x-show="a.bezugBeitragId">
-                          <a :href="'beitrag.html?id=' + encodeURIComponent(a.bezugBeitragId)">Zum Aushang</a>
+                          <a :href="'./beitrag.html?id=' + encodeURIComponent(a.bezugBeitragId)">Zum Aushang</a>
                         </div>
                         <div class="d-flex flex-wrap gap-2 mt-2">
                           <button type="button" class="btn btn-primary btn-sm"
@@ -100,7 +100,7 @@
                           <span x-text="zeitText(a.erstelltAm)"></span>
                         </div>
                         <div class="small" x-show="a.bezugBeitragId">
-                          <a :href="'beitrag.html?id=' + encodeURIComponent(a.bezugBeitragId)">Zum Aushang</a>
+                          <a :href="'./beitrag.html?id=' + encodeURIComponent(a.bezugBeitragId)">Zum Aushang</a>
                         </div>
                         <div class="mt-2">
                           <button type="button" class="btn btn-outline-secondary btn-sm"
@@ -198,11 +198,11 @@
     </footer>
   </div>
 
-  <script src="app.js" defer></script>
-  <script src="gespraeche.js" defer></script>
-  <script src="lib/signalr/signalr.min.js" defer></script>
-  <script src="js/echtzeit.js" defer></script>
-  <script src="lib/bootstrap/bootstrap.bundle.min.js" defer></script>
-  <script src="lib/alpinejs/alpine.min.js" defer></script>
+  <script src="./app.js" defer></script>
+  <script src="./gespraeche.js" defer></script>
+  <script src="./lib/signalr/signalr.min.js" defer></script>
+  <script src="./js/echtzeit.js" defer></script>
+  <script src="./lib/bootstrap/bootstrap.bundle.min.js" defer></script>
+  <script src="./lib/alpinejs/alpine.min.js" defer></script>
 </body>
 </html>

@@ -147,7 +147,7 @@
               { headers: { 'Accept': 'application/json' } });
             if (antwort.status === 401) {
               this.anzeigeLeeren();
-              window.location.assign('anmelden.html');
+              window.location.assign('./anmelden.html');
               return;
             }
             if (antwort.status === 403) {
@@ -230,18 +230,18 @@
           var id = this.initiative && this.initiative.ursprung_beitrag_id
             ? this.initiative.ursprung_beitrag_id
             : '';
-          return 'beitrag.html?id=' + encodeURIComponent(id);
+          return './beitrag.html?id=' + encodeURIComponent(id);
         },
 
         ergebnisAdresse() {
           var id = this.initiative && this.initiative.ergebnis_beitrag_id
             ? this.initiative.ergebnis_beitrag_id
             : '';
-          return 'beitrag.html?id=' + encodeURIComponent(id);
+          return './beitrag.html?id=' + encodeURIComponent(id);
         },
 
         terminwahlAdresse() {
-          return 'terminwahl.html?id=' + encodeURIComponent(this.initiativeId);
+          return './terminwahl.html?id=' + encodeURIComponent(this.initiativeId);
         },
 
         zustandSatz() {
@@ -297,7 +297,7 @@
           try {
             var kontoAntwort = await fetch(Mys.API_BASIS + '/konto', { headers: { 'Accept': 'application/json' } });
             if (kontoAntwort.status === 401) {
-              window.location.assign('anmelden.html');
+              window.location.assign('./anmelden.html');
               return;
             }
             if (!kontoAntwort.ok) {
@@ -333,7 +333,7 @@
 
         async beitrittFehlerAus(antwort) {
           if (antwort.status === 401) {
-            window.location.assign('anmelden.html');
+            window.location.assign('./anmelden.html');
             return;
           }
           if (antwort.status === 403) {
@@ -492,7 +492,7 @@
 
         async leitungFehlerAus(antwort, aktion) {
           if (antwort.status === 401) {
-            window.location.assign('anmelden.html');
+            window.location.assign('./anmelden.html');
             return;
           }
           if (antwort.status === 403) {

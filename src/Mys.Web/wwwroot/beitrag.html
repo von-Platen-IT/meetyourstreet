@@ -12,8 +12,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Nachbarschaft">
   <script src="js/pwa.js" defer></script>
-  <link rel="stylesheet" href="lib/bootstrap/bootstrap.min.css">
-  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="./lib/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="./app.css">
 </head>
 <body>
   <div x-data="beitrag" x-cloak>
@@ -79,7 +79,7 @@
               <p class="small text-body-secondary mt-1" x-show="beitrag && beitrag.initiative_titel">
                 Initiative:
                 <a x-show="beitrag && beitrag.initiative_id"
-                   :href="'initiative.html?id=' + encodeURIComponent(beitrag ? beitrag.initiative_id : '')"
+                   :href="'./initiative.html?id=' + encodeURIComponent(beitrag ? beitrag.initiative_id : '')"
                    x-text="beitrag ? beitrag.initiative_titel : ''"></a>
                 <span x-show="!(beitrag && beitrag.initiative_id)"
                       x-text="beitrag ? beitrag.initiative_titel : ''"></span>
@@ -88,7 +88,7 @@
                 <span x-text="beitrag ? (istFremderOrt() ? 'aus ' + (beitrag.ort || '') : (beitrag.ort || '')) : ''"></span>
                 <span x-show="beitrag && beitrag.thema_id && beitrag.thema_name">
                   · Thema:
-                  <a :href="'thema.html?id=' + encodeURIComponent(beitrag.thema_id)"
+                  <a :href="'./thema.html?id=' + encodeURIComponent(beitrag.thema_id)"
                      x-text="beitrag ? beitrag.thema_name : ''"></a>
                 </span>
               </div>
@@ -319,7 +319,7 @@
             </div>
             <div class="alert alert-success mt-3" role="status" x-show="kontaktErfolg">
               <p class="mb-1">Deine Anfrage ist unterwegs.</p>
-              <a class="btn btn-outline-primary btn-sm" href="gespraeche.html">Zu den Gesprächen</a>
+              <a class="btn btn-outline-primary btn-sm" href="./gespraeche.html">Zu den Gesprächen</a>
             </div>
             <div class="alert alert-danger mt-3" role="alert" x-show="kontaktFehlerText">
               <p class="mb-1" x-text="kontaktFehlerText"></p>
@@ -349,11 +349,11 @@
     </footer>
   </div>
 
-  <script src="app.js" defer></script>
-  <script src="beitrag.js" defer></script>
-  <script src="lib/signalr/signalr.min.js" defer></script>
-  <script src="js/echtzeit.js" defer></script>
-  <script src="lib/bootstrap/bootstrap.bundle.min.js" defer></script>
-  <script src="lib/alpinejs/alpine.min.js" defer></script>
+  <script src="./app.js" defer></script>
+  <script src="./beitrag.js" defer></script>
+  <script src="./lib/signalr/signalr.min.js" defer></script>
+  <script src="./js/echtzeit.js" defer></script>
+  <script src="./lib/bootstrap/bootstrap.bundle.min.js" defer></script>
+  <script src="./lib/alpinejs/alpine.min.js" defer></script>
 </body>
 </html>

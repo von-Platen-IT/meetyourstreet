@@ -12,8 +12,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Nachbarschaft">
   <script src="js/pwa.js" defer></script>
-  <link rel="stylesheet" href="lib/bootstrap/bootstrap.min.css">
-  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="./lib/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="./app.css">
 </head>
 <body>
   <div x-data="anmelden" x-cloak>
@@ -44,7 +44,7 @@
         <div class="card-body">
           <h2 class="h5">Angemeldet</h2>
           <p class="mb-2" x-text="'Angemeldet als ' + (konto ? (konto.anzeigename || '') : '')"></p>
-          <a class="btn btn-outline-primary" href="konto.html">Mein Konto</a>
+          <a class="btn btn-outline-primary" href="./konto.html">Mein Konto</a>
           <button type="button" class="btn btn-outline-danger"
                   :disabled="laeuft" @click="abmelden()">Abmelden</button>
         </div>
@@ -221,9 +221,9 @@
     </footer>
   </div>
 
-  <script src="app.js" defer></script>
-  <script src="anmelden.js" defer></script>
-  <script src="lib/bootstrap/bootstrap.bundle.min.js" defer></script>
-  <script src="lib/alpinejs/alpine.min.js" defer></script>
+  <script src="./app.js" defer></script>
+  <script src="./anmelden.js" defer></script>
+  <script src="./lib/bootstrap/bootstrap.bundle.min.js" defer></script>
+  <script src="./lib/alpinejs/alpine.min.js" defer></script>
 </body>
 </html>

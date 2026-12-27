@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var ANMELDEN_PFAD = 'anmelden.html';
+  var ANMELDEN_PFAD = './anmelden.html';
   var KEIN_RECHT_SATZ = 'Der Meldeeingang ist nur für die Moderation sichtbar.';
 
   document.addEventListener('alpine:init', function () {

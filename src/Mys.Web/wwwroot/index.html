@@ -12,8 +12,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Nachbarschaft">
   <script src="js/pwa.js" defer></script>
-  <link rel="stylesheet" href="lib/bootstrap/bootstrap.min.css">
-  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="./lib/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="./app.css">
 </head>
 <body>
   <div x-data="nachbarschaft" x-cloak>
@@ -26,9 +26,9 @@
                 x-text="meta.mys ? 'mys erreichbar' : 'mys nicht erreichbar'"></span>
           <span class="badge" :class="meta.rwi ? 'text-bg-success' : 'text-bg-warning'"
                 x-text="meta.rwi ? 'RWI erreichbar' : 'RWI nicht erreichbar'"></span>
-          <a class="btn btn-primary ms-auto" href="schreiben.html">Schreiben</a>
-          <a class="btn btn-outline-primary" href="anmelden.html" x-show="!konto">Anmelden</a>
-          <a class="btn btn-outline-primary" href="konto.html" x-show="konto">Mein Konto</a>
+          <a class="btn btn-primary ms-auto" href="./schreiben.html">Schreiben</a>
+          <a class="btn btn-outline-primary" href="./anmelden.html" x-show="!konto">Anmelden</a>
+          <a class="btn btn-outline-primary" href="./konto.html" x-show="konto">Mein Konto</a>
           <button type="button" class="btn btn-outline-primary"
                   @click="ortWechseln = !ortWechseln">Ort wechseln</button>
           <button type="button" class="btn btn-outline-secondary"
@@ -45,8 +45,8 @@
           <li class="nav-item"><span class="nav-link active" aria-current="page">Meine Nachbarschaft</span></li>
           <li class="nav-item"><span class="nav-link disabled" aria-disabled="true">Nachbarschaftshilfe</span></li>
           <li class="nav-item"><span class="nav-link disabled" aria-disabled="true">Gemeinsam aktiv</span></li>
-          <li class="nav-item"><a class="nav-link" href="termine.html">Veranstaltungen</a></li>
-          <li class="nav-item" x-show="konto"><a class="nav-link" href="gespraeche.html">Gespräche</a></li>
+          <li class="nav-item"><a class="nav-link" href="./termine.html">Veranstaltungen</a></li>
+          <li class="nav-item" x-show="konto"><a class="nav-link" href="./gespraeche.html">Gespräche</a></li>
         </ul>
       </div>
     </nav>
@@ -184,7 +184,7 @@
                   <span x-text="t.anzeigename || 'Unbekannt'"></span>
                 </div>
                 <p class="mb-1 beitrag-text" x-text="textAnfang(t.text)"></p>
-                <a class="btn btn-link p-0" :href="'beitrag.html?id=' + encodeURIComponent(t.beitrag_id)">
+                <a class="btn btn-link p-0" :href="'./beitrag.html?id=' + encodeURIComponent(t.beitrag_id)">
                   Beitrag öffnen
                 </a>
               </li>
@@ -217,7 +217,7 @@
                   <span x-text="b.anzeigename || 'Unbekannt'"></span>
                 </div>
                 <p class="mb-1 beitrag-text" x-text="textAnfang(b.text)"></p>
-                <a class="btn btn-link p-0" :href="'beitrag.html?id=' + encodeURIComponent(b.beitrag_id)">
+                <a class="btn btn-link p-0" :href="'./beitrag.html?id=' + encodeURIComponent(b.beitrag_id)">
                   Beitrag öffnen
                 </a>
               </li>
@@ -235,10 +235,10 @@
     </footer>
   </div>
 
-  <script src="app.js" defer></script>
-  <script src="lib/signalr/signalr.min.js" defer></script>
-  <script src="js/echtzeit.js" defer></script>
-  <script src="lib/bootstrap/bootstrap.bundle.min.js" defer></script>
-  <script src="lib/alpinejs/alpine.min.js" defer></script>
+  <script src="./app.js" defer></script>
+  <script src="./lib/signalr/signalr.min.js" defer></script>
+  <script src="./js/echtzeit.js" defer></script>
+  <script src="./lib/bootstrap/bootstrap.bundle.min.js" defer></script>
+  <script src="./lib/alpinejs/alpine.min.js" defer></script>
 </body>
 </html>
