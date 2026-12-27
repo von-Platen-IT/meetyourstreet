@@ -493,3 +493,44 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
   Ansicht je Bereich mit Vorauswahl (die Bereiche der Bereichsleiste sind noch nicht gebaut — der
   Knopf führt ohne Vorauswahl nach A4, die Vorauswahl folgt mit den Bereichen); ein Verweis auf A1
   (Ansicht fehlt noch).
+
+## 27.12.2026 · E-MYS-62 · A1 Ankommen bauen (M02–M04; A1): Abmelden, Rückweg, „Angemeldet bleiben"
+
+- **Frage:** Wie wird A1 als statische Seite gebaut, solange A6 „Mein Konto" fehlt — wo steht
+  „Abmelden", wohin führt eine erfolgreiche Anmeldung zurück, was bewirkt der Schalter „Angemeldet
+  bleiben", und welche Feldnamen spricht der Browser an?
+- **Wahl:**
+  - **Seite:** neue statische Seite `/anmelden.html` mit `anmelden.js` nach dem Muster von
+    E-MYS-58/59 (dieselben Helfer aus `app.js` unter `window.Mys`); die drei Wege „Anmelden",
+    „Konto anlegen", „Passwort vergessen" nach `uistructure.md` § 6.2. A2 bekommt im Kopf einen
+    bedienbaren Verweis „Anmelden" auf `/anmelden.html`, der **nur** ohne gültige Sitzung erscheint.
+  - **Abmelden:** Der Knopf „Abmelden" steht in A1 (Zustand „Angemeldet als …") und ruft
+    `POST /api/mys/v1/konto/abmeldung`; A6 übernimmt ihn später. Grund: § 6.4 Punkt 7 führt
+    „Abmelden" unter A1, § 6.2 Punkt 8 nennt „Konto-Bereich" — solange A6 fehlt, wäre der Weg sonst
+    nirgends erreichbar.
+  - **Rückweg:** `/anmelden.html?weiter=<pfad>` (Abfrageparameter, Vorgabe `/`); angenommen werden
+    **nur** Pfade der eigenen Anwendung, kein fremder Ursprung. Nach Erfolg führt der Weg dorthin
+    zurück (§ 6.3); ohne Parameter zurück zur Nachbarschaft.
+  - **„Angemeldet bleiben":** Der Schalter steuert **nur**, ob der Browser eine selbst erzeugte
+    Gerätekennung mitsendet (`geraeteKennung`, lokal gehalten); die Sitzungsdauer ändert er **nicht** —
+    der Dienst setzt sie fest (`src/Mys.Data/KontoAblaeufe.cs`, `SitzungGueltigkeit` 30 Tage), das
+    Cookie läuft mit diesem Ablauf. Die Oberfläche verspricht daher nichts, was sie nicht hält.
+  - **Feldnamen:** Der Browser spricht die **ausgelieferten** Endpunkte unverändert an; die JSON-Namen
+    der Konto-Anfragen sind die der Datensätze in `src/Mys.Web/KontoEndpunkte.cs` (`email`, `passwort`,
+    `anzeigename`, `ortId`, `geraeteKennung`, `token`, `neuesPasswort`) — keine Umbenennung, keine
+    neuen Felder. Nach erfolgreicher Anmeldung liest die Seite den eigenen Stand über
+    `GET /api/mys/v1/konto` (E-MYS-56), statt sich auf die Feldnamen der Anmeldeantwort zu stützen.
+    Die Ortssuche der Anmeldeseite nutzt den vorhandenen `GET /api/mys/v1/orte?land=DE&plz=` bzw.
+    `?land=DE&name=` (E-MYS-53, E-MYS-57).
+  - **Keine Auskunft:** „Passwort vergessen" bleibt neutral (§ 6.6); kein Token in der Antwort, kein
+    Passwort in der Anzeige, keine Kontodaten vor erfolgreicher Anmeldung, Passwort und Token nie im
+    lokalen Speicher.
+- **Begründung:** A1 ist der letzte fehlende Schritt der Kette „lesen → schreiben": A4 verweist ohne
+  Konto ausdrücklich auf ein Konto mit bestätigtem Ort, und ohne A1 ist im Browser überhaupt keine
+  Sitzung zu bekommen. Die Endpunkte liegen aus `MYS-03-03` vor, die Ansicht ist in § 6 vollständig
+  beschrieben — gebaut wird nur die Oberfläche, ohne Endpunkt- oder Schemaänderung.
+- **Verworfen:** „Abmelden" ausschließlich nach A6 verschieben (der Weg wäre nicht erreichbar); ein
+  Feld zur Sitzungsverlängerung erfinden (der Dienst kennt keines, und eine Endpunktänderung ist
+  ausgeschlossen); den Rückweg über den Verlauf des Browsers (nach dem Abmelden unsicher); die
+  Anmeldeantwort als Quelle des Kopfzustands (zwei Wahrheiten, U2); eine eigene Anmeldeseite je
+  Bereich; die Gerätekennung als Passwort-Ersatz oder im lokalen Speicher zusammen mit Zugangsdaten.

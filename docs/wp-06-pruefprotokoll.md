@@ -76,3 +76,54 @@ Rückmeldung des Agenten in `BERICHT.md`; hier steht, was Hermes **selbst** nach
   UI-01 auf `[ENT]` mit Fundstelle `docs/01-mys-schnittstelle.md` § 2 sind vorhanden.
 - **Offen (kein Mangel):** Sichtprüfung im Browser (320–430 CSS-Pixel, Bildschirmtastatur,
   Hell/Dunkel) bleibt für WP-06e (`plans/06-echtzeit-pwa.md`, T-06).
+
+## MYS-06-10 · A4 Aushang schreiben (M06 schreibend, M16; A4) — abgenommen am 27.12.2026
+
+- **Kopfzeilen:** `AUFTRAG.md` und `BERICHT.md` trugen dieselbe Kennung MYS-06-10; Bericht `FERTIG`,
+  blockierende Frage „keine".
+- **Änderungsumfang:** `find -newermt '-30 hours'` über den Baum zeigte für diesen Lauf genau
+  `uistructure.md`, `src/Mys.Web/wwwroot/index.html`, `schreiben.html`, `schreiben.js` und
+  `tests/Mys.Tests/OberflaecheTests.cs` — genau die erlaubte Liste. `BeitragEndpunkte.cs`,
+  `BeitragAblaeufe.cs`, `datastructure.md`, `README.md`, `abbildung-rwi.md` und
+  `docs/entscheidungen.md` blieben in diesem Lauf unberührt (die Einträge um 01:09 stammen von Hermes).
+- **Bau:** `dotnet build Mys.slnx` — 0 Warnungen, 0 Fehler (18,6 s), selbst ausgeführt.
+- **Prüflauf:** `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank (Container `mys-mys-db-1`,
+  Port 5435, Passwort vorher per `ALTER USER` gesetzt) — **307 gesamt, 307 erfolgreich, 0
+  fehlgeschlagen, 0 übersprungen** (3m 09s). Der Bericht nennt genau diese Zahlen; gegenüber dem
+  vorigen Stand (306) kam **eine** Prüfung hinzu
+  (`SchreibseiteWirdAusgeliefertUndAushangOhneSitzungIst401`).
+- **Gegenprobe Formular:** `schreiben.html` trägt `<select id="aushang-art">` mit genau den acht Arten
+  aus E-MYS-61 und README § 11 (Nachricht, Frage, Gesuch, Biete, Verschenke, Termin, Warnung,
+  Verloren/Gefunden), `<textarea rows="5" minlength="10" maxlength="2000">`, „Öffentlich für alle"
+  und „Aushang veröffentlichen"; **kein** Ortsfeld und **kein** Thema-Feld.
+- **Gegenprobe genau ein Schreibweg:** `schreiben.js` enthält drei `fetch`-Aufrufe (Kopfzustand,
+  Konto, Senden) und davon genau **einen** mit `method: 'POST'` auf `Mys.API_BASIS + '/beitraege'`,
+  der ausschließlich `text`, `art` und `idempotenz_schluessel` sendet; kein PATCH/DELETE, kein
+  RWI-Aufruf, keine Änderung an `BeitragEndpunkte.cs`.
+- **Gegenprobe Feldnamen:** der Endpunkt antwortet laut `BeitragEndpunkte.cs` Zeile 16–19 mit
+  `beitrag_id`, `zustand`, `veroeffentlicht_am` — genau die Namen, die `schreiben.js` liest; die
+  Anfrage trifft `BeitragAnlegenAnfrage` unverändert.
+- **Gegenprobe Schlüssel:** `schluesselErzeugen()` nutzt `crypto.randomUUID()` mit Rückfall über
+  `crypto.getRandomValues`; der Schlüssel wird **nur** im Netzfehler-Zweig (`catch`) nicht
+  zurückgesetzt (derselbe Schlüssel geht erneut mit) und nach `200/201`, `503` und jedem anderen
+  Ausgang verworfen; **kein** `localStorage`-Zugriff in `schreiben.js`.
+- **Gegenprobe Zustände:** `201` **und** `zustand === 'veroeffentlicht'` → „Dein Aushang steht jetzt in
+  der Nachbarschaft.", Feld geleert, Verweis „Aushang öffnen" auf `/beitrag.html?id=<beitrag_id>`; ein
+  anderer Zustand sowie `503` → Ausfallsatz mit Code `503` klein darunter, kein Verweis; `401` → Konto
+  verworfen, Formular dadurch sichtbar-abgeschaltet; `400`, `403`, `409` über `Mys.fehlerAus` mit
+  technischem Code, Text bleibt stehen.
+- **Gegenprobe Gast:** `darfSchreiben()` verlangt `zustand === 'aktiv'` **und**
+  `ortszugehoerigkeit_status === 'bestaetigt'`; ohne das sind alle Felder und der Knopf `disabled` und
+  es steht „Zum Schreiben brauchst du ein Konto mit bestätigtem Ort." — kein Aufruf.
+- **Gegenprobe Wirt:** `grep -c "innerHTML\|http://\|https://"` über `schreiben.html` und
+  `schreiben.js` — **0 Treffer**; beide Dateien stehen in `EigenePfade` und laufen damit durch
+  `AusgelieferteDateienTragenKeineAdresseUndKeineBetreiberangabe` (auch „Orsbeck" und
+  Betreiberangaben).
+- **Nachtrag gelesen:** `uistructure.md` § 12.1–§ 12.8 sind am Ende angehängt (keine Umnummerierung von
+  § 6–11); § 3 Zeile A4 trägt „Detail in § 12"; § 4.2 Punkt 6 und § 4.4 Zeile 6 führen den bedienbaren
+  Knopf „Schreiben" nach `/schreiben.html`; `index.html` trägt den Verweis, der Leerzustand
+  „Schreib den ersten Aushang." bleibt Text.
+- **Offen (kleine Korrektur, gebündelt in MYS-06-11):** § 12.7 nennt einen Platzhalter „Aushang wird
+  gesendet …" und einen Knopf „Erneut versuchen", die die Seite noch nicht zeigt.
+- **Offen (kein Mangel):** Sichtprüfung im Browser (320–430 CSS-Pixel, Bildschirmtastatur,
+  Hell/Dunkel) bleibt für WP-06e (`plans/06-echtzeit-pwa.md`, T-06).

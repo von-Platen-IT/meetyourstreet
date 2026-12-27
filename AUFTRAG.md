@@ -1,104 +1,125 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-06-10
+Kennung: MYS-06-11
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-06 · Teil 10: A4 Aushang schreiben (M06 schreibend, M16; A4)
+## WP-06 · Teil 11: A1 Ankommen bauen (M02–M04; A1) und zwei kleine Korrekturen an A4
 
-Rolle: Oberfläche. Teil 9 (MYS-06-09) ist abgenommen: A3 antwortet über den vorhandenen Endpunkt
-`POST /api/mys/v1/beitraege/{beitrag_id}/antworten`. Jetzt entsteht die Ansicht **A4** „Aushang
-schreiben" als neue statische Seite und der bedienbare Knopf „Schreiben" auf A2. Der Schreibweg ist der
-**vorhandene** Endpunkt `POST /api/mys/v1/beitraege` (E-MYS-36) — **keine** Änderung daran.
+Rolle: Oberfläche. Teil 10 (MYS-06-10) ist abgenommen: A4 `/schreiben.html` schreibt über den
+**vorhandenen** Endpunkt `POST /api/mys/v1/beitraege`, 307 Prüffälle grün (von Hermes selbst
+reproduziert). Jetzt entsteht die Ansicht **A1 „Ankommen"** als neue statische Seite
+`/anmelden.html` mit `anmelden.js` — der Einstieg in ein Konto. Die Konto-Endpunkte sind
+**vorhanden** (`src/Mys.Web/KontoEndpunkte.cs`, MYS-03-03) und werden **nicht** geändert. Dazu
+zwei kleine Korrekturen an A4 aus der Abnahme (Punkt 5 der erlaubten Änderungen).
 
-Die fachlichen Festlegungen stehen in **neu E-MYS-61** (A4 und Artenliste) in `docs/entscheidungen.md`
-— dort bereits protokolliert, **nicht** ändern. Die Schlüssel- und Meldungsregeln aus **E-MYS-60**
-gelten unverändert. Die Artenliste aus E11 steht in `README.md` § 12 auf `[ENT]`.
+Die fachlichen Festlegungen stehen in **neu E-MYS-62** in `docs/entscheidungen.md` — dort bereits
+protokolliert, **nicht** ändern. Die Ansicht selbst ist in `uistructure.md` § 6 vollständig
+beschrieben; § 6.5 nennt die Endpunkte und Feldnamen, § 6.7 die Zustände.
 
-**Kein** weiteres Schreiben: kein Thema-Feld, kein Ortsfeld, keine Hauptaktion, keine Zusage, kein
-Beitritt, kein privater Kontakt, kein Melden/Blockieren/Bearbeiten/Löschen. **Kein** SignalR, **keine**
-Echtzeit, **keine** Installation/PWA, **keine** Anmeldung (A1), **keine** neue Tabelle, **keine**
-Schema- oder Migrationsänderung, **keine** Änderung an bestehenden Endpunkten oder Antwortfeldern,
-**kein** RWI-Aufruf, **keine** Änderung am RWI, **keine** Git-Befehle. Die Bereichsleiste
-(Nachbarschaftshilfe, Gemeinsam aktiv, Veranstaltungen, Gespräche) bleibt abgeschaltet.
+**Kein** weiteres Schreiben: **keine** Ansicht A6 „Mein Konto", kein Anzeigename ändern, kein
+Wohnort wechseln, keine Ortsbestätigung, keine Sitzungsliste, keine Kontolöschung, keine
+Bereichsleiste, kein Melden/Blockieren/Bearbeiten/Löschen, **kein** SignalR, **keine** Echtzeit,
+**keine** Installation/PWA (M46 folgt in WP-06c), **keine** neue Tabelle, **keine** Schema- oder
+Migrationsänderung, **keine** Änderung an bestehenden Endpunkten oder Antwortfeldern, **kein**
+RWI-Aufruf, **keine** Änderung am RWI, **keine** Git-Befehle.
 
 **Vorab — genau lesen:**
 
-- `uistructure.md` § 2.3, § 3 (Zeile A4), § 4.2 Punkt 6, § 4.4 Zeile 6, § 4.5, § 5 (Muster für den
-  Aufbau einer Detailsektion), § 8, § 11 und § 12 (neu, siehe unten).
-- `docs/entscheidungen.md` E-MYS-36, E-MYS-58, E-MYS-59, E-MYS-60, **E-MYS-61**.
-- `docs/01-mys-schnittstelle.md` § 1 (wiederholte Aufträge) und § 2, Zeile „Anlegen (Aushang)".
-- `src/Mys.Web/wwwroot/index.html`, `app.js`, `beitrag.html`, `beitrag.js` (Muster),
-  `src/Mys.Web/BeitragEndpunkte.cs` (`AnlegenAsync`, `BeitragAnlegenAnfrage`).
-- README § 7.2 M06, § 6.2 (A4), § 11 (Begriff „Art"), § 3.5 (E29), § 12 (E11).
+- `uistructure.md` § 2.3, § 2.4, § 3 (Zeile A1), § 6.1–§ 6.8, § 8, § 10, § 11.
+- `docs/entscheidungen.md` E-MYS-06, E-MYS-56, E-MYS-58, E-MYS-59, **E-MYS-62**.
+- `docs/01-mys-schnittstelle.md` § 2, Zeilen „Konto anlegen", „E-Mail bestätigen", „Passwort
+  zurücksetzen", „Anmelden", „Abmelden", „Eigenes Konto lesen".
+- `src/Mys.Web/KontoEndpunkte.cs` — die Anfrage- und Antwort-Datensätze sowie `RegistrierungAsync`,
+  `BestaetigungAsync`, `AnmeldungAsync`, `AbmeldungAsync`, `PasswortResetAnfordernAsync`,
+  `PasswortResetBestaetigenAsync`; `src/Mys.Web/Sitzung.cs` (`SitzungFilter` → `401`).
+- `src/Mys.Web/wwwroot/index.html`, `app.js` (Helfer unter `window.Mys`), `schreiben.html`,
+  `schreiben.js` (Muster), `beitrag.html` (Kopfmuster).
+- `tests/Mys.Tests/OberflaecheTests.cs`.
+- README § 7.2 M02–M04, § 6.2 (A1), § 3.6 (Adressregeln A1–A5), § 3.9 (private Antworten nicht
+  zwischenspeichern), § 6.1 U0/U2/U3/U7.
 
 **Erlaubte Änderungen (nur diese Dateien):**
 
-1. `uistructure.md` — **Nachtrag** (U0, **als erstes**): neue Detailsektion **§ 12 „A4 Aushang
-   schreiben — Detail"** am **Ende** der Datei, mit derselben Gliederung wie § 4/§ 5 (12.1 Zweck und
-   Zugriff, 12.2 Skizze für schmale Bildschirme, 12.3 Unterschiede am Rechner, 12.4 Reihenfolge und
-   Aktionen, 12.5 Datenbindungen, 12.6 Rechte und Sichtbarkeit, 12.7 Zustände, 12.8 Tastatur, Fokus,
-   Kontrast, Sichtbarkeit): die drei Angaben (Art, Text, Empfängerkreis „Öffentlich für alle"), die
-   acht Arten nach E-MYS-61, `POST /api/mys/v1/beitraege` mit `text`, `art` und
-   `idempotenz_schluessel`, die Erfolgs-, `503`- und `401`-Zustände nach E-MYS-61, kein Ortsfeld und
-   kein Thema. **Keine** Umnummerierung der Abschnitte 6–11 (nur anhängen). Außerdem: § 3 Zeile A4 um
-   „Detail in § 12" ergänzen; § 4.2 Punkt 6 und § 4.4 Zeile 6 so fassen, dass der Knopf „Schreiben"
-   **bedienbar** ist und nach A4 führt (Vorauswahl folgt mit den Bereichen). Sonst nichts ändern,
-   § 10 bleibt unverändert.
-2. `src/Mys.Web/wwwroot/schreiben.html` (neu) — Kopf wie A2/A3 (Rückweg zur Nachbarschaft, Ort, Zustand
-   mys/RWI, Hell/Dunkel); Formular mit Art-Auswahl (die acht Arten, Pflicht), mehrzeiligem Textfeld
-   (10–2.000 Zeichen) mit Beschriftung, sichtbarem Empfängerkreis „Öffentlich für alle" und Knopf
-   „Aushang veröffentlichen"; Meldungen für Erfolg („Dein Aushang steht jetzt in der Nachbarschaft."
-   mit Verweis „Aushang öffnen" auf `/beitrag.html?id=<beitrag_id>`), RWI-Ausfall („Dein Aushang ist
-   gespeichert und erscheint, sobald der Finder wieder erreichbar ist.", Code `503` klein darunter)
-   und Fehler nach E-MYS-61, technischer Code klein darunter (M16); ohne Konto oder ohne bestätigten
-   Ort: Formular **sichtbar-abgeschaltet** mit dem Hinweis „Zum Schreiben brauchst du ein Konto mit
-   bestätigtem Ort."; lädt `app.js` und `schreiben.js`.
-3. `src/Mys.Web/wwwroot/schreiben.js` (neu) — `aushangSenden()`: Schlüssel je Sendeversuch nach
-   E-MYS-60 (`crypto.randomUUID()`, Rückfall über `crypto.getRandomValues`; bei Netzfehler derselbe
-   Schlüssel erneut, nach Erfolg verworfen, nie im `localStorage`), `POST /api/mys/v1/beitraege` mit
-   `text`, `art` und `idempotenz_schluessel`, Behandlung von `201`, `400`, `401`, `403`, `409`, `503`
-   und Netzfehler, Vorprüfung auf Konto und bestätigten Ort (`GET /api/mys/v1/konto`) **nur** für die
-   Anzeige. Nutzertexte **nicht** als Auszeichnung einfügen (U3: `x-text`/`x-model`, **kein**
-   `innerHTML` mit Fremdtext); **kein** `http://`/`https://` außer dem eigenen Ursprung; keine
-   Fachlogik im Browser (U2).
-4. `src/Mys.Web/wwwroot/index.html` — der Knopf „Schreiben" wird ein bedienbarer Verweis auf
-   `/schreiben.html`; sonst nichts (Bereichsleiste und Leerzustand bleiben, der Hinweis „Schreib den
-   ersten Aushang." bleibt Text).
-5. `tests/Mys.Tests/OberflaecheTests.cs` — **erweitern** (keine neue Tabelle → **keine** Änderung an
-   den Aufräum-Blöcken der übrigen Testdateien): `GET /schreiben.html` trägt Textfeld, die acht Arten,
-   „Öffentlich für alle" und „Aushang veröffentlichen"; `schreiben.js` trägt `crypto.randomUUID` und
-   `/beitraege` und weiterhin kein `http://`/`https://`; `index.html` trägt den Verweis
-   `/schreiben.html`; `POST /api/mys/v1/beitraege` ohne Sitzung → `401`; `GET /schreiben.html` und
-   `/schreiben.js` in die Liste der Dateien ohne Adresse, ohne Betreiberangabe und ohne `innerHTML`
-   aufnehmen.
+1. `uistructure.md` — **Nachtrag** (U0, **als erstes**), nur in § 3 und § 6; § 10 bleibt unverändert:
+   - § 3 Zeile A1 um „(Detail in § 6)" ergänzen (wie bei A4).
+   - § 6.2 Punkt 8 und § 6.4 Punkt 7: „Abmelden" steht in A1, solange A6 fehlt (E-MYS-62).
+   - § 6.3: der Rückweg nach erfolgreicher Anmeldung ist `/anmelden.html?weiter=<pfad>` mit der
+     Vorgabe `/`; nur Pfade der eigenen Anwendung werden angenommen.
+   - § 6.4 Punkt 4 und § 6.5: „Angemeldet bleiben" sendet **nur** die Gerätekennung
+     (`geraeteKennung`); die Sitzungsdauer setzt der Dienst fest, der Browser verlängert nichts.
+     Ergänze die **ausgelieferten Feldnamen** der Anfragen (`email`, `passwort`, `anzeigename`,
+     `ortId`, `geraeteKennung`, `token`, `neuesPasswort`) und den Hinweis, dass der Kopfzustand nach
+     Erfolg über `GET /api/mys/v1/konto` gelesen wird (E-MYS-56), nicht aus der Anmeldeantwort.
+   - § 6.7 bleibt **wie es ist** — die Seite zeigt den Platzhalter „Einen Moment …" und den Knopf
+     „Erneut versuchen"; passe stattdessen die Seite an.
+2. `src/Mys.Web/wwwroot/anmelden.html` (neu) — Kopf wie A2/A4 (Rückweg zur Nachbarschaft, Ort aus dem
+   gemerkten Ort bzw. `GET /api/mys/v1/konto`, Zustand mys/RWI, Hell/Dunkel; **kein** Ortsname im
+   Quelltext); drei Wege als Reiter „Anmelden", „Konto anlegen", „Passwort vergessen" mit sichtbarem
+   gewähltem Weg; Formulare nach § 6.2 (Anmelden: E-Mail, Passwort, Schalter „Angemeldet bleiben",
+   Knopf „Anmelden", Verweis „Passwort vergessen?"; Konto anlegen: E-Mail, Passwort, Anzeigename,
+   Ort über die Ortssuche, Knopf „Konto anlegen"; E-Mail bestätigen: Hinweis „Wir haben dir eine
+   E-Mail geschickt" und Feld für den Bestätigungs-Token, Knopf „Bestätigen"; Passwort vergessen:
+   E-Mail, Knopf „Link anfordern", neutrale Rückmeldung; neues Passwort: Token, neues Passwort, Knopf
+   „Passwort speichern"); Zustand „Angemeldet als …" mit Knopf „Abmelden"; Meldungen mit technischem
+   Code klein darunter (M16); während eines Aufrufs Platzhalter „Einen Moment …" und gesperrter
+   Knopf; im Fehlerzustand Knopf „Erneut versuchen"; lädt `app.js` und `anmelden.js`.
+3. `src/Mys.Web/wwwroot/anmelden.js` (neu) — nur `POST` auf `/konto/registrierung`,
+   `/konto/bestaetigung`, `/konto/anmeldung`, `/konto/passwort-reset`,
+   `/konto/passwort-reset/bestaetigen`, `/konto/abmeldung` und `GET` auf `/konto` sowie
+   `/orte?land=DE&plz=` / `?land=DE&name=`; Anfragefeldnamen genau wie ausgeliefert (`email`,
+   `passwort`, `anzeigename`, `ortId`, `geraeteKennung`, `token`, `neuesPasswort`); `geraeteKennung`
+   nur bei gesetztem Schalter (lokal gehalten), **nie** Passwort oder Token im lokalen Speicher;
+   nach `200` beim Anmelden `GET /konto` lesen und den Kopf daraus setzen, dann nach `?weiter=`
+   zurückführen (Vorgabe `/`, kein fremder Ursprung); Nutzertexte **nicht** als Auszeichnung
+   (U3: `x-text`/`x-model`, **kein** `innerHTML` mit Fremdtext); **kein** `http://`/`https://` außer
+   dem eigenen Ursprung; keine Fachlogik im Browser (U2).
+4. `src/Mys.Web/wwwroot/index.html` — im Kopf ein bedienbarer Verweis „Anmelden" auf
+   `/anmelden.html`, sichtbar **nur** ohne Sitzung; sonst nichts (Bereichsleiste, Leerzustand und
+   der Verweis „Schreiben" bleiben unverändert).
+5. **Kleine Korrektur aus der Abnahme von MYS-06-10** (nur diese zwei Dateien):
+   `src/Mys.Web/wwwroot/schreiben.html` und `schreiben.js` — während `laeuft` den Platzhalter
+   „Aushang wird gesendet …" zeigen und im Fehlerzustand einen Knopf „Erneut versuchen" anbieten
+   (§ 12.7); Erfolgs-, `503`- und Gastverhalten bleiben unverändert.
+6. `tests/Mys.Tests/OberflaecheTests.cs` — **erweitern** (keine neue Tabelle → **keine** Änderung an
+   den Aufräum-Blöcken der übrigen Testdateien): `/anmelden.html` und `/anmelden.js` in
+   `EigenePfade` aufnehmen (damit sie die Prüfungen „ohne Adresse, ohne Betreiberangabe, ohne
+   `innerHTML`" mitlaufen); `GET /anmelden.html` → `200` `text/html` mit „Anmelden", „Konto
+   anlegen", „Passwort vergessen", „E-Mail", „Anzeigename" und „Abmelden"; `anmelden.js` trägt
+   `/konto/anmeldung` und `/konto/registrierung` und weiterhin kein `http://`/`https://`;
+   `index.html` trägt den Verweis `/anmelden.html`; `POST /api/mys/v1/konto/anmeldung` mit leerem
+   Inhalt → `400`; `POST /api/mys/v1/konto/abmeldung` ohne Sitzung → `401`.
 
 **Abnahme (jeder Fall Beispiel und Gegenbeispiel):**
 
 | Fall | Beispiel | Gegenbeispiel |
 |---|---|---|
-| Formular ausgeliefert | `GET /schreiben.html` → `200` `text/html` mit Art-Auswahl (acht Arten), Textfeld, „Öffentlich für alle" und „Aushang veröffentlichen" | Gast ohne Konto: Formular sichtbar-abgeschaltet mit Hinweis auf Konto und bestätigten Ort — kein Aufruf, keine Ausnahme in der Konsole |
-| Knopf auf A2 | `index.html` trägt einen bedienbaren Verweis auf `/schreiben.html` | die Bereiche der Bereichsleiste bleiben abgeschaltet; kein zweiter Schreibweg aus der Liste heraus |
-| Genau ein Schreibweg | `schreiben.js` ruft ausschließlich `POST /api/mys/v1/beitraege` mit `text`, `art` und `idempotenz_schluessel` auf | **kein** zweiter Schreibweg, kein PATCH/DELETE, kein RWI-Aufruf, keine Änderung an Endpunkten oder Antwortfeldern |
-| Schlüssel und Wiederholung | je Sendeversuch eine UUID der Fassung 4; nach einem Netzfehler geht **derselbe** Schlüssel erneut mit | nach Erfolg ein **neuer** Schlüssel; **kein** Schlüssel im lokalen Speicher; Text bleibt bei Fehlschlag stehen |
-| Erfolg (`201`, veröffentlicht) | Meldung „Dein Aushang steht jetzt in der Nachbarschaft.", Feld geleert, Verweis „Aushang öffnen" auf `/beitrag.html?id=<beitrag_id>` | kein Einfügen in die Pinnwand im Browser; keine zweite Anlage bei doppeltem Absenden; kein Erfolgssatz, wenn die Antwort `unveroeffentlicht` meldet |
-| RWI-Ausfall (`503`) | „Dein Aushang ist gespeichert und erscheint, sobald der Finder wieder erreichbar ist.", Code `503` klein darunter, Feld geleert | der Aushang wird **nicht** als veröffentlicht gezeigt, kein Verweis „Aushang öffnen" auf einen noch unsichtbaren Beitrag |
+| Seite ausgeliefert | `GET /anmelden.html` → `200` `text/html` mit den drei Wegen „Anmelden", „Konto anlegen", „Passwort vergessen", den Feldern E-Mail/Passwort/Anzeigename, der Ortssuche und dem Knopf „Abmelden" | unbekannte Datei weiterhin `404`; kein zweiter Anmeldeweg aus A2 heraus |
+| Knopf auf A2 | `index.html` trägt einen bedienbaren Verweis „Anmelden" auf `/anmelden.html`, sichtbar nur ohne Sitzung | die Bereiche der Bereichsleiste bleiben abgeschaltet; der Leerzustand „Schreib den ersten Aushang." bleibt Text |
+| Nur die vorhandenen Wege | `anmelden.js` spricht ausschließlich `/konto/registrierung`, `/konto/bestaetigung`, `/konto/anmeldung`, `/konto/passwort-reset`, `/konto/passwort-reset/bestaetigen`, `/konto/abmeldung`, `GET /konto` und `GET /orte` an | kein PATCH, kein DELETE außer keinem, kein RWI-Aufruf, keine Änderung an `KontoEndpunkte.cs` oder an Antwortfeldern |
+| Anmelden | `200` → Sitzung im httpOnly-Cookie, Kopf über `GET /konto` gesetzt, Rückweg nach `?weiter=<pfad>` (Vorgabe `/`) | `401` → allgemeiner Satz „E-Mail oder Passwort ist falsch, oder das Konto ist gesperrt." mit Code `401`; kein Zurücklegen von Zugangsdaten, keine Auskunft über den Kontobestand |
+| Konto anlegen | `201` → Hinweis „Wir haben dir eine E-Mail geschickt" und Feld für den Bestätigungs-Token; Ort über die Ortssuche gewählt (`land=DE`) | `409` → Hinweis auf ein bestehendes Konto mit Code `409`; ohne Ort kein Absenden (`400`); **kein** Token in der Antwort oder Anzeige, **kein** Passwort im Klartext |
+| Passwort vergessen | `POST /konto/passwort-reset` → neutrale Rückmeldung ohne Auskunft, ob die E-Mail zu einem Konto gehört; danach Feld für Token und neues Passwort | keine Unterscheidung „Konto vorhanden / nicht vorhanden" in Text, technischem Code oder Anzeigedauer; kein Token in der Antwort |
+| Angemeldet bleiben | Schalter gesetzt → `geraeteKennung` geht mit; die Sitzungsdauer bleibt wie vom Dienst gesetzt | Schalter aus → keine Gerätekennung; **keine** Verlängerung der Sitzung behauptet, kein eigenes Ablaufdatum im Browser gesetzt |
+| Abmelden | `POST /konto/abmeldung` → `204`, Kopf ohne Namen, Formular wieder bedienbar, Rückkehr zur Nachbarschaft | nach dem Abmelden keine alten Kontodaten, kein Verweis auf A6, kein weiterlaufender Aufruf; ein `401` des Dienstes lässt die Seite sauber stehen |
+| Zustände der Seite | während eines Aufrufs Platzhalter „Einen Moment …" und gesperrter Knopf; Fehler mit Satz, technischem Code klein darunter und Knopf „Erneut versuchen" | kein leerer Bildschirm, keine Ausnahme in der Konsole, kein Erfolgssatz bei Fehlschlag |
+| A4-Korrektur | beim Senden erscheint „Aushang wird gesendet …"; im Fehlerzustand steht ein Knopf „Erneut versuchen" | Erfolgs- und `503`-Fall bleiben wie abgenommen; kein zweiter Schreibweg, kein neuer Schlüssel beim Wiederholen |
 | Kein Zustand des Wirts | ausgelieferte Dateien ohne `http://`/`https://`, ohne Betreiberangabe, ohne Katalog-Ortsnamen, ohne `innerHTML` mit Nutzertext | `GET /api/mys/v1/meta`, `/konto`, `/beitraege` unverändert; keine neue Tabelle, keine Schemaänderung |
 
-**Ausgeschlossen:** kein Schreiben außer dem Aushang, kein Thema-Feld, kein Ortsfeld, keine
-Zusage/Beitritt/privater Kontakt, kein Melden/Blockieren/Bearbeiten/Löschen, kein SignalR, keine
-Echtzeit, keine Installation/PWA, keine Anmeldung (A1), keine neue Tabelle, keine Schema- oder
-Migrationsänderung, keine Änderung an Endpunktdateien, keine Änderung an `README.md`,
-`datastructure.md`, `abbildung-rwi.md`, `docs/entscheidungen.md` oder
-`docs/wp-06-pruefprotokoll.md`, keine Git-Befehle, keine fremden Server. Nur bei echt offener
-fachlicher Frage selbst entscheiden und in `docs/entscheidungen.md` protokollieren.
+**Ausgeschlossen:** keine Ansicht A6, kein Anzeigename ändern, kein Wohnort wechseln, keine
+Ortsbestätigung, keine Sitzungsliste, keine Kontolöschung, kein Schreiben außer dem Aushang, keine
+Bereichsleiste, kein Melden/Blockieren/Bearbeiten/Löschen, kein SignalR, keine Echtzeit, keine
+Installation/PWA, keine Änderung an `README.md`, `datastructure.md`, `abbildung-rwi.md`,
+`docs/entscheidungen.md` oder `docs/wp-06-pruefprotokoll.md`, keine Git-Befehle, keine fremden
+Server. Nur bei echt offener fachlicher Frage selbst entscheiden und in `docs/entscheidungen.md`
+protokollieren.
 
 **Prüfung am Ende:** `dotnet build Mys.slnx`; `dotnet test --solution Mys.slnx` mit eigener
 Prüfdatenbank (`MYS_TEST_CONNECTION`, Container `mys-mys-db-1`, Port 5435). Die Rolle `mys` hat oft
 kein nutzbares Passwort — vor dem Lauf selbst setzen:
 `docker exec mys-mys-db-1 psql -U mys -d postgres -c "ALTER USER mys PASSWORD '<wert>';"` und genau
-diesen Wert in `MYS_TEST_CONNECTION` verwenden. Derzeit sind 306 Prüffälle grün (von Hermes
-reproduziert: 306 gesamt, 306 erfolgreich, 0 übersprungen); die neuen kommen hinzu. Ausgelassene Tests
+diesen Wert in `MYS_TEST_CONNECTION` verwenden. Derzeit sind 307 Prüffälle grün (von Hermes
+reproduziert: 307 gesamt, 307 erfolgreich, 0 übersprungen); die neuen kommen hinzu. Ausgelassene Tests
 getrennt melden. Die Sichtprüfung im Browser (320–430 CSS-Pixel, Bildschirmtastatur, Hell/Dunkel) folgt
 gesammelt in WP-06e (`plans/06-echtzeit-pwa.md`, T-06).
-Bericht in `BERICHT.md` mit Kennung **MYS-06-10**, danach Stopp.
+Bericht in `BERICHT.md` mit Kennung **MYS-06-11**, danach Stopp.
