@@ -110,6 +110,19 @@ Betreiber.
 | `ConnectionStrings:Mys` | `ConnectionStrings__Mys` | Verbindungszeichenfolge zur eigenen Datenbank. Fehlt sie, bricht der Start ab. |
 | `MeetYourStreet:Pfadbasis` | `MeetYourStreet__Pfadbasis` | optionaler Unterpfad beim Einbau in einen fremden Wirt, z. B. `/verein/mys/`. Ohne Angabe bleibt mys an der Wurzel. |
 
+**Ausbaustufe (NFA-02: 200 gleichzeitige Leser):** Für diese Gleichzeitigkeit sind zwei Einstellungen
+**Pflicht** und nach der erwarteten Gleichzeitigkeit zu bemessen:
+
+- **PostgreSQL `max_connections`** — muss über der erwarteten Zahl gleichzeitiger Verbindungen liegen
+  (Vorgabe 100; für 200 gleichzeitige Leser z. B. `300`, gesetzt beim Start des Datenbankservers mit
+  `-c max_connections=300`).
+- **`Maximum Pool Size`** in `ConnectionStrings__Mys` — muss zur erwarteten Gleichzeitigkeit passen
+  (Vorgabe 100; für 200 gleichzeitige Leser z. B. `Maximum Pool Size=250`).
+
+Beide Werte gehören zusammen: ein größerer Pool nützt nichts, wenn die Datenbank die Verbindungen
+abweist, und umgekehrt. Die Werte sind an der erwarteten Gleichzeitigkeit zu bemessen, nicht an der
+Zahl der angemeldeten Personen.
+
 Die Datei `.env.example` zeigt die Namen der Variablen mit **leeren** Platzhaltern. Dort stehen keine
 Zugangsdaten und keine echten Betreiberangaben.
 

@@ -19,3 +19,30 @@ Spanne p95_ms: 2193.9-4213.3
 Spanne max_ms: 2660.3-4679.4
 
 === Zusatz zur Eingrenzung: 50 gleichzeitige Leser (nicht NFA-02-Soll) ===
+Aufruf: GET http://127.0.0.1:5098/api/mys/v1/beitraege?ort_id=01a2b8e7-9300-702f-a773-7f286213ee1b&limit=50 (parallel=50, dauer=10.0s, laeufe=5)
+Lauf;parallel;dauer_s;anfragen;anfragen_pro_s;fehler;http_200;p50_ms;p95_ms;p99_ms;max_ms;fehlerarten
+1;50;10.323;781;75.7;0;781;637.6;937.8;1026.4;1118.8;-
+2;50;10.273;815;79.3;0;815;621.8;763.9;819.6;896.0;-
+3;50;10.278;1043;101.5;0;1043;486.3;648.9;734.7;783.5;-
+4;50;10.254;1083;105.6;0;1083;465.7;603.9;666.4;766.5;-
+5;50;10.253;1038;101.2;0;1038;482.9;642.4;719.4;809.9;-
+Spanne anfragen_pro_s: 75.7-105.6
+Spanne p50_ms: 465.7-637.6
+Spanne p95_ms: 603.9-937.8
+Spanne max_ms: 766.5-1118.8
+
+=== NFA-02 Schreiber (20/s, ohne RWI) ===
+Aufruf: POST http://127.0.0.1:5098/api/mys/v1/beitraege (rate=20.0/s, dauer=10.0s, laeufe=5)
+Lauf;ziel_rate;dauer_s;versuche;tatsaechliche_rate;http_503;http_201;http_200;http_429;http_500;fehler;p50_ms;p95_ms;p99_ms;max_ms
+1;20;9.960;200;20.1;200;0;0;0;0;0;10.6;51.9;158.3;258.4
+2;20;9.959;200;20.1;200;0;0;0;0;0;8.5;40.2;45.0;51.1
+3;20;9.960;200;20.1;200;0;0;0;0;0;8.5;40.5;48.1;55.1
+4;20;9.962;200;20.1;200;0;0;0;0;0;8.5;41.4;45.5;55.5
+5;20;9.960;200;20.1;200;0;0;0;0;0;8.5;42.1;47.6;63.0
+Spanne tatsaechliche_rate: 20.1-20.1
+Spanne p50_ms: 8.5-10.6
+Spanne p95_ms: 40.2-51.9
+Spanne max_ms: 51.1-258.4
+
+=== Gegenprobe: unveroeffentlichte Testbeitraege nach dem Lauf ===
+200
