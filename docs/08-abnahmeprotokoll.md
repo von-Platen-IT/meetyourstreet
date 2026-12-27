@@ -88,7 +88,8 @@ Grundlage: README § 7.2 (Muss-Zeilen M21–M48 sowie die Soll-/Kann-Zeilen M22,
 
 **Noch offene Anforderungen mit Grund und zuständigem Arbeitspaket:**
 
-- **NFA-02** (200 gleichzeitige Leser, 20 Beitragseingänge/s): Lasttest gelaufen (WP-08e, `docs/wp-08e-lasttest-protokoll.md`); nach Bemessung des Probeaufbaus (Postgres `max_connections=300`, `Maximum Pool Size=250`) Leser-Soll erreicht (0 Fehler, 68,4–107,8 Anfragen/s, p50 1.785–2.576 ms), Schreibweg-mys-Anteil belegt; vollständiger Schreibweg mit RWI offen.
+- **NFA-02** (200 gleichzeitige Leser, 20 Beitragseingänge/s): belegt (WP-08g, `docs/wp-08g-rwi-messung.md` § 5; `docs/08-abnahmeprotokoll.md` § 1): Leser-Soll erreicht (0 Fehler, 69,4–107,9 Anfragen/s, p50 1.763,6–2.520,7 ms), vollständiger Schreibweg mit RWI belegt (20,0–20,1 POST/s, 0 Fehler, alle HTTP 201, Gegenprobe 0).
+- **Abnahme im Zusammenspiel** (Fall Orsbeck, README § 7.2): belegt auf Endpunkt-Ebene (WP-08i, `docs/wp-08i-zusammenspiel.md`; `tests/Mys.Tests/ZusammenspielTests.cs`): Gast und unbeteiligtes Konto sehen Aushang, freigegebenen Termin und Ergebnis, nicht Zusagen, Stimmen/Summen oder Gruppenraum; Hilfe ohne Gruppe mit M23-Anfrage ohne Freitext; Zusage belegt keine Teilnahme; RWI-Karte ohne personenbezogene Kennung. Echte Browser-/Personenprobe bleibt äußere Grenze.
 - **NFA-05** (Personenteil): Abnahme mit einer Person ohne Chat-Erfahrung; Personenprobe bei Bernd (WP-06e). Objektive Teile (Schriftgröße, Ziele, Tastaturfokus) sind belegt; Kontrast AA nicht separat gemessen.
 - **NFA-11** (Fremdbetrieb): belegt (WP-09d, `docs/wp-09-pruefprotokoll.md` Abschnitt WP-09d; `docs/06-betrieb-fuer-fremde.md` vorhanden).
 - **M20** (Bedienbarkeit mit einer Person über 60): Personenprobe bei Bernd (WP-06e).
