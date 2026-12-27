@@ -1,6 +1,6 @@
 # MeetYourStreet · uistructure.md
 
-**Fassung:** 0.21 · **Stand:** 27.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
+**Fassung:** 0.22 · **Stand:** 27.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
 
 **Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3, A4, A6, A8, A9, A10 und A11 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
 
@@ -69,9 +69,9 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 | Ansicht | Zweck | Stufe | Wichtige M-Anforderungen | M43–M48 |
 |---|---|---|---|---|
 | **A1 Ankommen** | Anmelden, Konto anlegen, bestätigen (Detail in § 6) | 1 | M02–M04, M27 | M46 (Installation), M48 (Fremdeinbau) |
-| **A2 Meine Nachbarschaft** | Pinnwand des Heim-Ortes, Filter nach Art, Orte in der Nähe | 1 | M01, M05, M10–M13, M16, M19, M32, M34, M43, M44 | M43, M44, M45, M46, M47, M48 |
+| **A2 Meine Nachbarschaft** | Pinnwand des Heim-Ortes, Filter nach Art, Stichwortsuche, Orte in der Nähe | 1 | M01, M05, M10–M13, M16, M18, M19, M32, M34, M43, M44 | M43, M44, M45, M46, M47, M48 |
 | **A3 Beitrag** | ein Aushang mit Antworten, feste Adresse zum Teilen | 1 | M06–M09, M14, M16, M23, M25, M32–M34, M43–M45 | M43, M44, M45, M46, M47, M48 |
-| **A4 Aushang schreiben** | Text, Art, Ort — drei Angaben, mehr nicht (Detail in § 12) | 1 | M06, M16, M27 | M48 |
+| **A4 Aushang schreiben** | Text, Art, Ort — drei Angaben, mehr nicht; Vorlage „Wer hat Lust auf …?“ (M38) (Detail in § 12) | 1 | M06, M16, M27, M38 | M48 |
 | **A5 Fremder Ort** | hineinschauen, deutlich sichtbar als Gast | 1 | M10, M11, M16 | M48 |
 | **A6 Mein Konto** | Anzeigename, Ort, Erscheinungsbild, Abmelden, Löschung (Detail in § 7) | 1 | M02–M04, M15, M19 | M45, M48 |
 | **A7 Thema** | Bündel zu einem Anliegen; Stufe 1 als Zuordnung am Beitrag (Detail in § 16) | 1 (leicht), 2 (voll) | M14 | M48 |
@@ -96,6 +96,7 @@ A5 hat **keine** eigene Seite — die Funktion (Ortssuche, „Orte in der Nähe�
 1. **Kopf:** „Meine Nachbarschaft“ · Ort („Orsbeck“) · Zustand (mys/RWI) · Knopf „Ort wechseln“.
 2. **Bereichsleiste:** Meine Nachbarschaft · Nachbarschaftshilfe · Gemeinsam aktiv · Veranstaltungen · Gespräche.
 3. **Filterzeile:** Art (Mehrfachauswahl) · Zeitachse (heute / 7 Tage / Zeitraum / älter) · „Orte in der Nähe“.
+3a. **Stichwortsuche (M18):** Eingabefeld „Stichwort“ (`id="stichwort"`, 2–100 Zeichen) · Knopf „Suchen“ · Knopf „Filter zurücksetzen“; Ergebnisliste in derselben Darstellung wie die Pinnwandzeilen (Art, Zeit, Anzeigename, Textanfang, Verweis auf `/beitrag.html?id=…`); ein leeres Ergebnis wird erklärt („Zu diesem Stichwort gibt es in diesem Ort und Zeitraum keinen Aushang.“), nie leer gelassen.
 4. **Hinweisstreifen:** „Neue Beiträge anzeigen“ (ohne Sprung der Leseposition) · bei RWI-Ausfall der RWI-Hinweis · bei unterbrochener Echtzeit der Echtzeitstatus.
 5. **Liste:** je Beitrag Art, Zeit, Anzeigename, Textanfang; ein Griff öffnet A3. „Ältere laden“ am Ende.
 6. **Schreiben:** ein gemeinsamer Knopf „Schreiben“ ist bedienbar und führt nach A4 (`/schreiben.html`); die Vorauswahl folgt mit den Bereichen.
@@ -113,6 +114,7 @@ A5 hat **keine** eigene Seite — die Funktion (Ortssuche, „Orte in der Nähe�
 |---|---|---|
 | 1 | Ort wählen / wechseln | Pinnwand des gewählten Ortes; Rückweg in einem Griff |
 | 2 | Filter Art / Zeit | Liste neu laden; leeres Ergebnis wird erklärt (M12, M13) |
+| 2a | „Suchen“ (Stichwortsuche) | Sendet `GET /api/mys/v1/suche?q=…&ort_id=…&von=…&bis=…` (Werte über `encodeURIComponent`); `q` ist das getrimmte Stichwort (2–100 Zeichen), `ort_id` der gewählte Ort, `von`/`bis` aus der gewählten Zeitachse (fehlt einer, gilt in dieser Richtung keine Grenze); Ergebnisliste in Pinnwand-Darstellung, neueste zuerst, höchstens 50 Treffer; „Filter zurücksetzen“ leert das Feld und die Ergebnisliste (M18) |
 | 3 | „Orte in der Nähe“ | Liste der Orte im Umkreis; ein Griff zum Wechseln (M11) |
 | 4 | „Neue Beiträge anzeigen“ | Neue Beiträge werden oben eingefügt, ohne die Leseposition zu verschieben (M43) |
 | 5 | „Ältere laden“ | Nächste Seite ohne Doppeleinträge (M05) |
@@ -126,6 +128,7 @@ A5 hat **keine** eigene Seite — die Funktion (Ortssuche, „Orte in der Nähe�
 - **Zustand im Kopf:** `GET /api/mys/v1/meta` (M01) — mys und RWI erreichbar; Hinweis bei RWI-Ausfall.
 - **Eigenes Konto im Kopf:** Der Kopf (A2) bezieht den eigenen Anzeigenamen, den Heim-Ort und den Ortszugehörigkeits-Zustand aus `GET /api/mys/v1/konto` (E-MYS-56).
 - **Pinnwand:** Beiträge des gewählten Ortes mit Art, Zeit, Anzeigename, Textanfang; Filter nach Art und Zeitraum; „Ältere laden“ über den letzten Eintrag (Keyset, keine Doppeleinträge).
+- **Stichwortsuche (M18):** `GET /api/mys/v1/suche?q=…&ort_id=…&von=…&bis=…` (E-MYS-90); Antwort `200` mit `{ treffer: [ … ] }` in genau der Zeilenform der Pinnwand (`beitrag_id`, `art`, `text`, `anzeigename`, `veroeffentlicht_am`, `elternbeitrag_id`); nur veröffentlichte Beiträge des Ortes, Teilzeichenkette im Text ohne Beachtung der Groß-/Kleinschreibung, neueste zuerst, höchstens 50 Treffer; `von`/`bis` grenzen auf `veroeffentlicht_am` ein; kein RWI-Aufruf, kein SignalR, keine internen Angaben, keine Summen, keine Zusagen, keine Mitgliederzahl. `400` bei ungültiger Eingabe (`q` fehlt oder außerhalb 2–100 Zeichen, `ort_id` fehlt/ungültig, `von`/`bis` nicht lesbar oder `von > bis`).
 - **Orte:** Ortssuche nach PLZ oder Ortsname; „Orte in der Nähe“ aus dem Ortskatalog (M10, M11). Der angezeigte Ort ist der im Browser gemerkte Ort (`localStorage`), gewählt über die Ortssuche (`GET /api/mys/v1/orte?land=DE&plz=…` oder `&name=…`) oder „Orte in der Nähe“ (`GET /api/mys/v1/orte/{ort_id}/nachbarn`); bei gültiger Sitzung gilt der Heim-Ort aus `GET /api/mys/v1/konto` und überschreibt den gemerkten Ort (E-MYS-57). Ohne Ort der Zustand „Ort wählen“; kein serverseitiger Standardort, kein Ersatzwert (A5).
 - **Echtzeit:** SignalR-Endpunkt `realtime` (README § 3.8); Ereignis `Changed` mit Bereich `board`; keine Texte, Namen oder Kennungen im Hinweis. Erst nach erfolgreicher Speicherung und Veröffentlichung (E29).
 - **Keine Fachlogik im Browser:** Filter, Rechte und Sichtbarkeit prüft der Dienst.
@@ -142,6 +145,9 @@ A5 hat **keine** eigene Seite — die Funktion (Ortssuche, „Orte in der Nähe�
 | Zustand | Anzeige | Verhalten |
 |---|---|---|
 | **Leer** | „Hier ist noch nichts. Schreib den ersten Aushang.“ | „Schreiben“ anbieten; Filter zurücksetzen |
+| **Suche leer** | „Zu diesem Stichwort gibt es in diesem Ort und Zeitraum keinen Aushang.“ | Nie leer lassen; „Filter zurücksetzen“ bleibt bedienbar (M18) |
+| **Suche `400`** | Satz in einfacher Sprache mit Vorschlag; technischer Code `400` klein darunter (M16) | Feld bleibt stehen; „Filter zurücksetzen“ bleibt bedienbar |
+| **Suche Netzfehler** | Satz in einfacher Sprache mit Vorschlag; technischer Code `netz` klein darunter (M16, NFA-09) | „Suchen“ erneut bedienbar; kein leerer Bildschirm |
 | **Lädt** | Ruhiger Platzhalter mit Text („Beiträge werden geladen …“) | Kein leerer Bildschirm; keine springende Liste |
 | **Fehler** | Satz in einfacher Sprache mit Vorschlag; technischer Code klein darunter (M16) | „Erneut versuchen“; bei RWI-Ausfall Hinweis und bekannte Beiträge aus mys |
 | **Gefüllt** | Liste mit Beiträgen, Filter, „Ältere laden“ | Neue Beiträge über „Neue Beiträge anzeigen“; Leseposition bleibt |
@@ -451,6 +457,7 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 
 - A1–A11 sind als Übersicht vorhanden und M43–M48 zugeordnet.
 - A1–A4, A6–A9, A10, A11 und **A7** sind mit Zweck, Zugriff, Skizze für schmale Bildschirme, Unterschieden am Rechner, Reihenfolge, Aktionen, Datenbindungen, Rechten, Zuständen, Tastatur, Fokus, Kontrast und Sichtbarkeit beschrieben.
+- A2 enthält die **Stichwortsuche** (M18) mit Abfrageparametern `q`, `ort_id`, `von`, `bis`, Datenbindung `treffer` und den Zuständen leer/`400`/Netzfehler; A4 enthält die **Vorlage „Wer hat Lust auf …?“** (M38) mit drei Knöpfen, die nur das Textfeld vorbelegen, und dem Hinweis zur Abholadresse.
 - Die interne Terminwahl (A10, § 18) ist mit Zweck, Zugriff, Skizze, Reihenfolge und Aktionen, Datenbindungen, Rechten und Sichtbarkeit, Zuständen sowie Tastatur und Fokus beschrieben; Summen und Stimmen bleiben intern, der öffentliche Termin trägt keine Namen und Stimmen.
 - A1 ist M02–M04, M27 und M46 (Installation) zugeordnet; A6 ist M02–M04, M15, M19 und M45 (Rechtewechsel), M48 (Fremdeinbau) zugeordnet.
 - Die Rechtewechsel-Folge (M45) für A6 ist ausdrücklich behandelt: nach Abmelden, Sperre oder Sitzungsende sind keine alten Kontodaten mehr sichtbar.
@@ -474,6 +481,7 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 
 1. **Kopf:** Rückweg zur Nachbarschaft · Ort („Orsbeck“) · Zustand (mys/RWI) · Hell/Dunkel.
 2. **Art:** Auswahl aus den acht Arten nach E-MYS-61 (Nachricht, Frage, Gesuch, Biete, Verschenke, Termin, Warnung, Verloren/Gefunden), Pflicht.
+2a. **Vorlage „Wer hat Lust auf …?“ (M38):** drei Knöpfe „Spaziergang“, „Spieleabend“, „Gemeinsame Fahrt“; ein Klick belegt nur das Textfeld vor (die Art bleibt wählbar) und sendet nichts; darunter der Hinweis „Eine private Abholadresse gehört in das Gespräch, nicht in den Aushang.“
 3. **Text:** mehrzeiliges Textfeld (10–2.000 Zeichen) mit Beschriftung.
 3a. **Thema (freiwillig):** optionales Textfeld (2–60 Zeichen, `maxlength="60"`, `minlength="2"`), leer = kein Thema; kein Pflichtfeld, keine Vorbelegung (E-MYS-73 `[ENT]`).
 4. **Empfängerkreis:** sichtbar „Öffentlich für alle“ (keine Auswahl).
@@ -492,6 +500,7 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 | Reihenfolge | Aktion | Wirkung |
 |---|---|---|
 | 1 | Art wählen | Pflichtangabe aus den acht Arten (E-MYS-61) |
+| 1a | Vorlage „Spaziergang“ / „Spieleabend“ / „Gemeinsame Fahrt“ | Belegt nur das Textfeld vor; die Art bleibt wählbar; sendet nichts (kein `fetch` im Vorlagenpfad, M38) |
 | 2 | Text eingeben | 10–2.000 Zeichen; bleibt bei Fehlschlag stehen |
 | 3 | „Aushang veröffentlichen“ | Sendet `POST /api/mys/v1/beitraege` mit `text`, `art`, `idempotenz_schluessel` und optional `thema` (leer = kein Thema; E-MYS-73 `[ENT]`) |
 | 4 | Erfolg (`201`, veröffentlicht) | Meldung „Dein Aushang steht jetzt in der Nachbarschaft.“, Feld geleert, Verweis „Aushang öffnen“ auf `/beitrag.html?id=<beitrag_id>` |
@@ -502,6 +511,7 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 - **Zustand im Kopf:** `GET /api/mys/v1/meta` (M01) — mys und RWI erreichbar; Hinweis bei RWI-Ausfall.
 - **Eigenes Konto:** `GET /api/mys/v1/konto` (E-MYS-56) — Anzeigename, Heim-Ort und Ortszugehörigkeits-Zustand; die Vorprüfung (Konto vorhanden, `ortszugehoerigkeit_status = "bestaetigt"`) dient nur der Anzeige, geprüft wird im Dienst (V4).
 - **Aushang anlegen:** `POST /api/mys/v1/beitraege` mit `text`, `art`, `idempotenz_schluessel` und optional `thema` (E-MYS-36, E-MYS-73 `[ENT]`). Der Schlüssel entsteht je Sendeversuch im Browser (`crypto.randomUUID()`, Rückfall über `crypto.getRandomValues`), bleibt bei Netzfehler derselbe, wird nach Erfolg verworfen und nie im `localStorage` gehalten (E-MYS-60). Kein Ortsfeld; `thema` ist optional (2–60 Zeichen, leer = kein Thema).
+- **Vorlage (M38):** Die drei Knöpfe setzen nur den Text im Feld `text` (Vorbelegung, kein Senden, kein neuer Endpunkt, keine Fachlogik im Browser, U2); die Art bleibt wählbar. Der Hinweis „Eine private Abholadresse gehört in das Gespräch, nicht in den Aushang.“ steht sichtbar unter den Knöpfen.
 - **Erfolg (`201`):** Meldung „Dein Aushang steht jetzt in der Nachbarschaft.“, Feld geleert, Verweis „Aushang öffnen“ auf `/beitrag.html?id=<beitrag_id>` (M07). Trägt die Antwort einen anderen Zustand als `veroeffentlicht`, gilt der Satz des Ausfallfalls (gesichert, erscheint später) — der Beitrag wird nicht als veröffentlicht gezeigt (E29).
 - **RWI-Ausfall (`503`):** Meldung „Dein Aushang ist gespeichert und erscheint, sobald der Finder wieder erreichbar ist.“, technischer Code `503` klein darunter (M16), Feld geleert; kein Verweis auf einen noch unsichtbaren Beitrag.
 - **Fehler:** `401` und fehlende bestätigte Ortszugehörigkeit → Formular sichtbar-abgeschaltet mit dem Hinweis „Zum Schreiben brauchst du ein Konto mit bestätigtem Ort.“; `400`, `403`, `409` zeigen den Satz aus der Antwort in einfacher Sprache mit technischem Code (M16), der Text bleibt stehen.
@@ -511,7 +521,7 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 
 - Gast: kein Schreiben; das Formular bleibt sichtbar-abgeschaltet.
 - Nachbar mit bestätigter Ortszugehörigkeit: darf schreiben; der Ort ist die bestätigte Ortszugehörigkeit des Kontos, kein freies Ortsfeld.
-- Sichtbar: Empfängerkreis „Öffentlich für alle“ vor dem Senden, Ort im Kopf, Zustand (mys/RWI).
+- Sichtbar: Empfängerkreis „Öffentlich für alle“ vor dem Senden, Ort im Kopf, Zustand (mys/RWI), Hinweis zur Abholadresse unter der Vorlage (M38).
 - Nicht sichtbar: Ortsfeld, Lesebestätigung, „schreibt gerade“, „zuletzt online“ (U8, M19).
 
 ### 12.7 Zustände

@@ -1164,4 +1164,71 @@ public class OberflaecheTests
         var gast = await app.Client.GetAsync($"{Basis}/initiativen/{Guid.NewGuid()}");
         Assert.Equal(HttpStatusCode.NotFound, gast.StatusCode);
     }
+
+    [Fact]
+    public async Task StichwortsucheOberflaeche_A2()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var start = await app.Client.GetStringAsync("/");
+        Assert.Contains("Stichwortsuche", start);
+        Assert.Contains("id=\"stichwort\"", start);
+        Assert.Contains("Suchen", start);
+        Assert.Contains("Filter zurücksetzen", start);
+        Assert.Contains("Zu diesem Stichwort gibt es in diesem Ort und Zeitraum keinen Aushang.", start);
+
+        // Die Startseitenlogik liegt in app.js (E-MYS-59); sie sendet genau /suche?q= mit encodeURIComponent.
+        var skript = await app.Client.GetStringAsync("/app.js");
+        Assert.Contains("/suche?q=", skript);
+        Assert.Contains("encodeURIComponent", skript);
+        Assert.Contains("treffer", skript);
+        Assert.Contains("sucheZuruecksetzen", skript);
+
+        // Gegenbeispiel: keine absolute Adresse, kein innerHTML, kein window.confirm.
+        Assert.DoesNotContain("innerHTML", start, StringComparison.Ordinal);
+        Assert.DoesNotContain("window.confirm", start, StringComparison.Ordinal);
+        Assert.DoesNotContain("localStorage", start, StringComparison.Ordinal);
+        Assert.DoesNotContain("http://", start, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("https://", start, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("innerHTML", skript, StringComparison.Ordinal);
+        Assert.DoesNotContain("window.confirm", skript, StringComparison.Ordinal);
+        Assert.DoesNotContain("http://", skript, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("https://", skript, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task VorlageOberflaeche_A4()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var html = await app.Client.GetStringAsync("/schreiben.html");
+        Assert.Contains("Wer hat Lust auf", html);
+        Assert.Contains("Spaziergang", html);
+        Assert.Contains("Spieleabend", html);
+        Assert.Contains("Gemeinsame Fahrt", html);
+        Assert.Contains("Eine private Abholadresse gehört in das Gespräch, nicht in den Aushang.", html);
+
+        var skript = await app.Client.GetStringAsync("/schreiben.js");
+        Assert.Contains("vorlageSetzen", skript);
+
+        // Gegenbeispiel: keine absolute Adresse, kein localStorage, kein innerHTML, kein window.confirm.
+        Assert.DoesNotContain("localStorage", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("innerHTML", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("window.confirm", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("http://", html, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("https://", html, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("localStorage", skript, StringComparison.Ordinal);
+        Assert.DoesNotContain("innerHTML", skript, StringComparison.Ordinal);
+        Assert.DoesNotContain("window.confirm", skript, StringComparison.Ordinal);
+        Assert.DoesNotContain("http://", skript, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("https://", skript, StringComparison.OrdinalIgnoreCase);
+
+        // Ein Klick auf eine Vorlage sendet nichts: der Vorlagenpfad enthaelt kein fetch.
+        var start = skript.IndexOf("vorlageSetzen(text)", StringComparison.Ordinal);
+        Assert.True(start >= 0);
+        var ende = skript.IndexOf("darfSchreiben()", start, StringComparison.Ordinal);
+        Assert.True(ende > start);
+        var vorlagenpfad = skript[start..ende];
+        Assert.DoesNotContain("fetch", vorlagenpfad, StringComparison.Ordinal);
+    }
 }

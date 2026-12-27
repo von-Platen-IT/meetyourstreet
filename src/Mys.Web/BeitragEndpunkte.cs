@@ -46,6 +46,9 @@ public sealed record PinnwandAntwort(
     [property: JsonPropertyName("beitraege")] IReadOnlyList<PinnwandZeile> Beitraege,
     [property: JsonPropertyName("vor")] PinnwandVor? Vor);
 
+public sealed record SucheAntwort(
+    [property: JsonPropertyName("treffer")] IReadOnlyList<PinnwandZeile> Treffer);
+
 /// <summary>
 /// HTTP-Endpunkt fuer das Anlegen eines Aushangs (M06, E29; docs/01-mys-schnittstelle.md § 2).
 /// Basis /api/mys/v1. Die Rechtepruefung sitzt im Dienst (V4); die Kernregeln werden ueber
@@ -72,6 +75,10 @@ public static class BeitragEndpunkte
         // Oeffentlich lesbar (README § 3 "Lesen ohne Konto"); eine vorhandene gueltige Sitzung
         // verstaerkt die Ausblendung (Sperrfilter), ist aber nicht Pflicht (E-MYS-51).
         gruppe.MapGet("/beitraege", PinnwandAsync);
+
+        // Stichwortsuche in der eigenen Ablage (M18, README § 7.2; E-MYS-90). Oeffentlich
+        // lesbar wie die Pinnwand; kein RWI-Aufruf, kein SignalR.
+        gruppe.MapGet("/suche", SucheAsync);
 
         // Oeffentlicher Permalink samt Antwortverlauf (M07, M08; E-MYS-55). Kein Sitzungszwang;
         // eine vorhandene gueltige Sitzung verstaerkt nur die Ausblendung.
@@ -435,6 +442,98 @@ public static class BeitragEndpunkte
 
             return Results.Json(
                 new PinnwandAntwort(ergebnis.Beitraege, vor),
+                statusCode: StatusCodes.Status200OK);
+        });
+    }
+
+    private static async Task<IResult> SucheAsync(
+        HttpContext http,
+        MysDb db,
+        CancellationToken cancellationToken)
+    {
+        return await FuehreAus(http, async () =>
+        {
+            var q = http.Request.Query["q"].ToString().Trim();
+            if (q.Length < 2 || q.Length > 100)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 400, "eingabe", "Ungueltige Eingabe",
+                    "q muss nach dem Trimmen 2 bis 100 Zeichen lang sein.");
+            }
+
+            var ortWert = http.Request.Query["ort_id"].ToString();
+            if (string.IsNullOrWhiteSpace(ortWert)
+                || !Guid.TryParse(ortWert, out var ortId)
+                || ortId == Guid.Empty)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 400, "eingabe", "Ungueltige Eingabe",
+                    "ort_id fehlt oder ist ungueltig.");
+            }
+
+            DateTimeOffset? von = null;
+            DateTimeOffset? bis = null;
+            if (http.Request.Query.TryGetValue("von", out var vonWerte)
+                && !string.IsNullOrWhiteSpace(vonWerte.ToString()))
+            {
+                if (!DateTimeOffset.TryParse(
+                        vonWerte.ToString(), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var gelesenVon))
+                {
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "von ist kein gueltiger Zeitpunkt.");
+                }
+
+                von = gelesenVon;
+            }
+
+            if (http.Request.Query.TryGetValue("bis", out var bisWerte)
+                && !string.IsNullOrWhiteSpace(bisWerte.ToString()))
+            {
+                if (!DateTimeOffset.TryParse(
+                        bisWerte.ToString(), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var gelesenBis))
+                {
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "bis ist kein gueltiger Zeitpunkt.");
+                }
+
+                bis = gelesenBis;
+            }
+
+            if (von is DateTimeOffset vonOut && bis is DateTimeOffset bisOut && bisOut <= vonOut)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 400, "eingabe", "Ungueltige Eingabe",
+                    "bis muss nach von liegen.");
+            }
+
+            var leserKontoId = await OptionaleKontoIdAsync(http, db);
+            var eintraege = await new BeitragRepository(db).SucheAsync(
+                ortId, q, von, bis, 50, leserKontoId);
+
+            var konten = new KontoRepository(db);
+            var zeilen = new List<PinnwandZeile>(eintraege.Count);
+            foreach (var eintrag in eintraege)
+            {
+                string? anzeigename = null;
+                if (eintrag.VerfasserKontoId is Guid verfasserId && verfasserId != Guid.Empty)
+                {
+                    var konto = await konten.LadenAsync(verfasserId);
+                    anzeigename = konto?.Anzeigename;
+                }
+
+                zeilen.Add(new PinnwandZeile(
+                    eintrag.BeitragId,
+                    eintrag.Art,
+                    eintrag.Text,
+                    anzeigename,
+                    eintrag.VeroeffentlichtAm,
+                    eintrag.ElternbeitragId));
+            }
+
+            return Results.Json(
+                new SucheAntwort(zeilen),
                 statusCode: StatusCodes.Status200OK);
         });
     }

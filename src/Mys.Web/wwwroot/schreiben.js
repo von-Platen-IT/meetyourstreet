@@ -69,6 +69,10 @@
           Mys.speichereThema(thema);
         },
 
+        vorlageSetzen(text) {
+          this.text = text;
+        },
+
         darfSchreiben() {
           return !!(this.konto
             && this.konto.zustand === 'aktiv'

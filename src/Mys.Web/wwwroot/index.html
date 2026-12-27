@@ -141,6 +141,50 @@
         </div>
       </section>
 
+      <section class="card mb-3" x-show="ort">
+        <div class="card-body">
+          <h2 class="h5">Stichwortsuche</h2>
+          <form class="row g-2 align-items-end" @submit.prevent="stichwortSuchen()">
+            <div class="col-12 col-sm-8">
+              <label class="form-label" for="stichwort">Stichwort</label>
+              <input id="stichwort" type="text" class="form-control" x-model="stichwort"
+                     minlength="2" maxlength="100" autocomplete="off"
+                     placeholder="z. B. Leiter">
+            </div>
+            <div class="col-12 col-sm-4 d-flex gap-2">
+              <button type="submit" class="btn btn-primary flex-fill">Suchen</button>
+              <button type="button" class="btn btn-outline-secondary"
+                      @click="sucheZuruecksetzen()">Filter zurücksetzen</button>
+            </div>
+          </form>
+          <p class="text-body-secondary mt-2 mb-0" role="status" x-show="sucheZustand === 'laedt'">
+            Suche läuft …
+          </p>
+          <div class="alert alert-danger mt-2" role="alert" x-show="sucheZustand === 'fehler'">
+            <p class="mb-1" x-text="sucheFehlerText"></p>
+            <p class="small mb-0" x-text="sucheFehlerCode ? 'Technischer Code: ' + sucheFehlerCode : ''"></p>
+          </div>
+          <p class="text-body-secondary mt-2 mb-0" role="status" x-show="sucheZustand === 'leer'">
+            Zu diesem Stichwort gibt es in diesem Ort und Zeitraum keinen Aushang.
+          </p>
+          <ul class="list-group mt-2" x-show="sucheZustand === 'gefuellt'">
+            <template x-for="t in sucheTreffer" :key="t.beitrag_id">
+              <li class="list-group-item">
+                <div class="d-flex flex-wrap gap-2 small text-body-secondary">
+                  <span class="badge text-bg-light" x-text="t.art"></span>
+                  <span x-text="zeitText(t.veroeffentlicht_am)"></span>
+                  <span x-text="t.anzeigename || 'Unbekannt'"></span>
+                </div>
+                <p class="mb-1 beitrag-text" x-text="textAnfang(t.text)"></p>
+                <a class="btn btn-link p-0" :href="'/beitrag.html?id=' + encodeURIComponent(t.beitrag_id)">
+                  Beitrag öffnen
+                </a>
+              </li>
+            </template>
+          </ul>
+        </div>
+      </section>
+
       <section aria-live="polite">
         <p class="text-body-secondary" x-show="zustand === 'laedt'">Beiträge werden geladen …</p>
 

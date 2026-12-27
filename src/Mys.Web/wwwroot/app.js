@@ -136,6 +136,11 @@
         vonDatum: '',
         bisDatum: '',
         ortWechseln: false,
+        stichwort: '',
+        sucheZustand: 'aus',
+        sucheTreffer: [],
+        sucheFehlerText: '',
+        sucheFehlerCode: '',
         suchArt: 'name',
         suchWert: '',
         suchErgebnis: [],
@@ -277,6 +282,57 @@
 
         filterAnwenden() {
           this.beitraegeLaden(true);
+        },
+
+        async stichwortSuchen() {
+          if (!this.ort) {
+            return;
+          }
+          var q = (this.stichwort || '').trim();
+          if (q.length < 2 || q.length > 100) {
+            this.sucheZustand = 'fehler';
+            this.sucheFehlerText = 'Bitte gib ein Stichwort mit mindestens 2 und höchstens 100 Zeichen ein.';
+            this.sucheFehlerCode = '400';
+            return;
+          }
+          var zeitraum = this.zeitraumBerechnen();
+          var adresse = Mys.API_BASIS + '/suche?q=' + encodeURIComponent(q)
+            + '&ort_id=' + encodeURIComponent(this.ort.ort_id);
+          if (zeitraum.von) {
+            adresse += '&von=' + encodeURIComponent(zeitraum.von);
+          }
+          if (zeitraum.bis) {
+            adresse += '&bis=' + encodeURIComponent(zeitraum.bis);
+          }
+          this.sucheZustand = 'laedt';
+          this.sucheTreffer = [];
+          this.sucheFehlerText = '';
+          this.sucheFehlerCode = '';
+          try {
+            var antwort = await fetch(adresse, { headers: { 'Accept': 'application/json' } });
+            if (!antwort.ok) {
+              var fehler = await Mys.fehlerAus(antwort);
+              this.sucheFehlerText = fehler.text;
+              this.sucheFehlerCode = fehler.code;
+              this.sucheZustand = 'fehler';
+              return;
+            }
+            var daten = await antwort.json();
+            this.sucheTreffer = Array.isArray(daten.treffer) ? daten.treffer : [];
+            this.sucheZustand = this.sucheTreffer.length === 0 ? 'leer' : 'gefuellt';
+          } catch (e) {
+            this.sucheFehlerText = 'Die Suche hat gerade nicht geklappt. Bitte prüfe deine Verbindung und versuche es noch einmal.';
+            this.sucheFehlerCode = 'netz';
+            this.sucheZustand = 'fehler';
+          }
+        },
+
+        sucheZuruecksetzen() {
+          this.stichwort = '';
+          this.sucheTreffer = [];
+          this.sucheFehlerText = '';
+          this.sucheFehlerCode = '';
+          this.sucheZustand = 'aus';
         },
 
         filterZuruecksetzen() {

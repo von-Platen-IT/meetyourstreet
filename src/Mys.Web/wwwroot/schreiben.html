@@ -56,6 +56,24 @@
           </div>
 
           <div class="mb-2">
+            <span class="form-label d-block">Vorlage „Wer hat Lust auf …?“</span>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-outline-secondary"
+                      :disabled="!darfSchreiben() || laeuft"
+                      @click="vorlageSetzen('Wer hat Lust auf einen Spaziergang? Ich schlage vor: ')">Spaziergang</button>
+              <button type="button" class="btn btn-outline-secondary"
+                      :disabled="!darfSchreiben() || laeuft"
+                      @click="vorlageSetzen('Wer hat Lust auf einen Spieleabend? Ich schlage vor: ')">Spieleabend</button>
+              <button type="button" class="btn btn-outline-secondary"
+                      :disabled="!darfSchreiben() || laeuft"
+                      @click="vorlageSetzen('Wer hat Lust auf eine gemeinsame Fahrt? Ich schlage vor: ')">Gemeinsame Fahrt</button>
+            </div>
+            <p class="small text-body-secondary mt-1 mb-0">
+              Eine private Abholadresse gehört in das Gespräch, nicht in den Aushang.
+            </p>
+          </div>
+
+          <div class="mb-2">
             <label class="form-label" for="aushang-text">Dein Aushang</label>
             <textarea id="aushang-text" class="form-control" rows="5" minlength="10" maxlength="2000"
                       x-model="text" :disabled="!darfSchreiben() || laeuft"></textarea>

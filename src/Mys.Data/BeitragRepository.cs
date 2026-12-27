@@ -513,6 +513,72 @@ public sealed class BeitragRepository
     }
 
     /// <summary>
+    /// Stichwortsuche in der eigenen Ablage (M18, README § 7.2; E-MYS-90): nur veroeffentlichte
+    /// Beitraege des Ortes, Teilzeichenkette im Text ohne Beachtung der Gross-/Kleinschreibung,
+    /// neueste zuerst (dieselbe feste Sortierung wie die Pinnwand), hoechstens <paramref name="limit"/>
+    /// Treffer. <paramref name="von"/> ist einschliesslich, <paramref name="bis"/> ausschliesslich
+    /// (wie die Pinnwand). Moderations- und Sperrfilter wie in <see cref="PinnwandAsync"/>.
+    /// Kein RWI-Aufruf, kein Entwurf, kein widerrufener oder geloeschter Beitrag.
+    /// </summary>
+    public async Task<IReadOnlyList<BeitragEintrag>> SucheAsync(
+        Guid ortId,
+        string suchbegriff,
+        DateTimeOffset? von,
+        DateTimeOffset? bis,
+        int limit,
+        Guid? leserKontoId = null)
+    {
+        if (string.IsNullOrWhiteSpace(suchbegriff))
+        {
+            throw new ArgumentException("Suchbegriff fehlt.", nameof(suchbegriff));
+        }
+
+        if (limit <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(limit));
+        }
+
+        var muster = "%"
+            + suchbegriff.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")
+            + "%";
+
+        using var connection = _db.Oeffne();
+        var treffer = await connection.QueryAsync<BeitragEintrag>(
+            """
+            SELECT b.* FROM beitrag b
+            WHERE b.ort_id = @OrtId AND b.zustand = 'veroeffentlicht'
+              AND b.text ILIKE @Muster ESCAPE '\'
+              AND (CAST(@Von AS timestamptz) IS NULL OR b.veroeffentlicht_am >= @Von)
+              AND (CAST(@Bis AS timestamptz) IS NULL OR b.veroeffentlicht_am < @Bis)
+              AND NOT EXISTS (
+                  SELECT 1 FROM moderationsentscheidung me
+                  JOIN meldung m ON m.meldung_id = me.meldung_id
+                  WHERE me.entscheidung = 'ausblenden'
+                    AND me.gueltig_bis IS NULL
+                    AND m.ziel_art = 'beitrag'
+                    AND m.ziel_id = b.beitrag_id
+              )
+              AND (CAST(@LeserKontoId AS uuid) IS NULL OR NOT EXISTS (
+                  SELECT 1 FROM sperre s
+                  WHERE s.sperrer_konto_id = @LeserKontoId
+                    AND s.gesperrtes_konto_id = b.verfasser_konto_id
+                    AND s.gueltig_bis IS NULL
+              ))
+            ORDER BY b.veroeffentlicht_am DESC, b.beitrag_id DESC
+            LIMIT @Limit;
+            """, new
+        {
+            OrtId = ortId,
+            Muster = muster,
+            Von = von,
+            Bis = bis,
+            Limit = limit,
+            LeserKontoId = leserKontoId
+        });
+        return treffer.AsList();
+    }
+
+    /// <summary>
     /// Setzt den Zustand nach den Uebergaengen aus datastructure.md § 30.
     /// Bei widerrufen/geloescht werden Text und Verfasserzuordnung geleert (M09, ZM5).
     /// </summary>
