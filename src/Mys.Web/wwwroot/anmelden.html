@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="de" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ankommen</title>
+  <link rel="stylesheet" href="/lib/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div x-data="anmelden" x-cloak>
+    <header class="border-bottom">
+      <div class="container py-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <a class="btn btn-outline-secondary" href="/">Zurück zur Nachbarschaft</a>
+          <h1 class="h4 mb-0">Ankommen</h1>
+          <span class="badge text-bg-secondary" x-text="ort ? ort.name : 'Ort wählen'"></span>
+          <span class="badge" :class="meta.mys ? 'text-bg-success' : 'text-bg-danger'"
+                x-text="meta.mys ? 'mys erreichbar' : 'mys nicht erreichbar'"></span>
+          <span class="badge" :class="meta.rwi ? 'text-bg-success' : 'text-bg-warning'"
+                x-text="meta.rwi ? 'RWI erreichbar' : 'RWI nicht erreichbar'"></span>
+          <button type="button" class="btn btn-outline-secondary ms-auto"
+                  @click="themaWechseln()" x-text="dunkel ? 'Hell' : 'Dunkel'"></button>
+        </div>
+        <div class="small text-body-secondary mt-1" x-show="konto"
+             x-text="konto ? 'Angemeldet als ' + (konto.anzeigename || '') : ''"></div>
+      </div>
+    </header>
+
+    <main class="container py-3">
+      <div class="alert alert-warning" role="status" x-show="meta && !meta.rwi">
+        Der Finder ist gerade nicht erreichbar. Bekannte Ortsbeiträge bleiben lesbar.
+      </div>
+
+      <section class="card mb-3" x-show="konto">
+        <div class="card-body">
+          <h2 class="h5">Angemeldet</h2>
+          <p class="mb-2" x-text="'Angemeldet als ' + (konto ? (konto.anzeigename || '') : '')"></p>
+          <button type="button" class="btn btn-outline-danger"
+                  :disabled="laeuft" @click="abmelden()">Abmelden</button>
+        </div>
+      </section>
+
+      <nav aria-label="Wege" class="mb-3">
+        <ul class="nav nav-pills flex-nowrap overflow-auto" role="list">
+          <li class="nav-item">
+            <button type="button" class="nav-link"
+                    :class="weg === 'anmelden' ? 'active' : ''"
+                    :aria-current="weg === 'anmelden' ? 'page' : null"
+                    @click="wegWaehlen('anmelden')">Anmelden</button>
+          </li>
+          <li class="nav-item">
+            <button type="button" class="nav-link"
+                    :class="weg === 'registrierung' ? 'active' : ''"
+                    :aria-current="weg === 'registrierung' ? 'page' : null"
+                    @click="wegWaehlen('registrierung')">Konto anlegen</button>
+          </li>
+          <li class="nav-item">
+            <button type="button" class="nav-link"
+                    :class="weg === 'passwort' ? 'active' : ''"
+                    :aria-current="weg === 'passwort' ? 'page' : null"
+                    @click="wegWaehlen('passwort')">Passwort vergessen</button>
+          </li>
+        </ul>
+      </nav>
+
+      <p class="text-body-secondary" x-show="laeuft" role="status">Einen Moment …</p>
+
+      <div class="alert alert-success" role="status" x-show="meldung">
+        <p class="mb-0" x-text="meldung"></p>
+      </div>
+
+      <div class="alert alert-danger" role="alert" x-show="fehlerText">
+        <p class="mb-1" x-text="fehlerText"></p>
+        <p class="small mb-2" x-text="fehlerCode ? 'Technischer Code: ' + fehlerCode : ''"></p>
+        <button type="button" class="btn btn-outline-danger"
+                :disabled="laeuft" @click="erneutVersuchen()">Erneut versuchen</button>
+      </div>
+
+      <section class="card mb-3" x-show="weg === 'anmelden'">
+        <div class="card-body">
+          <h2 class="h5">Anmelden</h2>
+          <form @submit.prevent="anmelden()">
+            <div class="mb-2">
+              <label class="form-label" for="anmelden-email">E-Mail</label>
+              <input id="anmelden-email" type="email" class="form-control" autocomplete="username"
+                     x-model="email" :disabled="laeuft">
+            </div>
+            <div class="mb-2">
+              <label class="form-label" for="anmelden-passwort">Passwort</label>
+              <input id="anmelden-passwort" type="password" class="form-control" autocomplete="current-password"
+                     x-model="passwort" :disabled="laeuft">
+            </div>
+            <div class="form-check mb-3">
+              <input id="anmelden-bleiben" type="checkbox" class="form-check-input"
+                     x-model="angemeldetBleiben" :disabled="laeuft">
+              <label class="form-check-label" for="anmelden-bleiben">Angemeldet bleiben</label>
+            </div>
+            <button type="submit" class="btn btn-primary" :disabled="laeuft">Anmelden</button>
+            <button type="button" class="btn btn-link" @click="wegWaehlen('passwort')">Passwort vergessen?</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="card mb-3" x-show="weg === 'registrierung'">
+        <div class="card-body">
+          <h2 class="h5">Konto anlegen</h2>
+
+          <div x-show="schritt === 'formular'">
+            <form @submit.prevent="registrieren()">
+              <div class="mb-2">
+                <label class="form-label" for="registrierung-email">E-Mail</label>
+                <input id="registrierung-email" type="email" class="form-control" autocomplete="email"
+                       x-model="email" :disabled="laeuft">
+              </div>
+              <div class="mb-2">
+                <label class="form-label" for="registrierung-passwort">Passwort</label>
+                <input id="registrierung-passwort" type="password" class="form-control" autocomplete="new-password"
+                       x-model="passwort" :disabled="laeuft">
+              </div>
+              <div class="mb-2">
+                <label class="form-label" for="registrierung-anzeigename">Anzeigename</label>
+                <input id="registrierung-anzeigename" type="text" class="form-control" autocomplete="nickname"
+                       x-model="anzeigename" :disabled="laeuft">
+              </div>
+              <div class="mb-2">
+                <label class="form-label" for="registrierung-ort">Ort</label>
+                <div class="row g-2 align-items-end">
+                  <div class="col-12 col-sm-4">
+                    <label class="form-label" for="registrierung-suchart">Suche nach</label>
+                    <select id="registrierung-suchart" class="form-select" x-model="suchArt" :disabled="laeuft">
+                      <option value="name">Ortsname</option>
+                      <option value="plz">Postleitzahl</option>
+                    </select>
+                  </div>
+                  <div class="col-12 col-sm-5">
+                    <label class="form-label" for="registrierung-suchwert">Ort suchen</label>
+                    <input id="registrierung-suchwert" type="text" class="form-control" autocomplete="off"
+                           x-model="suchWert" :disabled="laeuft">
+                  </div>
+                  <div class="col-12 col-sm-3">
+                    <button type="button" class="btn btn-outline-primary w-100"
+                            :disabled="laeuft" @click="ortSuchen()">Suchen</button>
+                  </div>
+                </div>
+                <p class="text-danger mt-2 mb-0" role="alert" x-show="suchFehler" x-text="suchFehler"></p>
+                <ul class="list-group mt-2" x-show="suchErgebnis.length > 0">
+                  <template x-for="o in suchErgebnis" :key="o.ort_id">
+                    <li class="list-group-item">
+                      <button type="button" class="btn btn-link p-0 text-start"
+                              @click="ortWaehlen(o)" x-text="o.name"></button>
+                    </li>
+                  </template>
+                </ul>
+                <p class="small text-body-secondary mt-2 mb-0" x-show="gewaehlterOrt"
+                   x-text="gewaehlterOrt ? 'Gewählter Ort: ' + gewaehlterOrt.name : ''"></p>
+              </div>
+              <button type="submit" class="btn btn-primary" :disabled="laeuft">Konto anlegen</button>
+            </form>
+          </div>
+
+          <div x-show="schritt === 'bestaetigen'">
+            <p class="mb-2">Wir haben dir eine E-Mail geschickt.</p>
+            <form @submit.prevent="bestaetigen()">
+              <div class="mb-2">
+                <label class="form-label" for="bestaetigung-token">Bestätigungs-Token</label>
+                <input id="bestaetigung-token" type="text" class="form-control" autocomplete="off"
+                       x-model="token" :disabled="laeuft">
+              </div>
+              <button type="submit" class="btn btn-primary" :disabled="laeuft">Bestätigen</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section class="card mb-3" x-show="weg === 'passwort'">
+        <div class="card-body">
+          <h2 class="h5">Passwort vergessen</h2>
+
+          <div x-show="schritt === 'anfordern'">
+            <form @submit.prevent="passwortAnfordern()">
+              <div class="mb-2">
+                <label class="form-label" for="passwort-email">E-Mail</label>
+                <input id="passwort-email" type="email" class="form-control" autocomplete="email"
+                       x-model="email" :disabled="laeuft">
+              </div>
+              <button type="submit" class="btn btn-primary" :disabled="laeuft">Link anfordern</button>
+            </form>
+          </div>
+
+          <div x-show="schritt === 'neu'">
+            <form @submit.prevent="passwortSpeichern()">
+              <div class="mb-2">
+                <label class="form-label" for="passwort-token">Token aus der E-Mail</label>
+                <input id="passwort-token" type="text" class="form-control" autocomplete="off"
+                       x-model="token" :disabled="laeuft">
+              </div>
+              <div class="mb-2">
+                <label class="form-label" for="passwort-neu">Neues Passwort</label>
+                <input id="passwort-neu" type="password" class="form-control" autocomplete="new-password"
+                       x-model="neuesPasswort" :disabled="laeuft">
+              </div>
+              <button type="submit" class="btn btn-primary" :disabled="laeuft">Passwort speichern</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-top py-3">
+      <div class="container small text-body-secondary">Ankommen</div>
+    </footer>
+  </div>
+
+  <script src="/app.js" defer></script>
+  <script src="/anmelden.js" defer></script>
+  <script src="/lib/bootstrap/bootstrap.bundle.min.js" defer></script>
+  <script src="/lib/alpinejs/alpine.min.js" defer></script>
+</body>
+</html>

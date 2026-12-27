@@ -57,7 +57,9 @@ public class OberflaecheTests
         "/beitrag.html",
         "/beitrag.js",
         "/schreiben.html",
-        "/schreiben.js"
+        "/schreiben.js",
+        "/anmelden.html",
+        "/anmelden.js"
     };
 
     [Fact]
@@ -206,6 +208,42 @@ public class OberflaecheTests
                 System.Text.Encoding.UTF8,
                 "application/json"));
         Assert.Equal(HttpStatusCode.Unauthorized, aushang.StatusCode);
+    }
+
+    [Fact]
+    public async Task AnmeldeseiteWirdAusgeliefertUndKontoWegeOhneSitzung()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var seite = await app.Client.GetAsync("/anmelden.html");
+        Assert.Equal(HttpStatusCode.OK, seite.StatusCode);
+        Assert.Equal("text/html", seite.Content.Headers.ContentType?.MediaType);
+        var html = await seite.Content.ReadAsStringAsync();
+        Assert.Contains("Anmelden", html);
+        Assert.Contains("Konto anlegen", html);
+        Assert.Contains("Passwort vergessen", html);
+        Assert.Contains("E-Mail", html);
+        Assert.Contains("Anzeigename", html);
+        Assert.Contains("Abmelden", html);
+
+        var skript = await app.Client.GetStringAsync("/anmelden.js");
+        Assert.Contains("/konto/anmeldung", skript);
+        Assert.Contains("/konto/registrierung", skript);
+        Assert.DoesNotContain("http://", skript, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("https://", skript, StringComparison.OrdinalIgnoreCase);
+
+        var start = await app.Client.GetStringAsync("/");
+        Assert.Contains("/anmelden.html", start);
+
+        var anmeldung = await app.Client.PostAsync(
+            "/api/mys/v1/konto/anmeldung",
+            new StringContent(string.Empty, System.Text.Encoding.UTF8, "application/json"));
+        Assert.Equal(HttpStatusCode.BadRequest, anmeldung.StatusCode);
+
+        var abmeldung = await app.Client.PostAsync(
+            "/api/mys/v1/konto/abmeldung",
+            new StringContent(string.Empty, System.Text.Encoding.UTF8, "application/json"));
+        Assert.Equal(HttpStatusCode.Unauthorized, abmeldung.StatusCode);
     }
 
     [Fact]

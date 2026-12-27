@@ -19,6 +19,7 @@
           <span class="badge" :class="meta.rwi ? 'text-bg-success' : 'text-bg-warning'"
                 x-text="meta.rwi ? 'RWI erreichbar' : 'RWI nicht erreichbar'"></span>
           <a class="btn btn-primary ms-auto" href="/schreiben.html">Schreiben</a>
+          <a class="btn btn-outline-primary" href="/anmelden.html" x-show="!konto">Anmelden</a>
           <button type="button" class="btn btn-outline-primary"
                   @click="ortWechseln = !ortWechseln">Ort wechseln</button>
           <button type="button" class="btn btn-outline-secondary"

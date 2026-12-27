@@ -67,6 +67,8 @@
                   :disabled="!darfSchreiben() || laeuft"
                   @click="aushangSenden()">Aushang veröffentlichen</button>
 
+          <p class="text-body-secondary mt-2 mb-0" role="status" x-show="laeuft">Aushang wird gesendet …</p>
+
           <div class="alert alert-success mt-3" role="status" x-show="erfolg">
             <p class="mb-1">Dein Aushang steht jetzt in der Nachbarschaft.</p>
             <a class="btn btn-link p-0" :href="'/beitrag.html?id=' + encodeURIComponent(erfolgId)">
@@ -79,7 +81,10 @@
           </div>
           <div class="alert alert-danger mt-3" role="alert" x-show="fehlerText">
             <p class="mb-1" x-text="fehlerText"></p>
-            <p class="small mb-0" x-text="fehlerCode ? 'Technischer Code: ' + fehlerCode : ''"></p>
+            <p class="small mb-2" x-text="fehlerCode ? 'Technischer Code: ' + fehlerCode : ''"></p>
+            <button type="button" class="btn btn-outline-danger"
+                    :disabled="!darfSchreiben() || laeuft"
+                    @click="aushangSenden()">Erneut versuchen</button>
           </div>
         </div>
       </section>

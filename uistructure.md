@@ -68,7 +68,7 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 
 | Ansicht | Zweck | Stufe | Wichtige M-Anforderungen | M43–M48 |
 |---|---|---|---|---|
-| **A1 Ankommen** | Anmelden, Konto anlegen, bestätigen | 1 | M02–M04, M27 | M46 (Installation), M48 (Fremdeinbau) |
+| **A1 Ankommen** | Anmelden, Konto anlegen, bestätigen (Detail in § 6) | 1 | M02–M04, M27 | M46 (Installation), M48 (Fremdeinbau) |
 | **A2 Meine Nachbarschaft** | Pinnwand des Heim-Ortes, Filter nach Art, Orte in der Nähe | 1 | M01, M05, M10–M13, M16, M19, M32, M34, M43, M44 | M43, M44, M45, M46, M47, M48 |
 | **A3 Beitrag** | ein Aushang mit Antworten, feste Adresse zum Teilen | 1 | M06–M09, M14, M16, M23, M25, M32–M34, M43–M45 | M43, M44, M45, M46, M47, M48 |
 | **A4 Aushang schreiben** | Text, Art, Ort — drei Angaben, mehr nicht (Detail in § 12) | 1 | M06, M16, M27 | M48 |
@@ -245,13 +245,13 @@ Bis zu ihren Paketen erscheinen die schreibenden Aktionen aus dieser Tabelle (3�
 5. **E-Mail bestätigen:** Hinweis nach dem Anlegen („Wir haben dir eine E-Mail geschickt“) · Feld für den Bestätigungs-Token aus der E-Mail · Knopf „Bestätigen“.
 6. **Passwort vergessen:** E-Mail · Knopf „Link anfordern“ · danach neutrale Rückmeldung ohne Auskunft, ob die E-Mail zu einem Konto gehört.
 7. **Neues Passwort:** Feld für den Token aus der E-Mail · neues Passwort · Knopf „Passwort speichern“.
-8. **Abmelden:** Knopf „Abmelden“ im Konto-Bereich; nach dem Abmelden Rückkehr zu A1.
+8. **Abmelden:** Knopf „Abmelden“ im Konto-Bereich; nach dem Abmelden Rückkehr zu A1. Solange A6 „Mein Konto“ fehlt, steht „Abmelden“ in A1 (Zustand „Angemeldet als …“, E-MYS-62).
 
 ### 6.3 Unterschiede am Rechner
 
 - Zweispaltig: links der gewählte Weg (Anmelden, Konto anlegen, Passwort), rechts eine ruhige Seitenspalte mit kurzer Erklärung („Warum ein Konto?“) und dem Rückweg zur Nachbarschaft.
 - Die drei Wege bleiben als Reiter sichtbar; der Ort im Kopf bleibt sichtbar.
-- Nach erfolgreicher Anmeldung führt der Weg zurück zur zuvor geöffneten Ansicht, ohne Zwang zu einer bestimmten Seite.
+- Nach erfolgreicher Anmeldung führt der Weg zurück zur zuvor geöffneten Ansicht, ohne Zwang zu einer bestimmten Seite. Der Rückweg ist `/anmelden.html?weiter=<pfad>` mit der Vorgabe `/`; angenommen werden nur Pfade der eigenen Anwendung, kein fremder Ursprung (E-MYS-62).
 
 ### 6.4 Reihenfolge und Aktionen
 
@@ -260,20 +260,22 @@ Bis zu ihren Paketen erscheinen die schreibenden Aktionen aus dieser Tabelle (3�
 | 1 | „Konto anlegen“ | E-Mail, Passwort, Anzeigename und Ort wählen; Konto wird angelegt, Bestätigungs-Token wird per E-Mail verschickt |
 | 2 | „E-Mail bestätigen“ | Token aus der E-Mail eingeben; E-Mail wird bestätigt |
 | 3 | „Anmelden“ | E-Mail und Passwort; bei Erfolg wird die Sitzung als httpOnly-Cookie `mys_sitzung` gesetzt |
-| 4 | „Angemeldet bleiben“ | Wahl vor dem Anmelden; verlängert die Sitzung über die Gerätekennung, ohne den Browser zu zwingen |
+| 4 | „Angemeldet bleiben“ | Wahl vor dem Anmelden; sendet **nur** die Gerätekennung (`geraeteKennung`), die Sitzungsdauer setzt der Dienst fest, der Browser verlängert nichts (E-MYS-62) |
 | 5 | „Passwort vergessen?“ | E-Mail anfordern; neutrale Rückmeldung ohne Auskunft über Kontobestand |
 | 6 | „Passwort speichern“ | Token und neues Passwort; danach erneut anmelden |
 | 7 | „Abmelden“ | Sitzung beenden, Cookie löschen, Rückkehr zu A1 |
 
 ### 6.5 Datenbindungen
 
+- **Ausgelieferte Feldnamen der Anfragen (E-MYS-62):** `email`, `passwort`, `anzeigename`, `ortId`, `geraeteKennung`, `token`, `neuesPasswort` — genau die JSON-Namen der Datensätze in `src/Mys.Web/KontoEndpunkte.cs`, keine Umbenennung, keine neuen Felder.
 - **Konto anlegen:** `POST /api/mys/v1/konto/registrierung` mit E-Mail, Passwort, Anzeigename und Ort (`OrtId`); Antwort `201` mit Konto- und Bestätigungskennung. Fehler `400` (Eingabe/Ort fehlt) und `409` (E-Mail bereits vergeben) werden in einfacher Sprache gezeigt.
-- **Eigenes Konto lesen:** Der Kopf (A1/A2) bezieht den eigenen Anzeigenamen, den Heim-Ort und den Ortszugehörigkeits-Zustand aus `GET /api/mys/v1/konto` (E-MYS-56).
+- **Eigenes Konto lesen:** Der Kopf (A1/A2) bezieht den eigenen Anzeigenamen, den Heim-Ort und den Ortszugehörigkeits-Zustand aus `GET /api/mys/v1/konto` (E-MYS-56). Nach erfolgreicher Anmeldung liest die Seite den Kopfzustand über `GET /api/mys/v1/konto`, nicht aus der Anmeldeantwort (E-MYS-62).
 - **E-Mail bestätigen:** `POST /api/mys/v1/konto/bestaetigung` mit Token; Antwort `204` oder `400` (Token ungültig, abgelaufen oder verbraucht).
 - **Anmelden:** `POST /api/mys/v1/konto/anmeldung` mit E-Mail, Passwort und optionaler Gerätekennung; Antwort `200` mit Konto-, Sitzungskennung und Gültigkeit; Sitzung als httpOnly-Cookie `mys_sitzung` (E-MYS-06). Fehler `401` wird allgemein gehalten („E-Mail oder Passwort ist falsch, oder das Konto ist gesperrt“).
 - **Abmelden:** `POST /api/mys/v1/konto/abmeldung`; Antwort `204`, Cookie wird gelöscht.
 - **Passwort-Reset anfordern:** `POST /api/mys/v1/konto/passwort-reset` mit E-Mail; Antwort `202` ohne Auskunft, ob die E-Mail zu einem Konto gehört, und ohne Token in der Antwort.
 - **Passwort-Reset abschließen:** `POST /api/mys/v1/konto/passwort-reset/bestaetigen` mit Token und neuem Passwort; Antwort `204` oder `400` (Token ungültig); danach erneut anmelden.
+- **Ortssuche:** `GET /api/mys/v1/orte?land=DE&plz=` bzw. `?land=DE&name=` (E-MYS-53, E-MYS-57).
 - **Keine Fachlogik im Browser:** Prüfung von E-Mail, Passwort, Token und Rechten erfolgt im Dienst; der Browser zeigt und schickt nur.
 
 ### 6.6 Rechte und Sichtbarkeit
