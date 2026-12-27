@@ -158,9 +158,34 @@
           this.adresseZeigen = true;
         },
 
+        titelText() {
+          return this.initiative && this.initiative.titel ? this.initiative.titel : '';
+        },
+
+        zielText() {
+          return this.initiative && this.initiative.ziel ? this.initiative.ziel : '';
+        },
+
+        aushangAdresse() {
+          var id = this.initiative && this.initiative.ursprung_beitrag_id
+            ? this.initiative.ursprung_beitrag_id
+            : '';
+          return '/beitrag.html?id=' + encodeURIComponent(id);
+        },
+
+        ergebnisAdresse() {
+          var id = this.initiative && this.initiative.ergebnis_beitrag_id
+            ? this.initiative.ergebnis_beitrag_id
+            : '';
+          return '/beitrag.html?id=' + encodeURIComponent(id);
+        },
+
         zustandSatz() {
           if (!this.initiative) {
             return '';
+          }
+          if (this.initiative.zustand === 'aktiv') {
+            return 'Diese Initiative läuft.';
           }
           if (this.initiative.zustand === 'abgeschlossen') {
             return 'Diese Initiative ist abgeschlossen.';
@@ -168,7 +193,7 @@
           if (this.initiative.zustand === 'geschlossen') {
             return 'Diese Initiative wurde geschlossen.';
           }
-          return 'Diese Initiative läuft.';
+          return '';
         },
 
         async beitrittSenden() {

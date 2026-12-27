@@ -61,18 +61,18 @@
         <div x-show="zustand === 'gefuellt'">
           <article class="card mb-3">
             <div class="card-body">
-              <h2 class="h5" x-text="initiative ? initiative.titel : ''"></h2>
-              <p class="mb-2" x-text="initiative ? initiative.ziel : ''"></p>
+              <h2 class="h5" x-text="titelText()"></h2>
+              <p class="mb-2" x-text="zielText()"></p>
               <p class="text-body-secondary mb-2" x-text="zustandSatz()"></p>
               <div class="d-flex flex-wrap gap-2">
                 <a class="btn btn-outline-primary"
                    x-show="initiative && initiative.ursprung_beitrag_id"
-                   :href="'/beitrag.html?id=' + encodeURIComponent(initiative ? initiative.ursprung_beitrag_id : '')">
+                   :href="aushangAdresse()">
                   Zum Aushang
                 </a>
                 <a class="btn btn-outline-primary"
                    x-show="initiative && initiative.ergebnis_beitrag_id"
-                   :href="'/beitrag.html?id=' + encodeURIComponent(initiative ? initiative.ergebnis_beitrag_id : '')">
+                   :href="ergebnisAdresse()">
                   Zum Ergebnis
                 </a>
               </div>
