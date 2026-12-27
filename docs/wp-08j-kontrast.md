@@ -62,6 +62,8 @@ Alle Text-Paare der hellen Darstellung halten AA. In der dunklen Darstellung hal
 
 Ein Umbau der Farben (z. B. eigener Fokusring-Farbwert in `app.css`, dunkle Outline-Variante) ist ein eigener Auftrag; in diesem Paket wurden keine Farben geändert.
 
+**Behebung:** Die vier Funde wurden in WP-08k (MYS-08-14) behoben; siehe `docs/wp-08k-kontrast-behebung.md`. Die Messung in diesem Dokument bleibt unverändert.
+
 ## 4. Grenzen
 
 Kein Browser, kein Rendering: Die Messung ist eine Textsuche und Rechnung in den ausgelieferten Dateien (wie bei NFA-04 belegt). Sie bildet keine Überlagerungen, Transparenzen über Bildern oder gerenderte Zustände ab. Die Personenprobe (NFA-05-Personenteil) bleibt offen.
