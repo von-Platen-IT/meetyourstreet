@@ -53,6 +53,7 @@ public static class Einbau
             });
         }
 
+        WeiterleitungAuslieferung.Einhaengen(app, pfadbasis);
         MysOberflaeche.Verdrahte(app, pfadbasis);
         return app;
     }

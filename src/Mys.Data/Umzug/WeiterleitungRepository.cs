@@ -15,6 +15,22 @@ public sealed class WeiterleitungRepository
         _db = db;
     }
 
+    public async Task<WeiterleitungEintrag?> FindeNachAlterAdresseAsync(string alteAdresse)
+    {
+        using var connection = _db.Oeffne();
+        return await connection.QuerySingleOrDefaultAsync<WeiterleitungEintrag>(
+            """
+            SELECT alte_adresse AS AlteAdresse,
+                   neue_adresse AS NeueAdresse,
+                   neue_kennung AS NeueKennung,
+                   beitrag_id AS BeitragId,
+                   angelegt_am AS AngelegtAm
+            FROM weiterleitung
+            WHERE alte_adresse = @alteAdresse;
+            """,
+            new { alteAdresse });
+    }
+
     public async Task<IReadOnlyList<WeiterleitungEintrag>> LesenAsync()
     {
         using var connection = _db.Oeffne();
