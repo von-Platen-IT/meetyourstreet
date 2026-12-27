@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting.StaticWebAssets;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Primitives;
 
@@ -37,13 +38,20 @@ public static class MysOberflaeche
 
     private static void HaengeOberflaecheEin(IApplicationBuilder app, IFileProvider provider)
     {
-        // "/" wird ausdruecklich auf index.html abgebildet, statt sich auf die
+        // "/" liefert index.html ausdruecklich aus, statt sich auf die
         // Verzeichnisauflistung des Wirts-WebRootFileProviders zu verlassen.
         app.Use(async (context, next) =>
         {
-            if (!context.Request.Path.HasValue || context.Request.Path == "/")
+            var pfad = context.Request.Path.Value;
+            if (string.IsNullOrEmpty(pfad) || pfad == "/")
             {
-                context.Request.Path = "/index.html";
+                var index = provider.GetFileInfo("index.html");
+                if (index.Exists)
+                {
+                    context.Response.ContentType = "text/html; charset=utf-8";
+                    await context.Response.SendFileAsync(index);
+                    return;
+                }
             }
 
             await next();
