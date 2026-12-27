@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json.Serialization;
 using ItKuemmerer.MeetYourStreet.Core;
 using ItKuemmerer.MeetYourStreet.Data;
+using ItKuemmerer.MeetYourStreet.Web.Realtime;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -99,6 +100,7 @@ public static class BeitragEndpunkte
         HttpContext http,
         MysDb db,
         BeitragAblaeufe ablaeufe,
+        EchtzeitHinweise hinweise,
         CancellationToken cancellationToken)
     {
         return await FuehreAus(http, async () =>
@@ -151,6 +153,13 @@ public static class BeitragEndpunkte
             }
 
             var gelesen = await new BeitragRepository(db).LesenAsync(ergebnis.BeitragId!.Value);
+
+            // Erst nach erfolgreicher Veroeffentlichung genau einmal hinweisen (E-MYS-93).
+            if (ergebnis.Veroeffentlicht && ergebnis.Neu)
+            {
+                await hinweise.MeldeAnOrtAsync("board", gelesen?.OrtId ?? kontext.Konto.OrtId!.Value);
+            }
+
             return Results.Json(
                 new BeitragAnlegenAntwort(
                     ergebnis.BeitragId.Value,
@@ -168,6 +177,7 @@ public static class BeitragEndpunkte
         HttpContext http,
         MysDb db,
         BeitragAblaeufe ablaeufe,
+        EchtzeitHinweise hinweise,
         CancellationToken cancellationToken)
     {
         return await FuehreAus(http, async () =>
@@ -212,6 +222,13 @@ public static class BeitragEndpunkte
             }
 
             var gelesen = await new BeitragRepository(db).LesenAsync(ergebnis.BeitragId!.Value);
+
+            // Erst nach erfolgreicher Veroeffentlichung der Antwort genau einmal hinweisen (E-MYS-93).
+            if (ergebnis.Veroeffentlicht && ergebnis.Neu && gelesen is not null)
+            {
+                await hinweise.MeldeAnOrtAsync("board", gelesen.OrtId);
+            }
+
             return Results.Json(
                 new BeitragAntwortAntwort(
                     ergebnis.BeitragId.Value,
@@ -227,7 +244,9 @@ public static class BeitragEndpunkte
     private static async Task<IResult> LoeschenAsync(
         Guid beitragId,
         HttpContext http,
+        MysDb db,
         BeitragAblaeufe ablaeufe,
+        EchtzeitHinweise hinweise,
         CancellationToken cancellationToken)
     {
         return await FuehreAus(http, async () =>
@@ -236,6 +255,7 @@ public static class BeitragEndpunkte
 
             // E-MYS-39: keine Pruefung von KontoRegeln.DarfSchreiben; der Verfasser darf seinen
             // Beitrag entfernen, auch wenn die Ortszugehoerigkeit entzogen wurde.
+            var beitrag = await new BeitragRepository(db).LesenAsync(beitragId);
             var ergebnis = await ablaeufe.LoeschenAsync(
                 beitragId,
                 kontext.Konto.KontoId,
@@ -255,6 +275,12 @@ public static class BeitragEndpunkte
                     return ProblemHelfer.Fehler(
                         http, 400, "eingabe", "Ungueltige Eingabe",
                         "Die Beitragskennung ist ungueltig.");
+            }
+
+            // Erst nach erfolgreichem Loeschen genau einmal hinweisen (E-MYS-93).
+            if (ergebnis.Geloescht && beitrag is not null)
+            {
+                await hinweise.MeldeAnOrtAsync("board", beitrag.OrtId);
             }
 
             // E-MYS-38/E-MYS-39: auch bei RWI-Ausfall 204; der Widerruf bleibt ausstehend

@@ -1220,3 +1220,10 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
   dürfen die interne Abstimmung nicht sehen); eigene Empfängerliste je Aufruf (kostet eine zusätzliche
   Abfrage); Inhalte oder Kennungen im Hinweis (verrät private Vorgänge, E-MYS-91); eine zweite
   Hinweismethode je Bereich (unnötige Vielfalt); eine Tabelle für Verbindungen (WP-00b verbietet sie).
+
+## 27.12.2026 · E-MYS-94 · Verbindungsliste für ortsbezogene Echtzeit-Hinweise (WP-06a Teil 2)
+
+- **Frage:** `MeldeAnOrtAsync` soll Hinweise an Konten desselben Ortes senden; die Verbindungsliste war im Auftrag aber gesperrt, und `EchtzeitVerbindungen` gab die Kontokennungen nicht heraus. Der Agent lief dadurch in eine Denkschleife (zweimal abgebrochen).
+- **Wahl:** `EchtzeitVerbindungen` darf um eine lesende Methode erweitert werden, die die Kontokennungen der offenen Verbindungen liefert; Verhalten des Kanals bleibt sonst unverändert. E-MYS-93 (Ort = Konto.OrtId) bleibt in Kraft.
+- **Begründung:** Kleinste Änderung, die die getroffene Datenschutz-Entscheidung einhält; kein Rundruf an alle Konten nötig.
+- **Verworfen:** `board`/`calendar` an alle angemeldeten Fenster senden (weicht E-MYS-93 auf); Sperre beibehalten und den Agenten eine blockierende Frage stellen lassen (zwei Fehlschleifen gezeigt).

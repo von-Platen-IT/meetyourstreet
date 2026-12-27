@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Text.Json;
 using Dapper;
 using ItKuemmerer.MeetYourStreet.Core;
+using ItKuemmerer.MeetYourStreet.Core.Rwi;
 using ItKuemmerer.MeetYourStreet.Data;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http.Connections;
@@ -38,14 +39,36 @@ public class EchtzeitTests
         }
     }
 
+    private sealed class RwiDoppel : IRwiZugriff
+    {
+        private readonly Func<RwiKarte, RwiKartenAnlage> _antwort;
+
+        public RwiDoppel(Func<RwiKarte, RwiKartenAnlage> antwort)
+        {
+            _antwort = antwort;
+        }
+
+        public Task<RwiAufloesung> AufloesenAsync(string url, CancellationToken cancellationToken = default)
+            => Task.FromResult(new RwiAufloesung(RwiErgebnis.Ausfall, null));
+
+        public Task<RwiKartenAnlage> KarteAnlegenAsync(RwiKarte karte, CancellationToken cancellationToken = default)
+            => Task.FromResult(_antwort(karte));
+
+        public Task<RwiWiderrufErgebnis> KarteWiderrufenAsync(string kennung, CancellationToken cancellationToken = default)
+            => Task.FromResult(RwiWiderrufErgebnis.Ausfall);
+    }
+
     private sealed class TestAnwendung : IAsyncDisposable
     {
         public WebApplicationFactory<Program> Factory { get; }
         public TestVersandNaht Naht { get; } = new();
+        public RwiDoppel Rwi { get; }
         public HttpClient Client { get; }
 
-        public TestAnwendung(string connectionString)
+        public TestAnwendung(string connectionString, Func<RwiKarte, RwiKartenAnlage>? rwiAntwort = null)
         {
+            Rwi = new RwiDoppel(rwiAntwort
+                ?? (_ => new RwiKartenAnlage(RwiKartenErgebnis.Neu, Guid.NewGuid())));
             Environment.SetEnvironmentVariable("ConnectionStrings__Mys", connectionString);
             Environment.SetEnvironmentVariable("MeetYourStreet__Heimatadresse", "https://example.test");
 
@@ -56,6 +79,8 @@ public class EchtzeitTests
                 {
                     services.RemoveAll<IVersandNaht>();
                     services.AddSingleton<IVersandNaht>(Naht);
+                    services.RemoveAll<IRwiZugriff>();
+                    services.AddSingleton<IRwiZugriff>(Rwi);
                 });
             });
 
@@ -281,6 +306,22 @@ public class EchtzeitTests
             return fertig == ErsterHinweis.Task;
         }
 
+        public async Task<bool> WarteAufAnzahlAsync(int erwartet, int millis = 3000)
+        {
+            var ende = DateTimeOffset.UtcNow.AddMilliseconds(millis);
+            while (DateTimeOffset.UtcNow < ende)
+            {
+                if (Anzahl >= erwartet)
+                {
+                    return true;
+                }
+
+                await Task.Delay(25);
+            }
+
+            return Anzahl >= erwartet;
+        }
+
         public int Anzahl
         {
             get
@@ -442,5 +483,357 @@ public class EchtzeitTests
         Assert.NotNull(cookie);
         Assert.False(string.IsNullOrEmpty(cookie));
         return cookie!;
+    }
+
+    private static async Task<HttpResponseMessage> AushangAnlegenAsync(
+        TestAnwendung app, string? cookie, string? text, string? art, string? schluessel)
+    {
+        return await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/beitraege", cookie,
+            new { text, art, idempotenz_schluessel = schluessel }));
+    }
+
+    private static async Task<Guid> VeroeffentlichtenBeitragAnlegenAsync(Guid ortId, Guid kontoId)
+    {
+        var repository = new BeitragRepository(Db());
+        return await repository.SichernAsync(new BeitragEintrag
+        {
+            VerfasserKontoId = kontoId,
+            OrtId = ortId,
+            Art = "Nachricht",
+            Text = "Ein Aushang fuer den Ort.",
+            IdempotenzSchluessel = Guid.NewGuid().ToString(),
+            Zustand = BeitragRegeln.ZustandVeroeffentlicht,
+            VeroeffentlichungsStatus = BeitragRegeln.VeroeffentlichungsStatusVeroeffentlicht,
+            VeroeffentlichtAm = DateTimeOffset.UtcNow
+        });
+    }
+
+    private static async Task<Guid> InitiativeGruendenAsync(
+        TestAnwendung app, string cookie, Guid beitragId)
+    {
+        var antwort = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen", cookie,
+            new { ursprung_beitrag_id = beitragId }));
+        Assert.Equal(HttpStatusCode.Created, antwort.StatusCode);
+        var json = await antwort.Content.ReadAsStringAsync();
+        using var dokument = JsonDocument.Parse(json);
+        return dokument.RootElement.GetProperty("initiativeId").GetGuid();
+    }
+
+    private static async Task BeitretenAsync(TestAnwendung app, string cookie, Guid initiativeId)
+    {
+        var antwort = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/mitglieder", cookie));
+        Assert.Equal(HttpStatusCode.Created, antwort.StatusCode);
+    }
+
+    private static object VorschlaegeBody()
+    {
+        var liste = new List<object>();
+        for (var i = 0; i < 2; i++)
+        {
+            var beginn = new DateTimeOffset(2026, 7, 1 + i, 16, 0, 0, TimeSpan.Zero);
+            liste.Add(new
+            {
+                beginn_am = beginn,
+                ende_am = beginn.AddHours(2),
+                zeitzone = "Europe/Berlin"
+            });
+        }
+
+        return new { vorschlaege = liste };
+    }
+
+    private static async Task<Guid> VorschlaegeAnlegenAsync(
+        TestAnwendung app, string cookie, Guid initiativeId, object body)
+    {
+        var antwort = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/terminwahl/vorschlaege", cookie, body));
+        Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
+        var json = await antwort.Content.ReadAsStringAsync();
+        using var dokument = JsonDocument.Parse(json);
+        return dokument.RootElement.GetProperty("terminwahl_id").GetGuid();
+    }
+
+    private static async Task<JsonElement> WahlLesenAsync(
+        TestAnwendung app, string cookie, Guid terminwahlId)
+    {
+        var antwort = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/terminwahl/{terminwahlId}", cookie));
+        Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
+        var json = await antwort.Content.ReadAsStringAsync();
+        using var dokument = JsonDocument.Parse(json);
+        return dokument.RootElement.Clone();
+    }
+
+    private static async Task<HttpResponseMessage> StimmeAsync(
+        TestAnwendung app, string cookie, Guid terminwahlId, Guid vorschlagId, string? stimme)
+    {
+        return await app.Client.SendAsync(MitCookie(
+            HttpMethod.Put, $"{Basis}/terminwahl/{terminwahlId}/stimmen/{vorschlagId}", cookie,
+            new { stimme }));
+    }
+
+    private static async Task<HttpResponseMessage> BestaetigenAsync(
+        TestAnwendung app, string cookie, Guid terminwahlId, Guid vorschlagId)
+    {
+        return await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/terminwahl/{terminwahlId}/bestaetigen", cookie,
+            new { gewaehlter_vorschlag_id = vorschlagId }));
+    }
+
+    private static async Task<HttpResponseMessage> FreigebenAsync(
+        TestAnwendung app, string cookie, Guid terminwahlId)
+    {
+        return await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/terminwahl/{terminwahlId}/freigeben", cookie,
+            new
+            {
+                vorschau_bestaetigt_am = DateTimeOffset.UtcNow,
+                titel = "Sommerfest",
+                beschreibung = "Ein Termin aus der Terminwahl."
+            }));
+    }
+
+    private static object TerminBody(string? idempotenzSchluessel = null)
+    {
+        var start = new DateTimeOffset(2026, 7, 1, 16, 0, 0, TimeSpan.Zero);
+        return new
+        {
+            titel = "Sommerfest",
+            beschreibung = "Ein Termin im Ortskalender.",
+            beginn_am = start,
+            ende_am = start.AddHours(4),
+            zeitzone = "Europe/Berlin",
+            ganztaegig = false,
+            kostenlos = true,
+            veranstalter = "Heimatverein",
+            sichtbarkeit = "oeffentlich",
+            idempotenz_schluessel = idempotenzSchluessel ?? Guid.NewGuid().ToString()
+        };
+    }
+
+    private static async Task<Guid> TerminAnlegenAsync(TestAnwendung app, string cookie, object body)
+    {
+        var antwort = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/termine", cookie, body));
+        Assert.Equal(HttpStatusCode.Created, antwort.StatusCode);
+        var json = await antwort.Content.ReadAsStringAsync();
+        using var dokument = JsonDocument.Parse(json);
+        return dokument.RootElement.GetProperty("termin_id").GetGuid();
+    }
+
+    private static async Task<HttpResponseMessage> TerminAbsagenAsync(
+        TestAnwendung app, string cookie, Guid terminId)
+    {
+        return await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/termine/{terminId}/absagen", cookie,
+            new { absage_grund = "Veranstalter krank" }));
+    }
+
+    private static void PruefeEinzelnenBereich(HinweisSammler sammler, string bereich)
+    {
+        Assert.Equal(1, sammler.Anzahl);
+        var hinweis = sammler.Hinweise[0];
+        Assert.Equal(JsonValueKind.Object, hinweis.ValueKind);
+        var eigenschaften = hinweis.EnumerateObject().ToList();
+        Assert.Single(eigenschaften);
+        Assert.Equal("bereich", eigenschaften[0].Name);
+        Assert.Equal(bereich, eigenschaften[0].Value.GetString());
+    }
+
+    [Fact]
+    public async Task OrtsbeitragMeldetBoardNurImEigenenOrt()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ort1 = await OrtAnlegenAsync("2813786", "Wassenberg");
+        var ort2 = await OrtAnlegenAsync("2813787", "Heinsberg");
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (_, cookieA) = await RegistriereUndMeldeAnAsync(app, ort1, "anna@example.de", "geraet-a");
+        var (_, cookieB) = await RegistriereUndMeldeAnAsync(app, ort1, "bert@example.de", "geraet-b");
+        var (_, cookieC) = await RegistriereUndMeldeAnAsync(app, ort2, "carla@example.de", "geraet-c");
+
+        var sammlerB = new HinweisSammler();
+        var verbindungB = BaueVerbindung(app, cookieB);
+        sammlerB.Registriere(verbindungB);
+        await verbindungB.StartAsync();
+
+        var sammlerC = new HinweisSammler();
+        var verbindungC = BaueVerbindung(app, cookieC);
+        sammlerC.Registriere(verbindungC);
+        await verbindungC.StartAsync();
+
+        // Beispiel: A veroeffentlicht einen Beitrag in Ort 1 -> B erhaelt genau einen board-Hinweis.
+        var erste = await AushangAnlegenAsync(
+            app, cookieA, "Ein gueltiger Aushang fuer den Ort.", "Nachricht", "schluessel-1");
+        Assert.Equal(HttpStatusCode.Created, erste.StatusCode);
+
+        Assert.True(await sammlerB.WarteAufHinweisAsync());
+        PruefeEinzelnenBereich(sammlerB, "board");
+
+        // C in Ort 2 erhaelt nichts.
+        await Task.Delay(300);
+        Assert.Equal(0, sammlerC.Anzahl);
+
+        // Gegenbeispiel: idempotente Wiederholung -> 200, kein zweiter Hinweis.
+        var wiederholung = await AushangAnlegenAsync(
+            app, cookieA, "Ein gueltiger Aushang fuer den Ort.", "Nachricht", "schluessel-1");
+        Assert.Equal(HttpStatusCode.OK, wiederholung.StatusCode);
+        await Task.Delay(300);
+        Assert.Equal(1, sammlerB.Anzahl);
+
+        await verbindungB.StopAsync();
+        await verbindungC.StopAsync();
+        await verbindungB.DisposeAsync();
+        await verbindungC.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task NichtVeroeffentlichterBeitragMeldetKeinBoard()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString(),
+            _ => new RwiKartenAnlage(RwiKartenErgebnis.Ausfall, null));
+        var (_, cookieA) = await RegistriereUndMeldeAnAsync(app, ortId, "anna@example.de", "geraet-a");
+        var (_, cookieB) = await RegistriereUndMeldeAnAsync(app, ortId, "bert@example.de", "geraet-b");
+
+        var sammlerB = new HinweisSammler();
+        var verbindungB = BaueVerbindung(app, cookieB);
+        sammlerB.Registriere(verbindungB);
+        await verbindungB.StartAsync();
+
+        // Gegenfall zu E29: RWI nicht erreichbar -> 503, Zustand unveroeffentlicht, kein Hinweis.
+        var antwort = await AushangAnlegenAsync(
+            app, cookieA, "Ein gueltiger Aushang fuer den Ort.", "Nachricht", "schluessel-1");
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, antwort.StatusCode);
+
+        await Task.Delay(300);
+        Assert.Equal(0, sammlerB.Anzahl);
+
+        await verbindungB.StopAsync();
+        await verbindungB.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task TerminfreigabeMeldetCalendar()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ort1 = await OrtAnlegenAsync("2813786", "Wassenberg");
+        var ort2 = await OrtAnlegenAsync("2813787", "Heinsberg");
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (leitung, cookieLeitung) = await RegistriereUndMeldeAnAsync(app, ort1, "leitung@example.de", "geraet-l");
+        var (_, cookieMitglied) = await RegistriereUndMeldeAnAsync(app, ort1, "mitglied@example.de", "geraet-m");
+        var (_, cookieFremd) = await RegistriereUndMeldeAnAsync(app, ort2, "fremd@example.de", "geraet-f");
+
+        var beitrag = await VeroeffentlichtenBeitragAnlegenAsync(ort1, leitung);
+        var initiativeId = await InitiativeGruendenAsync(app, cookieLeitung, beitrag);
+        await BeitretenAsync(app, cookieMitglied, initiativeId);
+
+        var terminwahlId = await VorschlaegeAnlegenAsync(app, cookieLeitung, initiativeId, VorschlaegeBody());
+        var wahl = await WahlLesenAsync(app, cookieLeitung, terminwahlId);
+        var vorschlagId = wahl.GetProperty("vorschlaege").EnumerateArray()
+            .First().GetProperty("vorschlag_id").GetGuid();
+        var bestaetigt = await BestaetigenAsync(app, cookieLeitung, terminwahlId, vorschlagId);
+        Assert.Equal(HttpStatusCode.OK, bestaetigt.StatusCode);
+
+        var sammlerOrt1 = new HinweisSammler();
+        var verbindungOrt1 = BaueVerbindung(app, cookieLeitung);
+        sammlerOrt1.Registriere(verbindungOrt1);
+        await verbindungOrt1.StartAsync();
+
+        var sammlerOrt2 = new HinweisSammler();
+        var verbindungOrt2 = BaueVerbindung(app, cookieFremd);
+        sammlerOrt2.Registriere(verbindungOrt2);
+        await verbindungOrt2.StartAsync();
+
+        // Beispiel: Freigabe -> genau ein calendar-Hinweis im Ort 1.
+        var freigabe = await FreigebenAsync(app, cookieLeitung, terminwahlId);
+        Assert.Equal(HttpStatusCode.Created, freigabe.StatusCode);
+        Assert.True(await sammlerOrt1.WarteAufHinweisAsync());
+        PruefeEinzelnenBereich(sammlerOrt1, "calendar");
+
+        // Gegenbeispiel: Ort 2 erhaelt nichts.
+        await Task.Delay(300);
+        Assert.Equal(0, sammlerOrt2.Anzahl);
+
+        // Termin anlegen -> weiterer calendar-Hinweis im Ort 1.
+        var terminId = await TerminAnlegenAsync(app, cookieLeitung, TerminBody());
+        Assert.True(await sammlerOrt1.WarteAufAnzahlAsync(2));
+        Assert.Equal(2, sammlerOrt1.Anzahl);
+
+        // Termin absagen -> weiterer calendar-Hinweis im Ort 1.
+        var absage = await TerminAbsagenAsync(app, cookieLeitung, terminId);
+        Assert.Equal(HttpStatusCode.OK, absage.StatusCode);
+        Assert.True(await sammlerOrt1.WarteAufAnzahlAsync(3));
+        Assert.Equal(3, sammlerOrt1.Anzahl);
+
+        await Task.Delay(300);
+        Assert.Equal(0, sammlerOrt2.Anzahl);
+
+        await verbindungOrt1.StopAsync();
+        await verbindungOrt2.StopAsync();
+        await verbindungOrt1.DisposeAsync();
+        await verbindungOrt2.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task StimmeMeldetPollNurAnMitglieder()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (leitung, cookieLeitung) = await RegistriereUndMeldeAnAsync(app, ortId, "leitung@example.de", "geraet-l");
+        var (_, cookieMitglied1) = await RegistriereUndMeldeAnAsync(app, ortId, "m1@example.de", "geraet-m1");
+        var (_, cookieMitglied2) = await RegistriereUndMeldeAnAsync(app, ortId, "m2@example.de", "geraet-m2");
+        var (_, cookieFremd) = await RegistriereUndMeldeAnAsync(app, ortId, "fremd@example.de", "geraet-f");
+
+        var beitrag = await VeroeffentlichtenBeitragAnlegenAsync(ortId, leitung);
+        var initiativeId = await InitiativeGruendenAsync(app, cookieLeitung, beitrag);
+        await BeitretenAsync(app, cookieMitglied1, initiativeId);
+        await BeitretenAsync(app, cookieMitglied2, initiativeId);
+
+        var terminwahlId = await VorschlaegeAnlegenAsync(app, cookieLeitung, initiativeId, VorschlaegeBody());
+        var wahl = await WahlLesenAsync(app, cookieLeitung, terminwahlId);
+        var vorschlagId = wahl.GetProperty("vorschlaege").EnumerateArray()
+            .First().GetProperty("vorschlag_id").GetGuid();
+
+        var sammlerMitglied2 = new HinweisSammler();
+        var verbindungMitglied2 = BaueVerbindung(app, cookieMitglied2);
+        sammlerMitglied2.Registriere(verbindungMitglied2);
+        await verbindungMitglied2.StartAsync();
+
+        var sammlerFremd = new HinweisSammler();
+        var verbindungFremd = BaueVerbindung(app, cookieFremd);
+        sammlerFremd.Registriere(verbindungFremd);
+        await verbindungFremd.StartAsync();
+
+        // Beispiel: Mitglied 1 stimmt ab -> Mitglied 2 erhaelt genau einen poll-Hinweis.
+        var stimme = await StimmeAsync(app, cookieMitglied1, terminwahlId, vorschlagId, "ja");
+        Assert.Equal(HttpStatusCode.OK, stimme.StatusCode);
+        Assert.True(await sammlerMitglied2.WarteAufHinweisAsync());
+        PruefeEinzelnenBereich(sammlerMitglied2, "poll");
+
+        // Gegenbeispiel: angemeldetes Konto desselben Ortes ohne Mitgliedschaft erhaelt nichts.
+        await Task.Delay(300);
+        Assert.Equal(0, sammlerFremd.Anzahl);
+
+        await verbindungMitglied2.StopAsync();
+        await verbindungFremd.StopAsync();
+        await verbindungMitglied2.DisposeAsync();
+        await verbindungFremd.DisposeAsync();
     }
 }

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json.Serialization;
 using ItKuemmerer.MeetYourStreet.Core;
 using ItKuemmerer.MeetYourStreet.Data;
+using ItKuemmerer.MeetYourStreet.Web.Realtime;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -168,6 +169,7 @@ public static class TerminEndpunkte
         HttpContext http,
         MysDb db,
         BeitragAblaeufe beitragAblaeufe,
+        EchtzeitHinweise hinweise,
         CancellationToken cancellationToken)
     {
         return await FuehreAus(http, async () =>
@@ -223,6 +225,16 @@ public static class TerminEndpunkte
                     return Results.Json(
                         new TerminAnlegenAntwort(ergebnis.TerminId!.Value, ergebnis.BeitragId!.Value),
                         statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+
+            // Erst nach erfolgreichem Anlegen genau einmal hinweisen (E-MYS-93).
+            if (ergebnis.Neu)
+            {
+                var termin = await new TerminRepository(db).LesenAsync(ergebnis.TerminId!.Value);
+                if (termin is not null)
+                {
+                    await hinweise.MeldeAnOrtAsync("calendar", termin.OrtId);
+                }
             }
 
             return Results.Json(
@@ -284,6 +296,7 @@ public static class TerminEndpunkte
         HttpContext http,
         MysDb db,
         BeitragAblaeufe beitragAblaeufe,
+        EchtzeitHinweise hinweise,
         CancellationToken cancellationToken)
     {
         return await FuehreAus(http, async () =>
@@ -309,6 +322,13 @@ public static class TerminEndpunkte
             }
 
             var gelesen = await new TerminRepository(db).LesenAsync(terminId);
+
+            // Erst nach erfolgreicher Absage genau einmal hinweisen (E-MYS-93).
+            if (ergebnis.Geaendert && gelesen is not null)
+            {
+                await hinweise.MeldeAnOrtAsync("calendar", gelesen.OrtId);
+            }
+
             return Results.Ok(Mappe(gelesen!));
         });
     }

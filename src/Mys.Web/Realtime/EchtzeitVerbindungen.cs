@@ -42,4 +42,16 @@ public sealed class EchtzeitVerbindungen
             return _verbindungen.Values.Where(v => v.KontoId == kontoId).ToList();
         }
     }
+
+    /// <summary>
+    /// Liefert die Kontokennungen aller offenen Verbindungen der Instanz (je Konto einmal).
+    /// Nur lesend; aendert bestehendes Verhalten nicht.
+    /// </summary>
+    public IReadOnlyCollection<Guid> VerbundeneKontoIds()
+    {
+        lock (_sperre)
+        {
+            return _verbindungen.Values.Select(v => v.KontoId).Distinct().ToList();
+        }
+    }
 }

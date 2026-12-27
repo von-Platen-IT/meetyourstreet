@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using ItKuemmerer.MeetYourStreet.Core;
 using ItKuemmerer.MeetYourStreet.Data;
+using ItKuemmerer.MeetYourStreet.Web.Realtime;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -128,6 +129,7 @@ public static class TerminwahlEndpunkte
         TerminwahlStimmeAnfrage? anfrage,
         HttpContext http,
         MysDb db,
+        EchtzeitHinweise hinweise,
         CancellationToken cancellationToken)
     {
         return await FuehreAus(http, async () =>
@@ -138,6 +140,16 @@ public static class TerminwahlEndpunkte
             if (ergebnis.Fehler is not null)
             {
                 return FehlerAus(http, ergebnis.Fehler);
+            }
+
+            // Erst nach erfolgreicher Stimmabgabe die aktiven Mitglieder der Initiative
+            // hinweisen (E-MYS-93, Bereich poll ist gruppenintern).
+            var wahl = await new TerminwahlRepository(db).WahlLesenAsync(terminwahlId);
+            if (wahl is not null)
+            {
+                var mitglieder = await new InitiativeRepository(db, new GespraechRepository(db))
+                    .MitgliederAsync(wahl.InitiativeId);
+                await hinweise.MeldeAsync("poll", mitglieder.Select(m => m.KontoId));
             }
 
             return Results.Ok(new TerminwahlAntwort(ergebnis.TerminwahlId!.Value));
@@ -201,6 +213,7 @@ public static class TerminwahlEndpunkte
         HttpContext http,
         MysDb db,
         BeitragAblaeufe beitragAblaeufe,
+        EchtzeitHinweise hinweise,
         CancellationToken cancellationToken)
     {
         return await FuehreAus(http, async () =>
@@ -219,6 +232,13 @@ public static class TerminwahlEndpunkte
             }
 
             var terminId = ergebnis.TerminId!.Value;
+
+            // Erst nach erfolgreicher Freigabe genau einmal hinweisen (E-MYS-93).
+            if (ergebnis.Neu)
+            {
+                await hinweise.MeldeAnOrtAsync("calendar", kontext.Konto.OrtId ?? Guid.Empty);
+            }
+
             var antwort = new TerminwahlFreigabeAntwort(terminwahlId, terminId, ergebnis.Neu);
             return ergebnis.Neu
                 ? Results.Created($"{Basis}/termine/{terminId}", antwort)
