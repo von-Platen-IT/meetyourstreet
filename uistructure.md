@@ -163,10 +163,10 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 1. **Kopf:** Zurück zur Nachbarschaft · Ort · Zustand (mys/RWI) · „Weiterempfehlen“.
 2. **Beitrag:** Art, Zeit, Anzeigename, Text; bei fremdem Ort die Herkunft („aus Wassenberg“); bei Bearbeitung ein Hinweis („bearbeitet“).
 3. **Hauptaktion:** genau **eine** passende Hauptaktion neben „Antworten“ (z. B. „Ich helfe“ oder „Ich mache mit“).
-4. **Antworten:** chronologisch; öffentliche Antworten mit Anzeigename und Text; gelöschte Elternbeiträge als neutraler Platzhalter ohne Namen und Text, Antworten bleiben erhalten.
+4. **Antworten:** chronologisch; öffentliche Antworten mit Anzeigename und Text; gelöschte Elternbeiträge als neutraler Platzhalter ohne Namen und Text, Antworten bleiben erhalten. **Antwortformular** unter dem Verlauf, nur im Zustand „gefüllt“: mehrzeiliges Textfeld (10–2.000 Zeichen) mit Beschriftung, sichtbarer Empfängerkreis „Öffentlich für alle“ (keine Auswahl), Knopf „Antwort senden“; sendet über `POST /api/mys/v1/beitraege/{beitrag_id}/antworten` mit `text` und `idempotenz_schluessel` (E-MYS-60). Der Knopf „Antworten“ in der Aktionsleiste ist bedienbar und führt zum Feld.
 5. **Weitere Aktionen:** „Privater Kontakt“ (M23), „Melden“ (M25), „Blockieren“ (M25), „Bearbeiten“/„Löschen“ nur beim eigenen Beitrag.
 6. **Empfängerkreis:** vor dem Senden ausdrücklich „Öffentlich für alle“, „Nur für Mitglieder“ oder Name des Gegenübers.
-7. **Sichtbar-abgeschaltet bis zum eigenen Paket:** Die schreibenden Aktionen aus § 5.2/§ 5.4 (Antworten, Hauptaktion, Beitritt, privater Kontakt, Melden, Blockieren, Bearbeiten, Löschen, „Danke“) erscheinen sichtbar, aber abgeschaltet mit dem Zusatz „folgt“ — ohne Ziel und ohne Aufruf. Nur „Weiterempfehlen“ ist bedienbar.
+7. **Sichtbar-abgeschaltet bis zum eigenen Paket:** Die schreibenden Aktionen aus § 5.2/§ 5.4 (Hauptaktion, Beitritt, privater Kontakt, Melden, Blockieren, Bearbeiten, Löschen, „Danke“) erscheinen sichtbar, aber abgeschaltet mit dem Zusatz „folgt“ — ohne Ziel und ohne Aufruf. Bedienbar sind „Weiterempfehlen“ und „Antworten“ (führt zum Antwortformular).
 
 ### 5.3 Unterschiede am Rechner
 
@@ -188,12 +188,12 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 | 8 | „Melden“ / „Blockieren“ | Vertrauliche Meldung; Blockieren wirkt sofort (M25) |
 | 9 | „Bearbeiten“ / „Löschen“ | Nur eigener Beitrag; Löschen entfernt Text und Verfasserzuordnung (M09, ZM5) |
 
-Bis zu ihren Paketen erscheinen die schreibenden Aktionen aus dieser Tabelle (2–5, 7–9) sichtbar, aber abgeschaltet mit dem Zusatz „folgt“ — ohne Ziel und ohne Aufruf; nur „Weiterempfehlen“ (6) ist bedienbar.
+Bis zu ihren Paketen erscheinen die schreibenden Aktionen aus dieser Tabelle (3–5, 7–9) sichtbar, aber abgeschaltet mit dem Zusatz „folgt“ — ohne Ziel und ohne Aufruf; bedienbar sind „Antworten“ (2) und „Weiterempfehlen“ (6).
 
 ### 5.5 Datenbindungen
 
 - **Beitrag:** fester Permalink; Art, Zeit, Anzeigename, Text, Ort, Herkunft, Bearbeitungshinweis. Die feste Adresse ist `/beitrag.html?id=<beitrag_id>` (Abfrageparameter, kein Pfadsegment; E-MYS-59). Die gemeinsamen Helfer liegen einmal in `app.js` unter `window.Mys`; die Seitenkomponenten liegen in `app.js` (A2) und `beitrag.js` (A3); `beitrag.html` lädt `app.js` und `beitrag.js` (E-MYS-59).
-- **Antworten:** chronologisch; `elternbeitrag_id`; gelöschter Elternbeitrag als neutraler Platzhalter ohne Namen und Text.
+- **Antworten:** chronologisch; `elternbeitrag_id`; gelöschter Elternbeitrag als neutraler Platzhalter ohne Namen und Text. **Antwortformular** unter dem Verlauf (nur Zustand „gefüllt“): mehrzeiliges Textfeld (10–2.000 Zeichen), Empfängerkreis „Öffentlich für alle“, Knopf „Antwort senden“; sendet `POST /api/mys/v1/beitraege/{beitrag_id}/antworten` mit `text` und `idempotenz_schluessel` (E-MYS-60). Der Schlüssel entsteht je Sendeversuch im Browser (`crypto.randomUUID()`, Rückfall über `crypto.getRandomValues`), bleibt bei Netzfehler derselbe, wird nach Erfolg verworfen und nie im `localStorage` gehalten. Nach Erfolg (`201`) wird der Verlauf über `GET /api/mys/v1/beitraege/{beitrag_id}` neu gelesen; bei RWI-Ausfall (`503`) bleibt der Verlauf unverändert und der Kopfhinweis „RWI nicht erreichbar“ steht. Die Vorprüfung (Konto vorhanden, `ortszugehoerigkeit_status = "bestaetigt"`) dient nur der Anzeige; geprüft wird im Dienst (V4).
 - **Thema:** optionale Zuordnung (M14); Themenseite listet das Bündel über alle Orte.
 - **Hilfegesuch:** Stand `gesucht`, `hilfe_gefunden`, `erledigt`; nur `gesucht` in der offenen Liste; keine öffentliche Nennung der helfenden Person (M34).
 - **Termin:** Beginn, Ende, Ort, Zeitzone, Absage, Sichtbarkeit (M35).
@@ -216,7 +216,10 @@ Bis zu ihren Paketen erscheinen die schreibenden Aktionen aus dieser Tabelle (2�
 | **Leer** | „Dieser Beitrag hat noch keine Antworten.“ | „Antworten“ anbieten; Hauptaktion bleibt sichtbar |
 | **Lädt** | Ruhiger Platzhalter („Beitrag wird geladen …“) | Kein leerer Bildschirm; keine springende Leseposition |
 | **Fehler** | Satz in einfacher Sprache mit Vorschlag; technischer Code klein darunter (M16) | „Erneut versuchen“; bei RWI-Ausfall Hinweis und bekannte Inhalte aus mys |
-| **Gefüllt** | Beitrag, Antworten, Aktionen, Empfängerkreis | Neue Antworten über Hinweis; Leseposition bleibt |
+| **Gefüllt** | Beitrag, Antworten, Aktionen, Empfängerkreis, Antwortformular | Neue Antworten über Hinweis; Leseposition bleibt |
+| **Antwort gesendet (Erfolg `201`)** | Meldung „Deine Antwort steht jetzt im Verlauf.“; Feld geleert | Verlauf über `GET /api/mys/v1/beitraege/{beitrag_id}` neu lesen; die eigene Antwort erscheint chronologisch am Ende; kein Einfügen im Browser ohne Neulesen |
+| **Antwort gespeichert, RWI-Ausfall (`503`)** | Meldung „Deine Antwort ist gespeichert und erscheint, sobald der Finder wieder erreichbar ist.“, technischer Code `503` klein darunter (M16); Feld geleert | Antwort **nicht** als veröffentlicht zeigen, Verlauf **nicht** neu laden; Kopfhinweis „RWI nicht erreichbar“ bleibt stehen |
+| **Antwort nicht erlaubt (`401`/fehlende Bestätigung)** | Formular sichtbar-abgeschaltet mit Hinweis „Zum Antworten brauchst du ein Konto mit bestätigtem Ort.“ | Kein Aufruf, keine Ausnahme in der Konsole |
 
 ### 5.8 Tastatur, Fokus, Kontrast, Sichtbarkeit
 
@@ -402,7 +405,7 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 
 | Nr. | Punkt | Stand | Vorschlag | Blockiert |
 |---|---|---|---|---|
-| UI-01 | Genaue API-Endpunkte für Pinnwand, Beitrag und Antworten | `[OFF]` | in WP-00d festlegen; hier nur fachliche Bindungen | WP-00d, WP-06 |
+| UI-01 | Genaue API-Endpunkte für Pinnwand, Beitrag und Antworten | `[ENT]` | bestätigt und gebaut: `docs/01-mys-schnittstelle.md` § 2 (Pinnwand, Beitrag und Antworten) | — |
 | UI-02 | Fassung und Prüfsumme von Bootstrap und Alpine.js | `[ENT]` | Bootstrap 5.3.3 (`bootstrap.min.css`, `bootstrap.bundle.min.js`) und Alpine.js 3.14.8 (`alpine.min.js`) örtlich unter `wwwroot/lib/`; SHA-256: `bootstrap.min.css` `c9d46529986380c16f66d457befee50bfe41013bf3386a3b5ee1b01d6c78c6e7`, `bootstrap.bundle.min.js` `36a86aaba7ad4a1680b7a33d984a2d8322ac7d67ec9be73ceb5bbcd04da37959`, `alpine.min.js` `a3cf9bfec9f527562884363b75fb11a64e967203e3504c6f09ee60cff2ca3df8`; URL-Vorkommen in Kommentaren und SVG-Namespace wegen ZM8/P5 entfernt, Funktion unverändert | — |
 | UI-03 | Genaue Beschriftung der Hauptaktion je Art | `[VOR]` | „Ich helfe“ bei Gesuch, „Ich mache mit“ bei Initiative/Veranstaltung | WP-06 |
 | UI-04 | Zeitachse als Filter in A2 oder eigene Ansicht | `[ENT]` | Filter in A2 (E-MYS-52); eigene Ansicht erst bei Bedarf | — |

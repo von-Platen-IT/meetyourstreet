@@ -93,10 +93,39 @@
             </ul>
           </section>
 
+          <section class="mb-3" id="antwortformular">
+            <h2 class="h5">Antwort schreiben</h2>
+            <p class="text-body-secondary" x-show="!darfAntworten()">
+              Zum Antworten brauchst du ein Konto mit bestätigtem Ort.
+            </p>
+            <div class="mb-2">
+              <label class="form-label" for="antwort-text">Deine Antwort</label>
+              <textarea id="antwort-text" class="form-control" rows="4" minlength="10" maxlength="2000"
+                        x-ref="antwortfeld" x-model="antwortText"
+                        :disabled="!darfAntworten() || antwortLaeuft"></textarea>
+            </div>
+            <p class="small text-body-secondary mb-2">Empfängerkreis: <strong>Öffentlich für alle</strong></p>
+            <button type="button" class="btn btn-primary"
+                    :disabled="!darfAntworten() || antwortLaeuft"
+                    @click="antwortSenden()">Antwort senden</button>
+
+            <div class="alert alert-success mt-3" role="status" x-show="antwortErfolg">
+              <p class="mb-0">Deine Antwort steht jetzt im Verlauf.</p>
+            </div>
+            <div class="alert alert-warning mt-3" role="status" x-show="antwortAusfall">
+              <p class="mb-1">Deine Antwort ist gespeichert und erscheint, sobald der Finder wieder erreichbar ist.</p>
+              <p class="small mb-0">Technischer Code: 503</p>
+            </div>
+            <div class="alert alert-danger mt-3" role="alert" x-show="antwortFehlerText">
+              <p class="mb-1" x-text="antwortFehlerText"></p>
+              <p class="small mb-0" x-text="antwortFehlerCode ? 'Technischer Code: ' + antwortFehlerCode : ''"></p>
+            </div>
+          </section>
+
           <section class="mb-3">
             <h2 class="h5">Aktionen</h2>
             <div class="d-flex flex-wrap gap-2">
-              <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Antworten <span class="small">(folgt)</span></button>
+              <button type="button" class="btn btn-outline-primary" @click="zumAntwortfeld()">Antworten</button>
               <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Ich helfe <span class="small">(folgt)</span></button>
               <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Ich mache mit <span class="small">(folgt)</span></button>
               <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Beitritt <span class="small">(folgt)</span></button>

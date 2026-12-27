@@ -34,6 +34,13 @@
         adresse: '',
         adresseZeigen: false,
         kopiert: false,
+        antwortText: '',
+        antwortLaeuft: false,
+        antwortErfolg: false,
+        antwortAusfall: false,
+        antwortFehlerText: '',
+        antwortFehlerCode: '',
+        antwortSchluessel: null,
 
         async init() {
           this.dunkel = Mys.leseThema() === 'dark';
@@ -81,8 +88,10 @@
           }
         },
 
-        async verlaufLaden() {
-          this.zustand = 'laedt';
+        async verlaufLaden(ohneLaedt) {
+          if (!ohneLaedt) {
+            this.zustand = 'laedt';
+          }
           try {
             var antwort = await fetch(
               Mys.API_BASIS + '/beitraege/' + encodeURIComponent(this.beitragId),
@@ -138,6 +147,96 @@
 
         istFremderOrt() {
           return !!(this.beitrag && this.beitrag.ort_id && this.ort && this.beitrag.ort_id !== this.ort.ort_id);
+        },
+
+        darfAntworten() {
+          return !!(this.konto
+            && this.konto.zustand === 'aktiv'
+            && this.konto.ortszugehoerigkeit_status === 'bestaetigt');
+        },
+
+        schluesselErzeugen() {
+          if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+            return window.crypto.randomUUID();
+          }
+          var bytes = new Uint8Array(16);
+          window.crypto.getRandomValues(bytes);
+          bytes[6] = (bytes[6] & 0x0f) | 0x40;
+          bytes[8] = (bytes[8] & 0x3f) | 0x80;
+          var hex = [];
+          for (var i = 0; i < 16; i++) {
+            hex.push((bytes[i] + 0x100).toString(16).slice(1));
+          }
+          return hex[0] + hex[1] + hex[2] + hex[3] + '-'
+            + hex[4] + hex[5] + '-'
+            + hex[6] + hex[7] + '-'
+            + hex[8] + hex[9] + '-'
+            + hex[10] + hex[11] + hex[12] + hex[13] + hex[14] + hex[15];
+        },
+
+        zumAntwortfeld() {
+          var feld = this.$refs.antwortfeld;
+          if (feld) {
+            feld.scrollIntoView({ block: 'center' });
+            feld.focus();
+          }
+        },
+
+        async antwortSenden() {
+          if (!this.darfAntworten() || this.antwortLaeuft) {
+            return;
+          }
+          var text = (this.antwortText || '').trim();
+          if (text.length < 10 || text.length > 2000) {
+            this.antwortErfolg = false;
+            this.antwortAusfall = false;
+            this.antwortFehlerText = 'Deine Antwort muss zwischen 10 und 2.000 Zeichen lang sein.';
+            this.antwortFehlerCode = '400';
+            return;
+          }
+          if (!this.antwortSchluessel) {
+            this.antwortSchluessel = this.schluesselErzeugen();
+          }
+          this.antwortLaeuft = true;
+          this.antwortErfolg = false;
+          this.antwortAusfall = false;
+          this.antwortFehlerText = '';
+          this.antwortFehlerCode = '';
+          try {
+            var antwort = await fetch(
+              Mys.API_BASIS + '/beitraege/' + encodeURIComponent(this.beitragId) + '/antworten',
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({ text: text, idempotenz_schluessel: this.antwortSchluessel })
+              });
+            if (antwort.status === 201) {
+              this.antwortSchluessel = null;
+              this.antwortText = '';
+              this.antwortErfolg = true;
+              await this.verlaufLaden(true);
+              return;
+            }
+            if (antwort.status === 503) {
+              this.antwortSchluessel = null;
+              this.antwortText = '';
+              this.antwortAusfall = true;
+              return;
+            }
+            this.antwortSchluessel = null;
+            if (antwort.status === 401) {
+              this.konto = null;
+              return;
+            }
+            var fehler = await Mys.fehlerAus(antwort);
+            this.antwortFehlerText = fehler.text;
+            this.antwortFehlerCode = fehler.code;
+          } catch (e) {
+            this.antwortFehlerText = 'Die Antwort konnte nicht gesendet werden. Bitte prüfe deine Verbindung und versuche es noch einmal.';
+            this.antwortFehlerCode = 'netz';
+          } finally {
+            this.antwortLaeuft = false;
+          }
         },
 
         async weiterempfehlen() {

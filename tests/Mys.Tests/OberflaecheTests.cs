@@ -141,6 +141,33 @@ public class OberflaecheTests
     }
 
     [Fact]
+    public async Task AntwortformularWirdAusgeliefertUndAntwortOhneSitzungIst401()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var seite = await app.Client.GetAsync("/beitrag.html");
+        Assert.Equal(HttpStatusCode.OK, seite.StatusCode);
+        var html = await seite.Content.ReadAsStringAsync();
+        Assert.Contains("<textarea", html);
+        Assert.Contains("Öffentlich für alle", html);
+        Assert.Contains("Antwort senden", html);
+
+        var skript = await app.Client.GetStringAsync("/beitrag.js");
+        Assert.Contains("crypto.randomUUID", skript);
+        Assert.Contains("/antworten", skript);
+        Assert.DoesNotContain("http://", skript, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("https://", skript, StringComparison.OrdinalIgnoreCase);
+
+        var antwort = await app.Client.PostAsync(
+            $"/api/mys/v1/beitraege/{Guid.NewGuid()}/antworten",
+            new StringContent(
+                "{\"text\":\"Das ist eine Antwort.\",\"idempotenz_schluessel\":\"" + Guid.NewGuid() + "\"}",
+                System.Text.Encoding.UTF8,
+                "application/json"));
+        Assert.Equal(HttpStatusCode.Unauthorized, antwort.StatusCode);
+    }
+
+    [Fact]
     public async Task MetaLiefertKopfquelle()
     {
         await using var app = new TestAnwendung(ConnectionString());
