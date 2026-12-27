@@ -93,7 +93,8 @@ public class OberflaecheTests
     {
         "/lib/bootstrap/bootstrap.min.css",
         "/lib/bootstrap/bootstrap.bundle.min.js",
-        "/lib/alpinejs/alpine.min.js"
+        "/lib/alpinejs/alpine.min.js",
+        "/lib/signalr/signalr.min.js"
     };
 
     private static readonly string[] EigenePfade =
@@ -101,6 +102,7 @@ public class OberflaecheTests
         "/",
         "/app.css",
         "/app.js",
+        "/js/echtzeit.js",
         "/beitrag.html",
         "/beitrag.js",
         "/initiative.html",
@@ -1230,5 +1232,49 @@ public class OberflaecheTests
         Assert.True(ende > start);
         var vorlagenpfad = skript[start..ende];
         Assert.DoesNotContain("fetch", vorlagenpfad, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SignalrBibliothekWirdAusgeliefert()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var skript = await app.Client.GetStringAsync("/lib/signalr/signalr.min.js");
+        Assert.Contains("HubConnectionBuilder", skript);
+        Assert.DoesNotContain("http://", skript, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("https://", skript, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task EchtzeitSkriptRegistriertBehandlungVorStartUndTraegtKeineInhalte()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var skript = await app.Client.GetStringAsync("/js/echtzeit.js");
+        Assert.Contains("mys:hinweis", skript);
+        Assert.Contains("mys:abgleich", skript);
+        Assert.Contains("Changed", skript);
+        Assert.Contains("detail: { bereich: bereich }", skript);
+        Assert.DoesNotContain("innerHTML", skript, StringComparison.Ordinal);
+        Assert.DoesNotContain("http://", skript, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("https://", skript, StringComparison.OrdinalIgnoreCase);
+
+        var behandlung = skript.IndexOf("on('Changed'", StringComparison.Ordinal);
+        var start = skript.IndexOf("verbindung.start()", StringComparison.Ordinal);
+        Assert.True(behandlung >= 0, "Changed-Behandlung fehlt.");
+        Assert.True(start > behandlung, "Die Behandlung muss vor dem Start registriert werden.");
+    }
+
+    [Fact]
+    public async Task EchtzeitAnsichtenLadenSignalrUndEchtzeitSkript()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        foreach (var pfad in new[] { "/", "/beitrag.html", "/gespraeche.html" })
+        {
+            var html = await app.Client.GetStringAsync(pfad);
+            Assert.Contains("/lib/signalr/signalr.min.js", html);
+            Assert.Contains("/js/echtzeit.js", html);
+        }
     }
 }

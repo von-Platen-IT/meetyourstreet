@@ -31,14 +31,86 @@
         verlaufLaedt: false,
         nachrichtText: '',
         nachrichtSchluessel: null,
+        echtzeitLaeuft: false,
+        echtzeitAusstehend: false,
 
         async init() {
           this.dunkel = Mys.leseThema() === 'dark';
           Mys.setzeThema(this.dunkel ? 'dark' : 'light');
           this.ort = Mys.leseOrt();
+          this.echtzeitEinrichten();
           await this.metaLaden();
           await this.kontoLaden();
           await this.datenLaden();
+        },
+
+        echtzeitEinrichten() {
+          var self = this;
+          this.hinweisZuhörer = function (ereignis) {
+            var bereich = ereignis && ereignis.detail ? ereignis.detail.bereich : '';
+            if (bereich === 'inbox') {
+              self.inboxNachladen();
+            }
+          };
+          this.abgleichZuhörer = function () {
+            self.abgleichLaden();
+          };
+          document.addEventListener('mys:hinweis', this.hinweisZuhörer);
+          document.addEventListener('mys:abgleich', this.abgleichZuhörer);
+        },
+
+        async inboxNachladen() {
+          if (!this.offenesGespraech) {
+            return;
+          }
+          if (this.echtzeitLaeuft) {
+            this.echtzeitAusstehend = true;
+            return;
+          }
+          this.echtzeitLaeuft = true;
+          try {
+            await this.verlaufLaden();
+          } finally {
+            this.echtzeitLaeuft = false;
+            if (this.echtzeitAusstehend) {
+              this.echtzeitAusstehend = false;
+              await this.inboxNachladen();
+            }
+          }
+        },
+
+        async abgleichLaden() {
+          if (this.echtzeitLaeuft) {
+            this.echtzeitAusstehend = true;
+            return;
+          }
+          this.echtzeitLaeuft = true;
+          try {
+            await this.datenLaden();
+            if (this.offenesGespraech) {
+              await this.verlaufLaden();
+            }
+          } finally {
+            this.echtzeitLaeuft = false;
+            if (this.echtzeitAusstehend) {
+              this.echtzeitAusstehend = false;
+              await this.abgleichLaden();
+            }
+          }
+        },
+
+        verlaufZusammenfuehren(neue) {
+          var ergebnis = [];
+          var gesehen = {};
+          for (var i = 0; i < neue.length; i++) {
+            var n = neue[i];
+            if (!n || !n.nachrichtId || gesehen[n.nachrichtId]) {
+              continue;
+            }
+            gesehen[n.nachrichtId] = true;
+            ergebnis.push(n);
+          }
+          this.nachrichten = ergebnis;
         },
 
         async metaLaden() {
@@ -258,7 +330,7 @@
               return;
             }
             var daten = await antwort.json();
-            this.nachrichten = Array.isArray(daten) ? daten : [];
+            this.verlaufZusammenfuehren(Array.isArray(daten) ? daten : []);
           } catch (e) {
             this.aktionsFehlerSetzen('Der Verlauf konnte nicht geladen werden. Bitte prüfe deine Verbindung und versuche es noch einmal.', 'netz');
             this.nachrichten = [];

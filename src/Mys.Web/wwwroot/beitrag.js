@@ -86,12 +86,15 @@
         blockierenFehlerText: '',
         blockierenFehlerCode: '',
         sperreId: '',
+        echtzeitLaeuft: false,
+        echtzeitAusstehend: false,
 
         async init() {
           this.dunkel = Mys.leseThema() === 'dark';
           Mys.setzeThema(this.dunkel ? 'dark' : 'light');
           this.ort = Mys.leseOrt();
           this.beitragId = leseId();
+          this.echtzeitEinrichten();
           await this.metaLaden();
           await this.kontoLaden();
           if (!this.beitragId || !gueltigeId(this.beitragId)) {
@@ -99,6 +102,38 @@
             return;
           }
           await this.verlaufLaden();
+        },
+
+        echtzeitEinrichten() {
+          var self = this;
+          this.hinweisZuhörer = function (ereignis) {
+            var bereich = ereignis && ereignis.detail ? ereignis.detail.bereich : '';
+            if (bereich === 'board' || bereich === 'inbox') {
+              self.echtzeitNachladen();
+            }
+          };
+          this.abgleichZuhörer = function () {
+            self.echtzeitNachladen();
+          };
+          document.addEventListener('mys:hinweis', this.hinweisZuhörer);
+          document.addEventListener('mys:abgleich', this.abgleichZuhörer);
+        },
+
+        async echtzeitNachladen() {
+          if (this.echtzeitLaeuft) {
+            this.echtzeitAusstehend = true;
+            return;
+          }
+          this.echtzeitLaeuft = true;
+          try {
+            await this.verlaufLaden(true);
+          } finally {
+            this.echtzeitLaeuft = false;
+            if (this.echtzeitAusstehend) {
+              this.echtzeitAusstehend = false;
+              await this.echtzeitNachladen();
+            }
+          }
         },
 
         async metaLaden() {

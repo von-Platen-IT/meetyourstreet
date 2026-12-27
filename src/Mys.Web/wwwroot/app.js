@@ -148,11 +148,18 @@
         nachbarn: [],
         nachbarnGeladen: false,
         dunkel: false,
+        laedtAktuell: false,
+        abgleichLaeuft: false,
+        abgleichAusstehend: false,
+        abgleichTimer: null,
+        neueBeitraege: false,
+        streifen: null,
 
         async init() {
           this.dunkel = Mys.leseThema() === 'dark';
           Mys.setzeThema(this.dunkel ? 'dark' : 'light');
           this.ort = Mys.leseOrt();
+          this.echtzeitEinrichten();
           await this.metaLaden();
           await this.kontoLaden();
           if (this.ort) {
@@ -160,6 +167,87 @@
           } else {
             this.zustand = 'ort_waehlen';
           }
+        },
+
+        echtzeitEinrichten() {
+          var self = this;
+          this.hinweisZuhörer = function (ereignis) {
+            var bereich = ereignis && ereignis.detail ? ereignis.detail.bereich : '';
+            if (bereich === 'board') {
+              self.neueBeitraege = true;
+              self.streifenAnlegen();
+              if (self.streifen) {
+                self.streifen.hidden = false;
+              }
+            }
+          };
+          this.abgleichZuhörer = function () {
+            self.abgleichLaden();
+          };
+          document.addEventListener('mys:hinweis', this.hinweisZuhörer);
+          document.addEventListener('mys:abgleich', this.abgleichZuhörer);
+        },
+
+        streifenAnlegen() {
+          if (this.streifen) {
+            return;
+          }
+          var self = this;
+          var box = document.createElement('div');
+          box.className = 'alert alert-info';
+          box.setAttribute('role', 'status');
+          box.hidden = true;
+          var knopf = document.createElement('button');
+          knopf.type = 'button';
+          knopf.className = 'btn btn-outline-primary btn-sm';
+          knopf.textContent = 'Neue Beiträge anzeigen';
+          knopf.addEventListener('click', function () {
+            self.neueBeitraegeLaden();
+          });
+          box.appendChild(knopf);
+          var liste = document.querySelector('section[aria-live="polite"]');
+          if (liste && liste.parentNode) {
+            liste.parentNode.insertBefore(box, liste);
+          } else {
+            var ziel = document.querySelector('main') || document.body;
+            ziel.insertBefore(box, ziel.firstChild);
+          }
+          this.streifen = box;
+        },
+
+        async neueBeitraegeLaden() {
+          this.neueBeitraege = false;
+          if (this.streifen) {
+            this.streifen.hidden = true;
+          }
+          await this.beitraegeLaden(true);
+        },
+
+        abgleichLaden() {
+          if (this.abgleichLaeuft) {
+            this.abgleichAusstehend = true;
+            return;
+          }
+          if (this.laedtAktuell) {
+            this.abgleichAusstehend = true;
+            var self = this;
+            if (!this.abgleichTimer) {
+              this.abgleichTimer = setTimeout(function () {
+                self.abgleichTimer = null;
+                self.abgleichLaden();
+              }, 150);
+            }
+            return;
+          }
+          this.abgleichLaeuft = true;
+          var self2 = this;
+          this.beitraegeLaden(true).then(function () {
+            self2.abgleichLaeuft = false;
+            if (self2.abgleichAusstehend) {
+              self2.abgleichAusstehend = false;
+              self2.abgleichLaden();
+            }
+          });
         },
 
         async metaLaden() {
@@ -222,6 +310,7 @@
             parameter.set('bis', zeitraum.bis);
           }
 
+          this.laedtAktuell = true;
           try {
             var antwort = await fetch(Mys.API_BASIS + '/beitraege?' + parameter.toString(), {
               headers: { 'Accept': 'application/json' }
@@ -243,6 +332,8 @@
             this.fehlerText = 'Die Beiträge konnten nicht geladen werden. Bitte prüfe deine Verbindung und versuche es noch einmal.';
             this.fehlerCode = 'netz';
             this.zustand = 'fehler';
+          } finally {
+            this.laedtAktuell = false;
           }
         },
 
