@@ -159,8 +159,50 @@
               <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Beitritt <span class="small">(folgt)</span></button>
               <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Danke <span class="small">(folgt)</span></button>
               <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Blockieren <span class="small">(folgt)</span></button>
-              <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Bearbeiten <span class="small">(folgt)</span></button>
-              <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Löschen <span class="small">(folgt)</span></button>
+              <button type="button" class="btn btn-outline-secondary"
+                      x-show="beitrag && beitrag.eigener_beitrag === true"
+                      @click="bearbeitenOeffnen()">Bearbeiten</button>
+              <button type="button" class="btn btn-outline-danger"
+                      x-show="beitrag && beitrag.eigener_beitrag === true"
+                      @click="loeschenFragen()">Löschen</button>
+            </div>
+            <div class="mt-3" x-show="bearbeitenOffen">
+              <h3 class="h6">Beitrag bearbeiten</h3>
+              <div class="mb-2">
+                <label class="form-label" for="bearbeiten-text">Dein Text</label>
+                <textarea id="bearbeiten-text" class="form-control" rows="4" minlength="10" maxlength="2000"
+                          x-model="bearbeitenText" :disabled="bearbeitenLaeuft"></textarea>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-primary"
+                        :disabled="bearbeitenLaeuft"
+                        @click="aenderungSenden()">Änderung senden</button>
+                <button type="button" class="btn btn-outline-secondary"
+                        :disabled="bearbeitenLaeuft"
+                        @click="bearbeitenAbbrechen()">Abbrechen</button>
+              </div>
+              <div class="alert alert-success mt-2" role="status" x-show="bearbeitenErfolg">
+                <p class="mb-0">Deine Änderung ist gespeichert.</p>
+              </div>
+              <div class="alert alert-danger mt-2" role="alert" x-show="bearbeitenFehlerText">
+                <p class="mb-1" x-text="bearbeitenFehlerText"></p>
+                <p class="small mb-0" x-text="bearbeitenFehlerCode ? 'Technischer Code: ' + bearbeitenFehlerCode : ''"></p>
+              </div>
+            </div>
+            <div class="alert alert-warning mt-3" role="alertdialog" x-show="loeschenFrage">
+              <p class="mb-2">Wirklich löschen?</p>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-danger"
+                        :disabled="loeschenLaeuft"
+                        @click="loeschenBestaetigen()">Ja, löschen</button>
+                <button type="button" class="btn btn-outline-secondary"
+                        :disabled="loeschenLaeuft"
+                        @click="loeschenAbbrechen()">Abbrechen</button>
+              </div>
+              <div class="alert alert-danger mt-2" role="alert" x-show="loeschenFehlerText">
+                <p class="mb-1" x-text="loeschenFehlerText"></p>
+                <p class="small mb-0" x-text="loeschenFehlerCode ? 'Technischer Code: ' + loeschenFehlerCode : ''"></p>
+              </div>
             </div>
             <p class="small text-body-secondary mt-2" x-show="!darfKontakt()">
               Zum Kontakt brauchst du ein Konto mit bestätigtem Ort.

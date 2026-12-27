@@ -16,7 +16,8 @@ public sealed record BeitragVerlaufKopf(
     [property: JsonPropertyName("bearbeitet_am")] DateTimeOffset? BearbeitetAm,
     [property: JsonPropertyName("ort_id")] Guid OrtId,
     [property: JsonPropertyName("ort")] string? Ort,
-    [property: JsonPropertyName("elternbeitrag_id")] Guid? ElternbeitragId);
+    [property: JsonPropertyName("elternbeitrag_id")] Guid? ElternbeitragId,
+    [property: JsonPropertyName("eigener_beitrag")] bool EigenerBeitrag);
 
 /// <summary>
 /// Eine Antwort im Verlauf (README.md § 7.2 M08; uistructure.md § 5; E-MYS-55).
@@ -81,6 +82,10 @@ public sealed class BeitragVerlaufAblaeufe
         var kopfAnzeigename = await AnzeigenameAsync(kopf.VerfasserKontoId);
         var ortName = await OrtsnameAsync(kopf.OrtId);
 
+        var eigenerBeitrag = leserKontoId is Guid leser
+            && leser != Guid.Empty
+            && kopf.VerfasserKontoId == leser;
+
         var kopfZeile = new BeitragVerlaufKopf(
             kopf.BeitragId,
             kopf.Art,
@@ -90,7 +95,8 @@ public sealed class BeitragVerlaufAblaeufe
             kopf.BearbeitetAm,
             kopf.OrtId,
             ortName,
-            kopf.ElternbeitragId);
+            kopf.ElternbeitragId,
+            eigenerBeitrag);
 
         var antworten = new List<BeitragVerlaufAntwort>(verlauf.Antworten.Count);
         foreach (var eintrag in verlauf.Antworten)

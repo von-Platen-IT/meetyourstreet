@@ -1,6 +1,6 @@
 # MeetYourStreet · uistructure.md
 
-**Fassung:** 0.13 · **Stand:** 27.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
+**Fassung:** 0.14 · **Stand:** 27.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
 
 **Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3, A4, A6, A8, A9 und A11 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
 
@@ -164,9 +164,9 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 2. **Beitrag:** Art, Zeit, Anzeigename, Text; bei fremdem Ort die Herkunft („aus Wassenberg“); bei Bearbeitung ein Hinweis („bearbeitet“).
 3. **Hauptaktion:** genau **eine** passende Hauptaktion neben „Antworten“ (z. B. „Ich helfe“ oder „Ich mache mit“).
 4. **Antworten:** chronologisch; öffentliche Antworten mit Anzeigename und Text; gelöschte Elternbeiträge als neutraler Platzhalter ohne Namen und Text, Antworten bleiben erhalten. **Antwortformular** unter dem Verlauf, nur im Zustand „gefüllt“: mehrzeiliges Textfeld (10–2.000 Zeichen) mit Beschriftung, sichtbarer Empfängerkreis „Öffentlich für alle“ (keine Auswahl), Knopf „Antwort senden“; sendet über `POST /api/mys/v1/beitraege/{beitrag_id}/antworten` mit `text` und `idempotenz_schluessel` (E-MYS-60). Der Knopf „Antworten“ in der Aktionsleiste ist bedienbar und führt zum Feld.
-5. **Weitere Aktionen:** „Privater Kontakt“ (M23), „Melden“ (M25), „Blockieren“ (M25), „Bearbeiten“/„Löschen“ nur beim eigenen Beitrag.
+5. **Weitere Aktionen:** „Privater Kontakt“ (M23), „Melden“ (M25), „Blockieren“ (M25), „Bearbeiten“/„Löschen“ nur beim eigenen Aushang und dort bedienbar (E-MYS-69 `[ENT]`).
 6. **Empfängerkreis:** vor dem Senden ausdrücklich „Öffentlich für alle“, „Nur für Mitglieder“ oder Name des Gegenübers.
-7. **Sichtbar-abgeschaltet bis zum eigenen Paket:** Die schreibenden Aktionen aus § 5.2/§ 5.4 (Hauptaktion, Beitritt, privater Kontakt, Melden, Blockieren, Bearbeiten, Löschen, „Danke“) erscheinen sichtbar, aber abgeschaltet mit dem Zusatz „folgt“ — ohne Ziel und ohne Aufruf. Bedienbar sind „Weiterempfehlen“, „Antworten“ (führt zum Antwortformular) und „Ich mache mit“ (Zusage, kein Beitritt; bei allen Arten außer „Gesuch“ und „Warnung“; E-MYS-68 `[ENT]`).
+7. **Sichtbar-abgeschaltet bis zum eigenen Paket:** Die schreibenden Aktionen aus § 5.2/§ 5.4 (Hauptaktion, Beitritt, privater Kontakt, Blockieren, „Danke“) erscheinen sichtbar, aber abgeschaltet mit dem Zusatz „folgt“ — ohne Ziel und ohne Aufruf. Bedienbar sind „Weiterempfehlen“, „Antworten“ (führt zum Antwortformular), „Melden“ (Meldung senden, M25; bedienbar seit MYS-06-16), „Ich mache mit“ (Zusage, kein Beitritt; bei allen Arten außer „Gesuch“ und „Warnung“; E-MYS-68 `[ENT]`) sowie „Bearbeiten“ und „Löschen“ nur beim eigenen Aushang (E-MYS-69 `[ENT]`).
 
 ### 5.3 Unterschiede am Rechner
 
@@ -187,13 +187,14 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 | 6 | „Weiterempfehlen“ | Kopiert nur den öffentlichen Verweis |
 | 7 | „Danke“ | Persönliche Rückmeldung ohne öffentlichen Zähler |
 | 8 | „Melden“ / „Blockieren“ | Vertrauliche Meldung; Blockieren wirkt sofort (M25) |
-| 9 | „Bearbeiten“ / „Löschen“ | Nur eigener Beitrag; Löschen entfernt Text und Verfasserzuordnung (M09, ZM5) |
+| 9 | „Bearbeiten“ / „Löschen“ | Nur eigener Beitrag (`eigener_beitrag: true`); „Bearbeiten“ sendet `PATCH /api/mys/v1/beitraege/{beitrag_id}` mit `{ text }`, `200` mit `beitrag_id`, `zustand`, `bearbeitet_am`; „Löschen“ sendet `DELETE /api/mys/v1/beitraege/{beitrag_id}`, `204`; ohne bestätigte Ortszugehörigkeit bleiben beide erlaubt (E-MYS-39, E-MYS-40, E-MYS-69 `[ENT]`); Löschen entfernt Text und Verfasserzuordnung (M09, ZM5) |
 
-Bedienbar sind „Antworten“ (2), „Ich helfe“ (3, **nur** bei Art „Gesuch“), „Ich mache mit“ (3a, bei allen Arten außer „Gesuch“ und „Warnung“; E-MYS-68 `[ENT]`), „Privater Kontakt“ (5) und „Weiterempfehlen“ (6). „Beitritt“ (4), „Danke“ (7), „Melden“/„Blockieren“ (8) sowie „Bearbeiten“/„Löschen“ (9) erscheinen bis zu ihren Paketen sichtbar, aber abgeschaltet mit dem Zusatz „folgt“ — ohne Ziel und ohne Aufruf `[ENT]`.
+Bedienbar sind „Antworten“ (2), „Ich helfe“ (3, **nur** bei Art „Gesuch“), „Ich mache mit“ (3a, bei allen Arten außer „Gesuch“ und „Warnung“; E-MYS-68 `[ENT]`), „Privater Kontakt“ (5), „Weiterempfehlen“ (6), „Melden“ (8, Meldung senden, M25; bedienbar seit MYS-06-16) sowie „Bearbeiten“/„Löschen“ (9, **nur** beim eigenen Aushang; E-MYS-69 `[ENT]`). „Beitritt“ (4), „Danke“ (7) und „Blockieren“ (8) erscheinen bis zu ihren Paketen sichtbar, aber abgeschaltet mit dem Zusatz „folgt“ — ohne Ziel und ohne Aufruf `[ENT]`.
 
 ### 5.5 Datenbindungen
 
-- **Beitrag:** fester Permalink; Art, Zeit, Anzeigename, Text, Ort, Herkunft, Bearbeitungshinweis. Die feste Adresse ist `/beitrag.html?id=<beitrag_id>` (Abfrageparameter, kein Pfadsegment; E-MYS-59). Die gemeinsamen Helfer liegen einmal in `app.js` unter `window.Mys`; die Seitenkomponenten liegen in `app.js` (A2) und `beitrag.js` (A3); `beitrag.html` lädt `app.js` und `beitrag.js` (E-MYS-59).
+- **Beitrag:** fester Permalink; Art, Zeit, Anzeigename, Text, Ort, Herkunft, Bearbeitungshinweis. Der Einzelbeitrag (`GET /api/mys/v1/beitraege/{beitrag_id}`) trägt zusätzlich das Feld **`eigener_beitrag`** (Wahrheitswert): `true`, wenn die Sitzung zum Verfasser gehört, sonst `false` (auch für Gäste). Es dient nur der Anzeige; geprüft wird im Dienst (V4, E-MYS-69 `[ENT]`). Die feste Adresse ist `/beitrag.html?id=<beitrag_id>` (Abfrageparameter, kein Pfadsegment; E-MYS-59). Die gemeinsamen Helfer liegen einmal in `app.js` unter `window.Mys`; die Seitenkomponenten liegen in `app.js` (A2) und `beitrag.js` (A3); `beitrag.html` lädt `app.js` und `beitrag.js` (E-MYS-59).
+- **Bearbeiten / Löschen:** „Bearbeiten“ sendet `PATCH /api/mys/v1/beitraege/{beitrag_id}` mit `{ text }` (10–2.000 Zeichen) → `200` mit `beitrag_id`, `zustand`, `bearbeitet_am`; „Löschen“ sendet `DELETE /api/mys/v1/beitraege/{beitrag_id}` → `204` (auch bei RWI-Ausfall, E-MYS-39). Beide nur beim eigenen Aushang sichtbar (`eigener_beitrag: true`); ein Dritter erhält `403`, ohne Sitzung `401`, unbekannt `404`; ohne bestätigte Ortszugehörigkeit bleiben beide erlaubt (E-MYS-39, E-MYS-40, E-MYS-69 `[ENT]`). Keine Konto-Kennung in der Antwort.
 - **Antworten:** chronologisch; `elternbeitrag_id`; gelöschter Elternbeitrag als neutraler Platzhalter ohne Namen und Text. **Antwortformular** unter dem Verlauf (nur Zustand „gefüllt“): mehrzeiliges Textfeld (10–2.000 Zeichen), Empfängerkreis „Öffentlich für alle“, Knopf „Antwort senden“; sendet `POST /api/mys/v1/beitraege/{beitrag_id}/antworten` mit `text` und `idempotenz_schluessel` (E-MYS-60). Der Schlüssel entsteht je Sendeversuch im Browser (`crypto.randomUUID()`, Rückfall über `crypto.getRandomValues`), bleibt bei Netzfehler derselbe, wird nach Erfolg verworfen und nie im `localStorage` gehalten. Nach Erfolg (`201`) wird der Verlauf über `GET /api/mys/v1/beitraege/{beitrag_id}` neu gelesen; bei RWI-Ausfall (`503`) bleibt der Verlauf unverändert und der Kopfhinweis „RWI nicht erreichbar“ steht. Die Vorprüfung (Konto vorhanden, `ortszugehoerigkeit_status = "bestaetigt"`) dient nur der Anzeige; geprüft wird im Dienst (V4).
 - **Thema:** optionale Zuordnung (M14); Themenseite listet das Bündel über alle Orte.
 - **Hilfegesuch:** Stand `gesucht`, `hilfe_gefunden`, `erledigt`; nur `gesucht` in der offenen Liste; keine öffentliche Nennung der helfenden Person (M34).
@@ -206,6 +207,7 @@ Bedienbar sind „Antworten“ (2), „Ich helfe“ (3, **nur** bei Art „Gesuc
 
 - Gast: öffentlichen Beitrag und öffentliche Antworten lesen; kein Schreiben, kein Beitritt, kein privater Kontakt.
 - Nachbar: antworten, zusagen, beitreten, Kontakt anfragen; private Gespräche nur nach Zustimmung.
+- „Bearbeiten“ und „Löschen“ nur beim eigenen Aushang (`eigener_beitrag: true`); ein Dritter erhält `403` (E-MYS-69 `[ENT]`).
 - Nur Mitglieder lesen und schreiben im Gruppenraum; nur die Organisation (Verfasser) sieht die Zusageliste; keine öffentliche Nennung der helfenden Person.
 - Sichtbar: Empfängerkreis vor dem Senden, Herkunft bei fremdem Ort, Bearbeitungshinweis, Absage am alten Verweis.
 - Nicht sichtbar: Lesebestätigung, „schreibt gerade“, „zuletzt online“, öffentlicher Zähler für „Danke“.
@@ -225,6 +227,12 @@ Bedienbar sind „Antworten“ (2), „Ich helfe“ (3, **nur** bei Art „Gesuc
 | **Zusage zurückgenommen (`204`)** | Meldung „Deine Zusage ist zurückgenommen.“; der Knopf wird wieder „Ich mache mit“ | Wiederholte Rücknahme bleibt `204` |
 | **Zusage nicht erlaubt (`401`/`403`)** | `401` → Weiterleitung zu A1 (`/anmelden.html`); `403` → Hinweis „Zum Mitmachen brauchst du ein Konto mit bestätigtem Ort.“ | Kein Aufruf ohne Sitzung; der Dienst entscheidet |
 | **Zusageliste (`200`/`403`/`404`)** | `200` → Liste mit Anzeigename und Zeit; `403` → der Bereich bleibt verborgen; `404` → „Diesen Beitrag gibt es nicht oder er ist nicht mehr sichtbar.“ | Nur die Organisation (Verfasser) sieht die Zusageliste; keine Konto-Kennung wird angezeigt |
+| **Änderung gesendet (`200`)** | Meldung „Deine Änderung ist gespeichert.“; Bearbeitungsbereich geschlossen | Kopf über `GET /api/mys/v1/beitraege/{beitrag_id}` neu lesen; der neue Text steht da und „bearbeitet“ erscheint |
+| **Beitrag gelöscht (`204`)** | Rückkehr zur Nachbarschaft (`/`) | Löschen entfernt Text und Verfasserzuordnung; auch bei RWI-Ausfall `204`, der Widerruf der Indexkarte folgt später (E-MYS-39) |
+| **Bearbeiten/Löschen nicht erlaubt (`401`/`403`/`404`)** | `401` → Weiterleitung zu A1 (`/anmelden.html`); `403` → „Nur der Verfasser darf seinen Beitrag bearbeiten.“ bzw. „Nur der Verfasser darf seinen Beitrag löschen.“; `404` → „Diesen Beitrag gibt es nicht oder er ist nicht mehr sichtbar.“ | Satz in einfacher Sprache mit technischem Code klein darunter (M16); der Dienst entscheidet |
+| **Löschen bei RWI-Ausfall (`204`, Widerruf folgt später)** | Rückkehr zur Nachbarschaft (`/`) | Der Beitrag ist in mys gelöscht; der Widerruf der Indexkarte wird vom Abgleichlauf nachgeholt (E-MYS-39) |
+
+Nach E-MYS-70 beginnt der Zusage-Knopf nach dem Neuladen wieder als „Ich mache mit“; ein erneuter Griff antwortet `200` (keine zweite Zusage), und es gibt **keinen** Merker im `localStorage` `[ENT]`.
 
 ### 5.8 Tastatur, Fokus, Kontrast, Sichtbarkeit
 

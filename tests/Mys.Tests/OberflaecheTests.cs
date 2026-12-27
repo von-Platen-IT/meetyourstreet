@@ -653,4 +653,74 @@ public class OberflaecheTests
             HttpMethod.Get, $"{Basis}/beitraege/{beitragId}/zusagen", cookieDritter));
         Assert.Equal(HttpStatusCode.Forbidden, dritter.StatusCode);
     }
+
+    [Fact]
+    public async Task BeitragsseiteBearbeitenUndLoeschenNurFuerVerfasser()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var skript = await app.Client.GetStringAsync("/beitrag.js");
+        Assert.Contains("'PATCH'", skript);
+        Assert.Contains("'DELETE'", skript);
+        Assert.Contains("/beitraege/", skript);
+        Assert.DoesNotContain("http://", skript, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("https://", skript, StringComparison.OrdinalIgnoreCase);
+
+        var (verfasser, cookieVerfasser) = await RegistriereUndMeldeAnAsync(app, ortId, "verfasser@example.de");
+        var (_, cookieDritter) = await RegistriereUndMeldeAnAsync(app, ortId, "dritter@example.de");
+
+        var beitragId = await VeroeffentlichtenBeitragAnlegenAsync(ortId, verfasser);
+
+        // Einzelbeitrag: eigener_beitrag true fuer den Verfasser, false fuer einen Dritten.
+        var verfasserSicht = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/beitraege/{beitragId}", cookieVerfasser));
+        Assert.Equal(HttpStatusCode.OK, verfasserSicht.StatusCode);
+        using (var dokument = JsonDocument.Parse(await verfasserSicht.Content.ReadAsStringAsync()))
+        {
+            Assert.True(dokument.RootElement.GetProperty("beitrag").GetProperty("eigener_beitrag").GetBoolean());
+        }
+
+        var dritterSicht = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/beitraege/{beitragId}", cookieDritter));
+        Assert.Equal(HttpStatusCode.OK, dritterSicht.StatusCode);
+        using (var dokument = JsonDocument.Parse(await dritterSicht.Content.ReadAsStringAsync()))
+        {
+            Assert.False(dokument.RootElement.GetProperty("beitrag").GetProperty("eigener_beitrag").GetBoolean());
+        }
+
+        // PATCH ohne Sitzung: 401.
+        var patchOhneSitzung = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Patch, $"{Basis}/beitraege/{beitragId}", null, new { text = "Ein neuer Text fuer den Aushang." }));
+        Assert.Equal(HttpStatusCode.Unauthorized, patchOhneSitzung.StatusCode);
+
+        // PATCH eines fremden Beitrags: 403.
+        var patchFremd = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Patch, $"{Basis}/beitraege/{beitragId}", cookieDritter, new { text = "Ein neuer Text fuer den Aushang." }));
+        Assert.Equal(HttpStatusCode.Forbidden, patchFremd.StatusCode);
+
+        // PATCH des eigenen Beitrags mit gueltigem Text: 200 mit bearbeitet_am.
+        var patchEigen = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Patch, $"{Basis}/beitraege/{beitragId}", cookieVerfasser, new { text = "Ein neuer Text fuer den Aushang." }));
+        Assert.Equal(HttpStatusCode.OK, patchEigen.StatusCode);
+        using (var dokument = JsonDocument.Parse(await patchEigen.Content.ReadAsStringAsync()))
+        {
+            Assert.Equal(beitragId, dokument.RootElement.GetProperty("beitrag_id").GetGuid());
+            Assert.NotEqual(JsonValueKind.Null, dokument.RootElement.GetProperty("bearbeitet_am").ValueKind);
+        }
+
+        // DELETE eines fremden Beitrags: 403.
+        var deleteFremd = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Delete, $"{Basis}/beitraege/{beitragId}", cookieDritter));
+        Assert.Equal(HttpStatusCode.Forbidden, deleteFremd.StatusCode);
+
+        // DELETE des eigenen Beitrags: 204.
+        var deleteEigen = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Delete, $"{Basis}/beitraege/{beitragId}", cookieVerfasser));
+        Assert.Equal(HttpStatusCode.NoContent, deleteEigen.StatusCode);
+    }
 }

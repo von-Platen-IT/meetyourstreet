@@ -57,6 +57,16 @@
         zusageFehlerCode: '',
         zusagen: [],
         zusagelisteSichtbar: false,
+        bearbeitenOffen: false,
+        bearbeitenText: '',
+        bearbeitenLaeuft: false,
+        bearbeitenErfolg: false,
+        bearbeitenFehlerText: '',
+        bearbeitenFehlerCode: '',
+        loeschenFrage: false,
+        loeschenLaeuft: false,
+        loeschenFehlerText: '',
+        loeschenFehlerCode: '',
 
         async init() {
           this.dunkel = Mys.leseThema() === 'dark';
@@ -417,6 +427,131 @@
             this.antwortFehlerCode = 'netz';
           } finally {
             this.antwortLaeuft = false;
+          }
+        },
+
+        bearbeitenOeffnen() {
+          this.bearbeitenText = (this.beitrag && this.beitrag.text) || '';
+          this.bearbeitenErfolg = false;
+          this.bearbeitenFehlerText = '';
+          this.bearbeitenFehlerCode = '';
+          this.bearbeitenOffen = true;
+        },
+
+        bearbeitenAbbrechen() {
+          this.bearbeitenOffen = false;
+          this.bearbeitenFehlerText = '';
+          this.bearbeitenFehlerCode = '';
+        },
+
+        async aenderungSenden() {
+          if (this.bearbeitenLaeuft) {
+            return;
+          }
+          var text = (this.bearbeitenText || '').trim();
+          if (text.length < 10 || text.length > 2000) {
+            this.bearbeitenErfolg = false;
+            this.bearbeitenFehlerText = 'Der Text muss zwischen 10 und 2000 Zeichen lang sein.';
+            this.bearbeitenFehlerCode = '400';
+            return;
+          }
+          this.bearbeitenLaeuft = true;
+          this.bearbeitenErfolg = false;
+          this.bearbeitenFehlerText = '';
+          this.bearbeitenFehlerCode = '';
+          try {
+            var antwort = await fetch(
+              Mys.API_BASIS + '/beitraege/' + encodeURIComponent(this.beitragId),
+              {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({ text: text })
+              });
+            if (antwort.status === 200) {
+              this.bearbeitenOffen = false;
+              this.bearbeitenErfolg = true;
+              await this.verlaufLaden(true);
+              return;
+            }
+            if (antwort.status === 401) {
+              window.location.assign('/anmelden.html');
+              return;
+            }
+            if (antwort.status === 400) {
+              this.bearbeitenFehlerText = 'Der Text muss zwischen 10 und 2000 Zeichen lang sein.';
+              this.bearbeitenFehlerCode = '400';
+              return;
+            }
+            if (antwort.status === 403) {
+              this.bearbeitenFehlerText = 'Nur der Verfasser darf seinen Beitrag bearbeiten.';
+              this.bearbeitenFehlerCode = '403';
+              return;
+            }
+            if (antwort.status === 404) {
+              this.bearbeitenFehlerText = 'Diesen Beitrag gibt es nicht oder er ist nicht mehr sichtbar.';
+              this.bearbeitenFehlerCode = '404';
+              return;
+            }
+            var fehler = await Mys.fehlerAus(antwort);
+            this.bearbeitenFehlerText = fehler.text;
+            this.bearbeitenFehlerCode = fehler.code;
+          } catch (e) {
+            this.bearbeitenFehlerText = 'Die Änderung konnte nicht gesendet werden. Bitte prüfe deine Verbindung und versuche es noch einmal.';
+            this.bearbeitenFehlerCode = 'netz';
+          } finally {
+            this.bearbeitenLaeuft = false;
+          }
+        },
+
+        loeschenFragen() {
+          this.loeschenFrage = true;
+          this.loeschenFehlerText = '';
+          this.loeschenFehlerCode = '';
+        },
+
+        loeschenAbbrechen() {
+          this.loeschenFrage = false;
+          this.loeschenFehlerText = '';
+          this.loeschenFehlerCode = '';
+        },
+
+        async loeschenBestaetigen() {
+          if (this.loeschenLaeuft) {
+            return;
+          }
+          this.loeschenLaeuft = true;
+          this.loeschenFehlerText = '';
+          this.loeschenFehlerCode = '';
+          try {
+            var antwort = await fetch(
+              Mys.API_BASIS + '/beitraege/' + encodeURIComponent(this.beitragId),
+              { method: 'DELETE', headers: { 'Accept': 'application/json' } });
+            if (antwort.status === 204) {
+              window.location.assign('/');
+              return;
+            }
+            if (antwort.status === 401) {
+              window.location.assign('/anmelden.html');
+              return;
+            }
+            if (antwort.status === 403) {
+              this.loeschenFehlerText = 'Nur der Verfasser darf seinen Beitrag löschen.';
+              this.loeschenFehlerCode = '403';
+              return;
+            }
+            if (antwort.status === 404) {
+              this.loeschenFehlerText = 'Diesen Beitrag gibt es nicht oder er ist nicht mehr sichtbar.';
+              this.loeschenFehlerCode = '404';
+              return;
+            }
+            var fehler = await Mys.fehlerAus(antwort);
+            this.loeschenFehlerText = fehler.text;
+            this.loeschenFehlerCode = fehler.code;
+          } catch (e) {
+            this.loeschenFehlerText = 'Der Beitrag konnte nicht gelöscht werden. Bitte prüfe deine Verbindung und versuche es noch einmal.';
+            this.loeschenFehlerCode = 'netz';
+          } finally {
+            this.loeschenLaeuft = false;
           }
         },
 
