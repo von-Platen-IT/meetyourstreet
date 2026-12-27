@@ -31,6 +31,20 @@ if (mysEingebaut)
 {
     // mys belegt nur den freigegebenen Unterpfad, nie die Wurzel (README § 3.9).
     app.UsePathBase(pfadbasis!);
+
+    // Der Wirt schuetzt seine Wurzel: ausserhalb von /verein/mys und ausserhalb
+    // der eigenen Wirtspfade wird nichts von mys ausgeliefert oder beantwortet.
+    app.Use(async (context, next) =>
+    {
+        if (context.Request.PathBase.HasValue
+            || context.Request.Path.StartsWithSegments("/wirt"))
+        {
+            await next();
+            return;
+        }
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+    });
+
     app.UseRateLimiter();
     MysOberflaeche.Verdrahte(app);
     app.MapMysApi();
