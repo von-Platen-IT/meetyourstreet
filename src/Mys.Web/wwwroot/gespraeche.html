@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="de" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gespräche</title>
+  <link rel="stylesheet" href="/lib/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div x-data="gespraeche" x-cloak>
+    <header class="border-bottom">
+      <div class="container py-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <a class="btn btn-outline-secondary" href="/">Zurück zur Nachbarschaft</a>
+          <h1 class="h4 mb-0">Gespräche</h1>
+          <span class="badge text-bg-secondary" x-text="ort ? ort.name : 'Ort wählen'"></span>
+          <span class="badge" :class="meta.mys ? 'text-bg-success' : 'text-bg-danger'"
+                x-text="meta.mys ? 'mys erreichbar' : 'mys nicht erreichbar'"></span>
+          <span class="badge" :class="meta.rwi ? 'text-bg-success' : 'text-bg-warning'"
+                x-text="meta.rwi ? 'RWI erreichbar' : 'RWI nicht erreichbar'"></span>
+          <button type="button" class="btn btn-outline-secondary ms-auto"
+                  @click="themaWechseln()" x-text="dunkel ? 'Hell' : 'Dunkel'"></button>
+        </div>
+        <div class="small text-body-secondary mt-1" x-show="konto"
+             x-text="konto ? 'Angemeldet als ' + (konto.anzeigename || '') : ''"></div>
+      </div>
+    </header>
+
+    <main class="container py-3">
+      <div class="alert alert-warning" role="status" x-show="meta && !meta.rwi">
+        Der Finder ist gerade nicht erreichbar. Bekannte Ortsbeiträge bleiben lesbar.
+      </div>
+
+      <div class="alert alert-info" role="status" x-show="nichtBestaetigt">
+        Zum Schreiben brauchst du ein Konto mit bestätigtem Ort.
+      </div>
+
+      <section aria-live="polite">
+        <p class="text-body-secondary" x-show="zustand === 'laedt'">Gespräche werden geladen …</p>
+
+        <div class="alert alert-danger" role="alert" x-show="zustand === 'fehler'">
+          <p class="mb-1" x-text="fehlerText"></p>
+          <p class="small mb-2" x-text="fehlerCode ? 'Technischer Code: ' + fehlerCode : ''"></p>
+          <button type="button" class="btn btn-outline-danger" @click="erneutVersuchen()">Erneut versuchen</button>
+        </div>
+
+        <div class="alert alert-secondary" role="status" x-show="zustand === 'leer'">
+          <p class="mb-2">Hier sind noch keine Anfragen oder Gespräche.</p>
+          <a class="btn btn-outline-secondary" href="/">Zurück zur Nachbarschaft</a>
+        </div>
+
+        <div x-show="zustand === 'gefuellt'">
+          <div class="row g-3">
+            <div class="col-12 col-lg-5">
+              <section class="mb-3">
+                <h2 class="h5">Anfragen</h2>
+                <p class="text-body-secondary" x-show="eingehend.length === 0 && ausgehend.length === 0">
+                  Keine offenen Anfragen.
+                </p>
+
+                <div x-show="eingehend.length > 0">
+                  <h3 class="h6">Eingehend</h3>
+                  <ul class="list-group mb-2">
+                    <template x-for="a in eingehend" :key="a.kontaktanfrageId">
+                      <li class="list-group-item">
+                        <div class="d-flex flex-wrap gap-2 small text-body-secondary">
+                          <span x-text="a.gegenueberAnzeigename || 'Unbekannt'"></span>
+                          <span x-text="zeitText(a.erstelltAm)"></span>
+                        </div>
+                        <div class="small" x-show="a.bezugBeitragId">
+                          <a :href="'/beitrag.html?id=' + encodeURIComponent(a.bezugBeitragId)">Zum Aushang</a>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                          <button type="button" class="btn btn-primary btn-sm"
+                                  :disabled="laeuft" @click="annehmen(a)">Annehmen</button>
+                          <button type="button" class="btn btn-outline-secondary btn-sm"
+                                  :disabled="laeuft" @click="ablehnen(a)">Ablehnen</button>
+                        </div>
+                      </li>
+                    </template>
+                  </ul>
+                </div>
+
+                <div x-show="ausgehend.length > 0">
+                  <h3 class="h6">Ausgehend</h3>
+                  <ul class="list-group">
+                    <template x-for="a in ausgehend" :key="a.kontaktanfrageId">
+                      <li class="list-group-item">
+                        <div class="d-flex flex-wrap gap-2 small text-body-secondary">
+                          <span x-text="a.gegenueberAnzeigename || 'Unbekannt'"></span>
+                          <span x-text="zeitText(a.erstelltAm)"></span>
+                        </div>
+                        <div class="small" x-show="a.bezugBeitragId">
+                          <a :href="'/beitrag.html?id=' + encodeURIComponent(a.bezugBeitragId)">Zum Aushang</a>
+                        </div>
+                        <div class="mt-2">
+                          <button type="button" class="btn btn-outline-secondary btn-sm"
+                                  :disabled="laeuft" @click="zurueckziehen(a)">Zurückziehen</button>
+                        </div>
+                      </li>
+                    </template>
+                  </ul>
+                </div>
+              </section>
+
+              <section class="mb-3">
+                <h2 class="h5">Gespräche</h2>
+                <p class="text-body-secondary" x-show="gespraeche.length === 0">
+                  Noch keine Gespräche.
+                </p>
+                <ul class="list-group" x-show="gespraeche.length > 0">
+                  <template x-for="g in gespraeche" :key="g.gespraechId">
+                    <li class="list-group-item">
+                      <div class="d-flex flex-wrap gap-2 small text-body-secondary">
+                        <span x-text="g.gegenueberAnzeigename || 'Unbekannt'"></span>
+                        <span x-text="zeitText(g.erstelltAm)"></span>
+                        <span x-text="'Letzte Nachricht: ' + g.letzteSequenz"></span>
+                      </div>
+                      <div class="mt-2">
+                        <button type="button" class="btn btn-outline-primary btn-sm"
+                                @click="gespraechOeffnen(g)">Öffnen</button>
+                      </div>
+                    </li>
+                  </template>
+                </ul>
+              </section>
+            </div>
+
+            <div class="col-12 col-lg-7">
+              <section class="card" x-show="offenesGespraech">
+                <div class="card-body">
+                  <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <h2 class="h5 mb-0"
+                        x-text="offenesGespraech ? 'Gespräch mit ' + (offenesGespraech.gegenueberAnzeigename || 'Unbekannt') : ''"></h2>
+                    <button type="button" class="btn btn-outline-secondary btn-sm ms-auto"
+                            :disabled="laeuft" @click="gespraechBeenden()">Gespräch beenden</button>
+                  </div>
+
+                  <p class="text-body-secondary" x-show="verlaufLaedt">Verlauf wird geladen …</p>
+
+                  <ul class="list-group mb-3" x-show="!verlaufLaedt">
+                    <template x-for="n in nachrichten" :key="n.nachrichtId">
+                      <li class="list-group-item">
+                        <div class="d-flex flex-wrap gap-2 small text-body-secondary">
+                          <span x-text="absenderName(n)"></span>
+                          <span x-text="zeitText(n.gesendetAm)"></span>
+                          <span x-show="n.bearbeitetAm">bearbeitet</span>
+                        </div>
+                        <p class="mb-0 beitrag-text" x-show="!istGeloescht(n)" x-text="n.text"></p>
+                        <p class="mb-0 text-body-secondary fst-italic" x-show="istGeloescht(n)">
+                          Diese Nachricht wurde gelöscht.
+                        </p>
+                        <div class="mt-1" x-show="istEigene(n) && !istGeloescht(n)">
+                          <button type="button" class="btn btn-link btn-sm p-0"
+                                  :disabled="laeuft" @click="nachrichtLoeschen(n)">Löschen</button>
+                        </div>
+                      </li>
+                    </template>
+                  </ul>
+
+                  <div class="mb-2">
+                    <label class="form-label" for="nachricht-text">Deine Nachricht</label>
+                    <textarea id="nachricht-text" class="form-control" rows="3" minlength="10" maxlength="2000"
+                              x-model="nachrichtText" :disabled="laeuft"></textarea>
+                  </div>
+                  <p class="small text-body-secondary mb-2">
+                    Empfängerkreis: <strong x-text="empfaengerkreisText()"></strong>
+                  </p>
+                  <button type="button" class="btn btn-primary"
+                          :disabled="laeuft" @click="nachrichtSenden()">Senden</button>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <div class="alert alert-success mt-3" role="status" x-show="meldung">
+            <p class="mb-0" x-text="meldung"></p>
+          </div>
+          <div class="alert alert-danger mt-3" role="alert" x-show="aktionsFehlerText">
+            <p class="mb-1" x-text="aktionsFehlerText"></p>
+            <p class="small mb-0" x-text="aktionsFehlerCode ? 'Technischer Code: ' + aktionsFehlerCode : ''"></p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-top py-3">
+      <div class="container small text-body-secondary">Gespräche</div>
+    </footer>
+  </div>
+
+  <script src="/app.js" defer></script>
+  <script src="/gespraeche.js" defer></script>
+  <script src="/lib/bootstrap/bootstrap.bundle.min.js" defer></script>
+  <script src="/lib/alpinejs/alpine.min.js" defer></script>
+</body>
+</html>

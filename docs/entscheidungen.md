@@ -589,3 +589,46 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
   bestehenden Antwortfeld ohne Nutzen); ein zweiter Weg unter `/api/mys/v1/sitzungen` (so die
   Vorschlagszeilen in `docs/01-mys-schnittstelle.md` § 2 — maßgeblich sind die gebauten Wege unter
   `/api/mys/v1/konto`; die Datei bleibt hier unverändert).
+
+## 27.12.2026 · E-MYS-65 · A8 Gespräche bauen (M23, M27; A8): Adressierung der Kontaktanfrage, Anzeige des Gegenübers, Hauptaktion in A3
+
+- **Frage:** Wie wird der private Kontaktweg (M23) in der Oberfläche bedient, wenn der Beitragsverlauf
+  bewusst **keine** Konto-Kennung trägt (E-MYS-55) und die Oberfläche deshalb den Empfänger nicht
+  kennt? Wie sieht der Empfänger, wer anfragt? Und welche der beiden abgeschalteten Aktionen in A3
+  („Ich helfe", „Privater Kontakt") wird bedienbar?
+- **Wahl:**
+  1. **Adressierung über den Bezug:** `POST /api/mys/v1/kontaktanfragen` bleibt der **einzige** Weg.
+     Fehlt `anKontoId` und ist `bezugBeitragId` gesetzt, ermittelt der **Dienst** den Empfänger:
+     Verfasser des Beitrags (`BeitragRepository.LesenAsync` → `VerfasserKontoId`). Fehlt der Beitrag
+     oder sein Verfasser → `404`; ist der Verfasser der Aufrufer selbst → `400`. Die Oberfläche sendet
+     **keine** Konto-Kennung und **keinen** freien Text (`hinweis` bleibt leer, M23/`datastructure.md`
+     § 37).
+  2. **Anzeige des Gegenübers:** `GET /api/mys/v1/kontaktanfragen` und `GET /api/mys/v1/gespraeche`
+     liefern zusätzlich `gegenueberAnzeigename` (Anzeigename der anderen Seite; `null`, wenn nicht
+     ermittelbar). Keine Kennung der anderen Seite, kein zweiter Endpunkt, kein Feld umbenannt.
+  3. **Hauptaktion in A3:** Von den beiden abgeschalteten Aktionen wird genau **eine** gezeigt und
+     bedienbar: bei Art „Gesuch" „Ich helfe", bei allen anderen Arten „Privater Kontakt". Beide senden
+     dieselbe Kontaktanfrage mit `bezugBeitragId` und ohne Text. „Ich mache mit", „Beitritt",
+     „Melden"/„Blockieren", „Danke" und „Bearbeiten"/„Löschen" bleiben sichtbar-abgeschaltet mit
+     „folgt" (`uistructure.md` § 5.4).
+  4. **Gruppenraum:** A8 zeigt in diesem Schritt nur Einzelgespräche; der Gruppenraum gehört zur
+     Initiative (M33, A10) und wird dort gebaut.
+- **Begründung:** Der Beitragsverlauf darf keine Konto-Kennung ausliefern (E-MYS-55, V4,
+  NFA-08); die Ableitung im Dienst hält die Rechteprüfung dort, wo sie hingehört (V2, V4), und der
+  Browser bleibt ohne Kennungen. Der Anzeigename der anderen Seite ist öffentlich (er steht an jedem
+  öffentlichen Aushang) und macht „Eine Anfrage zeigt Absender und Bezug" (M23) überhaupt erst
+  bedienbar; die Alternative wäre eine unbrauchbare Zeile mit einer rohen Kennung. Eine einzige
+  Hauptaktion je Aushang hält `uistructure.md` § 2.3 ein.
+- **Verworfen:** `konto_id` in den Beitragsverlauf aufnehmen (widerspricht E-MYS-55, gibt Kennungen an
+  Gäste); ein zweiter Weg `/beitraege/{id}/kontakt` (zweiter Schreibweg für denselben Vorgang, V3);
+  ein Textfeld in der Anfrage (widerspricht M23 und `datastructure.md` § 37); beide Aktionen
+  gleichzeitig zeigen (widerspricht § 2.3); „Privater Kontakt" ganz entfernen (der Weg fehlte dann bei
+  allen Arten außer „Gesuch"); nur die Konto-Kennung des Gegenübers anzeigen (unbrauchbar und gibt
+  Kennungen preis); je Zeile ein zweiter Aufruf aus dem Browser zum Auflösen des Namens (mehr Wege,
+  mehr Last, kein Gewinn).
+- **Wirkung:** Beispiel: A liest B's Gesuch, tippt „Ich helfe"; B sieht unter A8 die offene Anfrage mit
+  A's Anzeigename und dem Verweis auf den Aushang, nimmt an; beide schreiben im Einzelgespräch, A's
+  Nachricht erscheint bei B ohne Neuladen erst nach dem Abgleich (Echtzeit folgt in WP-06a).
+  Gegenbeispiel: A tippt „Ich helfe" auf einem **eigenen** Aushang → `400`, keine Anfrage; eine
+  abgelehnte Anfrage erzeugt **kein** Gespräch und keine erneute Anfrage ohne Freigabe; ein bekannter
+  Verweis auf ein fremdes Gespräch → `403`/`404` (M27).

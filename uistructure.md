@@ -29,7 +29,7 @@
 | **Nachbarschaftshilfe** | „Ich suche“ oder „Ich biete“ wählen; offene Gesuche zuerst | A2 mit Filter, kein zweiter Bestand |
 | **Gemeinsam aktiv** | „Wer hat Lust auf …?“ veröffentlichen, Initiativen entdecken oder fortsetzen | A2 mit Filter, A10 |
 | **Veranstaltungen** | Heute, Wochenende oder Zeitraum wählen; kostenlose Angebote finden | A11 |
-| **Gespräche** | Anfragen beantworten und Absprachen wiederfinden | A8 |
+| **Gespräche** | Anfragen beantworten und Absprachen wiederfinden | A8, `/gespraeche.html` |
 
 Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhalten. Gespräche gehören zum Konto. Ein gemeinsamer Knopf **„Schreiben“** öffnet A4 mit passender Vorauswahl.
 
@@ -75,7 +75,7 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 | **A5 Fremder Ort** | hineinschauen, deutlich sichtbar als Gast | 1 | M10, M11, M16 | M48 |
 | **A6 Mein Konto** | Anzeigename, Ort, Erscheinungsbild, Abmelden, Löschung (Detail in § 7) | 1 | M02–M04, M15, M19 | M45, M48 |
 | **A7 Thema** | Bündel zu einem Anliegen; Stufe 1 als Zuordnung am Beitrag | 1 (leicht), 2 (voll) | M14 | M48 |
-| **A8 Gespräche** | Anfragen, Einzelgespräche und Gruppen mit klarer Anzeige des Empfängerkreises | 1 | M23, M25–M27, M43–M45 | M43, M44, M45, M48 |
+| **A8 Gespräche** | Anfragen, Einzelgespräche und Gruppen mit klarer Anzeige des Empfängerkreises (Detail in § 13) | 1 | M23, M25–M27, M43–M45 | M43, M44, M45, M48 |
 | **A9 Moderation** | vertraulicher Meldeeingang, Entscheidung und Begründung; nur Berechtigte | 1 | M25–M27 | M45, M48 |
 | **A10 Initiative** | öffentliche Einladung und Ergebnis; getrennt davon interne Absprachen und Terminwahl | 1 | M32–M37, M43–M45 | M43, M44, M45, M48 |
 | **A11 Kalender** | Termine als Tagesliste, keine komplizierte Monatsansicht auf dem Telefon | 1 | M17, M35, M43, M44 | M43, M44, M48 |
@@ -180,15 +180,15 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 |---|---|---|
 | 1 | Beitrag lesen | Art, Zeit, Anzeigename, Text, Ort, Herkunft, Bearbeitungshinweis |
 | 2 | „Antworten“ | Öffentliche Antwort; Antwort auf Antwort möglich; chronologisch (M08) |
-| 3 | Hauptaktion | „Ich helfe“ sendet Kontaktanfrage nach M23; „Ich mache mit“ ist Zusage, kein Beitritt (M32, M34) |
-| 4 | „Beitritt“ (nur Initiative) | Beitritt zur Initiative; Zusage ist kein Beitritt (M33) |
-| 5 | „Privater Kontakt“ | Kontaktanfrage nach M23; erst nach Annahme schreiben |
+| 3 | Hauptaktion | Bei Art „Gesuch“ „Ich helfe“, bei allen anderen Arten „Privater Kontakt“; sendet `POST /api/mys/v1/kontaktanfragen` mit `bezugBeitragId` und ohne `anKontoId` und ohne Text (M23, E-MYS-65); „Ich mache mit“ bleibt sichtbar-abgeschaltet mit „folgt“ (M32, M34) |
+| 4 | „Beitritt“ (nur Initiative) | Beitritt zur Initiative; Zusage ist kein Beitritt (M33); sichtbar-abgeschaltet mit „folgt“ |
+| 5 | „Privater Kontakt“ | Bei allen Arten außer „Gesuch“ bedienbar; sendet `POST /api/mys/v1/kontaktanfragen` mit `bezugBeitragId` und ohne `anKontoId` und ohne Text (M23, E-MYS-65); erst nach Annahme schreiben |
 | 6 | „Weiterempfehlen“ | Kopiert nur den öffentlichen Verweis |
 | 7 | „Danke“ | Persönliche Rückmeldung ohne öffentlichen Zähler |
 | 8 | „Melden“ / „Blockieren“ | Vertrauliche Meldung; Blockieren wirkt sofort (M25) |
 | 9 | „Bearbeiten“ / „Löschen“ | Nur eigener Beitrag; Löschen entfernt Text und Verfasserzuordnung (M09, ZM5) |
 
-Bis zu ihren Paketen erscheinen die schreibenden Aktionen aus dieser Tabelle (3–5, 7–9) sichtbar, aber abgeschaltet mit dem Zusatz „folgt“ — ohne Ziel und ohne Aufruf; bedienbar sind „Antworten“ (2) und „Weiterempfehlen“ (6).
+Bedienbar sind „Antworten“ (2), „Ich helfe“ (3, **nur** bei Art „Gesuch“), „Privater Kontakt“ (5) und „Weiterempfehlen“ (6). „Ich mache mit“ (3), „Beitritt“ (4), „Danke“ (7), „Melden“/„Blockieren“ (8) sowie „Bearbeiten“/„Löschen“ (9) erscheinen bis zu ihren Paketen sichtbar, aber abgeschaltet mit dem Zusatz „folgt“ — ohne Ziel und ohne Aufruf.
 
 ### 5.5 Datenbindungen
 
@@ -503,3 +503,74 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 - Nichts nur bei Mausberührung sichtbar; Statusmeldungen (Erfolg, Fehler) auch für Tastatur und Screenreader verständlich angekündigt.
 - Bei 320 Pixeln kein horizontales Rollen; bei geöffneter Bildschirmtastatur bleiben Eingabe und Senden erreichbar.
 - **M48 Fremdeinbau:** A4 setzt keinen Quelltext des Wirts voraus und keine fremden Speicher voraus.
+
+## 13. A8 Gespräche — Detail
+
+### 13.1 Zweck und Zugriff
+
+- **Zweck:** offene Kontaktanfragen beantworten und eigene Einzelgespräche führen — mit klarer Anzeige des Empfängerkreises und ohne freien Text vor der Annahme (M23, M27; E-MYS-65).
+- **Zugriff:** Gast hat keinen Zugriff auf A8; beim Lesen öffentlicher Aushänge besteht kein Zwang zu Konto oder Installation. Nachbar mit bestätigter Ortszugehörigkeit sieht nur die eigenen Anfragen und Gespräche. Ein bekannter Verweis öffnet kein fremdes Gespräch (M27); der Dienst prüft bei jedem Zugriff (V4).
+- **Bindung:** Die Ansicht bindet an die vorhandenen Endpunkte unter `/api/mys/v1` (`kontaktanfragen`, `gespraeche`, `nachrichten`) und an die Sitzung als httpOnly-Cookie `mys_sitzung` (E-MYS-06, E-MYS-27, E-MYS-65). Kein neuer Endpunkt, kein Feld umbenannt.
+
+### 13.2 Skizze für schmale Bildschirme (320–430 CSS-Pixel)
+
+1. **Kopf:** „Gespräche“ · Ort („Orsbeck“) · Zustand (mys/RWI) · Rückweg zur Nachbarschaft (`/`).
+2. **Bereich „Anfragen“:** eingehende offene Anfragen mit Anzeigename des Absenders, Bezug als bedienbarer Verweis auf `/beitrag.html?id=<beitrag_id>`, Zeitpunkt, Knöpfe „Annehmen“ und „Ablehnen“; ausgehende offene Anfragen mit Anzeigename des Empfängers und Knopf „Zurückziehen“. Kein Textfeld in der Anfrage (M23).
+3. **Bereich „Gespräche“:** eigene aktive Gespräche mit Anzeigename des Gegenübers, Zeitpunkt und letzter Sequenz, Knopf „Öffnen“.
+4. **Geöffnetes Gespräch:** chronologischer Verlauf (Anzeigename, Zeit, Text; gelöschte Nachricht als neutraler Platzhalter ohne Text „Diese Nachricht wurde gelöscht.“; bearbeitete Nachricht gekennzeichnet), Eingabefeld (10–2.000 Zeichen) mit sichtbarem Empfängerkreis „Nur für dich und <Anzeigename>“ (§ 2.3), Knopf „Senden“, „Gespräch beenden“ und „Löschen“ an der eigenen Nachricht.
+5. **Meldungen:** Erfolg, Fehler und Hinweis in einfacher Sprache, technischer Code klein darunter (M16).
+
+### 13.3 Unterschiede am Rechner
+
+- Zweispaltig: links Anfragen und Gespräche, rechts der Verlauf des geöffneten Gesprächs.
+- Der Ort im Kopf bleibt sichtbar; der Rückweg zur Nachbarschaft bleibt in einem Griff.
+- Die Liste bleibt chronologisch; die Leseposition springt beim Öffnen eines Gesprächs nicht.
+
+### 13.4 Reihenfolge und Aktionen
+
+| Reihenfolge | Aktion | Wirkung |
+|---|---|---|
+| 1 | „Annehmen“ (eingehende Anfrage) | `POST /api/mys/v1/kontaktanfragen/{id}/annehmen`; `200` mit `gespraechId`; das Gespräch erscheint in „Gespräche“ |
+| 2 | „Ablehnen“ (eingehende Anfrage) | `POST /api/mys/v1/kontaktanfragen/{id}/ablehnen`; `200`; kein Gespräch |
+| 3 | „Zurückziehen“ (ausgehende Anfrage) | `POST /api/mys/v1/kontaktanfragen/{id}/zurueckziehen`; `200` |
+| 4 | „Öffnen“ (Gespräch) | Verlauf über `GET /api/mys/v1/gespraeche/{id}/nachrichten` laden |
+| 5 | „Senden“ | `POST /api/mys/v1/gespraeche/{id}/nachrichten` mit `text` und `idempotenz_schluessel`; `201` mit `sequenz`; Verlauf neu lesen |
+| 6 | „Löschen“ (eigene Nachricht) | `DELETE /api/mys/v1/nachrichten/{id}`; `204`; Platzhalter ohne Text, Sequenz bleibt |
+| 7 | „Gespräch beenden“ | `POST /api/mys/v1/gespraeche/{id}/beenden`; `200`; Zugriff endet sofort |
+
+### 13.5 Datenbindungen
+
+- **Zustand im Kopf:** `GET /api/mys/v1/meta` (M01) — mys und RWI erreichbar; Hinweis bei RWI-Ausfall.
+- **Eigenes Konto:** `GET /api/mys/v1/konto` (E-MYS-56) — Anzeigename, Heim-Ort und Ortszugehörigkeits-Zustand; die Vorprüfung dient nur der Anzeige, geprüft wird im Dienst (V4).
+- **Eigene Kontaktanfragen:** `GET /api/mys/v1/kontaktanfragen`; Antwortliste mit `kontaktanfrageId`, `vonKontoId`, `anKontoId`, `bezugBeitragId`, `zustand`, `erstelltAm`, `beantwortetAm`, `beendetAm`, `hinweis` und zusätzlich `gegenueberAnzeigename` (Anzeigename der anderen Seite, `null`, wenn nicht ermittelbar; E-MYS-65). Eingehend/ausgehend wird aus `anKontoId` gegen die eigene Konto-Kennung abgeleitet; keine Konto-Kennung der anderen Seite wird angezeigt (V4).
+- **Eigene Gespräche:** `GET /api/mys/v1/gespraeche`; Antwortliste mit `gespraechId`, `art`, `kontaktanfrageId`, `erstelltAm`, `letzteSequenz` und zusätzlich `gegenueberAnzeigename` (E-MYS-65).
+- **Nachrichtenverlauf:** `GET /api/mys/v1/gespraeche/{id}/nachrichten`; Liste mit `nachrichtId`, `gespraechId`, `absenderKontoId`, `text`, `gesendetAm`, `bearbeitetAm`, `geloeschtAm`, `zustand`, `sequenz`; gelöschte oder ausgeblendete Nachrichten als Platzhalter ohne Text, Sequenz bleibt.
+- **Nachricht senden:** `POST /api/mys/v1/gespraeche/{id}/nachrichten` mit `text` (10–2.000 Zeichen) und `idempotenz_schluessel`. Der Schlüssel entsteht je Sendeversuch im Browser (`crypto.randomUUID()`, Rückfall über `crypto.getRandomValues`), bleibt bei Netzfehler derselbe, wird nach Erfolg verworfen und nie im `localStorage` gehalten (E-MYS-60).
+- **Nachricht löschen:** `DELETE /api/mys/v1/nachrichten/{id}`; `204`; Platzhalter ohne Text, Sequenz bleibt.
+- **Gespräch beenden:** `POST /api/mys/v1/gespraeche/{id}/beenden`; `200`; Zugriff endet sofort.
+- **Keine Fachlogik im Browser:** Rechte, Sichtbarkeit und Empfängerkreis prüft der Dienst (U2, V4).
+
+### 13.6 Rechte und Sichtbarkeit
+
+- Gast: kein Zugriff auf A8; öffentliche Aushänge bleiben ohne Konto lesbar.
+- Nachbar mit bestätigter Ortszugehörigkeit: eigene Anfragen und Gespräche; ein bekannter Verweis öffnet kein fremdes Gespräch (M27).
+- Sichtbar: Empfängerkreis „Nur für dich und <Anzeigename>“ vor dem Senden, Ort im Kopf, Zustand (mys/RWI).
+- Nicht sichtbar: fremde Kennung, Lesebestätigung, „schreibt gerade“, „zuletzt online“ (U8, M19).
+
+### 13.7 Zustände
+
+| Zustand | Anzeige | Verhalten |
+|---|---|---|
+| **Leer** | „Hier sind noch keine Anfragen oder Gespräche.“ | „Zurück zur Nachbarschaft“ anbieten |
+| **Lädt** | Ruhiger Platzhalter („Gespräche werden geladen …“) | Kein leerer Bildschirm; Knöpfe gesperrt, bis Antwort da ist |
+| **Fehler** | Satz in einfacher Sprache mit Vorschlag; technischer Code klein darunter (M16) | „Erneut versuchen“; bei `401` Weiterleitung zu A1 |
+| **Gefüllt** | Anfragen, Gespräche, geöffneter Verlauf, Eingabefeld | Nach Erfolg klare Rückmeldung; Verlauf neu lesen |
+| **Nicht erlaubt (`403` `nicht_bestaetigt`)** | Hinweis „Zum Schreiben brauchst du ein Konto mit bestätigtem Ort.“ | Kein Aufruf, keine Ausnahme in der Konsole |
+
+### 13.8 Tastatur, Fokus, Kontrast, Sichtbarkeit
+
+- Ohne Maus bedienbar; Tab-Reihenfolge: Kopf → Anfragen → Gespräche → Verlauf → Eingabefeld → „Senden“ → „Gespräch beenden“.
+- Fokus deutlich sichtbar; Ziele ≥ 44 px; Grundschrift ≥ 16 px; Kontrast WCAG AA.
+- Nichts nur bei Mausberührung sichtbar; Statusmeldungen (Erfolg, Fehler) auch für Tastatur und Screenreader verständlich angekündigt.
+- Bei 320 Pixeln kein horizontales Rollen; bei geöffneter Bildschirmtastatur bleiben Eingabe und Senden erreichbar.
+- **M48 Fremdeinbau:** A8 setzt keinen Quelltext des Wirts voraus und keine fremden Speicher voraus.

@@ -223,3 +223,56 @@ Rückmeldung des Agenten in `BERICHT.md`; hier steht, was Hermes **selbst** nach
   und Korrekturweg: E-MYS-64, Auftrag MYS-06-13.
 - **Offen (kein Mangel):** Sichtprüfung im Browser (320–430 CSS-Pixel, Bildschirmtastatur, Hell/Dunkel)
   bleibt für WP-06e (`plans/06-echtzeit-pwa.md`, T-06).
+
+## MYS-06-13 · Gezieltes Abmelden eines Geräts in A6 (Korrektur aus MYS-06-12) — abgenommen am 27.12.2026
+
+- **Kopfzeilen:** `AUFTRAG.md` und `BERICHT.md` trugen dieselbe Kennung MYS-06-13; Bericht `FERTIG`,
+  blockierende Frage „keine".
+- **Änderungsumfang:** `find -newermt '-4 hours'` über den Baum zeigt für diesen Lauf genau
+  `uistructure.md` (01:53), `src/Mys.Web/KontoEndpunkte.cs` (01:53), `src/Mys.Web/wwwroot/konto.js`
+  (01:53) und `tests/Mys.Tests/OberflaecheTests.cs` (01:57) — genau die erlaubte Liste; die Einträge
+  um 01:52 (`AUFTRAG.md`, `docs/entscheidungen.md`, `docs/wp-06-pruefprotokoll.md`) stammen von Hermes.
+  `datastructure.md`, `README.md`, `abbildung-rwi.md`, `docs/01-mys-schnittstelle.md` und
+  `docs/wp-06-pruefprotokoll.md` blieben in diesem Lauf unberührt.
+- **Bau:** `dotnet build Mys.slnx` — 0 Warnungen, 0 Fehler (18,3 s), selbst ausgeführt.
+- **Prüflauf:** `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank (Container `mys-mys-db-1`,
+  Port 5435, Passwort vorher per `ALTER USER` selbst gesetzt) — **310 gesamt, 310 erfolgreich,
+  0 fehlgeschlagen, 0 übersprungen** (3m 12s). Der Bericht nennt genau diese Zahlen; gegenüber dem
+  vorigen Stand (309) kam **eine** Prüfung hinzu
+  (`SitzungAbmeldenOhneSitzungIst401UndKontoJsNutzenNeuenWeg`).
+- **Gegenprobe Endpunkt:** `KontoEndpunkte.cs` Zeile 83–84 hängt
+  `gruppe.MapDelete("/sitzungen/{sitzungId:guid}", SitzungAbmeldenAsync)` mit `SitzungFilter` in die
+  Gruppe `/api/mys/v1/konto`; ohne Sitzung → `401`. `SitzungAbmeldenAsync` lädt
+  `ListeJeKontoAsync(kontext.Konto.KontoId)`; ist die Kennung nicht darunter → `404`
+  `sitzung_nicht_gefunden` mit dem Text „Die Sitzung besteht nicht oder gehoert nicht zu diesem Konto."
+  — eine fremde, geratene Kennung widerruft damit **nichts** und verrät nichts über fremde Konten (V4).
+- **Gegenprobe Widerruf:** `KontoAblaeufe.AbmeldenAsync(sitzungId)` ruft
+  `SitzungRepository.WiderrufenAsync(sitzungId, „abgemeldet")`, das genau eine Zeile setzt
+  (`WHERE sitzung_id = @SitzungId AND widerrufen_am IS NULL`); andere Sitzungen desselben Kontos
+  bleiben unberührt. Ein zweites Abmelden derselben Sitzung trifft keine offene Zeile mehr →
+  `AbmeldenAsync` liefert `false` → `404` mit „Die Sitzung ist bereits beendet oder besteht nicht
+  mehr." (kein `500`). War es die eigene Sitzung, wird zusätzlich `SitzungCookie.Loesche` gerufen;
+  sonst bleibt das Cookie des Bedieners gültig.
+- **Gegenprobe Browser:** `konto.js` `sitzungAbmelden(s)` sendet
+  `DELETE Mys.API_BASIS + '/konto/sitzungen/' + encodeURIComponent(s.sitzungId)`; `204` → Liste neu
+  laden und „Die Sitzung ist beendet."; `401` → Weiterleitung nach A1; `404` → Satz mit technischem
+  Code `404`; Netzfehler → Satz mit Code `netz`. `abmelden()` bleibt auf `POST /konto/abmeldung`,
+  `alleSitzungenAbmelden()` auf `POST /konto/abmeldung/alle`. Kein `http://`/`https://`, kein
+  `innerHTML` (die Sammelprüfung `AusgelieferteDateienTragenKeineAdresseUndKeineBetreiberangabe`
+  läuft über `konto.js` und bleibt grün).
+- **Gegenprobe Unterlagen:** `uistructure.md` § 7.5 trägt die neue Zeile „**Sitzung abmelden (je
+  Gerät):** `DELETE /api/mys/v1/konto/sitzungen/{sitzungId}` … (`[ENT]`, E-MYS-64)"; § 7.2, § 7.4
+  (Zeile 6 unverändert „Diese Sitzung wird beendet"), § 7.7 und § 10 (UI-09 unverändert `[ENT]`) sind
+  unberührt; `KontoEndpunkte.cs` hat keinen Weg verloren (`/abmeldung`, `/abmeldung/alle`,
+  `/sitzungen`, `/konto` unverändert vorhanden).
+- **Mangel (Nachbesserung, gebündelt in MYS-06-14):** Die Abnahmetabelle des Auftrags verlangt zu
+  jedem Fall **Beispiel und Gegenbeispiel mit echter Sitzung** (eigene Sitzung → `204` mit
+  Cookie-Löschung und folgendem `GET /konto` → `401`; Sitzung eines zweiten Geräts desselben Kontos →
+  `204`, eigene Sitzung bleibt gültig; Sitzung eines fremden Kontos → `404` und unverändert; dieselbe
+  Sitzung zweimal → `404`). Der Bericht nennt diese vier Fälle selbst als „noch nicht geprüft";
+  umgesetzt sind nur der `401`-Fall ohne Sitzung und der Inhalt von `konto.js`. Geprüft ist der Weg
+  damit nur lesend, nicht im Ablauf. Muster für die fehlenden Fälle steht bereit in
+  `tests/Mys.Tests/KontoEndpunkteTests.cs` (`RegistriereUeberEndpunktAsync`, `MeldeAnAsync`,
+  `MitCookie`, `AbmeldenEinerSitzungLaesstAndereGueltig`).
+- **Offen (kein Mangel):** Sichtprüfung im Browser (320–430 CSS-Pixel, Bildschirmtastatur, Hell/Dunkel)
+  bleibt für WP-06e (`plans/06-echtzeit-pwa.md`, T-06).

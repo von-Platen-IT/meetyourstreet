@@ -19,14 +19,16 @@ public sealed record KontaktanfrageEintragAntwort(
     DateTimeOffset ErstelltAm,
     DateTimeOffset? BeantwortetAm,
     DateTimeOffset? BeendetAm,
-    string? Hinweis);
+    string? Hinweis,
+    string? GegenueberAnzeigename);
 
 public sealed record GespraechAntwort(
     Guid GespraechId,
     string Art,
     Guid? KontaktanfrageId,
     DateTimeOffset ErstelltAm,
-    int LetzteSequenz);
+    int LetzteSequenz,
+    string? GegenueberAnzeigename);
 
 public sealed record NachrichtSendenAnfrage(string? Text, string? IdempotenzSchluessel);
 
@@ -105,14 +107,35 @@ public static class KontaktEndpunkte
                     "Kontakt anfragen erfordert eine bestaetigte Ortszugehoerigkeit.");
             }
 
-            if (anfrage.AnKontoId is null || anfrage.AnKontoId == Guid.Empty)
+            Guid? anKontoId = anfrage.AnKontoId;
+            if (anKontoId is null || anKontoId == Guid.Empty)
             {
-                return ProblemHelfer.Fehler(
-                    http, 400, "eingabe", "Ungueltige Eingabe",
-                    "Das Empfaenger-Konto fehlt.");
+                if (anfrage.BezugBeitragId is null || anfrage.BezugBeitragId == Guid.Empty)
+                {
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "Das Empfaenger-Konto fehlt.");
+                }
+
+                var beitrag = await new BeitragRepository(db).LesenAsync(anfrage.BezugBeitragId.Value);
+                if (beitrag?.VerfasserKontoId is null)
+                {
+                    return ProblemHelfer.Fehler(
+                        http, 404, "konto_nicht_gefunden", "Konto nicht gefunden",
+                        "Das Empfaenger-Konto besteht nicht.");
+                }
+
+                if (beitrag.VerfasserKontoId.Value == kontext.Konto.KontoId)
+                {
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "Zu einem eigenen Aushang ist keine Kontaktanfrage noetig.");
+                }
+
+                anKontoId = beitrag.VerfasserKontoId.Value;
             }
 
-            var empfaenger = await new KontoRepository(db).LadenAsync(anfrage.AnKontoId.Value);
+            var empfaenger = await new KontoRepository(db).LadenAsync(anKontoId.Value);
             if (empfaenger is null)
             {
                 return ProblemHelfer.Fehler(
@@ -122,7 +145,7 @@ public static class KontaktEndpunkte
 
             var ablaeufe = KontaktAblaeufeAus(db);
             var ergebnis = await ablaeufe.StellenAsync(
-                kontext.Konto.KontoId, anfrage.AnKontoId.Value, anfrage.BezugBeitragId, anfrage.Hinweis);
+                kontext.Konto.KontoId, anKontoId.Value, anfrage.BezugBeitragId, null);
             return ergebnis.Status switch
             {
                 KontaktAblaufStatus.Erfolg => Results.Json(
@@ -250,8 +273,17 @@ public static class KontaktEndpunkte
                     "Eigene Kontaktanfragen erfordern eine bestaetigte Ortszugehoerigkeit.");
             }
 
+            var konten = new KontoRepository(db);
             var liste = await new KontaktanfrageRepository(db).EigeneOffeneAsync(kontext.Konto.KontoId);
-            return Results.Ok(liste.Select(Mappe).ToList());
+            var antworten = new List<KontaktanfrageEintragAntwort>();
+            foreach (var a in liste)
+            {
+                var andereId = a.VonKontoId == kontext.Konto.KontoId ? a.AnKontoId : a.VonKontoId;
+                var andere = await konten.LadenAsync(andereId);
+                antworten.Add(Mappe(a, andere?.Anzeigename));
+            }
+
+            return Results.Ok(antworten);
         });
     }
 
@@ -270,9 +302,31 @@ public static class KontaktEndpunkte
                     "Eigene Gespraeche erfordern eine bestaetigte Ortszugehoerigkeit.");
             }
 
+            var konten = new KontoRepository(db);
+            var anfragen = new KontaktanfrageRepository(db);
             var liste = await new GespraechRepository(db).EigeneAktiveAsync(kontext.Konto.KontoId);
-            return Results.Ok(liste.Select(g => new GespraechAntwort(
-                g.GespraechId, g.Art, g.KontaktanfrageId, g.ErstelltAm, g.LetzteSequenz)).ToList());
+            var antworten = new List<GespraechAntwort>();
+            foreach (var g in liste)
+            {
+                string? gegenueber = null;
+                if (g.KontaktanfrageId is not null)
+                {
+                    var anfrage = await anfragen.LesenAsync(g.KontaktanfrageId.Value);
+                    if (anfrage is not null)
+                    {
+                        var andereId = anfrage.VonKontoId == kontext.Konto.KontoId
+                            ? anfrage.AnKontoId
+                            : anfrage.VonKontoId;
+                        var andere = await konten.LadenAsync(andereId);
+                        gegenueber = andere?.Anzeigename;
+                    }
+                }
+
+                antworten.Add(new GespraechAntwort(
+                    g.GespraechId, g.Art, g.KontaktanfrageId, g.ErstelltAm, g.LetzteSequenz, gegenueber));
+            }
+
+            return Results.Ok(antworten);
         });
     }
 
@@ -475,7 +529,7 @@ public static class KontaktEndpunkte
     private static NachrichtAblaeufe NachrichtAblaeufeAus(MysDb db) =>
         new(new NachrichtRepository(db), new GespraechRepository(db));
 
-    private static KontaktanfrageEintragAntwort Mappe(KontaktanfrageEintrag a) => new(
+    private static KontaktanfrageEintragAntwort Mappe(KontaktanfrageEintrag a, string? gegenueberAnzeigename) => new(
         a.KontaktanfrageId,
         a.VonKontoId,
         a.AnKontoId,
@@ -484,7 +538,8 @@ public static class KontaktEndpunkte
         a.ErstelltAm,
         a.BeantwortetAm,
         a.BeendetAm,
-        a.Hinweis);
+        a.Hinweis,
+        gegenueberAnzeigename);
 
     private static NachrichtAntwort Mappe(NachrichtEintrag n) => new(
         n.NachrichtId,

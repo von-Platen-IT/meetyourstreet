@@ -41,6 +41,10 @@
         antwortFehlerText: '',
         antwortFehlerCode: '',
         antwortSchluessel: null,
+        kontaktLaeuft: false,
+        kontaktErfolg: false,
+        kontaktFehlerText: '',
+        kontaktFehlerCode: '',
 
         async init() {
           this.dunkel = Mys.leseThema() === 'dark';
@@ -153,6 +157,45 @@
           return !!(this.konto
             && this.konto.zustand === 'aktiv'
             && this.konto.ortszugehoerigkeit_status === 'bestaetigt');
+        },
+
+        darfKontakt() {
+          return !!(this.konto
+            && this.konto.zustand === 'aktiv'
+            && this.konto.ortszugehoerigkeit_status === 'bestaetigt');
+        },
+
+        async kontaktAnfragen() {
+          if (!this.darfKontakt() || this.kontaktLaeuft) {
+            return;
+          }
+          this.kontaktLaeuft = true;
+          this.kontaktErfolg = false;
+          this.kontaktFehlerText = '';
+          this.kontaktFehlerCode = '';
+          try {
+            var antwort = await fetch(Mys.API_BASIS + '/kontaktanfragen', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify({ bezugBeitragId: this.beitragId })
+            });
+            if (antwort.status === 201) {
+              this.kontaktErfolg = true;
+              return;
+            }
+            if (antwort.status === 401) {
+              window.location.assign('/anmelden.html');
+              return;
+            }
+            var fehler = await Mys.fehlerAus(antwort);
+            this.kontaktFehlerText = fehler.text;
+            this.kontaktFehlerCode = fehler.code;
+          } catch (e) {
+            this.kontaktFehlerText = 'Die Anfrage konnte nicht gesendet werden. Bitte prüfe deine Verbindung und versuche es noch einmal.';
+            this.kontaktFehlerCode = 'netz';
+          } finally {
+            this.kontaktLaeuft = false;
+          }
         },
 
         schluesselErzeugen() {

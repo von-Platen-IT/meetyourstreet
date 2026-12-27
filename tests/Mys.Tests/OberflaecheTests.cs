@@ -61,7 +61,9 @@ public class OberflaecheTests
         "/anmelden.html",
         "/anmelden.js",
         "/konto.html",
-        "/konto.js"
+        "/konto.js",
+        "/gespraeche.html",
+        "/gespraeche.js"
     };
 
     [Fact]
@@ -297,6 +299,49 @@ public class OberflaecheTests
 
         var abmelden = await app.Client.DeleteAsync($"/api/mys/v1/konto/sitzungen/{Guid.NewGuid()}");
         Assert.Equal(HttpStatusCode.Unauthorized, abmelden.StatusCode);
+    }
+
+    [Fact]
+    public async Task GespraechsseiteWirdAusgeliefertUndKontaktWegeOhneSitzung()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var seite = await app.Client.GetAsync("/gespraeche.html");
+        Assert.Equal(HttpStatusCode.OK, seite.StatusCode);
+        Assert.Equal("text/html", seite.Content.Headers.ContentType?.MediaType);
+        var html = await seite.Content.ReadAsStringAsync();
+        Assert.Contains("Anfragen", html);
+        Assert.Contains("Gespräche", html);
+
+        var skript = await app.Client.GetStringAsync("/gespraeche.js");
+        Assert.Contains("/kontaktanfragen", skript);
+        Assert.Contains("/gespraeche/", skript);
+        Assert.DoesNotContain("http://", skript, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("https://", skript, StringComparison.OrdinalIgnoreCase);
+
+        var start = await app.Client.GetStringAsync("/");
+        Assert.Contains("/gespraeche.html", start);
+
+        var beitrag = await app.Client.GetStringAsync("/beitrag.html");
+        Assert.Contains(">Ich helfe</button>", beitrag);
+        Assert.DoesNotContain("disabled aria-disabled=\"true\">Ich helfe", beitrag);
+
+        var anfrage = await app.Client.PostAsync(
+            "/api/mys/v1/kontaktanfragen",
+            new StringContent(
+                "{\"bezugBeitragId\":\"" + Guid.NewGuid() + "\"}",
+                System.Text.Encoding.UTF8,
+                "application/json"));
+        Assert.Equal(HttpStatusCode.Unauthorized, anfrage.StatusCode);
+
+        var anfragen = await app.Client.GetAsync("/api/mys/v1/kontaktanfragen");
+        Assert.Equal(HttpStatusCode.Unauthorized, anfragen.StatusCode);
+
+        var gespraeche = await app.Client.GetAsync("/api/mys/v1/gespraeche");
+        Assert.Equal(HttpStatusCode.Unauthorized, gespraeche.StatusCode);
+
+        var nachrichten = await app.Client.GetAsync($"/api/mys/v1/gespraeche/{Guid.NewGuid()}/nachrichten");
+        Assert.Equal(HttpStatusCode.Unauthorized, nachrichten.StatusCode);
     }
 
     [Fact]

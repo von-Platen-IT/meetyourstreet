@@ -126,15 +126,32 @@
             <h2 class="h5">Aktionen</h2>
             <div class="d-flex flex-wrap gap-2">
               <button type="button" class="btn btn-outline-primary" @click="zumAntwortfeld()">Antworten</button>
-              <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Ich helfe <span class="small">(folgt)</span></button>
+              <button type="button" class="btn btn-outline-primary"
+                      x-show="beitrag && beitrag.art === 'Gesuch'"
+                      :disabled="!darfKontakt() || kontaktLaeuft"
+                      @click="kontaktAnfragen()">Ich helfe</button>
+              <button type="button" class="btn btn-outline-primary"
+                      x-show="beitrag && beitrag.art !== 'Gesuch'"
+                      :disabled="!darfKontakt() || kontaktLaeuft"
+                      @click="kontaktAnfragen()">Privater Kontakt</button>
               <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Ich mache mit <span class="small">(folgt)</span></button>
               <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Beitritt <span class="small">(folgt)</span></button>
-              <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Privater Kontakt <span class="small">(folgt)</span></button>
               <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Danke <span class="small">(folgt)</span></button>
               <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Melden <span class="small">(folgt)</span></button>
               <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Blockieren <span class="small">(folgt)</span></button>
               <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Bearbeiten <span class="small">(folgt)</span></button>
               <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Löschen <span class="small">(folgt)</span></button>
+            </div>
+            <p class="small text-body-secondary mt-2" x-show="!darfKontakt()">
+              Zum Kontakt brauchst du ein Konto mit bestätigtem Ort.
+            </p>
+            <div class="alert alert-success mt-3" role="status" x-show="kontaktErfolg">
+              <p class="mb-1">Deine Anfrage ist unterwegs.</p>
+              <a class="btn btn-outline-primary btn-sm" href="/gespraeche.html">Zu den Gesprächen</a>
+            </div>
+            <div class="alert alert-danger mt-3" role="alert" x-show="kontaktFehlerText">
+              <p class="mb-1" x-text="kontaktFehlerText"></p>
+              <p class="small mb-0" x-text="kontaktFehlerCode ? 'Technischer Code: ' + kontaktFehlerCode : ''"></p>
             </div>
           </section>
         </div>
