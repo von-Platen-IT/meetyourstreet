@@ -1339,3 +1339,56 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
   Fremdeinbau); Schriftzeichen im Symbol (Schriftart-Abhängigkeit, schwer reproduzierbar); den
   `beforeinstallprompt` sofort auslösen (erzwungene Aufforderung, verboten); `sw.js` schon jetzt
   anlegen (greift WP-06d vor, verlangt eine Speicherfreigabe-Liste).
+
+## E-MYS-101 · Umfang und Speicherfreigabe des Hintergrunddienstes (27.12.2026)
+
+- **Frage:** Welche Abrufe darf der Hintergrunddienst (`sw.js`) speichern und wie behandelt er
+  Navigation, damit nach vorherigem Onlinebesuch bei echtem Netzausfall die neutrale Ersatzseite
+  erscheint, ohne private Inhalte oder Sitzungsdaten im Anwendungsspeicher (M47, README § 3.9)?
+- **Wahl `[ENT]`:** `sw.js` im Anwendungsstamm (`src/Mys.Web/wwwroot/sw.js`, ausgeliefert unter dem
+  Anwendungspfad, **nicht** unter `/_content/`). Registrierung relativ in `js/pwa.js`
+  (`navigator.serviceWorker.register('sw.js')`, keine absolute und keine `/_content/`-Adresse), nur
+  bei sicherem Ursprung (HTTPS oder `localhost`) und fehlertolerant (Fehler nur Konsolen-Notiz).
+  Speicherfreigabe als **Positivliste** (nicht nach Dateiendung): `offline.html`, `app.css`,
+  `lib/bootstrap/bootstrap.min.css`, `lib/bootstrap/bootstrap.bundle.min.js`,
+  `lib/alpinejs/alpine.min.js`, `lib/signalr/signalr.min.js`, `app.js`, `js/echtzeit.js`, `js/pwa.js`,
+  `icons/icon-192.png`, `icons/icon-512.png`, `icons/maskable-192.png`, `icons/maskable-512.png`,
+  `icons/apple-touch-icon.png`, `manifest.webmanifest` und die Ansichtsskripte `anmelden.js`,
+  `beitrag.js`, `gespraeche.js`, `initiative.js`, `konto.js`, `moderation.js`, `schreiben.js`,
+  `termine.js`, `terminwahl.js`, `thema.js`. **Nicht** gespeichert: jede HTML-Ansichtsseite, jede
+  Antwort unter `/api/…`, jede SignalR-Aushandlung, jede Anmeldeantwort, alles außerhalb der eigenen
+  Auslieferung und jede Antwort mit `Cache-Control: no-store`. Behandlung: Navigationsabrufe
+  (`mode: 'navigate'`) zuerst ans Netz, nur bei echtem Netzfehler `offline.html` mit „Erneut
+  versuchen"; freigegebene eigene Dateien aus dem Speicher; alles Übrige unverändert ans Netz
+  durchgereicht und nie aus dem Speicher bedient.
+- **Begründung:** Der Speicher hält ausschließlich öffentliche, versionierte Programmdateien und die
+  neutrale Ersatzseite — damit sind „keine Inhalte, angemeldeten Seiten … im Anwendungsspeicher" und
+  „keine maskierten Serverfehler" eingehalten (ein HTTP-500 wird nicht zur Ersatzseite, weil nur ein
+  echter Netzfehler die Ersatzseite auslöst). Relative Registrierung und relative Adressen tragen
+  später unter einem Unterpfad (T-10).
+- **Verworfen:** HTML-Ansichtsseiten speichern (eine angemeldete Ansicht könnte dauerhaft im Speicher
+  zurückbleiben — § 3.9 „Vertrauliche Daten"); Sammelregel „alle erfolgreichen Antworten speichern"
+  oder Cachen nach Dateiendung (verstößt gegen „weder pauschale Dateiendungen noch alle erfolgreichen
+  Antworten"); API- und SignalR-Antworten cachen (Inhalte und Sitzungsdaten im Speicher).
+
+## E-MYS-102 · Versionswechsel und Abschaltung des Hintergrunddienstes (27.12.2026)
+
+- **Frage:** Wie werden Speicherfassungen getrennt, neue Fassungen ohne Textverlust angeboten und der
+  eigene Hintergrunddienst wieder abgeschaltet (M47, README § 3.9 „Aktualisierung")?
+- **Wahl `[ENT]`:** Je Fassung ein eigener Speicher mit Namenspräfix `mys-app-` und Versionsnummer
+  (`mys-app-v1`). Beim Einrichten (`install`) nur die Positivliste aus E-MYS-101 vorladen, **kein**
+  `skipWaiting`. Beim Übernehmen (`activate`) ausschließlich eigene alte Speicher mit dem Präfix
+  `mys-app-` löschen (`caches.delete`), fremde Speicher unangetastet, danach `clients.claim()`. Neue
+  Fassung: der neue Dienst bleibt wartend; `js/pwa.js` erkennt den wartenden Dienst und zeigt einen
+  **schließbaren** Hinweis „Neue Fassung verfügbar" mit Knopf „Aktualisieren"; erst auf Klick
+  `skipWaiting` und Neuladen nach `controllerchange` — kein erzwungenes Neuladen, kein Verlust
+  ungesendeten Textes. Abschaltung: eine kleine, dokumentierte Hilfsroutine im selben `pwa.js`
+  entfernt die **eigene** Registrierung (`registration.unregister()`) und die **eigenen**
+  `mys-app-`-Speicher; fremde Registrierungen und Speicher bleiben unberührt.
+- **Begründung:** Getrennte Fassungsspeicher erlauben saubere Aktualisierung und Rücknahme; das
+  Löschen über das eigene Präfix hält fremde Bestände unangetastet (T-11, M48). Ein wartender Dienst
+  mit ausdrücklichem „Aktualisieren"-Klick verhindert den im Pflichtenheft verbotenen erzwungenen
+  Neustart bei ungesendetem Text.
+- **Verworfen:** `skipWaiting()` sofort beim Installieren (erzwungenes Neuladen, Textverlust); alle
+  Speicher der Herkunft löschen (greift fremde Bestände an); Abschaltung durch stilles Entfernen ohne
+  Rücknahme der eigenen Registrierung (bliebe als Leiche im Browser).
