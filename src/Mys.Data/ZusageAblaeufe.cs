@@ -14,9 +14,13 @@ public sealed record ZusageAblaufErgebnis(
     Guid? ZusageId = null,
     bool Neu = false);
 
+public sealed record ZusageListenEintrag(
+    ZusageEintrag Zusage,
+    string? Anzeigename);
+
 public sealed record ZusagelisteErgebnis(
     ZusageAblaufStatus Status,
-    IReadOnlyList<ZusageEintrag> Zusagen);
+    IReadOnlyList<ZusageListenEintrag> Zusagen);
 
 /// <summary>
 /// Zusagen nach M32 (datastructure.md Teil 4 § 41).
@@ -26,11 +30,16 @@ public sealed class ZusageAblaeufe
 {
     private readonly ZusageRepository _zusagen;
     private readonly BeitragRepository _beitraege;
+    private readonly KontoRepository? _konten;
 
-    public ZusageAblaeufe(ZusageRepository zusagen, BeitragRepository beitraege)
+    public ZusageAblaeufe(
+        ZusageRepository zusagen,
+        BeitragRepository beitraege,
+        KontoRepository? konten = null)
     {
         _zusagen = zusagen;
         _beitraege = beitraege;
+        _konten = konten;
     }
 
     /// <summary>
@@ -82,15 +91,32 @@ public sealed class ZusageAblaeufe
         var beitrag = await _beitraege.LesenAsync(beitragId);
         if (beitrag is null)
         {
-            return new ZusagelisteErgebnis(ZusageAblaufStatus.NichtGefunden, Array.Empty<ZusageEintrag>());
+            return new ZusagelisteErgebnis(ZusageAblaufStatus.NichtGefunden, Array.Empty<ZusageListenEintrag>());
         }
 
         if (!ZusageRegeln.DarfZusagelisteLesen(beitrag.VerfasserKontoId, leserKontoId))
         {
-            return new ZusagelisteErgebnis(ZusageAblaufStatus.Abgewiesen, Array.Empty<ZusageEintrag>());
+            return new ZusagelisteErgebnis(ZusageAblaufStatus.Abgewiesen, Array.Empty<ZusageListenEintrag>());
         }
 
         var liste = await _zusagen.ZusagelisteAsync(beitragId);
-        return new ZusagelisteErgebnis(ZusageAblaufStatus.Erfolg, liste);
+        var eintraege = new List<ZusageListenEintrag>(liste.Count);
+        foreach (var zusage in liste)
+        {
+            eintraege.Add(new ZusageListenEintrag(zusage, await AnzeigenameAsync(zusage.KontoId)));
+        }
+
+        return new ZusagelisteErgebnis(ZusageAblaufStatus.Erfolg, eintraege);
+    }
+
+    private async Task<string?> AnzeigenameAsync(Guid kontoId)
+    {
+        if (_konten is null || kontoId == Guid.Empty)
+        {
+            return null;
+        }
+
+        var konto = await _konten.LadenAsync(kontoId);
+        return konto?.Anzeigename;
     }
 }

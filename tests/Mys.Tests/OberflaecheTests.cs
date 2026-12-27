@@ -460,6 +460,22 @@ public class OberflaecheTests
         });
     }
 
+    private static async Task<Guid> VeroeffentlichtenBeitragAnlegenAsync(Guid ortId, Guid kontoId)
+    {
+        var repository = new BeitragRepository(Db());
+        return await repository.SichernAsync(new BeitragEintrag
+        {
+            VerfasserKontoId = kontoId,
+            OrtId = ortId,
+            Art = "Nachricht",
+            Text = "Ein Aushang fuer den Ort.",
+            IdempotenzSchluessel = Guid.NewGuid().ToString(),
+            Zustand = BeitragRegeln.ZustandVeroeffentlicht,
+            VeroeffentlichungsStatus = BeitragRegeln.VeroeffentlichungsStatusVeroeffentlicht,
+            VeroeffentlichtAm = DateTimeOffset.UtcNow
+        });
+    }
+
     private static async Task ModeratorRolleAnlegenAsync(Guid kontoId)
     {
         var repository = new RolleRepository(Db());
@@ -513,7 +529,7 @@ public class OberflaecheTests
     }
 
     private static async Task<(Guid KontoId, string Cookie)> RegistriereUndMeldeAnAsync(
-        TestAnwendung app, Guid ortId, string email)
+        TestAnwendung app, Guid ortId, string email, bool bestaetigt = true)
     {
         var registrierung = await app.Client.PostAsJsonAsync($"{KontoBasis}/registrierung",
             new { email, passwort = GueltigesPasswort, anzeigename = "Anna", ortId });
@@ -531,7 +547,13 @@ public class OberflaecheTests
             await connection.OpenAsync();
             await connection.ExecuteAsync(
                 "UPDATE konto SET ortszugehoerigkeit_status = @Status WHERE konto_id = @Id;",
-                new { Status = KontoRegeln.OrtszugehoerigkeitBestaetigt, Id = kontoId });
+                new
+                {
+                    Status = bestaetigt
+                        ? KontoRegeln.OrtszugehoerigkeitBestaetigt
+                        : KontoRegeln.OrtszugehoerigkeitUnbestaetigt,
+                    Id = kontoId
+                });
         }
 
         var anmeldung = await app.Client.PostAsJsonAsync($"{KontoBasis}/anmeldung",
@@ -581,5 +603,54 @@ public class OberflaecheTests
         var mitRolle = await app.Client.SendAsync(MitCookie(
             HttpMethod.Get, $"{Basis}/meldungen", cookieModerator));
         Assert.Equal(HttpStatusCode.OK, mitRolle.StatusCode);
+    }
+
+    [Fact]
+    public async Task BeitragsseiteZusagenUndZusagelisteNurFuerVerfasser()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var skript = await app.Client.GetStringAsync("/beitrag.js");
+        Assert.Contains("/zusagen", skript);
+        Assert.DoesNotContain("http://", skript, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("https://", skript, StringComparison.OrdinalIgnoreCase);
+
+        var (verfasser, cookieVerfasser) = await RegistriereUndMeldeAnAsync(app, ortId, "verfasser@example.de");
+        var (_, cookieUnbestaetigt) = await RegistriereUndMeldeAnAsync(
+            app, ortId, "unbestaetigt@example.de", bestaetigt: false);
+        var (_, cookieDritter) = await RegistriereUndMeldeAnAsync(app, ortId, "dritter@example.de");
+
+        var beitragId = await VeroeffentlichtenBeitragAnlegenAsync(ortId, verfasser);
+
+        // Ohne Sitzung: 401.
+        var ohneSitzung = await app.Client.GetAsync($"{Basis}/beitraege/{beitragId}/zusagen");
+        Assert.Equal(HttpStatusCode.Unauthorized, ohneSitzung.StatusCode);
+
+        // Konto ohne bestaetigte Ortszugehoerigkeit: 403.
+        var unbestaetigt = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/beitraege/{beitragId}/zusagen", cookieUnbestaetigt));
+        Assert.Equal(HttpStatusCode.Forbidden, unbestaetigt.StatusCode);
+
+        // Ein Dritter sagt zu; der Verfasser sieht die Liste mit anzeigename.
+        var zusage = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/beitraege/{beitragId}/zusagen", cookieDritter));
+        Assert.Equal(HttpStatusCode.Created, zusage.StatusCode);
+
+        var verfasserListe = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/beitraege/{beitragId}/zusagen", cookieVerfasser));
+        Assert.Equal(HttpStatusCode.OK, verfasserListe.StatusCode);
+        var json = await verfasserListe.Content.ReadAsStringAsync();
+        Assert.Contains("anzeigename", json);
+        Assert.Contains("Anna", json);
+
+        // Ein Dritter: 403.
+        var dritter = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/beitraege/{beitragId}/zusagen", cookieDritter));
+        Assert.Equal(HttpStatusCode.Forbidden, dritter.StatusCode);
     }
 }

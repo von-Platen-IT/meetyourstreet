@@ -74,6 +74,23 @@
             </div>
           </article>
 
+          <section class="mb-3" x-show="zusagelisteSichtbar">
+            <h2 class="h5">Zusagen</h2>
+            <p class="text-body-secondary" x-show="zusagen.length === 0">
+              Noch hat niemand zugesagt.
+            </p>
+            <ul class="list-group" x-show="zusagen.length > 0">
+              <template x-for="z in zusagen" :key="z.zusageId">
+                <li class="list-group-item">
+                  <div class="d-flex flex-wrap gap-2 small text-body-secondary">
+                    <span x-text="z.anzeigename || 'Unbekannt'"></span>
+                    <span x-text="zeitText(z.zugesagtAm)"></span>
+                  </div>
+                </li>
+              </template>
+            </ul>
+          </section>
+
           <section class="mb-3">
             <h2 class="h5">Antworten</h2>
             <p class="text-body-secondary" x-show="antworten.length === 0">
@@ -134,7 +151,11 @@
                       x-show="beitrag && beitrag.art !== 'Gesuch'"
                       :disabled="!darfKontakt() || kontaktLaeuft"
                       @click="kontaktAnfragen()">Privater Kontakt</button>
-              <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Ich mache mit <span class="small">(folgt)</span></button>
+              <button type="button" class="btn btn-outline-primary"
+                      x-show="zeigeMitmachen()"
+                      :disabled="zusageLaeuft"
+                      @click="zusageUmschalten()"
+                      x-text="zugesagt ? 'Zusage zurücknehmen' : 'Ich mache mit'"></button>
               <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Beitritt <span class="small">(folgt)</span></button>
               <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Danke <span class="small">(folgt)</span></button>
               <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Blockieren <span class="small">(folgt)</span></button>
@@ -169,6 +190,13 @@
             <div class="alert alert-danger mt-3" role="alert" x-show="kontaktFehlerText">
               <p class="mb-1" x-text="kontaktFehlerText"></p>
               <p class="small mb-0" x-text="kontaktFehlerCode ? 'Technischer Code: ' + kontaktFehlerCode : ''"></p>
+            </div>
+            <div class="alert alert-success mt-3" role="status" x-show="zusageMeldung">
+              <p class="mb-0" x-text="zusageMeldung"></p>
+            </div>
+            <div class="alert alert-danger mt-3" role="alert" x-show="zusageFehlerText">
+              <p class="mb-1" x-text="zusageFehlerText"></p>
+              <p class="small mb-0" x-text="zusageFehlerCode ? 'Technischer Code: ' + zusageFehlerCode : ''"></p>
             </div>
           </section>
         </div>

@@ -50,6 +50,13 @@
         meldungErfolg: false,
         meldungFehlerText: '',
         meldungFehlerCode: '',
+        zugesagt: false,
+        zusageLaeuft: false,
+        zusageMeldung: '',
+        zusageFehlerText: '',
+        zusageFehlerCode: '',
+        zusagen: [],
+        zusagelisteSichtbar: false,
 
         async init() {
           this.dunkel = Mys.leseThema() === 'dark';
@@ -124,6 +131,7 @@
               return;
             }
             this.zustand = 'gefuellt';
+            await this.zusagelisteLaden();
           } catch (e) {
             this.fehlerText = 'Der Beitrag konnte nicht geladen werden. Bitte prüfe deine Verbindung und versuche es noch einmal.';
             this.fehlerCode = 'netz';
@@ -168,6 +176,85 @@
           return !!(this.konto
             && this.konto.zustand === 'aktiv'
             && this.konto.ortszugehoerigkeit_status === 'bestaetigt');
+        },
+
+        zeigeMitmachen() {
+          return !!(this.beitrag
+            && this.beitrag.art !== 'Gesuch'
+            && this.beitrag.art !== 'Warnung');
+        },
+
+        async zusageUmschalten() {
+          if (this.zusageLaeuft) {
+            return;
+          }
+          this.zusageLaeuft = true;
+          this.zusageMeldung = '';
+          this.zusageFehlerText = '';
+          this.zusageFehlerCode = '';
+          try {
+            var pfad = Mys.API_BASIS + '/beitraege/' + encodeURIComponent(this.beitragId) + '/zusagen';
+            var antwort;
+            if (this.zugesagt) {
+              antwort = await fetch(pfad, { method: 'DELETE', headers: { 'Accept': 'application/json' } });
+              if (antwort.status === 204) {
+                this.zugesagt = false;
+                this.zusageMeldung = 'Deine Zusage ist zurückgenommen.';
+                return;
+              }
+            } else {
+              antwort = await fetch(pfad, { method: 'POST', headers: { 'Accept': 'application/json' } });
+              if (antwort.status === 201 || antwort.status === 200) {
+                this.zugesagt = true;
+                this.zusageMeldung = 'Deine Zusage ist gesendet.';
+                return;
+              }
+            }
+            if (antwort.status === 401) {
+              window.location.assign('/anmelden.html');
+              return;
+            }
+            if (antwort.status === 403) {
+              this.zusageFehlerText = 'Zum Mitmachen brauchst du ein Konto mit bestätigtem Ort.';
+              this.zusageFehlerCode = '403';
+              return;
+            }
+            if (antwort.status === 404) {
+              this.zusageFehlerText = 'Diesen Beitrag gibt es nicht oder er ist nicht mehr sichtbar.';
+              this.zusageFehlerCode = '404';
+              return;
+            }
+            var fehler = await Mys.fehlerAus(antwort);
+            this.zusageFehlerText = fehler.text;
+            this.zusageFehlerCode = fehler.code;
+          } catch (e) {
+            this.zusageFehlerText = 'Die Zusage konnte nicht gesendet werden. Bitte prüfe deine Verbindung und versuche es noch einmal.';
+            this.zusageFehlerCode = 'netz';
+          } finally {
+            this.zusageLaeuft = false;
+          }
+        },
+
+        async zusagelisteLaden() {
+          this.zusagen = [];
+          this.zusagelisteSichtbar = false;
+          try {
+            var antwort = await fetch(
+              Mys.API_BASIS + '/beitraege/' + encodeURIComponent(this.beitragId) + '/zusagen',
+              { headers: { 'Accept': 'application/json' } });
+            if (antwort.status === 404) {
+              this.unbekannt();
+              return;
+            }
+            if (!antwort.ok) {
+              return;
+            }
+            var daten = await antwort.json();
+            this.zusagen = Array.isArray(daten) ? daten : [];
+            this.zusagelisteSichtbar = true;
+          } catch (e) {
+            this.zusagelisteSichtbar = false;
+          }
         },
 
         async kontaktAnfragen() {

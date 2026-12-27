@@ -29,7 +29,8 @@ public sealed record ZusageEintragAntwort(
     Guid KontoId,
     string Zustand,
     DateTimeOffset ZugesagtAm,
-    DateTimeOffset? ZurueckgezogenAm);
+    DateTimeOffset? ZurueckgezogenAm,
+    string? Anzeigename);
 
 /// <summary>
 /// HTTP-Endpunkte fuer Nachbarschaftshilfe (M34) und Zusagen (M32; E-MYS-31, E-MYS-32).
@@ -292,7 +293,7 @@ public static class HilfeEndpunkte
         new(new HilfegesuchRepository(db), new BeitragRepository(db));
 
     private static ZusageAblaeufe ZusageAblaeufeAus(MysDb db) =>
-        new(new ZusageRepository(db), new BeitragRepository(db));
+        new(new ZusageRepository(db), new BeitragRepository(db), new KontoRepository(db));
 
     private static HilfegesuchAntwort Mappe(HilfegesuchEintrag h) => new(
         h.HilfegesuchId,
@@ -305,13 +306,14 @@ public static class HilfeEndpunkte
         h.WiedereroeffnetAm,
         h.Hinweis);
 
-    private static ZusageEintragAntwort Mappe(ZusageEintrag z) => new(
-        z.ZusageId,
-        z.BeitragId,
-        z.KontoId,
-        z.Zustand,
-        z.ZugesagtAm,
-        z.ZurueckgezogenAm);
+    private static ZusageEintragAntwort Mappe(ZusageListenEintrag e) => new(
+        e.Zusage.ZusageId,
+        e.Zusage.BeitragId,
+        e.Zusage.KontoId,
+        e.Zusage.Zustand,
+        e.Zusage.ZugesagtAm,
+        e.Zusage.ZurueckgezogenAm,
+        e.Anzeigename);
 
     private static SitzungKontext SitzungKontextAus(HttpContext http) =>
         (SitzungKontext)http.Items[SitzungFilter.ItemSchluessel]!;

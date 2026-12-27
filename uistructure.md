@@ -1,6 +1,6 @@
 # MeetYourStreet · uistructure.md
 
-**Fassung:** 0.12 · **Stand:** 27.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
+**Fassung:** 0.13 · **Stand:** 27.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
 
 **Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3, A4, A6, A8, A9 und A11 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
 
@@ -166,7 +166,7 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 4. **Antworten:** chronologisch; öffentliche Antworten mit Anzeigename und Text; gelöschte Elternbeiträge als neutraler Platzhalter ohne Namen und Text, Antworten bleiben erhalten. **Antwortformular** unter dem Verlauf, nur im Zustand „gefüllt“: mehrzeiliges Textfeld (10–2.000 Zeichen) mit Beschriftung, sichtbarer Empfängerkreis „Öffentlich für alle“ (keine Auswahl), Knopf „Antwort senden“; sendet über `POST /api/mys/v1/beitraege/{beitrag_id}/antworten` mit `text` und `idempotenz_schluessel` (E-MYS-60). Der Knopf „Antworten“ in der Aktionsleiste ist bedienbar und führt zum Feld.
 5. **Weitere Aktionen:** „Privater Kontakt“ (M23), „Melden“ (M25), „Blockieren“ (M25), „Bearbeiten“/„Löschen“ nur beim eigenen Beitrag.
 6. **Empfängerkreis:** vor dem Senden ausdrücklich „Öffentlich für alle“, „Nur für Mitglieder“ oder Name des Gegenübers.
-7. **Sichtbar-abgeschaltet bis zum eigenen Paket:** Die schreibenden Aktionen aus § 5.2/§ 5.4 (Hauptaktion, Beitritt, privater Kontakt, Melden, Blockieren, Bearbeiten, Löschen, „Danke“) erscheinen sichtbar, aber abgeschaltet mit dem Zusatz „folgt“ — ohne Ziel und ohne Aufruf. Bedienbar sind „Weiterempfehlen“ und „Antworten“ (führt zum Antwortformular).
+7. **Sichtbar-abgeschaltet bis zum eigenen Paket:** Die schreibenden Aktionen aus § 5.2/§ 5.4 (Hauptaktion, Beitritt, privater Kontakt, Melden, Blockieren, Bearbeiten, Löschen, „Danke“) erscheinen sichtbar, aber abgeschaltet mit dem Zusatz „folgt“ — ohne Ziel und ohne Aufruf. Bedienbar sind „Weiterempfehlen“, „Antworten“ (führt zum Antwortformular) und „Ich mache mit“ (Zusage, kein Beitritt; bei allen Arten außer „Gesuch“ und „Warnung“; E-MYS-68 `[ENT]`).
 
 ### 5.3 Unterschiede am Rechner
 
@@ -180,7 +180,8 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 |---|---|---|
 | 1 | Beitrag lesen | Art, Zeit, Anzeigename, Text, Ort, Herkunft, Bearbeitungshinweis |
 | 2 | „Antworten“ | Öffentliche Antwort; Antwort auf Antwort möglich; chronologisch (M08) |
-| 3 | Hauptaktion | Bei Art „Gesuch“ „Ich helfe“, bei allen anderen Arten „Privater Kontakt“; sendet `POST /api/mys/v1/kontaktanfragen` mit `bezugBeitragId` und ohne `anKontoId` und ohne Text (M23, E-MYS-65 `[ENT]`); „Ich mache mit“ bleibt sichtbar-abgeschaltet mit „folgt“ (M32, M34) |
+| 3 | Hauptaktion | Bei Art „Gesuch“ „Ich helfe“, bei allen anderen Arten „Privater Kontakt“; sendet `POST /api/mys/v1/kontaktanfragen` mit `bezugBeitragId` und ohne `anKontoId` und ohne Text (M23, E-MYS-65 `[ENT]`) |
+| 3a | „Ich mache mit“ | Zusage, kein Beitritt; erscheint bei allen veröffentlichten Aushängen außer den Arten „Gesuch“ und „Warnung“; sendet `POST /api/mys/v1/beitraege/{beitrag_id}/zusagen` ohne Inhalt, `201` neu / `200` schon zugesagt; Rücknahme `DELETE /api/mys/v1/beitraege/{beitrag_id}/zusagen`, `204`; öffnet weder Gruppe noch Privatgespräch (M32, E-MYS-68 `[ENT]`) |
 | 4 | „Beitritt“ (nur Initiative) | Beitritt zur Initiative; Zusage ist kein Beitritt (M33); sichtbar-abgeschaltet mit „folgt“ |
 | 5 | „Privater Kontakt“ | Bei allen Arten außer „Gesuch“ bedienbar; sendet `POST /api/mys/v1/kontaktanfragen` mit `bezugBeitragId` und ohne `anKontoId` und ohne Text (M23, E-MYS-65 `[ENT]`); erst nach Annahme schreiben |
 | 6 | „Weiterempfehlen“ | Kopiert nur den öffentlichen Verweis |
@@ -188,7 +189,7 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 | 8 | „Melden“ / „Blockieren“ | Vertrauliche Meldung; Blockieren wirkt sofort (M25) |
 | 9 | „Bearbeiten“ / „Löschen“ | Nur eigener Beitrag; Löschen entfernt Text und Verfasserzuordnung (M09, ZM5) |
 
-Bedienbar sind „Antworten“ (2), „Ich helfe“ (3, **nur** bei Art „Gesuch“), „Privater Kontakt“ (5) und „Weiterempfehlen“ (6). „Ich mache mit“ (3), „Beitritt“ (4), „Danke“ (7), „Melden“/„Blockieren“ (8) sowie „Bearbeiten“/„Löschen“ (9) erscheinen bis zu ihren Paketen sichtbar, aber abgeschaltet mit dem Zusatz „folgt“ — ohne Ziel und ohne Aufruf `[ENT]`.
+Bedienbar sind „Antworten“ (2), „Ich helfe“ (3, **nur** bei Art „Gesuch“), „Ich mache mit“ (3a, bei allen Arten außer „Gesuch“ und „Warnung“; E-MYS-68 `[ENT]`), „Privater Kontakt“ (5) und „Weiterempfehlen“ (6). „Beitritt“ (4), „Danke“ (7), „Melden“/„Blockieren“ (8) sowie „Bearbeiten“/„Löschen“ (9) erscheinen bis zu ihren Paketen sichtbar, aber abgeschaltet mit dem Zusatz „folgt“ — ohne Ziel und ohne Aufruf `[ENT]`.
 
 ### 5.5 Datenbindungen
 
@@ -197,7 +198,7 @@ Bedienbar sind „Antworten“ (2), „Ich helfe“ (3, **nur** bei Art „Gesuc
 - **Thema:** optionale Zuordnung (M14); Themenseite listet das Bündel über alle Orte.
 - **Hilfegesuch:** Stand `gesucht`, `hilfe_gefunden`, `erledigt`; nur `gesucht` in der offenen Liste; keine öffentliche Nennung der helfenden Person (M34).
 - **Termin:** Beginn, Ende, Ort, Zeitzone, Absage, Sichtbarkeit (M35).
-- **Zusage:** nur Organisation sieht die Zusageliste; Zusage ist kein Beitritt (M32).
+- **Zusage:** `POST /api/mys/v1/beitraege/{beitrag_id}/zusagen` ohne Inhalt, `201` neu / `200` schon zugesagt; Rücknahme `DELETE /api/mys/v1/beitraege/{beitrag_id}/zusagen`, `204`; erscheint bei allen veröffentlichten Aushängen außer den Arten „Gesuch“ und „Warnung“ (E-MYS-68 `[ENT]`); eine Zusage ist kein Beitritt und öffnet weder Gruppe noch Privatgespräch (M32). **Zusageliste:** `GET /api/mys/v1/beitraege/{beitrag_id}/zusagen` → Liste mit `zusageId`, `beitragId`, `kontoId`, `zustand`, `zugesagtAm`, `zurueckgezogenAm` und **`anzeigename`**; nur die Organisation (Verfasser) sieht sie; die Ansicht zeigt Anzeigename und Zeit, **keine** Konto-Kennung.
 - **Initiative:** öffentliche Einladung und Ergebnis; interne Absprachen und Terminwahl getrennt (M33, M36, M37).
 - **Echtzeit:** SignalR `Changed` mit Bereich `board` oder `inbox`; keine Inhalte im Hinweis; erst nach erfolgreicher Speicherung und Veröffentlichung (E29).
 
@@ -205,7 +206,7 @@ Bedienbar sind „Antworten“ (2), „Ich helfe“ (3, **nur** bei Art „Gesuc
 
 - Gast: öffentlichen Beitrag und öffentliche Antworten lesen; kein Schreiben, kein Beitritt, kein privater Kontakt.
 - Nachbar: antworten, zusagen, beitreten, Kontakt anfragen; private Gespräche nur nach Zustimmung.
-- Nur Mitglieder lesen und schreiben im Gruppenraum; nur die Organisation sieht die Zusageliste; keine öffentliche Nennung der helfenden Person.
+- Nur Mitglieder lesen und schreiben im Gruppenraum; nur die Organisation (Verfasser) sieht die Zusageliste; keine öffentliche Nennung der helfenden Person.
 - Sichtbar: Empfängerkreis vor dem Senden, Herkunft bei fremdem Ort, Bearbeitungshinweis, Absage am alten Verweis.
 - Nicht sichtbar: Lesebestätigung, „schreibt gerade“, „zuletzt online“, öffentlicher Zähler für „Danke“.
 
@@ -220,6 +221,10 @@ Bedienbar sind „Antworten“ (2), „Ich helfe“ (3, **nur** bei Art „Gesuc
 | **Antwort gesendet (Erfolg `201`)** | Meldung „Deine Antwort steht jetzt im Verlauf.“; Feld geleert | Verlauf über `GET /api/mys/v1/beitraege/{beitrag_id}` neu lesen; die eigene Antwort erscheint chronologisch am Ende; kein Einfügen im Browser ohne Neulesen |
 | **Antwort gespeichert, RWI-Ausfall (`503`)** | Meldung „Deine Antwort ist gespeichert und erscheint, sobald der Finder wieder erreichbar ist.“, technischer Code `503` klein darunter (M16); Feld geleert | Antwort **nicht** als veröffentlicht zeigen, Verlauf **nicht** neu laden; Kopfhinweis „RWI nicht erreichbar“ bleibt stehen |
 | **Antwort nicht erlaubt (`401`/fehlende Bestätigung)** | Formular sichtbar-abgeschaltet mit Hinweis „Zum Antworten brauchst du ein Konto mit bestätigtem Ort.“ | Kein Aufruf, keine Ausnahme in der Konsole |
+| **Zusage gesendet (`201`/`200`)** | Meldung „Deine Zusage ist gesendet.“; der Knopf wird zu „Zusage zurücknehmen“ | Doppelte Betätigung erzeugt keine zweite Zusage; eine Zusage ist kein Beitritt |
+| **Zusage zurückgenommen (`204`)** | Meldung „Deine Zusage ist zurückgenommen.“; der Knopf wird wieder „Ich mache mit“ | Wiederholte Rücknahme bleibt `204` |
+| **Zusage nicht erlaubt (`401`/`403`)** | `401` → Weiterleitung zu A1 (`/anmelden.html`); `403` → Hinweis „Zum Mitmachen brauchst du ein Konto mit bestätigtem Ort.“ | Kein Aufruf ohne Sitzung; der Dienst entscheidet |
+| **Zusageliste (`200`/`403`/`404`)** | `200` → Liste mit Anzeigename und Zeit; `403` → der Bereich bleibt verborgen; `404` → „Diesen Beitrag gibt es nicht oder er ist nicht mehr sichtbar.“ | Nur die Organisation (Verfasser) sieht die Zusageliste; keine Konto-Kennung wird angezeigt |
 
 ### 5.8 Tastatur, Fokus, Kontrast, Sichtbarkeit
 
