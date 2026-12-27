@@ -1,8 +1,8 @@
 # MeetYourStreet · uistructure.md
 
-**Fassung:** 0.11 · **Stand:** 27.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
+**Fassung:** 0.12 · **Stand:** 27.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
 
-**Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3, A4, A6, A8 und A11 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
+**Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3, A4, A6, A8, A9 und A11 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
 
 **Quellen:** README §§ 1.5, 3.8–3.9, 6, 7.2; VORAB-PLAN.md WP-00c; AGENTS.md U0. **Regel U0:** Jede Änderung an der Oberfläche beginnt hier — vor Vorlage, Stil und Verhalten.
 
@@ -76,7 +76,7 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 | **A6 Mein Konto** | Anzeigename, Ort, Erscheinungsbild, Abmelden, Löschung (Detail in § 7) | 1 | M02–M04, M15, M19 | M45, M48 |
 | **A7 Thema** | Bündel zu einem Anliegen; Stufe 1 als Zuordnung am Beitrag | 1 (leicht), 2 (voll) | M14 | M48 |
 | **A8 Gespräche** | Anfragen, Einzelgespräche und Gruppen mit klarer Anzeige des Empfängerkreises (Detail in § 13) | 1 | M23, M25–M27, M43–M45 | M43, M44, M45, M48 |
-| **A9 Moderation** | vertraulicher Meldeeingang, Entscheidung und Begründung; nur Berechtigte | 1 | M25–M27 | M45, M48 |
+| **A9 Moderation** | vertraulicher Meldeeingang, Entscheidung und Begründung; nur Berechtigte (Detail in § 15) | 1 | M25–M27 | M45, M48 |
 | **A10 Initiative** | öffentliche Einladung und Ergebnis; getrennt davon interne Absprachen und Terminwahl | 1 | M32–M37, M43–M45 | M43, M44, M45, M48 |
 | **A11 Kalender** | Termine als Tagesliste, keine komplizierte Monatsansicht auf dem Telefon (Detail in § 14) | 1 | M17, M35, M43, M44 | M43, M44, M48 |
 
@@ -422,7 +422,7 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 ## 11. Abnahme und Gegenprobe
 
 - A1–A11 sind als Übersicht vorhanden und M43–M48 zugeordnet.
-- A1, A2, A3 und A6 sind mit Zweck, Zugriff, Skizze für schmale Bildschirme, Unterschieden am Rechner, Reihenfolge, Aktionen, Datenbindungen, Rechten, Zuständen, Tastatur, Fokus, Kontrast und Sichtbarkeit beschrieben.
+- A1, A2, A3, A4, A6, A8, A9 und A11 sind mit Zweck, Zugriff, Skizze für schmale Bildschirme, Unterschieden am Rechner, Reihenfolge, Aktionen, Datenbindungen, Rechten, Zuständen, Tastatur, Fokus, Kontrast und Sichtbarkeit beschrieben.
 - A1 ist M02–M04, M27 und M46 (Installation) zugeordnet; A6 ist M02–M04, M15, M19 und M45 (Rechtewechsel), M48 (Fremdeinbau) zugeordnet.
 - Die Rechtewechsel-Folge (M45) für A6 ist ausdrücklich behandelt: nach Abmelden, Sperre oder Sitzungsende sind keine alten Kontodaten mehr sichtbar.
 - A1 und A6 binden an die Endpunkte aus `MYS-03-03` unter `/api/mys/v1/konto` und an die Sitzung als httpOnly-Cookie `mys_sitzung` (E-MYS-06); die Endpunkte werden nicht umbenannt.
@@ -642,3 +642,70 @@ Nur lesend: kein Anlegen, Bearbeiten oder Absagen von Terminen.
 - Nichts nur bei Mausberührung sichtbar; Statusmeldungen auch für Tastatur und Screenreader verständlich angekündigt.
 - Bei 320 Pixeln kein horizontales Rollen; Tagesliste, kein Monatsraster.
 - **M48 Fremdeinbau:** A11 setzt keinen Quelltext des Wirts voraus und keine fremden Speicher voraus.
+
+## 15. A9 Moderation — Detail
+
+### 15.1 Zweck und Zugriff
+
+- **Zweck:** den vertraulichen Meldeeingang lesen und über offene Meldungen entscheiden — mit Entscheidung und Begründung; nur Berechtigte (M25–M27; E-MYS-67 `[ENT]`).
+- **Zugriff:** Gast und Nachbar ohne Moderatorrolle haben keinen Zugriff; nur ein Konto mit der Rolle `moderator` sieht den Meldeeingang. Ohne gültige Sitzung (`401`) führt der Weg nach A1 (`/anmelden.html`); mit Sitzung, aber ohne Rolle `moderator` (`403`) erscheint der Hinweis „Der Meldeeingang ist nur für die Moderation sichtbar.“ Der Dienst prüft bei jedem Zugriff (V4).
+- **Bindung:** Die Ansicht bindet an die vorhandenen Endpunkte unter `/api/mys/v1` (`meldungen`, `meldungen/{meldung_id}`, `meldungen/{meldung_id}/entscheidung`) und an die Sitzung als httpOnly-Cookie `mys_sitzung` (E-MYS-06, E-MYS-67 `[ENT]`). Kein neuer Endpunkt, kein Feld umbenannt.
+
+### 15.2 Skizze für schmale Bildschirme (320–430 CSS-Pixel)
+
+1. **Kopf:** „Moderation“ · Ort („Orsbeck“) · Zustand (mys/RWI) · Rückweg zur Nachbarschaft (`/`) · Hell/Dunkel.
+2. **Liste der offenen Meldungen:** je Meldung Grund, Ziel-Art, Ziel-Kennung und Zeit (Helfer `Mys.zeitText`).
+3. **Entscheidungsweg je Meldung:** Wahl `entscheidung` (`ausblenden` / `sperren` / `keine_massnahme`) und Pflichtfeld „Begründung“ (`begruendung`) mit Knopf „Entscheidung senden“.
+4. **Zustände:** leer, lädt, Fehler, gefüllt.
+5. **Meldungen:** Fehler als Satz in einfacher Sprache mit technischem Code klein darunter (M16).
+
+### 15.3 Unterschiede am Rechner
+
+- Einspaltige Liste; der Entscheidungsweg steht unter der jeweiligen Meldung.
+- **Kein** eigener Eintrag in der Bereichsleiste: der Browser kennt die Rolle nicht (`GET /api/mys/v1/konto` trägt kein Rollenfeld); die Seite ist über die Adresse `/moderation.html` erreichbar (E-MYS-67 `[ENT]`).
+- Der Ort im Kopf bleibt sichtbar; der Rückweg zur Nachbarschaft bleibt in einem Griff.
+
+### 15.4 Reihenfolge und Aktionen
+
+| Reihenfolge | Aktion | Wirkung |
+|---|---|---|
+| 1 | Liste laden | `GET /api/mys/v1/meldungen`; offene Meldungen mit Grund, Ziel-Art, Ziel-Kennung und Zeit |
+| 2 | Meldung öffnen | `GET /api/mys/v1/meldungen/{meldung_id}`; eine Meldung |
+| 3 | „Entscheidung senden“ | `POST /api/mys/v1/meldungen/{meldung_id}/entscheidung` mit `{ entscheidung, begruendung }`; `200` → die Meldung verschwindet aus der Liste |
+| 4 | „Erneut versuchen“ | Lädt die Liste erneut |
+
+Nur lesen und entscheiden: kein Anlegen, Bearbeiten oder Löschen von Meldungen aus A9 heraus; kein „Blockieren“ (bleibt abgeschaltet).
+
+### 15.5 Datenbindungen
+
+- **Zustand im Kopf:** `GET /api/mys/v1/meta` (M01) — mys und RWI erreichbar; Hinweis bei RWI-Ausfall.
+- **Eigenes Konto:** `GET /api/mys/v1/konto` (E-MYS-56) — Anzeigename, Heim-Ort und Ortszugehörigkeits-Zustand; die Vorprüfung dient nur der Anzeige, geprüft wird im Dienst (V4).
+- **Meldeeingang:** `GET /api/mys/v1/meldungen` → Liste der offenen Meldungen; Antwortfelder sind **camelCase** (`meldungId`, `melderKontoId`, `zielArt`, `zielId`, `grund`, `zustand`, `erstelltAm`, `bearbeitetAm`, `entscheidung`, `entschiedenVonKontoId`, `entschiedenAm`), weil `MeldungEintragAntwort` keine `JsonPropertyName`-Attribute trägt (E-MYS-67 `[ENT]`).
+- **Meldung ansehen:** `GET /api/mys/v1/meldungen/{meldung_id}` → eine Meldung mit denselben camelCase-Feldern.
+- **Entscheidung:** `POST /api/mys/v1/meldungen/{meldung_id}/entscheidung` mit `{ entscheidung, begruendung }` → `200`; `entscheidung` ist `ausblenden`, `sperren` oder `keine_massnahme`; `begruendung` ist Pflicht. `400` (fehlende Begründung oder unbekannte Entscheidung) und `409` (bereits entschieden) mit verständlichem Satz.
+- **Keine Fachlogik im Browser:** Die Vorprüfung im Browser dient nur der Anzeige; Rechte, Entscheidung und Sichtbarkeit prüft der Dienst (U2, V4).
+
+### 15.6 Rechte und Sichtbarkeit
+
+- Gast und Nachbar ohne Moderatorrolle: kein Zugriff; `401` → A1, `403` → Hinweis „Der Meldeeingang ist nur für die Moderation sichtbar.“
+- Nur ein Konto mit der Rolle `moderator` sieht den Meldeeingang; keine Meldung und keine meldende Person für Nicht-Berechtigte.
+- Keine Konto-Kennung anzeigen, wo sie nicht nötig ist.
+- Sichtbar: Ort im Kopf, Zustand (mys/RWI), Grund, Ziel-Art, Ziel-Kennung, Zeit, Entscheidungsweg.
+- Nicht sichtbar: Lesebestätigung, „schreibt gerade“, „zuletzt online“ (U8, M19).
+
+### 15.7 Zustände
+
+| Zustand | Anzeige | Verhalten |
+|---|---|---|
+| **Leer** | „Zurzeit liegen keine offenen Meldungen vor.“ mit Rückweg | Rückweg zur Nachbarschaft anbieten |
+| **Lädt** | Ruhiger Platzhalter („Meldungen werden geladen …“) | Kein leerer Bildschirm; Knöpfe gesperrt, bis Antwort da ist |
+| **Fehler** | Satz in einfacher Sprache mit Vorschlag; technischer Code klein darunter (M16) | „Erneut versuchen“; bei `401` Weiterleitung zu A1; bei `403` der Satz „Der Meldeeingang ist nur für die Moderation sichtbar.“ (kein Umweg über A1) |
+| **Gefüllt** | Liste der offenen Meldungen mit Entscheidungsweg | Nach `200` verschwindet die Meldung aus der Liste |
+
+### 15.8 Tastatur, Fokus, Kontrast, Sichtbarkeit
+
+- Ohne Maus bedienbar; Tab-Reihenfolge: Kopf → Liste → Entscheidungsweg je Meldung → Rückweg.
+- Fokus deutlich sichtbar; Ziele ≥ 44 px; Grundschrift ≥ 16 px; Kontrast WCAG AA.
+- Nichts nur bei Mausberührung sichtbar; Statusmeldungen auch für Tastatur und Screenreader verständlich angekündigt.
+- Bei 320 Pixeln kein horizontales Rollen; bei geöffneter Bildschirmtastatur bleiben Eingabe und Senden erreichbar.
+- **M48 Fremdeinbau:** A9 setzt keinen Quelltext des Wirts voraus und keine fremden Speicher voraus.

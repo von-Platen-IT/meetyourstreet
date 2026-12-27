@@ -668,3 +668,39 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
   freigeben (widerspräche E-MYS-45 und dem geprüften Endpunkt); Anlegen/Bearbeiten/Absagen in dasselbe
   Paket zu ziehen (zwei Rollen und zu großer Umfang); den Ort je Termin aus dem Termin statt aus dem im
   Kopf gewählten Ort ableiten (der Kopf muss zur Liste passen).
+
+## 27.12.2026 · E-MYS-67 · A9 „Moderation“ bauen (M25–M27; A9): Meldeeingang, Entscheidung und „Melden“ auf A3
+
+- **Frage:** Was zeigt A9 „Moderation“ in Stufe 1, wie wird die Ansicht erreicht, welche Felder bindet
+  sie, und wird „Melden“ auf A3 dabei bedienbar?
+- **Wahl:**
+  1. **Ansicht:** `/moderation.html` mit der Liste der **offenen** Meldungen aus
+     `GET /api/mys/v1/meldungen`; je Meldung Grund, Ziel-Art, Ziel-Kennung und Zeit; je Meldung ein
+     Entscheidungsweg mit `entscheidung` (`ausblenden`/`sperren`/`keine_massnahme`) und Pflichtfeld
+     `begruendung` über `POST /api/mys/v1/meldungen/{meldung_id}/entscheidung` → `200`; nach Erfolg
+     verschwindet die Meldung aus der Liste. Nur lesen und entscheiden — kein Melden eigener Inhalte
+     aus A9 heraus.
+  2. **Felder:** `MeldungEintragAntwort` und `EntscheidungAnfrage` tragen **keine**
+     `JsonPropertyName`-Attribute; ASP.NET Core liefert daher **camelCase**: Antwort `meldungId`,
+     `melderKontoId`, `zielArt`, `zielId`, `grund`, `zustand`, `erstelltAm`, `bearbeitetAm`,
+     `entscheidung`, `entschiedenVonKontoId`, `entschiedenAm`; Anforderung `{ entscheidung, begruendung }`.
+     Kein Feld wird umbenannt.
+  3. **Zugang:** `401` → A1 (`/anmelden.html`); mit Sitzung, aber **ohne** Rolle `moderator` → `403`
+     und der Satz „Der Meldeeingang ist nur für die Moderation sichtbar.“ **Kein** Eintrag in der
+     Bereichsleiste: der Browser kennt die Rolle nicht (`GET /api/mys/v1/konto` trägt kein Rollenfeld);
+     die Seite ist über die Adresse erreichbar. Die Rollenvergabe bleibt Sache des Betreibers (Ablage).
+  4. **„Melden“ auf A3:** wird bedienbar — `POST /api/mys/v1/meldungen` mit
+     `{ zielArt: "beitrag", zielId: <beitragId>, grund: <Text> }` → `201`, danach der Satz „Danke, die
+     Meldung ist vertraulich eingegangen.“ „Blockieren“ bleibt sichtbar-abgeschaltet mit „folgt“.
+  5. **Nachweis:** Prüffälle über die Oberfläche und den Endpunkt mit einem Konto **mit** und einem
+     **ohne** Moderatorrolle (Muster `tests/Mys.Tests/MeldeEndpunktTests.cs`,
+     `ModeratorRolleAnlegenAsync`/`RegistriereUndMeldeAnAsync`); keine Geräteprobe.
+- **Begründung:** M25 (Melden und Blockieren), M26 (vertraulicher Meldeeingang, Entscheidung und
+  Begründung, nur Berechtigte), M27 (vertraulich, kein Direktverweis); A9 ist Stufe 1 (README § 6.2).
+  Die Endpunkte stehen vollständig in `src/Mys.Web/MeldeEndpunkte.cs`; es ist **kein** neuer Endpunkt
+  und **keine** Schemaänderung nötig, deshalb bleibt der Auftrag in der Rolle Oberfläche.
+- **Verworfen:** ein eigener Bereich in der Bereichsleiste (die Rolle ist im Browser unbekannt); ein
+  Rollenfeld an `GET /api/mys/v1/konto` (Änderung an `KontoEndpunkte.cs`, eigene Rolle); „Blockieren“
+  gleich mit (braucht eine Konto-Kennung des Verfassers, die die Beitragsantwort nicht ausliefert —
+  eigenes Paket); „Melden“ auf A2 (Grund und Ziel sind in A3 genauer); ein neuer Endpunkt (keiner
+  nötig).

@@ -45,6 +45,11 @@
         kontaktErfolg: false,
         kontaktFehlerText: '',
         kontaktFehlerCode: '',
+        meldungGrund: '',
+        meldungLaeuft: false,
+        meldungErfolg: false,
+        meldungFehlerText: '',
+        meldungFehlerCode: '',
 
         async init() {
           this.dunkel = Mys.leseThema() === 'dark';
@@ -195,6 +200,52 @@
             this.kontaktFehlerCode = 'netz';
           } finally {
             this.kontaktLaeuft = false;
+          }
+        },
+
+        async meldungSenden() {
+          if (this.meldungLaeuft) {
+            return;
+          }
+          var grund = (this.meldungGrund || '').trim();
+          if (!grund) {
+            this.meldungErfolg = false;
+            this.meldungFehlerText = 'Bitte gib einen Grund ein.';
+            this.meldungFehlerCode = '400';
+            return;
+          }
+          this.meldungLaeuft = true;
+          this.meldungErfolg = false;
+          this.meldungFehlerText = '';
+          this.meldungFehlerCode = '';
+          try {
+            var antwort = await fetch(Mys.API_BASIS + '/meldungen', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify({ zielArt: 'beitrag', zielId: this.beitragId, grund: grund })
+            });
+            if (antwort.status === 201) {
+              this.meldungGrund = '';
+              this.meldungErfolg = true;
+              return;
+            }
+            if (antwort.status === 401) {
+              window.location.assign('/anmelden.html');
+              return;
+            }
+            if (antwort.status === 403) {
+              this.meldungFehlerText = 'Zum Melden brauchst du ein Konto mit bestätigtem Ort.';
+              this.meldungFehlerCode = '403';
+              return;
+            }
+            var fehler = await Mys.fehlerAus(antwort);
+            this.meldungFehlerText = fehler.text;
+            this.meldungFehlerCode = fehler.code;
+          } catch (e) {
+            this.meldungFehlerText = 'Die Meldung konnte nicht gesendet werden. Bitte prüfe deine Verbindung und versuche es noch einmal.';
+            this.meldungFehlerCode = 'netz';
+          } finally {
+            this.meldungLaeuft = false;
           }
         },
 

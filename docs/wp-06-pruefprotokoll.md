@@ -373,3 +373,61 @@ Rückmeldung des Agenten in `BERICHT.md`; hier steht, was Hermes **selbst** nach
   Gäste bleibt die Pinnwand (Aushänge der Art „Termin“) — für A11 in E-MYS-66 festgehalten.
 - **Offen (kein Mangel):** Geräteproben (Browser 320–430 CSS-Pixel, Bildschirmtastatur, Hell/Dunkel,
   Tastatur und Screenreader) bleiben für WP-06e (`plans/06-echtzeit-pwa.md`, T-06).
+
+## MYS-06-15 · A11 „Veranstaltungen“ lesen (M17, M35; A11) und die gebündelte Nachbesserung aus MYS-06-14 — abgenommen am 27.12.2026
+
+- **Kopfzeilen:** `AUFTRAG.md` und `BERICHT.md` trugen dieselbe Kennung MYS-06-15; Bericht `FERTIG`,
+  blockierende Frage „keine“.
+- **Änderungsumfang:** `find . -newermt '-6 hours' -type f` (ohne `bin/`, `obj/`, `.git/`,
+  `TestResults/`) zeigt für diesen Lauf genau `uistructure.md` (02:34), `src/Mys.Web/wwwroot/index.html`
+  (02:35), `termine.html` (02:35), `termine.js` (02:35), `tests/Mys.Tests/KontoEndpunkteTests.cs`
+  (02:35) und `OberflaecheTests.cs` (02:35) — genau die erlaubte Liste. Die Einträge um 02:33
+  (`AUFTRAG.md`, `docs/entscheidungen.md`, `docs/wp-06-pruefprotokoll.md`) stammen von Hermes, der
+  Eintrag 02:39 (`BERICHT.md`) aus der Rückmeldung. `README.md` (01:09, vor dem Lauf),
+  `datastructure.md` (26.12.), `abbildung-rwi.md` (24.12.), `src/Mys.Web/TerminEndpunkte.cs` (26.12.)
+  und `BeitragEndpunkte.cs` (26.12.) blieben unberührt; keine neue Tabelle, kein Migrationsschritt.
+- **Bau:** `dotnet build Mys.slnx` — 0 Warnungen, 0 Fehler (18,8 s), selbst ausgeführt.
+- **Prüflauf:** `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank (Container `mys-mys-db-1`,
+  Port 5435, Passwort vorher per `ALTER USER` selbst gesetzt) — **314 gesamt, 314 erfolgreich,
+  0 fehlgeschlagen, 0 übersprungen** (3m 16s). Der Bericht nennt genau diese Zahlen; gegenüber dem
+  vorigen Stand (313) kam **eine** Prüfung hinzu
+  (`TerminseiteWirdAusgeliefertUndKalenderOhneSitzung`).
+- **Gegenprobe Unterlagen (U0):** `uistructure.md` trägt § 14 „A11 Kalender — Detail“ mit § 14.1–14.8
+  (Zweck/Zugriff, Skizze 320–430 px, Rechner zweispaltig ohne Monatsraster, Reihenfolge mit den
+  Aktionen Zeitwahl/Warnungen öffnen/Termin öffnen/„Erneut versuchen“, Datenbindungen, Rechte,
+  Zustände, Tastatur); § 3 Zeile A11 nennt „(Detail in § 14)“; § 2.1 nennt für „Veranstaltungen“ den
+  Weg `/termine.html`; Kopf trägt **Fassung 0.11**, **Stand 27.12.2026**, Geltungsbereich
+  **A1, A2, A3, A4, A6, A8 und A11 im Detail**. § 14.5 bindet
+  `GET /api/mys/v1/termine?ort_id=&von=&bis=&zeitzone=` (Antwort `{ termine: [ … ] }` mit den in der
+  Ansicht gebundenen Feldern) und die Warnungen über `GET /api/mys/v1/beitraege?ort_id=&art=Warnung&von=&bis=`
+  (E-MYS-51, E-MYS-52). Kein Endpunkt und kein Antwortfeld wurde umbenannt; `TerminEndpunkte.cs` und
+  `BeitragEndpunkte.cs` unverändert.
+- **Gegenprobe Nachbesserung 1 (`[ENT]`):** `§ 13.1` („… (M23, M27; E-MYS-65 `[ENT]`).“) und `§ 5.4`
+  (Zeilen 3 und 5: „… (M23, E-MYS-65 `[ENT]`)“) sowie der Absatz darunter („… ohne Ziel und ohne
+  Aufruf `[ENT]`.“) tragen jetzt das Zeichen; die Zeileninhalte blieben sonst unverändert.
+- **Gegenprobe Nachbesserung 2 (Sitzung):** `KontoEndpunkteTests.SitzungAbmeldenJeGeraetUeberEndpunkt`
+  prüft Fall (c) jetzt mit **drittem** Gerät: `DELETE /konto/sitzungen/{sitzung2}` **mit `cookie3`** →
+  `204`; danach zweites Gerät `GET /konto` mit `cookie2` → `401`, drittes Gerät mit `cookie3` → `200`.
+  Die Fälle (a) eigene Sitzung → `204` + `401` + Widerrufsgrund `abgemeldet`, (b) dieselbe Kennung ein
+  zweites Mal → `404` und (d) fremdes Konto → `404`, fremde Sitzung bleibt offen, sind unverändert.
+- **Gegenprobe Oberfläche A11:** `termine.html` trägt Kopf mit Ort, Zustand (mys/RWI), Rückweg `/`
+  und Hell/Dunkel, die Zeitwahl „Heute“ (Vorauswahl) / „Wochenende“ / „Zeitraum“ mit zwei
+  `type="date"`-Feldern, den Bereich „Heute im Ort“ (nur bei „Heute“) aus Terminen **und** heute
+  veröffentlichten Warnungen mit Verweis `/beitrag.html?id=…`, die Terminliste mit Beginn/Ende in
+  Ortszeit, Ort/Veranstalter, Kennzeichen „kostenlos“, Filter „Nur kostenlose Termine“ und
+  Kennzeichnung abgesagter Termine mit `absage_grund`; leer/lädt/Fehler/gefüllt sind vorhanden, der
+  Fehlersatz nennt den technischen Code klein darunter (M16). `termine.js` sendet
+  `GET /termine?ort_id=&von=&bis=&zeitzone=Europe/Berlin`; „Wochenende“ rechnet den kommenden Samstag
+  und Sonntag (heute Sa/So → der laufende Samstag und Sonntag), „Zeitraum“ sendet `von` und `bis`
+  gemeinsam; `401` → `/anmelden.html`, `400` → „Der gewählte Zeitraum ist nicht gültig.“ Kein
+  `innerHTML`, kein `x-html`, kein `http://`/`https://`, kein Passwort und kein Token im lokalen
+  Speicher; die Helfer kommen aus `app.js` (`Mys.API_BASIS`, `Mys.leseOrt`, `Mys.zeitText`,
+  `Mys.fehlerAus`).
+- **Gegenprobe Einstieg:** `index.html` trägt in der Bereichsleiste
+  `<a class="nav-link" href="/termine.html">Veranstaltungen</a>`; die übrigen abgeschalteten Einträge
+  („Nachbarschaftshilfe“, „Gemeinsam aktiv“) bleiben `disabled`/`aria-disabled`.
+- **Offen (kein Mangel):** die Sichtprüfung im Browser (320–430 CSS-Pixel, Bildschirmtastatur,
+  Hell/Dunkel, Tastatur und Screenreader) bleibt für WP-06e (`plans/06-echtzeit-pwa.md`, T-06).
+- **Kleinigkeit für den Folgeauftrag (gebündelt in MYS-06-16):** `uistructure.md` § 11 zählt in der
+  Abnahme nur „A1, A2, A3 und A6“ als beschrieben auf; A4, A8 und A11 sind es inzwischen auch, A9
+  kommt hinzu.

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="de" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Moderation</title>
+  <link rel="stylesheet" href="/lib/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div x-data="moderation" x-cloak>
+    <header class="border-bottom">
+      <div class="container py-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <a class="btn btn-outline-secondary" href="/">Zurück zur Nachbarschaft</a>
+          <h1 class="h4 mb-0">Moderation</h1>
+          <span class="badge text-bg-secondary" x-text="ort ? ort.name : 'Ort wählen'"></span>
+          <span class="badge" :class="meta.mys ? 'text-bg-success' : 'text-bg-danger'"
+                x-text="meta.mys ? 'mys erreichbar' : 'mys nicht erreichbar'"></span>
+          <span class="badge" :class="meta.rwi ? 'text-bg-success' : 'text-bg-warning'"
+                x-text="meta.rwi ? 'RWI erreichbar' : 'RWI nicht erreichbar'"></span>
+          <button type="button" class="btn btn-outline-secondary ms-auto"
+                  @click="themaWechseln()" x-text="dunkel ? 'Hell' : 'Dunkel'"></button>
+        </div>
+        <div class="small text-body-secondary mt-1" x-show="konto"
+             x-text="konto ? 'Angemeldet als ' + (konto.anzeigename || '') : ''"></div>
+      </div>
+    </header>
+
+    <main class="container py-3">
+      <div class="alert alert-warning" role="status" x-show="meta && !meta.rwi">
+        Der Finder ist gerade nicht erreichbar. Bekannte Ortsbeiträge bleiben lesbar.
+      </div>
+
+      <section aria-live="polite">
+        <p class="text-body-secondary" x-show="zustand === 'laedt'">Meldungen werden geladen …</p>
+
+        <div class="alert alert-danger" role="alert" x-show="zustand === 'fehler'">
+          <p class="mb-1" x-text="fehlerText"></p>
+          <p class="small mb-2" x-text="fehlerCode ? 'Technischer Code: ' + fehlerCode : ''"></p>
+          <button type="button" class="btn btn-outline-danger" x-show="fehlerCode !== '403'"
+                  @click="erneutVersuchen()">Erneut versuchen</button>
+        </div>
+
+        <div class="alert alert-secondary" role="status" x-show="zustand === 'leer'">
+          <p class="mb-2">Zurzeit liegen keine offenen Meldungen vor.</p>
+          <a class="btn btn-outline-secondary" href="/">Zurück zur Nachbarschaft</a>
+        </div>
+
+        <div x-show="zustand === 'gefuellt'">
+          <h2 class="h5">Offene Meldungen</h2>
+          <ul class="list-group">
+            <template x-for="m in meldungen" :key="m.meldungId">
+              <li class="list-group-item">
+                <div class="d-flex flex-wrap gap-2 small text-body-secondary">
+                  <span class="badge text-bg-light" x-text="m.zielArt"></span>
+                  <span x-text="zeitText(m.erstelltAm)"></span>
+                </div>
+                <p class="mb-1 beitrag-text" x-text="m.grund"></p>
+                <p class="small text-body-secondary mb-2">
+                  Ziel-Kennung: <span x-text="m.zielId"></span>
+                </p>
+
+                <div class="mb-2">
+                  <label class="form-label" :for="'entscheidung-' + m.meldungId">Entscheidung</label>
+                  <select class="form-select" :id="'entscheidung-' + m.meldungId"
+                          x-model="m.entscheidungWahl">
+                    <option value="ausblenden">ausblenden</option>
+                    <option value="sperren">sperren</option>
+                    <option value="keine_massnahme">keine_massnahme</option>
+                  </select>
+                </div>
+                <div class="mb-2">
+                  <label class="form-label" :for="'begruendung-' + m.meldungId">Begründung</label>
+                  <textarea class="form-control" rows="2" :id="'begruendung-' + m.meldungId"
+                            x-model="m.begruendung" :disabled="m.laeuft"></textarea>
+                </div>
+                <button type="button" class="btn btn-primary"
+                        :disabled="m.laeuft"
+                        @click="entscheiden(m)">Entscheidung senden</button>
+
+                <div class="alert alert-danger mt-2 mb-0" role="alert" x-show="m.fehlerText">
+                  <p class="mb-1" x-text="m.fehlerText"></p>
+                  <p class="small mb-0" x-text="m.fehlerCode ? 'Technischer Code: ' + m.fehlerCode : ''"></p>
+                </div>
+              </li>
+            </template>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-top py-3">
+      <div class="container small text-body-secondary">Moderation</div>
+    </footer>
+  </div>
+
+  <script src="/app.js" defer></script>
+  <script src="/moderation.js" defer></script>
+  <script src="/lib/bootstrap/bootstrap.bundle.min.js" defer></script>
+  <script src="/lib/alpinejs/alpine.min.js" defer></script>
+</body>
+</html>

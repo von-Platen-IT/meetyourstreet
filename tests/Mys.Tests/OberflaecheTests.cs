@@ -1,15 +1,36 @@
 using System.Net;
+using System.Net.Http.Json;
+using System.Reflection;
 using System.Text.Json;
+using Dapper;
+using ItKuemmerer.MeetYourStreet.Core;
+using ItKuemmerer.MeetYourStreet.Data;
+using ItKuemmerer.MeetYourStreet.Web;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
 
 namespace ItKuemmerer.MeetYourStreet.Tests;
 
 public class OberflaecheTests
 {
+    private sealed class TestVersandNaht : IVersandNaht
+    {
+        public List<VersandAuftrag> Auftraege { get; } = new();
+
+        public Task SendeAsync(VersandAuftrag auftrag, CancellationToken cancellationToken = default)
+        {
+            Auftraege.Add(auftrag);
+            return Task.CompletedTask;
+        }
+    }
+
     private sealed class TestAnwendung : IAsyncDisposable
     {
         public WebApplicationFactory<Program> Factory { get; }
+        public TestVersandNaht Naht { get; } = new();
         public HttpClient Client { get; }
 
         public TestAnwendung(string connectionString)
@@ -20,6 +41,11 @@ public class OberflaecheTests
             Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             {
                 builder.UseEnvironment("Testing");
+                builder.ConfigureServices(services =>
+                {
+                    services.RemoveAll<IVersandNaht>();
+                    services.AddSingleton<IVersandNaht>(Naht);
+                });
             });
 
             Client = Factory.CreateClient(new WebApplicationFactoryClientOptions
@@ -65,7 +91,9 @@ public class OberflaecheTests
         "/gespraeche.html",
         "/gespraeche.js",
         "/termine.html",
-        "/termine.js"
+        "/termine.js",
+        "/moderation.html",
+        "/moderation.js"
     };
 
     [Fact]
@@ -388,5 +416,170 @@ public class OberflaecheTests
         Assert.True(root.TryGetProperty("rwi", out var rwi));
         Assert.True(mys.GetBoolean());
         Assert.True(rwi.ValueKind == JsonValueKind.True || rwi.ValueKind == JsonValueKind.False);
+    }
+
+    private const string GueltigesPasswort = "Geheim123!456";
+    private const string KontoBasis = "/api/mys/v1/konto";
+    private const string Basis = "/api/mys/v1";
+
+    private static MysDb Db() => new(ConnectionString());
+
+    private static string Schema()
+    {
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Mys.Tests.mys-schema.sql")
+            ?? throw new InvalidOperationException("Schema-Ressource fehlt.");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
+    private static async Task SchemaAnwendenAsync(NpgsqlConnection connection)
+    {
+        await connection.ExecuteAsync(
+            "DROP TABLE IF EXISTS terminwahl_stimme, terminwahl_vorschlag, termin_freigabe, terminwahl, termin, anlege_schutz, moderationsentscheidung, meldung, sperre, nachricht, gespraech_teilnehmer, gespraech, initiative_mitglied, initiative, kontaktanfrage, hilfegesuch, zusage, beitrag, konto_extern, konto_rolle, rolle, sitzung, konto_bestaetigung, konto, ort_quelle, ort_nachbar, ort_plz, ort CASCADE;");
+        await connection.ExecuteAsync("DROP FUNCTION IF EXISTS mys_ort_plz_land_pruefen() CASCADE;");
+        await connection.ExecuteAsync(Schema());
+    }
+
+    private static async Task<Guid> OrtAnlegenAsync(string geonamesId = "2813786", string name = "Wassenberg")
+    {
+        var repository = new OrtRepository(Db());
+        return await repository.AnlegenAsync(new OrtEintrag
+        {
+            GeonamesId = geonamesId,
+            Land = "DE",
+            Name = name,
+            NameNormalisiert = name.ToLowerInvariant(),
+            FeatureClass = "P",
+            FeatureCode = "PPL",
+            AnkerLat = 51.09,
+            AnkerLon = 6.15,
+            RasterZelle = Rasterzelle.Berechne(51.09, 6.15),
+            UmkreisM = 8000,
+            GueltigVon = DateTimeOffset.UtcNow,
+            ZuletztGesehenAm = DateTimeOffset.UtcNow
+        });
+    }
+
+    private static async Task ModeratorRolleAnlegenAsync(Guid kontoId)
+    {
+        var repository = new RolleRepository(Db());
+        Guid rolleId;
+        await using (var connection = new NpgsqlConnection(ConnectionString()))
+        {
+            await connection.OpenAsync();
+            var vorhanden = await connection.ExecuteScalarAsync<Guid?>(
+                "SELECT rolle_id FROM rolle WHERE name = @Name;",
+                new { Name = ModerationsRegeln.RolleModerator });
+            rolleId = vorhanden ?? await repository.AnlegenAsync(ModerationsRegeln.RolleModerator, "Moderation");
+        }
+
+        await repository.ZuordnenAsync(kontoId, rolleId);
+    }
+
+    private static string? LeseSitzungCookie(HttpResponseMessage antwort)
+    {
+        if (!antwort.Headers.TryGetValues("Set-Cookie", out var werte))
+        {
+            return null;
+        }
+
+        foreach (var wert in werte)
+        {
+            if (wert.StartsWith("mys_sitzung=", StringComparison.Ordinal))
+            {
+                var ende = wert.IndexOf(';');
+                var paar = ende >= 0 ? wert[..ende] : wert;
+                return paar["mys_sitzung=".Length..];
+            }
+        }
+
+        return null;
+    }
+
+    private static HttpRequestMessage MitCookie(HttpMethod methode, string pfad, string? cookie, object? body = null)
+    {
+        var request = new HttpRequestMessage(methode, pfad);
+        if (cookie is not null)
+        {
+            request.Headers.Add("Cookie", $"mys_sitzung={cookie}");
+        }
+
+        if (body is not null)
+        {
+            request.Content = JsonContent.Create(body);
+        }
+
+        return request;
+    }
+
+    private static async Task<(Guid KontoId, string Cookie)> RegistriereUndMeldeAnAsync(
+        TestAnwendung app, Guid ortId, string email)
+    {
+        var registrierung = await app.Client.PostAsJsonAsync($"{KontoBasis}/registrierung",
+            new { email, passwort = GueltigesPasswort, anzeigename = "Anna", ortId });
+        Assert.Equal(HttpStatusCode.Created, registrierung.StatusCode);
+        var json = await registrierung.Content.ReadAsStringAsync();
+        using var dokument = JsonDocument.Parse(json);
+        var kontoId = dokument.RootElement.GetProperty("kontoId").GetGuid();
+
+        var token = app.Naht.Auftraege.Last().Token;
+        var bestaetigung = await app.Client.PostAsJsonAsync($"{KontoBasis}/bestaetigung", new { token });
+        Assert.Equal(HttpStatusCode.NoContent, bestaetigung.StatusCode);
+
+        await using (var connection = new NpgsqlConnection(ConnectionString()))
+        {
+            await connection.OpenAsync();
+            await connection.ExecuteAsync(
+                "UPDATE konto SET ortszugehoerigkeit_status = @Status WHERE konto_id = @Id;",
+                new { Status = KontoRegeln.OrtszugehoerigkeitBestaetigt, Id = kontoId });
+        }
+
+        var anmeldung = await app.Client.PostAsJsonAsync($"{KontoBasis}/anmeldung",
+            new { email, passwort = GueltigesPasswort, geraeteKennung = "geraet-1" });
+        Assert.Equal(HttpStatusCode.OK, anmeldung.StatusCode);
+        var cookie = LeseSitzungCookie(anmeldung);
+        Assert.NotNull(cookie);
+        return (kontoId, cookie!);
+    }
+
+    [Fact]
+    public async Task ModerationsseiteWirdAusgeliefertUndMeldeeingangNurFuerModerator()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var seite = await app.Client.GetAsync("/moderation.html");
+        Assert.Equal(HttpStatusCode.OK, seite.StatusCode);
+        Assert.Equal("text/html", seite.Content.Headers.ContentType?.MediaType);
+        var html = await seite.Content.ReadAsStringAsync();
+        Assert.Contains("Moderation", html);
+        Assert.Contains("Meldungen", html);
+
+        var skript = await app.Client.GetStringAsync("/moderation.js");
+        Assert.Contains("/meldungen", skript);
+        Assert.Contains("entscheidung", skript);
+        Assert.DoesNotContain("http://", skript, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("https://", skript, StringComparison.OrdinalIgnoreCase);
+
+        var start = await app.Client.GetStringAsync("/");
+        Assert.DoesNotContain("/moderation.html", start);
+
+        var ohneSitzung = await app.Client.GetAsync($"{Basis}/meldungen");
+        Assert.Equal(HttpStatusCode.Unauthorized, ohneSitzung.StatusCode);
+
+        var (_, cookieOhneRolle) = await RegistriereUndMeldeAnAsync(app, ortId, "ohne@example.de");
+        var ohneRolle = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/meldungen", cookieOhneRolle));
+        Assert.Equal(HttpStatusCode.Forbidden, ohneRolle.StatusCode);
+
+        var (moderator, cookieModerator) = await RegistriereUndMeldeAnAsync(app, ortId, "moderator@example.de");
+        await ModeratorRolleAnlegenAsync(moderator);
+        var mitRolle = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/meldungen", cookieModerator));
+        Assert.Equal(HttpStatusCode.OK, mitRolle.StatusCode);
     }
 }
