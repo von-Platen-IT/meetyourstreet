@@ -1,33 +1,48 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-07-01
+Kennung: MYS-08-01
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-07 · Paketierung und echte Verbraucherprobe (M28)
+## WP-08a · Messlauf (NFA-01, NFA-03, Nebenprobe NFA-04)
 
-Rolle: Gerüst/Paket. WP-06e ist abgenommen (`MYS-06-37`). Dieser Auftrag hat **zwei Teile**; beides gehört zum selben Paket.
+Rolle: Messung/Abnahme. WP-07 ist abgenommen (`MYS-07-01`, Pakete 0.1.0, Verbraucherprobe in der Kopie grün). README § 9 führt WP-08 als ein Paket; **dieser Auftrag ist WP-08a (Messlauf)**, das **Abnahmeprotokoll folgt als eigener Auftrag (WP-08b)**. Kein Umbau der Anwendung — nur messen, belegen, berichten.
 
-**Freigabe für die Kopie erteilt (Federführung Hermes, E-MYS-105):** Die Verbraucherprobe läuft in einer **Kopie** von `~/webprojects/buergerlobby` unter `~/mys-verbraucherprobe/buergerlobby`. Das **Original** `~/webprojects/buergerlobby` einschließlich seiner Datenbank (`buergerlobby-db-1`), Container und Dateien wird **nicht** angefasst und nicht konfiguriert. Keine Produktionsdaten kopieren.
+### Ziel
 
-### Teil A – Pakete erzeugen
+Die in README § 7.1 genannten Zahlen **messen** statt behaupten:
 
-1. `dotnet pack Mys.slnx -c Release` (Version aus `Directory.Build.props`, `PackageLicenseExpression=MIT` prüfen). Erwartet: `artifacts/ItKuemmerer.MeetYourStreet.{Core,Data,Web}.0.1.0.nupkg` (plus `.snupkg`).
-2. Paketinhalt stichprobenartig prüfen: `Mys.Web` enthält die statischen Inhalte (`wwwroot/` mit Seiten, Skripten, `lib/`), `Mys.Data` keine Testdateien, keine Zugangsdaten, keine Betreiber-Domain, kein `bin/obj`-Ballast, keine `appsettings` mit Geheimnissen.
-3. Falls für den Einbau nötig: kleine Lücken in `src/Mys.Web` (z. B. `AddMeetYourStreet`/`MapMeetYourStreet`-Fassade oder Doku der Konfigurationsschlüssel in `docs/01-mys-schnittstelle.md`) ergänzen — nur was der Wirt wirklich braucht, kein Umbau.
+- **NFA-01:** Pinnwand ≤ 300 ms im mys-Anteil bei **1.000 Beiträgen eines Ortes**; RWI-Aufruf ≤ 150 ms.
+- **NFA-03:** erste Anzeige ≤ 1 s und ≤ 200 KB ausgeliefert (**ohne Bilder**), auf einer langsamen Leitung.
+- **NFA-04** (billige Nebenprobe): kein Aufruf an einen Dritten — beim Laden der Startseite keine fremde Adresse.
 
-### Teil B – Verbraucherprobe in der Kopie
+### Regeln (verbindlich)
 
-4. Kopie anlegen (`cp -a`, ohne `bin/obj`), in der Kopie `nuget.config` mit lokaler Quelle auf `~/webprojects/mys/artifacts` ergänzen und das Paket `ItKuemmerer.MeetYourStreet.Web` 0.1.0 referenzieren (zieht Data und Core transitiv).
-5. In der Kopie verdrahten: `AddMeetYourStreet(configuration)` und `MapMeetYourStreet(...)` gemäß der von mys vorgesehenen Fassade; Konfiguration im Abschnitt `MeetYourStreet:` (Heimatadresse z. B. `https://mys.test`, `Pfadbasis` = `/verein/mys`, eigene mys-Datenbank, **keine** `RwiAdresse` — RWI-Ausfall ist der erwartete Zustand). Die mys-Datenbank ist eine **eigene** frische Datenbank (z. B. `mys_probe` im mys-Container), Schema aus `db/mys-schema.sql`.
-6. Die Kopie braucht eine eigene Bürgerlobby-Datenbank: **neuer** Container `mys-probe-bl-db` (postgres:17, eigener Port, eigener Name), Migrationen der Kopie laufen beim Start (`MigrateAsync`). Eigene Ports (z. B. 5080) und eigene Container-Namen mit Präfix `mys-probe-`; Original-Container bleiben unberührt. Eigene Container danach stoppen.
-7. Nachweis mit echtem HTTP gegen die laufende Kopie: Startseite der Bürgerlobby unter `/` = 200 und unverändert; mys-Oberfläche unter `/verein/mys/` = 200; `/api/mys/v1/meta` = 200; mys-Manifest und mys-Service-Worker liegen **unter** `/verein/mys/`; die Wirts-Registrierung/Anmeldung funktioniert weiter (Seite 200, kein Route-Konflikt); kein mys-Pfad auf `/`. Prüfen, dass die Kopie auch **ohne** mys-Konfiguration weiter startet (Rückbaubarkeit) — oder dies als Befund dokumentieren.
-8. **Original unberührt nachweisen:** `git -C ~/webprojects/buergerlobby status --short` ist leer, `git -C ~/webprojects/buergerlobby log -1` unverändert.
+1. **Spanne statt Einzelwert.** Mindestens **5 Läufe** je Messung, den Bereich berichten (nicht den besten Einzelwert), mit dem Grund („schwankt je Lauf").
+2. **Doku und Rohausgabe aus demselben Lauf.** Messskript(e) **und** vollständige Rohausgabe in `messungen/` ablegen; Skriptkopf mit Aufbau und Reproduzierbefehl. Das Skript muss beim zweiten Aufruf erneut durchlaufen (Prüfstand vorher verwerfen bzw. neu aufsetzen).
+3. **Gleiche Datenmenge erzwingen.** Die getroffene Zeilenzahl mit ausgeben (1.000 veröffentlichte Beiträge des Heim-Ortes, neueste zuerst).
+4. **Ehrliche Lesart** je Messung: was der Befund **nicht** stützt, plus ein Satz zur Grenze der Messung (synthetisch, kein Lasttest der fertigen Anlage — belegt die Richtung, nicht die Endwerte).
+5. **Kein Schönrechnen.** Wird ein Ziel verfehlt, den Ist-Wert offen nennen und den Grund nennen; die Messung nicht passend machen.
+
+### Prüfstand
+
+- Eigene **Messdatenbank `mys_mess`** im vorhandenen Container `mys-mys-db-1` (Port **5435**, Benutzer `mys`, Schema aus `db/mys-schema.sql`). **Nicht** die Testdatenbank `mys_pruef` benutzen (dort laufen die Prüfungen seriell). Das Passwort bei Bedarf selbst setzen (`docker exec mys-mys-db-1 psql -U mys -d postgres -c "ALTER USER mys PASSWORD '…'"`) und genau diesen Wert in der Verbindungszeichenfolge verwenden.
+- Ausbau: `dotnet build Mys.slnx -c Release`; dann `src/Mys.Api` mit `MeetYourStreet:Heimatadresse=http://127.0.0.1:5080`, `ASPNETCORE_URLS=http://127.0.0.1:5080`, `ConnectionStrings:Mys` auf `mys_mess` und **ohne** `RwiAdresse` starten. Nach der Messung stoppen.
+- Daten: **1.000 veröffentlichte** Beiträge desselben Ortes (Spalte `veroeffentlicht_am` gesetzt, Zustand „veröffentlicht"; bei fehlendem RWI bleibt der Beitrag in mys sichtbar, README § 3.5 / E29). Der Ort muss in `ort` stehen. Anlegen über SQL ist zulässig; es muss aus dem Skript nachvollziehbar sein.
+- Messung Pinnwand: `GET /api/mys/v1/beitraege?ort_id=<Ort-Guid>` (öffentlich lesbar); Zeit je Lauf mit `curl -w`, zusätzlich die Antwortgröße.
+- **RWI-Aufruf (≤ 150 ms):** nur messen, wenn eine lokale RWI-Instanz **erreichbar** ist. Der RWI-Webdienst läuft derzeit nicht (nur `rwi-postgres`). Das fremde Projekt **nicht** starten und nicht ändern. Ist er nicht erreichbar, diese Teilzahl **offen mit Grund** führen, nicht als gemessen ausgeben.
+- Erste Anzeige: Bytes und Zeit der ersten Anzeige **ohne Bilder** summieren (die tatsächlich geladenen Dateien der Startseite: `index.html`, `app.css`, `app.js` und die wirklich eingebundenen Dateien unter `lib/`). Die langsame Leitung nachstellen (z. B. `curl --limit-rate 50000`) und im Bericht angeben, wie gedrosselt wurde.
+- NFA-04: die ausgelieferte Startseite samt `index.html`, `app.css`, `app.js` und den eingebundenen `lib/`-Dateien nach fremden Adressen durchsuchen (`https?://` außer der eigenen Adresse; der prozentkodierte SVG-Namensraum `http%3A//www.w3.org/2000/svg` und XML-Namensräume in Bibliotheksdateien sind **kein** Fremdaufruf — als solche kennzeichnen). Ergebnis mit Fund und Nicht-Fund listen.
+
+### Erlaubte Änderungen
+
+Nur **neue** Dateien unter `messungen/` (Skripte, Rohausgabe, Ergebnisdokumente) sowie der Bericht in `BERICHT.md`. **Keine** Änderung an `src/`, `tests/`, `db/`, `docs/01-mys-schnittstelle.md`, `uistructure.md`, `datastructure.md`, `README.md`, an Paketversionen, an der Verbraucherkopie (`~/mys-verbraucherprobe/buergerlobby`) oder am RWI. `artifacts/` bleibt unberührt. Keine neuen Tabellen, keine Schemaänderung.
 
 ### Abnahme
 
-- `docs/wp-07-verbraucherprobe.md`: was genau in der Kopie geändert wurde (Dateien, Zeilen), Paketfassung, HTTP-Proben mit Statuscodes, Container/Ports, wie der Wirt später in Produktion einbaut (Kurzrezept), offene Punkte.
-- `dotnet build Mys.slnx` und `dotnet test --solution Mys.slnx` bleiben grün (eigene Prüf-DB).
-- Keine Geheimnisse, keine echten Daten im Repo; `artifacts/` bleibt gitignored.
+- `messungen/nfa-01-pinnwand.md`, `messungen/nfa-03-erste-anzeige.md`, `messungen/nfa-04-fremde-server.md` mit je: Aufbau, Reproduzierbefehl, Rohausgabe (Spanne), Ist-Soll-Vergleich, ehrliche Lesart. Die zugehörigen Skripte liegen daneben.
+- `dotnet build Mys.slnx` bleibt grün (0 Warnungen, 0 Fehler). Wird nichts außerhalb `messungen/` geändert, ist ein erneuter Testlauf nicht nötig — das im Bericht ausdrücklich so sagen; andernfalls `dotnet test --solution Mys.slnx` mit eigener Prüf-DB (Soll: 375 erfolgreich, 0 Fehler) nachreichen.
+- Der RWI-Anteil von NFA-01 ist gemessen **oder** offen mit Grund.
+- Keine Geheimnisse, keine echten Daten, keine fremde Betreiberadresse in den Messdateien.
 
 Kurzbericht gemäß AGENTS.md. Keine Folgeaufträge, dann Stopp.

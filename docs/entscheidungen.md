@@ -1455,3 +1455,24 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
 - **Wahl:** Die Verbraucherprobe (WP-07) erfolgt in einer **Kopie** unter `~/mys-verbraucherprobe/buergerlobby` mit eigener Datenbank und eigenen Containern (Präfix `mys-probe-`, eigene Ports). Das Original samt Containern und Datenbank bleibt unberührt; der Nachweis umfasst `git status` des Originals.
 - **Begründung:** Erfüllt M28 (echter Verbraucher, kein reines `dotnet pack`) ohne Eingriff in ein bestehendes Projekt oder dessen Daten. Der spätere echte Einbau bleibt ein kleiner, ausdrücklich beauftragter Schritt.
 - **Verworfen:** direkt im Original einbauen (Änderung an einem fremden Projekt ohne ausdrückliche Freigabe); Verbraucherprobe nur mit Wegwerf-Wirt (erfüllt M28 nicht).
+
+## 27.12.2026 · E-MYS-106 · WP-08 in zwei Schritte geteilt (Messlauf vor Abnahmeprotokoll)
+
+- **Frage:** README § 9 führt WP-08 als **ein** Paket („Abnahme und Messlauf"); ein Abnahmeprotokoll über M01–M48 und NFA-01–NFA-11 in derselben Runde wie der Messlauf wäre groß und fehleranfällig.
+- **Wahl:** WP-08 wird geteilt. **WP-08a = Messlauf** (NFA-01, NFA-03, Nebenprobe NFA-04) als Auftrag `MYS-08-01`; **WP-08b = Abnahmeprotokoll** (Beleg je Muss-Anforderung und NFA, Geräte-/Browserproben offen geführt) als späterer Auftrag. Muster wie WP-06a–06e.
+- **Begründung:** Kleine Schritte, je Paket ein grüner Bau und ein belegbarer Nachweis (§ 9 „Kleine Schritte"); der Messlauf liefert die Zahlen, die das Abnahmeprotokoll braucht; der Hänger-Schutz greift je kleinem Auftrag besser.
+- **Verworfen:** WP-08 in einer Runde (großer Kontext, Risiko erfundener Belege); das Abnahmeprotokoll vor den Messungen (die Zahlen fehlten dann).
+
+## 27.12.2026 · E-MYS-107 · Messlauf: eigene Messdatenbank, RWI-Teilzahl nur bei erreichbarer Instanz
+
+- **Frage:** Wogegen wird NFA-01 gemessen, und was gilt für den RWI-Anteil (≤ 150 ms), wenn die lokale RWI-Instanz nicht läuft?
+- **Wahl:** Eigene Messdatenbank `mys_mess` im vorhandenen mys-Container (Port 5435), nicht die Prüfdatenbank `mys_pruef`; gemessen wird gegen `Mys.Api` auf `127.0.0.1:5080` mit 1.000 veröffentlichten Beiträgen eines Ortes. Der RWI-Anteil wird nur gemessen, wenn eine lokale RWI-Instanz erreichbar ist; sonst wird er **offen mit Grund** geführt. Das fremde Projekt RWI wird für die Messung nicht gestartet und nicht geändert.
+- **Begründung:** Trennung von Prüflauf und Messung vermeidet Wechselwirkung (die Prüfungen laufen seriell in `mys_pruef`); kein Eingriff in ein fremdes Projekt (äußere Grenze); eine unbelegte Zahl wird nicht als gemessen ausgegeben.
+- **Verworfen:** den RWI für die Messung starten (Eingriff in ein fremdes Projekt, Aufwand ohne Nutzen für mys); in `mys_pruef` messen; den RWI-Anteil stillschweigend weglassen.
+
+## 27.12.2026 · E-MYS-108 · WP-07 abgenommen; Startverweigerung ohne Heimatadresse ist specsgemäß
+
+- **Frage:** Ist der Befund A5 aus `MYS-07-01` (mit eingebauter Fassade, aber ohne `MeetYourStreet:Heimatadresse` verweigert der Wirt den Start) ein Mangel?
+- **Wahl:** Kein Mangel. A5 ist entschieden (README § 3.6: **kein Ersatzwert**, der Dienst verweigert den Start) und in `docs/01-mys-schnittstelle.md` § 9 als Pflichtschlüssel dokumentiert. Die Rückbaubarkeit ist über das Entfernen der drei Aufrufe belegt (`/` 200, `/verein/mys/` 404). Ein Wirtsschalter ist nicht Teil dieses Pakets.
+- **Begründung:** Die Verweigerung ist die ausdrückliche Zusage der Adressregel A5; ein stiller Start mit falscher Adresse wäre der eigentliche Fehler. WP-07 belegt die Paketierung statt sie nur anzukündigen: drei Pakete 0.1.0 (Prüfsummen reproduziert), MIT, keine Geheimnisse, kein Betreibername im Paket; Verbraucherprobe in der Kopie mit echten Statuscodes; Original unberührt (`git status` leer, `log -1` = `e42741d`); `dotnet build` 0/0 und `dotnet test` 375/375 selbst nachgefahren.
+- **Verworfen:** die Pflicht abschwächen (widerspräche A5 `[ENT]`); einen Wirtsschalter in mys ergänzen (nicht beauftragt, gehört in die Betriebsanleitung WP-09).
