@@ -530,3 +530,37 @@ Rückmeldung des Agenten in `BERICHT.md`; hier steht, was Hermes **selbst** nach
   Tastatur und Screenreader) bleibt für WP-06e (`plans/06-echtzeit-pwa.md`, T-06).
 - **Nächster Schritt:** Folgeauftrag **MYS-06-18** (A3 „Bearbeiten“/„Löschen“ des eigenen Beitrags, M09;
   Entscheidungen E-MYS-69 und E-MYS-70, plus Mangel 1).
+
+## MYS-06-18 · A3 „Bearbeiten“ und „Löschen“ des eigenen Beitrags (M09; A3) — abgenommen am 27.12.2026
+
+- **Kopfzeilen:** `AUFTRAG.md` und `BERICHT.md` trugen dieselbe Kennung MYS-06-18; Bericht `FERTIG`,
+  blockierende Frage „keine“.
+- **Änderungsumfang:** `find -newermt '-6 hours'` über den Baum zeigte für diesen Lauf genau
+  `uistructure.md`, `src/Mys.Data/BeitragVerlaufAblaeufe.cs`, `src/Mys.Web/wwwroot/beitrag.html`,
+  `beitrag.js` und `tests/Mys.Tests/OberflaecheTests.cs` — genau die erlaubte Liste. `git diff` gegen den
+  Stand MYS-06-17 (`2bd5c03`) zeigt keine Änderung an `src/Mys.Web/BeitragEndpunkte.cs`; `README.md`,
+  `datastructure.md`, `abbildung-rwi.md` und `docs/01-mys-schnittstelle.md` blieben unberührt.
+- **Bau:** `dotnet build Mys.slnx` — 0 Warnungen, 0 Fehler (18,8 s).
+- **Prüflauf:** `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank (Container `mys-mys-db-1`,
+  Port 5435, Passwort vorher per `ALTER USER` gesetzt) — **317 gesamt, 317 erfolgreich, 0 fehlgeschlagen,
+  0 übersprungen** (3m 17s). Der Bericht nennt genau diese Zahlen; gegenüber dem vorigen Stand (316) kam
+  **eine** Prüfung hinzu (`BeitragsseiteBearbeitenUndLoeschenNurFuerVerfasser`).
+- **Gegenprobe Sichtbarkeit:** `beitrag.html` zeigt „Bearbeiten“ und „Löschen“ nur bei
+  `beitrag.eigener_beitrag === true` (`x-show`); „Beitritt“, „Danke“ und „Blockieren“ bleiben
+  `disabled`/`aria-disabled` mit „folgt“.
+- **Gegenprobe Diensterweiterung:** `BeitragVerlaufKopf.EigenerBeitrag` trägt
+  `[property: JsonPropertyName("eigener_beitrag")]`, gefüllt aus `leserKontoId == kopf.VerfasserKontoId`,
+  `false`, wenn `leserKontoId` leer ist; der Datensatz trägt **keine** Konto-Kennung.
+- **Gegenprobe Wege:** `beitrag.js` sendet `PATCH` und `DELETE` an
+  `Mys.API_BASIS + '/beitraege/' + encodeURIComponent(beitragId)`; `401` → `/anmelden.html`; `400`/`403`/`404`
+  als Satz mit technischem Code; Löschen mit Rückfrage in der Seite (kein `window.confirm`), `204` →
+  `window.location.assign('/')`. Kein `innerHTML`, kein `http://`/`https://`, kein neuer `localStorage`-Eintrag.
+- **Gegenprobe Prüffall:** `BeitragsseiteBearbeitenUndLoeschenNurFuerVerfasser` prüft `eigener_beitrag`
+  `true` für den Verfasser und `false` für einen Dritten, `PATCH` ohne Sitzung `401`, fremd `403`, eigen
+  `200` mit `bearbeitet_am`, `DELETE` eigen `204`, fremd `403`; `beitrag.js` trägt `'PATCH'`, `'DELETE'` und
+  `/beitraege/`.
+- **Unterlagen:** `uistructure.md` Kopf Fassung 0.14, Stand 27.12.2026; § 5.2 Punkte 5 und 7, § 5.4 Zeile 9
+  und Absatz „Bedienbar sind …“, § 5.5 (Feld `eigener_beitrag`, neue Zeile „Bearbeiten / Löschen“), § 5.6
+  und § 5.7 (neue Zustände, E-MYS-70-Satz) sind vorhanden. Die Diff-Hunks liegen nur bei Kopf (Zeile 1),
+  § 5.2 (164), § 5.4/§ 5.5 (187), § 5.6 (206) und § 5.7 (225); § 4 und § 6–§ 15 bleiben unverändert.
+- **Offen (kein Mangel):** Geräteprobe (320–430 CSS-Pixel, Bildschirmtastatur, Hell/Dunkel) bleibt für WP-06e.

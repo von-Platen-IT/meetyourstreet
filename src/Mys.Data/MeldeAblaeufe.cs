@@ -148,10 +148,44 @@ public sealed class MeldungAblaeufe
 public sealed class SperreAblaeufe
 {
     private readonly SperreRepository _sperren;
+    private readonly BeitragRepository? _beitraege;
 
-    public SperreAblaeufe(SperreRepository sperren)
+    public SperreAblaeufe(SperreRepository sperren, BeitragRepository? beitraege = null)
     {
         _sperren = sperren;
+        _beitraege = beitraege;
+    }
+
+    /// <summary>
+    /// Loest den Verfasser eines veroeffentlichten Beitrags auf und legt eine aktive Sperre
+    /// gegen ihn an (E-MYS-71, E-MYS-72). Unbekannter oder nicht veroeffentlichter Beitrag
+    /// ist NichtGefunden; der eigene Beitrag ist Abgewiesen.
+    /// </summary>
+    public async Task<SperreAblaufErgebnis> SperrenUeberBeitragAsync(
+        Guid sperrerKontoId,
+        Guid beitragId,
+        DateTimeOffset? jetzt = null)
+    {
+        if (sperrerKontoId == Guid.Empty || beitragId == Guid.Empty || _beitraege is null)
+        {
+            return new SperreAblaufErgebnis(SperreAblaufStatus.Abgewiesen);
+        }
+
+        var beitrag = await _beitraege.LesenAsync(beitragId);
+        if (beitrag is null
+            || beitrag.Zustand != BeitragRegeln.ZustandVeroeffentlicht
+            || beitrag.VerfasserKontoId is null
+            || beitrag.VerfasserKontoId == Guid.Empty)
+        {
+            return new SperreAblaufErgebnis(SperreAblaufStatus.NichtGefunden);
+        }
+
+        if (beitrag.VerfasserKontoId == sperrerKontoId)
+        {
+            return new SperreAblaufErgebnis(SperreAblaufStatus.Abgewiesen);
+        }
+
+        return await SperrenAsync(sperrerKontoId, beitrag.VerfasserKontoId.Value, jetzt);
     }
 
     /// <summary>

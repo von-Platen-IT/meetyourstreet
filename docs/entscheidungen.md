@@ -787,3 +787,32 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
   wäre eine Zahl, die drängt (U8).
 - **Verworfen:** ein Endpunkt „meine Zusagen“ (neuer Umfang, in Stufe 1 nicht nötig); ein Merker im
   `localStorage` (Spur im Gerät ohne Nutzen, P5); die Zusageliste für alle öffnen (Datenschutz).
+
+## 27.12.2026 · E-MYS-71 · A3 „Blockieren“: Blockieren über den Beitragsbezug (M25; A3; § 15.6)
+
+- **Frage:** Der Sperr-Endpunkt `POST /api/mys/v1/sperren` verlangt eine `blockiertesKontoId`; § 15.6
+  verbietet, die Konto-Kennung anzuzeigen. Wie löst A3 die Blockierung des Verfassers aus?
+- **Wahl `[ENT]`:** `SperrenAnfrage` erhält zusätzlich `Guid? BezugBeitragId`. Genau einer von
+  `blockiertesKontoId` und `bezugBeitragId` ist Pflicht; fehlt beides → `400`. Ist nur `bezugBeitragId`
+  gesetzt, löst der Dienst den Verfasser des veröffentlichten Beitrags auf
+  (`BeitragRepository.LesenAsync` → `VerfasserKontoId`) und blockiert ihn. Eigener Beitrag → `400`;
+  unbekannt oder nicht veröffentlicht → `404`. Die Antwort bleibt `201` mit `sperre_id`.
+- **Begründung:** Konsistent mit Melden (`zielArt`/`zielId`) und Kontakt (`bezugBeitragId`, E-MYS-65); kein
+  neues Antwortfeld, § 15.6 bleibt gewahrt; die Rechteprüfung bleibt im Dienst (V4).
+- **Verworfen:** `verfasserKontoId` im Einzelbeitrag (widerspricht § 15.6); Blockieren über die
+  Moderationsliste (nicht der Weg des Nachbarn).
+
+## 27.12.2026 · E-MYS-72 · A3 „Blockieren“: Rückfrage und Aufheben in der Oberfläche (M25; A3)
+
+- **Frage:** Wie zeigt A3 das Blockieren und wie hebt man es wieder auf? § 5.4 nennt „Blockieren“ als
+  bedienbar, aber keinen Aufhebungsweg; einen Listen-Endpunkt für Sperren gibt es nicht.
+- **Wahl `[ENT]`:** Rückfrage in der Seite („Diesen Nachbarn blockieren?“ mit „Ja, blockieren“ und
+  „Abbrechen“; kein `window.confirm`). `201` → Hinweis „Du hast diesen Nachbarn blockiert.“ und Knopf
+  „Blockierung aufheben“ (`DELETE /api/mys/v1/sperren/{sperreId}` → `204` → „Blockierung aufgehoben.“).
+  Der Beitrag bleibt in A3 lesbar; die Ausblendung im gemeinsamen Raum (A10) folgt dort. Der Knopf ist nur
+  mit Konto bedienbar (ohne Konto sichtbar-abgeschaltet mit Hinweis) und erscheint beim **eigenen** Aushang
+  nicht. `409` → „Zwischen euch besteht bereits eine Blockierung.“
+- **Begründung:** Ein Griff zum Sperren, ein Griff zum Aufheben, ohne neuen Listen-Endpunkt; keine
+  Konto-Kennung wird angezeigt.
+- **Verworfen:** eigene Seite „Blockierte Konten“ in Stufe 1 (kein Listen-Endpunkt; später in A6);
+  Rückkehr zu A2 nach dem Blockieren (der Beitrag bleibt lesbar).

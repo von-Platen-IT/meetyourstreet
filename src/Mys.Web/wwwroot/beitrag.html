@@ -158,7 +158,10 @@
                       x-text="zugesagt ? 'Zusage zurücknehmen' : 'Ich mache mit'"></button>
               <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Beitritt <span class="small">(folgt)</span></button>
               <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Danke <span class="small">(folgt)</span></button>
-              <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Blockieren <span class="small">(folgt)</span></button>
+              <button type="button" class="btn btn-outline-secondary"
+                      x-show="!eigenerBeitrag()"
+                      :disabled="!darfBlockieren() || blockierenLaeuft"
+                      @click="blockierenFragen()">Blockieren</button>
               <button type="button" class="btn btn-outline-secondary"
                       x-show="beitrag && beitrag.eigener_beitrag === true"
                       @click="bearbeitenOeffnen()">Bearbeiten</button>
@@ -204,6 +207,33 @@
                 <p class="small mb-0" x-text="loeschenFehlerCode ? 'Technischer Code: ' + loeschenFehlerCode : ''"></p>
               </div>
             </div>
+            <div class="alert alert-warning mt-3" role="alertdialog" x-show="blockierenFrage">
+              <p class="mb-2">Diesen Nachbarn blockieren?</p>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-danger"
+                        :disabled="blockierenLaeuft"
+                        @click="blockierenBestaetigen()">Ja, blockieren</button>
+                <button type="button" class="btn btn-outline-secondary"
+                        :disabled="blockierenLaeuft"
+                        @click="blockierenAbbrechen()">Abbrechen</button>
+              </div>
+              <div class="alert alert-danger mt-2" role="alert" x-show="blockierenFehlerText">
+                <p class="mb-1" x-text="blockierenFehlerText"></p>
+                <p class="small mb-0" x-text="blockierenFehlerCode ? 'Technischer Code: ' + blockierenFehlerCode : ''"></p>
+              </div>
+            </div>
+            <div class="alert alert-success mt-3" role="status" x-show="blockierenErfolg">
+              <p class="mb-2">Du hast diesen Nachbarn blockiert.</p>
+              <button type="button" class="btn btn-outline-secondary"
+                      :disabled="blockierenLaeuft"
+                      @click="blockierungAufheben()">Blockierung aufheben</button>
+            </div>
+            <div class="alert alert-success mt-3" role="status" x-show="blockierungAufgehoben">
+              <p class="mb-0">Blockierung aufgehoben.</p>
+            </div>
+            <p class="small text-body-secondary mt-2" x-show="!eigenerBeitrag() && !darfBlockieren()">
+              Zum Blockieren brauchst du ein Konto mit bestätigtem Ort.
+            </p>
             <p class="small text-body-secondary mt-2" x-show="!darfKontakt()">
               Zum Kontakt brauchst du ein Konto mit bestätigtem Ort.
             </p>

@@ -67,6 +67,13 @@
         loeschenLaeuft: false,
         loeschenFehlerText: '',
         loeschenFehlerCode: '',
+        blockierenFrage: false,
+        blockierenLaeuft: false,
+        blockierenErfolg: false,
+        blockierungAufgehoben: false,
+        blockierenFehlerText: '',
+        blockierenFehlerCode: '',
+        sperreId: '',
 
         async init() {
           this.dunkel = Mys.leseThema() === 'dark';
@@ -192,6 +199,14 @@
           return !!(this.beitrag
             && this.beitrag.art !== 'Gesuch'
             && this.beitrag.art !== 'Warnung');
+        },
+
+        eigenerBeitrag() {
+          return !!(this.beitrag && this.beitrag.eigener_beitrag === true);
+        },
+
+        darfBlockieren() {
+          return !!this.konto;
         },
 
         async zusageUmschalten() {
@@ -552,6 +567,124 @@
             this.loeschenFehlerCode = 'netz';
           } finally {
             this.loeschenLaeuft = false;
+          }
+        },
+
+        blockierenFragen() {
+          if (!this.darfBlockieren() || this.blockierenLaeuft) {
+            return;
+          }
+          this.blockierenFrage = true;
+          this.blockierenFehlerText = '';
+          this.blockierenFehlerCode = '';
+        },
+
+        blockierenAbbrechen() {
+          this.blockierenFrage = false;
+          this.blockierenFehlerText = '';
+          this.blockierenFehlerCode = '';
+        },
+
+        async blockierenBestaetigen() {
+          if (this.blockierenLaeuft) {
+            return;
+          }
+          this.blockierenLaeuft = true;
+          this.blockierenFrage = false;
+          this.blockierenErfolg = false;
+          this.blockierungAufgehoben = false;
+          this.blockierenFehlerText = '';
+          this.blockierenFehlerCode = '';
+          try {
+            var antwort = await fetch(Mys.API_BASIS + '/sperren', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify({ bezugBeitragId: this.beitragId })
+            });
+            if (antwort.status === 201) {
+              try {
+                var daten = await antwort.json();
+                this.sperreId = daten && daten.sperreId ? daten.sperreId : '';
+              } catch (e) {
+                this.sperreId = '';
+              }
+              this.blockierenErfolg = true;
+              return;
+            }
+            if (antwort.status === 401) {
+              window.location.assign('/anmelden.html');
+              return;
+            }
+            if (antwort.status === 403) {
+              this.blockierenFehlerText = 'Zum Blockieren brauchst du ein Konto mit bestätigtem Ort.';
+              this.blockierenFehlerCode = '403';
+              return;
+            }
+            if (antwort.status === 404) {
+              this.blockierenFehlerText = 'Diesen Beitrag gibt es nicht oder er ist nicht mehr sichtbar.';
+              this.blockierenFehlerCode = '404';
+              return;
+            }
+            if (antwort.status === 409) {
+              this.blockierenFehlerText = 'Zwischen euch besteht bereits eine Blockierung.';
+              this.blockierenFehlerCode = '409';
+              return;
+            }
+            if (antwort.status === 400) {
+              this.blockierenFehlerText = 'Den eigenen Aushang kannst du nicht blockieren.';
+              this.blockierenFehlerCode = '400';
+              return;
+            }
+            var fehler = await Mys.fehlerAus(antwort);
+            this.blockierenFehlerText = fehler.text;
+            this.blockierenFehlerCode = fehler.code;
+          } catch (e) {
+            this.blockierenFehlerText = 'Die Blockierung konnte nicht gespeichert werden. Bitte prüfe deine Verbindung und versuche es noch einmal.';
+            this.blockierenFehlerCode = 'netz';
+          } finally {
+            this.blockierenLaeuft = false;
+          }
+        },
+
+        async blockierungAufheben() {
+          if (this.blockierenLaeuft || !this.sperreId) {
+            return;
+          }
+          this.blockierenLaeuft = true;
+          this.blockierenFehlerText = '';
+          this.blockierenFehlerCode = '';
+          try {
+            var antwort = await fetch(
+              Mys.API_BASIS + '/sperren/' + encodeURIComponent(this.sperreId),
+              { method: 'DELETE', headers: { 'Accept': 'application/json' } });
+            if (antwort.status === 204) {
+              this.sperreId = '';
+              this.blockierenErfolg = false;
+              this.blockierungAufgehoben = true;
+              return;
+            }
+            if (antwort.status === 401) {
+              window.location.assign('/anmelden.html');
+              return;
+            }
+            if (antwort.status === 403) {
+              this.blockierenFehlerText = 'Nur die sperrende Person kann die Blockierung aufheben.';
+              this.blockierenFehlerCode = '403';
+              return;
+            }
+            if (antwort.status === 404) {
+              this.blockierenFehlerText = 'Die Blockierung besteht nicht mehr.';
+              this.blockierenFehlerCode = '404';
+              return;
+            }
+            var fehler = await Mys.fehlerAus(antwort);
+            this.blockierenFehlerText = fehler.text;
+            this.blockierenFehlerCode = fehler.code;
+          } catch (e) {
+            this.blockierenFehlerText = 'Die Blockierung konnte nicht aufgehoben werden. Bitte prüfe deine Verbindung und versuche es noch einmal.';
+            this.blockierenFehlerCode = 'netz';
+          } finally {
+            this.blockierenLaeuft = false;
           }
         },
 

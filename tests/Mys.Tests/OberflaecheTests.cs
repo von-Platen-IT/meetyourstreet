@@ -723,4 +723,62 @@ public class OberflaecheTests
             HttpMethod.Delete, $"{Basis}/beitraege/{beitragId}", cookieVerfasser));
         Assert.Equal(HttpStatusCode.NoContent, deleteEigen.StatusCode);
     }
+
+    [Fact]
+    public async Task BeitragsseiteBlockierenUndAufheben()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var skript = await app.Client.GetStringAsync("/beitrag.js");
+        Assert.Contains("'/sperren'", skript);
+        Assert.Contains("bezugBeitragId", skript);
+        Assert.DoesNotContain("http://", skript, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("https://", skript, StringComparison.OrdinalIgnoreCase);
+
+        var (verfasser, cookieVerfasser) = await RegistriereUndMeldeAnAsync(app, ortId, "verfasser@example.de");
+        var (_, cookieNachbar) = await RegistriereUndMeldeAnAsync(app, ortId, "nachbar@example.de");
+
+        var beitragId = await VeroeffentlichtenBeitragAnlegenAsync(ortId, verfasser);
+
+        // Blockieren ohne Sitzung: 401.
+        var ohneSitzung = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/sperren", null, new { bezugBeitragId = beitragId }));
+        Assert.Equal(HttpStatusCode.Unauthorized, ohneSitzung.StatusCode);
+
+        // Nachbar blockiert den Verfasser ueber den Beitrag: 201 mit sperreId.
+        var blockieren = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/sperren", cookieNachbar, new { bezugBeitragId = beitragId }));
+        Assert.Equal(HttpStatusCode.Created, blockieren.StatusCode);
+        Guid sperreId;
+        using (var dokument = JsonDocument.Parse(await blockieren.Content.ReadAsStringAsync()))
+        {
+            sperreId = dokument.RootElement.GetProperty("sperreId").GetGuid();
+            Assert.NotEqual(Guid.Empty, sperreId);
+        }
+
+        // Aufheben einer fremden Sperre: 403.
+        var fremd = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Delete, $"{Basis}/sperren/{sperreId}", cookieVerfasser));
+        Assert.Equal(HttpStatusCode.Forbidden, fremd.StatusCode);
+
+        // Aufheben der eigenen Sperre: 204.
+        var eigen = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Delete, $"{Basis}/sperren/{sperreId}", cookieNachbar));
+        Assert.Equal(HttpStatusCode.NoContent, eigen.StatusCode);
+
+        // Blockieren des eigenen Beitrags: 400.
+        var eigener = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/sperren", cookieVerfasser, new { bezugBeitragId = beitragId }));
+        Assert.Equal(HttpStatusCode.BadRequest, eigener.StatusCode);
+
+        // Unbekannter Beitrag: 404.
+        var unbekannt = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/sperren", cookieNachbar, new { bezugBeitragId = Guid.NewGuid() }));
+        Assert.Equal(HttpStatusCode.NotFound, unbekannt.StatusCode);
+    }
 }

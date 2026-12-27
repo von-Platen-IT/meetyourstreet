@@ -9,7 +9,7 @@ namespace ItKuemmerer.MeetYourStreet.Web;
 
 public sealed record MeldenAnfrage(string? ZielArt, Guid? ZielId, string? Grund);
 
-public sealed record SperrenAnfrage(Guid? BlockiertesKontoId);
+public sealed record SperrenAnfrage(Guid? BlockiertesKontoId, Guid? BezugBeitragId = null);
 
 public sealed record EntscheidungAnfrage(string? Entscheidung, string? Begruendung);
 
@@ -121,21 +121,40 @@ public static class MeldeEndpunkte
                     "Blockieren erfordert eine bestaetigte Ortszugehoerigkeit.");
             }
 
-            if (anfrage.BlockiertesKontoId is null || anfrage.BlockiertesKontoId == Guid.Empty)
+            var hatKonto = anfrage.BlockiertesKontoId is not null && anfrage.BlockiertesKontoId != Guid.Empty;
+            var hatBeitrag = anfrage.BezugBeitragId is not null && anfrage.BezugBeitragId != Guid.Empty;
+            if (!hatKonto && !hatBeitrag)
             {
                 return ProblemHelfer.Fehler(
                     http, 400, "eingabe", "Ungueltige Eingabe",
-                    "Das zu blockierende Konto fehlt.");
+                    "Das zu blockierende Konto oder der Beitrag fehlt.");
             }
 
-            var ablaeufe = new SperreAblaeufe(new SperreRepository(db));
-            var ergebnis = await ablaeufe.SperrenAsync(
-                kontext.Konto.KontoId, anfrage.BlockiertesKontoId.Value);
+            var ablaeufe = new SperreAblaeufe(new SperreRepository(db), new BeitragRepository(db));
+            SperreAblaufErgebnis ergebnis;
+            if (hatKonto)
+            {
+                ergebnis = await ablaeufe.SperrenAsync(
+                    kontext.Konto.KontoId, anfrage.BlockiertesKontoId!.Value);
+            }
+            else
+            {
+                ergebnis = await ablaeufe.SperrenUeberBeitragAsync(
+                    kontext.Konto.KontoId, anfrage.BezugBeitragId!.Value);
+            }
+
             if (ergebnis.Status == SperreAblaufStatus.Konflikt)
             {
                 return ProblemHelfer.Fehler(
                     http, 409, "sperre_besteht", "Sperre besteht bereits",
                     "Zwischen diesen Konten besteht bereits eine aktive Sperre.");
+            }
+
+            if (ergebnis.Status == SperreAblaufStatus.NichtGefunden)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 404, "beitrag_nicht_gefunden", "Beitrag nicht gefunden",
+                    "Diesen Beitrag gibt es nicht oder er ist nicht mehr sichtbar.");
             }
 
             if (ergebnis.Status != SperreAblaufStatus.Erfolg)
