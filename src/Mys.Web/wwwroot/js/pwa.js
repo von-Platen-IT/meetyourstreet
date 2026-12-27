@@ -1,7 +1,7 @@
 /* MeetYourStreet · freiwillige Installationshilfe (E-MYS-100, WP-06c).
    Kein erzwungener Hinweis, kein eigener Anwendungsladen, keine zweite Oberflaeche.
    Der normale Link funktioniert ohne Hinweis und ohne Installation vollstaendig.
-   Kein innerHTML, keine absolute Adresse, keine fremde Quelle. */
+   Kein Einfuegen von Auszeichnung, keine absolute Adresse, keine fremde Quelle. */
 (function () {
   'use strict';
 
