@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="de" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aushang schreiben</title>
+  <link rel="stylesheet" href="/lib/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div x-data="schreiben" x-cloak>
+    <header class="border-bottom">
+      <div class="container py-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <a class="btn btn-outline-secondary" href="/">Zurück zur Nachbarschaft</a>
+          <h1 class="h4 mb-0">Aushang schreiben</h1>
+          <span class="badge text-bg-secondary" x-text="ort ? ort.name : 'Ort wählen'"></span>
+          <span class="badge" :class="meta.mys ? 'text-bg-success' : 'text-bg-danger'"
+                x-text="meta.mys ? 'mys erreichbar' : 'mys nicht erreichbar'"></span>
+          <span class="badge" :class="meta.rwi ? 'text-bg-success' : 'text-bg-warning'"
+                x-text="meta.rwi ? 'RWI erreichbar' : 'RWI nicht erreichbar'"></span>
+          <button type="button" class="btn btn-outline-secondary ms-auto"
+                  @click="themaWechseln()" x-text="dunkel ? 'Hell' : 'Dunkel'"></button>
+        </div>
+        <div class="small text-body-secondary mt-1" x-show="konto"
+             x-text="konto ? 'Angemeldet als ' + (konto.anzeigename || '') : ''"></div>
+      </div>
+    </header>
+
+    <main class="container py-3">
+      <div class="alert alert-warning" role="status" x-show="meta && !meta.rwi">
+        Der Finder ist gerade nicht erreichbar. Bekannte Ortsbeiträge bleiben lesbar.
+      </div>
+
+      <section class="card mb-3">
+        <div class="card-body">
+          <h2 class="h5">Neuer Aushang</h2>
+          <p class="text-body-secondary" x-show="!darfSchreiben()">
+            Zum Schreiben brauchst du ein Konto mit bestätigtem Ort.
+          </p>
+
+          <div class="mb-2">
+            <label class="form-label" for="aushang-art">Art</label>
+            <select id="aushang-art" class="form-select" x-model="art"
+                    :disabled="!darfSchreiben() || laeuft">
+              <option value="">Bitte wählen</option>
+              <option value="Nachricht">Nachricht</option>
+              <option value="Frage">Frage</option>
+              <option value="Gesuch">Gesuch</option>
+              <option value="Biete">Biete</option>
+              <option value="Verschenke">Verschenke</option>
+              <option value="Termin">Termin</option>
+              <option value="Warnung">Warnung</option>
+              <option value="Verloren/Gefunden">Verloren/Gefunden</option>
+            </select>
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label" for="aushang-text">Dein Aushang</label>
+            <textarea id="aushang-text" class="form-control" rows="5" minlength="10" maxlength="2000"
+                      x-model="text" :disabled="!darfSchreiben() || laeuft"></textarea>
+          </div>
+
+          <p class="small text-body-secondary mb-2">Empfängerkreis: <strong>Öffentlich für alle</strong></p>
+
+          <button type="button" class="btn btn-primary"
+                  :disabled="!darfSchreiben() || laeuft"
+                  @click="aushangSenden()">Aushang veröffentlichen</button>
+
+          <div class="alert alert-success mt-3" role="status" x-show="erfolg">
+            <p class="mb-1">Dein Aushang steht jetzt in der Nachbarschaft.</p>
+            <a class="btn btn-link p-0" :href="'/beitrag.html?id=' + encodeURIComponent(erfolgId)">
+              Aushang öffnen
+            </a>
+          </div>
+          <div class="alert alert-warning mt-3" role="status" x-show="ausfall">
+            <p class="mb-1">Dein Aushang ist gespeichert und erscheint, sobald der Finder wieder erreichbar ist.</p>
+            <p class="small mb-0">Technischer Code: 503</p>
+          </div>
+          <div class="alert alert-danger mt-3" role="alert" x-show="fehlerText">
+            <p class="mb-1" x-text="fehlerText"></p>
+            <p class="small mb-0" x-text="fehlerCode ? 'Technischer Code: ' + fehlerCode : ''"></p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-top py-3">
+      <div class="container small text-body-secondary">Aushang schreiben</div>
+    </footer>
+  </div>
+
+  <script src="/app.js" defer></script>
+  <script src="/schreiben.js" defer></script>
+  <script src="/lib/bootstrap/bootstrap.bundle.min.js" defer></script>
+  <script src="/lib/alpinejs/alpine.min.js" defer></script>
+</body>
+</html>

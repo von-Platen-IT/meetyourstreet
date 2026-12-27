@@ -71,7 +71,7 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 | **A1 Ankommen** | Anmelden, Konto anlegen, bestätigen | 1 | M02–M04, M27 | M46 (Installation), M48 (Fremdeinbau) |
 | **A2 Meine Nachbarschaft** | Pinnwand des Heim-Ortes, Filter nach Art, Orte in der Nähe | 1 | M01, M05, M10–M13, M16, M19, M32, M34, M43, M44 | M43, M44, M45, M46, M47, M48 |
 | **A3 Beitrag** | ein Aushang mit Antworten, feste Adresse zum Teilen | 1 | M06–M09, M14, M16, M23, M25, M32–M34, M43–M45 | M43, M44, M45, M46, M47, M48 |
-| **A4 Aushang schreiben** | Text, Art, Ort — drei Angaben, mehr nicht | 1 | M06, M16, M27 | M48 |
+| **A4 Aushang schreiben** | Text, Art, Ort — drei Angaben, mehr nicht (Detail in § 12) | 1 | M06, M16, M27 | M48 |
 | **A5 Fremder Ort** | hineinschauen, deutlich sichtbar als Gast | 1 | M10, M11, M16 | M48 |
 | **A6 Mein Konto** | Anzeigename, Ort, Erscheinungsbild, Abmelden, Löschung | 1 | M02–M04, M15, M19 | M45, M48 |
 | **A7 Thema** | Bündel zu einem Anliegen; Stufe 1 als Zuordnung am Beitrag | 1 (leicht), 2 (voll) | M14 | M48 |
@@ -96,7 +96,7 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 3. **Filterzeile:** Art (Mehrfachauswahl) · Zeitachse (heute / 7 Tage / Zeitraum / älter) · „Orte in der Nähe“.
 4. **Hinweisstreifen:** „Neue Beiträge anzeigen“ (ohne Sprung der Leseposition) · bei RWI-Ausfall der RWI-Hinweis · bei unterbrochener Echtzeit der Echtzeitstatus.
 5. **Liste:** je Beitrag Art, Zeit, Anzeigename, Textanfang; ein Griff öffnet A3. „Ältere laden“ am Ende.
-6. **Schreiben:** ein gemeinsamer Knopf „Schreiben“ öffnet A4 mit passender Vorauswahl.
+6. **Schreiben:** ein gemeinsamer Knopf „Schreiben“ ist bedienbar und führt nach A4 (`/schreiben.html`); die Vorauswahl folgt mit den Bereichen.
 7. **Ort ohne Konto (E-MYS-57):** Der angezeigte Ort ist der im Browser gemerkte Ort (`localStorage`), gewählt über die Ortssuche oder „Orte in der Nähe“; bei gültiger Sitzung gilt der Heim-Ort aus `GET /api/mys/v1/konto` und überschreibt den gemerkten Ort. Ist kein Ort gemerkt, zeigt A2 den Zustand „Ort wählen“ und lädt keine Beiträge; es gibt keinen serverseitigen Standardort und keinen Ersatzwert (A5). Bei fremdem Ort erscheint der Hinweis „Du schaust in <Ortsname> hinein“ samt Knopf „Zurück zu meinem Ort“ (M10).
 
 ### 4.3 Unterschiede am Rechner
@@ -114,7 +114,7 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 | 3 | „Orte in der Nähe“ | Liste der Orte im Umkreis; ein Griff zum Wechseln (M11) |
 | 4 | „Neue Beiträge anzeigen“ | Neue Beiträge werden oben eingefügt, ohne die Leseposition zu verschieben (M43) |
 | 5 | „Ältere laden“ | Nächste Seite ohne Doppeleinträge (M05) |
-| 6 | „Schreiben“ | A4 mit passender Vorauswahl |
+| 6 | „Schreiben“ | Bedienbarer Verweis auf A4 (`/schreiben.html`); die Vorauswahl folgt mit den Bereichen |
 | 7 | „Ich helfe“ / „Ich mache mit“ | Je nach Art die passende Hauptaktion; „Ich helfe“ sendet eine Kontaktanfrage nach M23; „Ich mache mit“ ist eine Zusage, kein Beitritt (M32, M34) |
 | 8 | „Weiterempfehlen“ | Kopiert nur den öffentlichen Verweis |
 | 9 | „Danke“ | Persönliche Rückmeldung ohne öffentlichen Zähler |
@@ -428,3 +428,74 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 - Neue Beiträge ohne Sprung der Leseposition; gelöschte Elternbeiträge ohne Namen und Text, Antworten erhalten.
 - Keine Vorlagen, keine Skripte, keine erfundenen Prüfsummen.
 - Quellen und Prüfsummen werden erst nach echter Prüfung eingetragen.
+
+## 12. A4 Aushang schreiben — Detail
+
+### 12.1 Zweck und Zugriff
+
+- **Zweck:** einen Aushang am eigenen Ort verfassen — drei Angaben, mehr nicht: Art, Text und der sichtbare Empfängerkreis „Öffentlich für alle".
+- **Zugriff:** Nachbar mit gültiger Sitzung und bestätigter Ortszugehörigkeit (V4). Ohne Konto oder ohne bestätigten Ort bleibt das Formular sichtbar-abgeschaltet; der Dienst prüft bei jedem Zugriff.
+- **Bindung:** Die Ansicht bindet an den vorhandenen Endpunkt `POST /api/mys/v1/beitraege` (E-MYS-36) und an die Sitzung als httpOnly-Cookie `mys_sitzung` (E-MYS-06). Der Endpunkt wird nicht geändert.
+
+### 12.2 Skizze für schmale Bildschirme (320–430 CSS-Pixel)
+
+1. **Kopf:** Rückweg zur Nachbarschaft · Ort („Orsbeck“) · Zustand (mys/RWI) · Hell/Dunkel.
+2. **Art:** Auswahl aus den acht Arten nach E-MYS-61 (Nachricht, Frage, Gesuch, Biete, Verschenke, Termin, Warnung, Verloren/Gefunden), Pflicht.
+3. **Text:** mehrzeiliges Textfeld (10–2.000 Zeichen) mit Beschriftung.
+4. **Empfängerkreis:** sichtbar „Öffentlich für alle“ (keine Auswahl).
+5. **Aktion:** Knopf „Aushang veröffentlichen“.
+6. **Meldungen:** Erfolg, RWI-Ausfall (`503`) und Fehler nach E-MYS-61, technischer Code klein darunter (M16).
+7. **Ohne Konto oder ohne bestätigten Ort:** Formular sichtbar-abgeschaltet mit dem Hinweis „Zum Schreiben brauchst du ein Konto mit bestätigtem Ort.“ — kein Aufruf, keine Ausnahme in der Konsole.
+
+### 12.3 Unterschiede am Rechner
+
+- Zweispaltig: links das Formular, rechts eine ruhige Seitenspalte mit dem Empfängerkreis und dem Rückweg zur Nachbarschaft.
+- Der Ort im Kopf bleibt sichtbar; der Rückweg zur Nachbarschaft bleibt in einem Griff.
+- Kein Ortsfeld und kein Thema — der Ort ist die bestätigte Ortszugehörigkeit des Kontos (E-MYS-36).
+
+### 12.4 Reihenfolge und Aktionen
+
+| Reihenfolge | Aktion | Wirkung |
+|---|---|---|
+| 1 | Art wählen | Pflichtangabe aus den acht Arten (E-MYS-61) |
+| 2 | Text eingeben | 10–2.000 Zeichen; bleibt bei Fehlschlag stehen |
+| 3 | „Aushang veröffentlichen“ | Sendet `POST /api/mys/v1/beitraege` mit `text`, `art` und `idempotenz_schluessel` |
+| 4 | Erfolg (`201`, veröffentlicht) | Meldung „Dein Aushang steht jetzt in der Nachbarschaft.“, Feld geleert, Verweis „Aushang öffnen“ auf `/beitrag.html?id=<beitrag_id>` |
+| 5 | RWI-Ausfall (`503`) | Meldung „Dein Aushang ist gespeichert und erscheint, sobald der Finder wieder erreichbar ist.“, Code `503` klein darunter, Feld geleert, kein Verweis auf einen noch unsichtbaren Beitrag |
+
+### 12.5 Datenbindungen
+
+- **Zustand im Kopf:** `GET /api/mys/v1/meta` (M01) — mys und RWI erreichbar; Hinweis bei RWI-Ausfall.
+- **Eigenes Konto:** `GET /api/mys/v1/konto` (E-MYS-56) — Anzeigename, Heim-Ort und Ortszugehörigkeits-Zustand; die Vorprüfung (Konto vorhanden, `ortszugehoerigkeit_status = "bestaetigt"`) dient nur der Anzeige, geprüft wird im Dienst (V4).
+- **Aushang anlegen:** `POST /api/mys/v1/beitraege` mit `text`, `art` und `idempotenz_schluessel` (E-MYS-36). Der Schlüssel entsteht je Sendeversuch im Browser (`crypto.randomUUID()`, Rückfall über `crypto.getRandomValues`), bleibt bei Netzfehler derselbe, wird nach Erfolg verworfen und nie im `localStorage` gehalten (E-MYS-60). Kein Ortsfeld, kein Thema.
+- **Erfolg (`201`):** Meldung „Dein Aushang steht jetzt in der Nachbarschaft.“, Feld geleert, Verweis „Aushang öffnen“ auf `/beitrag.html?id=<beitrag_id>` (M07). Trägt die Antwort einen anderen Zustand als `veroeffentlicht`, gilt der Satz des Ausfallfalls (gesichert, erscheint später) — der Beitrag wird nicht als veröffentlicht gezeigt (E29).
+- **RWI-Ausfall (`503`):** Meldung „Dein Aushang ist gespeichert und erscheint, sobald der Finder wieder erreichbar ist.“, technischer Code `503` klein darunter (M16), Feld geleert; kein Verweis auf einen noch unsichtbaren Beitrag.
+- **Fehler:** `401` und fehlende bestätigte Ortszugehörigkeit → Formular sichtbar-abgeschaltet mit dem Hinweis „Zum Schreiben brauchst du ein Konto mit bestätigtem Ort.“; `400`, `403`, `409` zeigen den Satz aus der Antwort in einfacher Sprache mit technischem Code (M16), der Text bleibt stehen.
+- **Keine Fachlogik im Browser:** Rechte, Ortszugehörigkeit und Sichtbarkeit prüft der Dienst (U2, V4).
+
+### 12.6 Rechte und Sichtbarkeit
+
+- Gast: kein Schreiben; das Formular bleibt sichtbar-abgeschaltet.
+- Nachbar mit bestätigter Ortszugehörigkeit: darf schreiben; der Ort ist die bestätigte Ortszugehörigkeit des Kontos, kein freies Ortsfeld.
+- Sichtbar: Empfängerkreis „Öffentlich für alle“ vor dem Senden, Ort im Kopf, Zustand (mys/RWI).
+- Nicht sichtbar: Ortsfeld, Thema, Lesebestätigung, „schreibt gerade“, „zuletzt online“ (U8, M19).
+
+### 12.7 Zustände
+
+| Zustand | Anzeige | Verhalten |
+|---|---|---|
+| **Leer** | Formular mit Art-Auswahl, Textfeld, Empfängerkreis und Knopf | „Aushang veröffentlichen“ anbieten |
+| **Lädt** | Ruhiger Platzhalter („Aushang wird gesendet …“) | Knopf gesperrt, bis Antwort da ist |
+| **Fehler** | Satz in einfacher Sprache mit Vorschlag; technischer Code klein darunter (M16) | „Erneut versuchen“; Text bleibt stehen |
+| **Gefüllt** | Formular mit Rückmeldung | Nach Erfolg klare Bestätigung und Verweis „Aushang öffnen“ |
+| **Erfolg (`201`, veröffentlicht)** | Meldung „Dein Aushang steht jetzt in der Nachbarschaft.“; Feld geleert | Verweis „Aushang öffnen“ auf `/beitrag.html?id=<beitrag_id>`; kein Einfügen in die Pinnwand im Browser |
+| **Gespeichert, RWI-Ausfall (`503`)** | Meldung „Dein Aushang ist gespeichert und erscheint, sobald der Finder wieder erreichbar ist.“, technischer Code `503` klein darunter (M16); Feld geleert | Aushang nicht als veröffentlicht zeigen, kein Verweis „Aushang öffnen“ |
+| **Nicht erlaubt (`401`/fehlende Bestätigung)** | Formular sichtbar-abgeschaltet mit Hinweis „Zum Schreiben brauchst du ein Konto mit bestätigtem Ort.“ | Kein Aufruf, keine Ausnahme in der Konsole |
+
+### 12.8 Tastatur, Fokus, Kontrast, Sichtbarkeit
+
+- Ohne Maus bedienbar; Tab-Reihenfolge: Kopf → Art → Text → „Aushang veröffentlichen“ → Rückweg.
+- Fokus deutlich sichtbar; Ziele ≥ 44 px; Grundschrift ≥ 16 px; Kontrast WCAG AA.
+- Nichts nur bei Mausberührung sichtbar; Statusmeldungen (Erfolg, Fehler) auch für Tastatur und Screenreader verständlich angekündigt.
+- Bei 320 Pixeln kein horizontales Rollen; bei geöffneter Bildschirmtastatur bleiben Eingabe und Senden erreichbar.
+- **M48 Fremdeinbau:** A4 setzt keinen Quelltext des Wirts voraus und keine fremden Speicher voraus.

@@ -18,7 +18,8 @@
                 x-text="meta.mys ? 'mys erreichbar' : 'mys nicht erreichbar'"></span>
           <span class="badge" :class="meta.rwi ? 'text-bg-success' : 'text-bg-warning'"
                 x-text="meta.rwi ? 'RWI erreichbar' : 'RWI nicht erreichbar'"></span>
-          <button type="button" class="btn btn-outline-primary ms-auto"
+          <a class="btn btn-primary ms-auto" href="/schreiben.html">Schreiben</a>
+          <button type="button" class="btn btn-outline-primary"
                   @click="ortWechseln = !ortWechseln">Ort wechseln</button>
           <button type="button" class="btn btn-outline-secondary"
                   @click="themaWechseln()" x-text="dunkel ? 'Hell' : 'Dunkel'"></button>

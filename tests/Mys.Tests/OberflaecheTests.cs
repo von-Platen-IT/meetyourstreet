@@ -55,7 +55,9 @@ public class OberflaecheTests
         "/app.css",
         "/app.js",
         "/beitrag.html",
-        "/beitrag.js"
+        "/beitrag.js",
+        "/schreiben.html",
+        "/schreiben.js"
     };
 
     [Fact]
@@ -165,6 +167,45 @@ public class OberflaecheTests
                 System.Text.Encoding.UTF8,
                 "application/json"));
         Assert.Equal(HttpStatusCode.Unauthorized, antwort.StatusCode);
+    }
+
+    [Fact]
+    public async Task SchreibseiteWirdAusgeliefertUndAushangOhneSitzungIst401()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var seite = await app.Client.GetAsync("/schreiben.html");
+        Assert.Equal(HttpStatusCode.OK, seite.StatusCode);
+        Assert.Equal("text/html", seite.Content.Headers.ContentType?.MediaType);
+        var html = await seite.Content.ReadAsStringAsync();
+        Assert.Contains("<textarea", html);
+        Assert.Contains("Nachricht", html);
+        Assert.Contains("Frage", html);
+        Assert.Contains("Gesuch", html);
+        Assert.Contains("Biete", html);
+        Assert.Contains("Verschenke", html);
+        Assert.Contains("Termin", html);
+        Assert.Contains("Warnung", html);
+        Assert.Contains("Verloren/Gefunden", html);
+        Assert.Contains("Öffentlich für alle", html);
+        Assert.Contains("Aushang veröffentlichen", html);
+
+        var skript = await app.Client.GetStringAsync("/schreiben.js");
+        Assert.Contains("crypto.randomUUID", skript);
+        Assert.Contains("/beitraege", skript);
+        Assert.DoesNotContain("http://", skript, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("https://", skript, StringComparison.OrdinalIgnoreCase);
+
+        var start = await app.Client.GetStringAsync("/");
+        Assert.Contains("/schreiben.html", start);
+
+        var aushang = await app.Client.PostAsync(
+            "/api/mys/v1/beitraege",
+            new StringContent(
+                "{\"text\":\"Das ist ein Aushang.\",\"art\":\"Nachricht\",\"idempotenz_schluessel\":\"" + Guid.NewGuid() + "\"}",
+                System.Text.Encoding.UTF8,
+                "application/json"));
+        Assert.Equal(HttpStatusCode.Unauthorized, aushang.StatusCode);
     }
 
     [Fact]
