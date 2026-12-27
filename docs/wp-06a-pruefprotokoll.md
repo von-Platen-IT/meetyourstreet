@@ -34,3 +34,42 @@ Rückmeldung des Agenten in `BERICHT.md`; hier steht, was Hermes **selbst** nach
   sechs Fälle werden endpunktbezogen).
 - **Folge:** **MYS-06-29** (Antwort- und Nachbesserungsauftrag): nur die sechs Testdateien ändern, Kanal
   unverändert lassen, Erwartung 351 grün.
+
+## MYS-06-29 · WP-06a Teil 1b: die sechs Abgrenzungsprüfungen endpunktbezogen (M43, M45) — abgenommen am 27.12.2026
+
+- **Kopfzeilen:** `AUFTRAG.md` und `BERICHT.md` trugen dieselbe Kennung MYS-06-29; `Freigabe: BEREIT`,
+  `Auto-Weiter: JA`, Status **FERTIG**, blockierende Frage: keine. Kein Widerspruch zwischen den Köpfen.
+- **Änderungsumfang (belegt):** `find . -newermt '-8 hours' … -printf '%TH:%TM %p\n' | sort` zeigt als
+  jüngste Gruppe **06:55** genau die sechs beauftragten Dateien
+  (`tests/Mys.Tests/MetaEndpunktTests.cs`, `OrteEndpunktTests.cs`, `TerminwahlFreigabeEndpunktTests.cs`,
+  `InitiativeErgebnisEndpunktTests.cs`, `PinnwandEndpunktTests.cs`, `PinnwandFilterEndpunktTests.cs`).
+  Unter `src/` wurde zur Auftragszeit nichts angefasst (jüngste `src/`-Änderung 06:38, aus MYS-06-28).
+  Kein Eintrag unter `scripts/`.
+- **Inhaltliche Prüfung (aus dem laufenden Baum gelesen, nicht aus dem Bericht übernommen):** alle sechs
+  Fälle prüfen jetzt `typeof(<Endpunktklasse>)` auf Felder **und** Methoden — kein Feldtyp, kein
+  Parametertyp und kein Rückgabetyp mit `Hub` oder `SignalR` im Typnamen; geprüfte Klassen:
+  `MetaEndpunkte`, `OrteEndpunkte`, `TerminwahlEndpunkte`, `InitiativeEndpunkte`, `BeitragEndpunkte`
+  (zweimal). Die Assembly-Abfrage ist entfallen: `grep -n Assembly` findet in den sechs Dateien nur noch
+  `Assembly.GetExecutingAssembly()` für die Schemarressource, kein `typeof(...).Assembly`.
+  Das Muster stimmt mit den bereits grünen Vorbildern
+  `BeitragEndpunktTests.KeinSignalRInBeitragEndpunkten` und
+  `BeitragAntwortTests.KeinSignalRInBeitragAntwortEndpunkten` überein.
+- **Fallnamen und Fallzahl unverändert:** `OeffentlichkeitUndAbgrenzung`, `AbgrenzungKeinSignalRKeinRwiAufruf`
+  (Orte), `AbgrenzungKeinSignalR` (Terminwahl), `AbgrenzungKeinSignalR` (Initiative),
+  `AbgrenzungKeinSignalRKeinRwiAufruf` (Pinnwand), `ArtUndZeitraumFilterMitKeysetUndAbgrenzung`.
+  Die übrigen Zusicherungen (Öffentlichkeit ohne Sitzung, `app.Rwi.Aufrufe == 0`, `IRwiZugriff`,
+  Keyset- und Zeitraumfilter, Sperre) sind unverändert vorhanden.
+- **Eigener Bau- und Prüflauf (Hermes, reproduziert):** `dotnet build Mys.slnx` → 0 Warnungen, 0 Fehler.
+  `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank (Container `mys-mys-db-1`, Port 5435,
+  Passwort vorher selbst per `ALTER USER` gesetzt) → **351 gesamt, 351 erfolgreich, 0 fehlgeschlagen,
+  0 übersprungen**. Die Zahlen des Berichts sind damit bestätigt.
+- **Nachgeholt aus MYS-06-28:** die dort aufgeschobene Prüfung der beiden Kanalprüfälle
+  `PrivaterHinweisErreichtNurDenEmpfaenger` und `RechtewechselBeendetDieZustellung` ist mit diesem Lauf
+  erbracht; beide sind grün. `tests/Mys.Tests/EchtzeitTests.cs` bleibt die einzige Stelle der Kanalprüfung.
+- **Abnahme:** bestanden. Kein Mangel. Der Kanal aus Teil 1 ist unverändert.
+- **Bemerkung (nur gemeldet, nicht angeglichen):** die Tagesgrenze steht in `HERMES-ZOOCODE.md` mit **12**
+  automatischen Starts, in `scripts/zoo_auto_weiter.py` als `TAGESGRENZE = 40`; `~/mys-ipc/state.json`
+  weist für den 27.12.2026 **24** Starts aus. Die beiden Zahlen sind also uneinheitlich; `scripts/` gehört
+  nicht in einen Zoo-Code-Paketumfang, deshalb keine Angleichung durch Hermes.
+- **Folge:** **MYS-06-30** (Folgeauftrag): WP-06a Teil 2 — die Bereiche `board`, `calendar`, `poll` und
+  API-05; Empfängerkreis in **E-MYS-93** entschieden.

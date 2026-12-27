@@ -1192,3 +1192,31 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
   Abgrenzung und senkt die Zahl der Prüffälle); die Assembly-Prüfung nur um die Typen unter
   `Mys.Web.Realtime` aufweichen (dann sagt sie über die Endpunkte nichts mehr aus); die sechs Fälle dauerhaft
   überspringen (AGENTS.md: ausgelassene Tests sind kein Bestehen).
+
+## 27.12.2026 · E-MYS-93 · Empfängerkreis der Bereiche `board`, `calendar` und `poll` in WP-06a Teil 2 (M43, M45; README § 3.8; E-MYS-91)
+
+- **Frage:** E-MYS-91 legt die Form des Kanals fest (ein Ereignis `Changed` mit genau einem Feld `bereich`,
+  keine Inhalte, Empfänger allein der Dienst) und baut ihn am privaten Weg mit `inbox`. Für Teil 2 ist
+  offen, **wer** den Hinweis in den drei übrigen Bereichen erhält: `board` und `calendar` zeigen
+  öffentliche Ortsinhalte (Aushänge, Termine), `poll` zeigt eine interne Abstimmung einer Initiative.
+- **Wahl `[ENT]`:** `inbox` bleibt **privat** (Empfänger aus dem Gespräch, unverändert). Für `board` und
+  `calendar` geht der Hinweis an **alle offenen Verbindungen, deren Konto denselben Ort trägt** wie der
+  auslösende Inhalt (`konto.OrtId == ortId`), jede Zustellung mit erneuter Sitzungs- und Rechteprüfung;
+  für `poll` **nur** an die aktiven Mitglieder der Initiative der Wahl (`InitiativeRepository.MitgliederAsync`).
+  Der Hinweis trägt in allen drei Bereichen **keine** Inhalte und **keine** Kennungen — genau ein Feld
+  `bereich`. `MeldeAnOrtAsync(string bereich, Guid ortId)` ergänzt `MeldeAsync` in
+  `src/Mys.Web/Realtime/EchtzeitHinweise.cs`.
+- **Begründung:** Der Ort ist in mys die Einheit, in der Aushänge (`ort_id` der Pinnwand) und Termine
+  (`GET /termine?ort_id=…`) gelesen werden; ein Hinweis an die Verbindungen desselben Ortes trifft genau
+  die Fenster, die den geänderten Inhalt zeigen, ohne fremde Orte zu beunruhigen. Der Vergleich ist
+  kostenlos, weil die Rechteprüfung das Konto ohnehin lädt. README § 3.8 lässt den Empfänger aus „gültiger
+  Sitzung, Instanz und aktuellen Rechten" bestimmen und verbietet die Rundsendung ausdrücklich nur „für
+  private Vorgänge"; `board` und `calendar` sind öffentlich, `poll` ist gruppenintern und wird deshalb eng
+  geführt. Damit bleibt der Kanal inhaltslos, die Prüfung von T-02 („richtiger Bereich pro Vorgang",
+  „Abstimmung nur für Mitglieder aktualisiert") ist ohne neue Tabelle, ohne zweiten Prozess und ohne
+  zweites Paket erfüllbar.
+- **Verworfen:** Rundsendung an alle Verbundenen der Instanz (weckt Fenster fremder Orte ohne Nutzen und
+  wäre bei `poll` ein Rechteverstoß); Hinweis an alle Verbundenen des Ortes auch bei `poll` (Nicht-Mitglieder
+  dürfen die interne Abstimmung nicht sehen); eigene Empfängerliste je Aufruf (kostet eine zusätzliche
+  Abfrage); Inhalte oder Kennungen im Hinweis (verrät private Vorgänge, E-MYS-91); eine zweite
+  Hinweismethode je Bereich (unnötige Vielfalt); eine Tabelle für Verbindungen (WP-00b verbietet sie).
