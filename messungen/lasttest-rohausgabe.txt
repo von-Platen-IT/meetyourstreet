@@ -1,0 +1,8 @@
+=== Aufbau ===
+Kopie: /home/bernd/mys-verbraucherprobe/lasttest/mys
+Container: mys-probe-last-db (Port 5437, DB mys_last, Pruef-DB mys_last_test)
+API: http://127.0.0.1:5098, MeetYourStreet__RwiAdresse nicht gesetzt
+Ort: 01a2b8d5-5d4d-7835-831e-0a5c2b690068
+Veroeffentlichte Beitraege des Ortes: 1000
+
+=== NFA-02 Leser (200 gleichzeitig, limit=50) ===
