@@ -704,3 +704,41 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
   gleich mit (braucht eine Konto-Kennung des Verfassers, die die Beitragsantwort nicht ausliefert —
   eigenes Paket); „Melden“ auf A2 (Grund und Ziel sind in A3 genauer); ein neuer Endpunkt (keiner
   nötig).
+
+## 27.12.2026 · E-MYS-68 · A10 „Gemeinsam aktiv“ Teil 1: „Ich mache mit“ (Zusage) und die Zusageliste der Organisation (M32; A3)
+
+- **Frage:** Was zeigt A3 für „Ich mache mit“, bei welchen Aushängen erscheint es, welche Felder bindet
+  die Ansicht, und was sieht die Organisation?
+- **Wahl:**
+  1. **Zusage:** Auf A3 wird „Ich mache mit“ bedienbar — ein Griff sendet
+     `POST /api/mys/v1/beitraege/{beitrag_id}/zusagen` ohne Inhalt; `201` neu / `200` schon zugesagt, dann
+     wird der Knopf zu „Zusage zurücknehmen“ (`DELETE /api/mys/v1/beitraege/{beitrag_id}/zusagen`, `204`).
+     Doppelte Betätigung erzeugt keine zweite Zusage (E-MYS-32, idempotent). Eine Zusage ist **kein**
+     Beitritt und öffnet weder Gruppe noch Privatgespräch (M32).
+  2. **Sichtbarkeit der Aktion:** „Ich mache mit“ erscheint bei allen veröffentlichten Aushängen **außer**
+     den Arten „Gesuch“ (dort ist „Ich helfe“ die Hauptaktion) und „Warnung“ (dort gibt es nichts, wobei
+     man mitmacht). Der Dienst prüft die bestätigte Ortszugehörigkeit (`403`), ohne Sitzung `401`.
+  3. **Zusageliste:** Nur die Organisation (Verfasser) sieht sie. Die Ansicht ruft
+     `GET /api/mys/v1/beitraege/{beitrag_id}/zusagen`; `200` → Liste mit **Anzeigename** und Zeit,
+     `403` → der Bereich bleibt verborgen (der Dienst entscheidet), `404` → „Diesen Beitrag gibt es nicht
+     oder er ist nicht mehr sichtbar.“ **Kleine Diensterweiterung:** `ZusageEintragAntwort` trägt
+     zusätzlich `anzeigename` (aus `konto`, wie bei `BeitragVerlaufKopf`); kein Feld wird umbenannt, kein
+     Weg geändert, kein neuer Endpunkt, keine neue Tabelle, keine Schema- oder Migrationsänderung, kein
+     RWI-Aufruf.
+  4. **Nur lesen und zusagen:** „Beitritt“, „Danke“, „Blockieren“, „Bearbeiten“ und „Löschen“ bleiben
+     sichtbar-abgeschaltet mit „folgt“ — ohne Ziel und ohne Aufruf.
+  5. **Nachweis:** Oberflächenprüffälle in `tests/Mys.Tests/OberflaecheTests.cs` (Seite und Knopf,
+     `401` ohne Sitzung, `403` ohne bestätigten Ort, Verfasser `200` mit `anzeigename`, Dritter `403`);
+     die vorhandenen Fälle `HilfeEndpunktTests.ZusageUndZusageliste` und `HilfeZusageTests` bleiben grün;
+     keine Geräteprobe.
+- **Begründung:** M32 („Ich mache mit“ mit Zusage und Rücknahme; nur die Organisation sieht die
+  Zusageliste; eine Zusage öffnet nichts) und README § 6.3 „Gemeinsam aktiv“. Die Endpunkte stehen
+  vollständig in `src/Mys.Web/HilfeEndpunkte.cs` (E-MYS-31, E-MYS-32); die Zusageliste liefert ohne
+  Anzeigename nur Kennungen, die laut § 15.6 nicht angezeigt werden dürfen — deshalb die kleine,
+  namentliche Ergänzung. E30/ZM5 (keine personenbezogene Kennung im RWI) bleibt unberührt: die
+  Zusageliste liegt ausschließlich in mys.
+- **Verworfen:** die Zusageliste nur als Anzahl zeigen (die Organisation braucht die Namen zum Planen);
+  Konto-Kennungen anzeigen (verboten, § 15.6); „Ich mache mit“ bei allen Arten (bei „Gesuch“ Doppelung mit
+  „Ich helfe“, bei „Warnung“ sinnlos); „Beitritt“ gleich mitnehmen (braucht die Initiativenkennung, die
+  die Beitragsantwort nicht trägt — eigenes Paket); ein neuer Endpunkt (keiner nötig); den Anzeigenamen
+  erst in einem zweiten Paket nachreichen (die Liste wäre sonst unbrauchbar).

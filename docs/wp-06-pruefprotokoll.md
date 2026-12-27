@@ -431,3 +431,48 @@ Rückmeldung des Agenten in `BERICHT.md`; hier steht, was Hermes **selbst** nach
 - **Kleinigkeit für den Folgeauftrag (gebündelt in MYS-06-16):** `uistructure.md` § 11 zählt in der
   Abnahme nur „A1, A2, A3 und A6“ als beschrieben auf; A4, A8 und A11 sind es inzwischen auch, A9
   kommt hinzu.
+
+## MYS-06-16 · A9 „Moderation“ bauen (M25–M27; A9), „Melden“ auf A3 und die gebündelte Kleinigkeit aus § 11 — abgenommen am 27.12.2026
+
+- **Kopfzeilen:** `AUFTRAG.md` und `BERICHT.md` trugen dieselbe Kennung MYS-06-16; Bericht `FERTIG`,
+  blockierende Frage „Keine“.
+- **Änderungsumfang:** `find . -newermt '-30 minutes'` über den Baum zeigte für diesen Lauf genau
+  `uistructure.md`, `src/Mys.Web/wwwroot/moderation.html` (neu), `moderation.js` (neu), `beitrag.html`,
+  `beitrag.js` und `tests/Mys.Tests/OberflaecheTests.cs` — genau die erlaubte Liste. `docs/entscheidungen.md`,
+  `docs/wp-06-pruefprotokoll.md` und `AUFTRAG.md` (02:48) sind Hermes-eigene Dateien; `MeldeEndpunkte.cs`,
+  `KontoEndpunkte.cs`, `BeitragEndpunkte.cs`, `datastructure.md`, `README.md` und `abbildung-rwi.md`
+  blieben unberührt.
+- **Bau:** `dotnet build Mys.slnx` — 0 Warnungen, 0 Fehler (18,3 s).
+- **Prüflauf:** `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank (Container `mys-mys-db-1`,
+  Port 5435, Passwort vorher per `ALTER USER` gesetzt) — **315 gesamt, 315 erfolgreich, 0 fehlgeschlagen,
+  0 übersprungen** (3m 19s). Der Bericht nennt genau diese Zahlen; gegenüber dem vorigen Stand (314) kam
+  **eine** Prüfung hinzu (`ModerationsseiteWirdAusgeliefertUndMeldeeingangNurFuerModerator`).
+- **Gegenprobe Unterlagen (U0):** `uistructure.md` trägt § 15 „A9 Moderation — Detail“ mit § 15.1–15.8
+  (Zweck/Zugriff, Skizze 320–430 px, Rechner einspaltig ohne Bereichsleisteneintrag, Reihenfolge mit
+  Liste laden/Meldung öffnen/Entscheidung senden/„Erneut versuchen“, Datenbindungen, Rechte, Zustände,
+  Tastatur); § 3 Zeile A9 nennt „(Detail in § 15)“; § 11 zählt jetzt „A1, A2, A3, A4, A6, A8, A9 und A11“
+  auf (gebündelte Kleinigkeit aus MYS-06-15); Kopf trägt **Fassung 0.12**, **Stand 27.12.2026**,
+  Geltungsbereich **A1–A4, A6, A8, A9, A11 im Detail**. Der `git diff` gegen MYS-06-15 zeigt genau vier
+  Stellen (Kopf, § 3-Zeile A9, § 11-Liste, neuer § 15); § 4–§ 14 blieben inhaltlich unverändert.
+- **Gegenprobe Zugriff (M26/V4):** `moderation.js` lädt beim Start `GET /api/mys/v1/meldungen`; `401`
+  führt nach `/anmelden.html`, `403` zeigt „Der Meldeeingang ist nur für die Moderation sichtbar.“ ohne
+  Umweg über A1. Der Dienst prüft selbst (`MeldeeingangAsync` → `IstModeratorAsync`, nur `zustand = 'offen'`),
+  kein Rollenfeld im Browser.
+- **Gegenprobe Entscheidung:** je Meldung Wahl `ausblenden`/`sperren`/`keine_massnahme` und Pflichtfeld
+  „Begründung“; `POST /meldungen/{meldung_id}/entscheidung` mit `{ entscheidung, begruendung }`; `200`
+  entfernt die Meldung aus der Liste; `400` (fehlende Begründung) und `409` (bereits entschieden) mit
+  verständlichem Satz; `403` zeigt den Satz aus 15.1.
+- **Gegenprobe Felder:** `MeldungEintragAntwort` trägt keine `JsonPropertyName`-Attribute; `moderation.js`
+  bindet die camelCase-Felder `meldungId`, `zielArt`, `zielId`, `grund`, `erstelltAm` (Zeit über
+  `Mys.zeitText`). Kein Endpunkt und kein Feld umbenannt.
+- **Gegenprobe Melden auf A3:** `beitrag.html`/`beitrag.js` senden `POST /api/mys/v1/meldungen` mit
+  `{ zielArt: "beitrag", zielId: <beitragId>, grund }`; `201` → „Danke, die Meldung ist vertraulich
+  eingegangen.“, `403` → Hinweis, `401` → `/anmelden.html`. „Blockieren“ bleibt `disabled`/`aria-disabled`
+  mit „folgt“.
+- **Gegenprobe Oberfläche:** kein `innerHTML`, kein `x-html`, kein `http://`/`https://` in
+  `moderation.html`, `moderation.js`, `beitrag.html` und `beitrag.js` (selbst per `grep` geprüft);
+  `index.html` bekam **keinen** Bereichsleisteneintrag (`Assert.DoesNotContain("/moderation.html", start)`).
+- **Offen (kein Mangel):** die Sichtprüfung im Browser (320–430 CSS-Pixel, Bildschirmtastatur, Hell/Dunkel,
+  Tastatur und Screenreader) bleibt für WP-06e (`plans/06-echtzeit-pwa.md`, T-06).
+- **Nächster Schritt:** Folgeauftrag **MYS-06-17** (A3 „Ich mache mit“, Zusage und Zusageliste, M32;
+  Entscheidung E-MYS-68).
