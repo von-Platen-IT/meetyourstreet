@@ -119,6 +119,8 @@ public class OberflaecheTests
         "/gespraeche.js",
         "/termine.html",
         "/termine.js",
+        "/terminwahl.html",
+        "/terminwahl.js",
         "/moderation.html",
         "/moderation.js"
     };
@@ -1270,11 +1272,42 @@ public class OberflaecheTests
     {
         await using var app = new TestAnwendung(ConnectionString());
 
-        foreach (var pfad in new[] { "/", "/beitrag.html", "/gespraeche.html" })
+        foreach (var pfad in new[]
+                 {
+                     "/", "/beitrag.html", "/gespraeche.html",
+                     "/initiative.html", "/termine.html", "/terminwahl.html"
+                 })
         {
             var html = await app.Client.GetStringAsync(pfad);
             Assert.Contains("/lib/signalr/signalr.min.js", html);
             Assert.Contains("/js/echtzeit.js", html);
+        }
+    }
+
+    [Fact]
+    public async Task EchtzeitAnsichtenReagierenAufBereicheUndAbgleich()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var erwartet = new Dictionary<string, string[]>
+        {
+            ["/termine.js"] = new[] { "calendar" },
+            ["/terminwahl.js"] = new[] { "calendar", "poll" },
+            ["/initiative.js"] = new[] { "board" }
+        };
+
+        foreach (var eintrag in erwartet)
+        {
+            var skript = await app.Client.GetStringAsync(eintrag.Key);
+            Assert.Contains("document.addEventListener('mys:hinweis'", skript);
+            Assert.Contains("mys:abgleich", skript);
+            foreach (var bereich in eintrag.Value)
+            {
+                Assert.Contains("'" + bereich + "'", skript);
+            }
+            Assert.DoesNotContain("http://", skript, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("https://", skript, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("innerHTML", skript, StringComparison.Ordinal);
         }
     }
 }

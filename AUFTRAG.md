@@ -1,110 +1,107 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-06-32
+Kennung: MYS-06-33
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-06b · Teil 1: SignalR-Browserdatei örtlich und der Echtzeitanschluss im Browser (M43–M45; README §§ 3.8–3.9; U7; T-01, T-03, T-04)
+## WP-06b · Teil 2: die Bereiche `calendar` und `poll` in A10, A10-Terminwahl und A11; Rechtewechsel im Browser (M43–M45; README § 3.8; U7; API-05; T-02/T-04/T-05)
 
-**Voraussetzung:** MYS-06-30 ist abgenommen (Bau 0 Warnungen/0 Fehler, Prüflauf 355 grün — von Hermes
-selbst nachgerechnet, siehe `docs/wp-06a-pruefprotokoll.md`). Der Dienstkanal ist fertig und wird **nicht**
-angefasst: `src/Mys.Web/Realtime/*`, `DependencyInjection.cs` und alle Endpunktdateien unter `src/Mys.Web/`
-bleiben unverändert. Dieser Auftrag ist **nur Oberfläche** (statische Dateien unter `wwwroot/`).
+**Voraussetzung:** MYS-06-32 ist abgenommen (Bau 0 Warnungen/0 Fehler, Prüflauf 358 grün — von Hermes
+selbst nachgerechnet, siehe `docs/wp-06b-pruefprotokoll.md`). Der Browseranschluss
+`src/Mys.Web/wwwroot/js/echtzeit.js` und die örtliche SignalR-Bibliothek
+`src/Mys.Web/wwwroot/lib/signalr/signalr.min.js` sind fertig und werden **nicht** angefasst — sie werden
+von den neuen Ansichten nur geladen. Ebenfalls unverändert: der Dienstkanal `src/Mys.Web/Realtime/*`,
+`DependencyInjection.cs`, alle Endpunktdateien und die bereits angeschlossenen Ansichten A2, A3, A8.
 
-Maßgeblich: `plans/06-echtzeit-pwa.md` (Abschnitt WP-06b), README §§ 3.8–3.9 und die Zeilen M43–M45.
-Teil 2 (die Bereiche `calendar` und `poll` in A10/A10-Terminwahl/A11 sowie der Rechtewechsel T-05) folgt
-als eigener Auftrag. **Zielpfade aus dem Plan sind verbindlich:** Bibliothek unter `wwwroot/lib/`,
-Browserskript unter `wwwroot/js/`.
+Maßgeblich: `plans/06-echtzeit-pwa.md` (Abschnitt WP-06b), README § 3.8 (Zeilen M43–M45) und
+`uistructure.md` §§ 14 (A11), 17 (A10) und 18 (A10-Terminwahl). Dies ist der **letzte** Teil von WP-06b;
+WP-06c (Installation, M46) folgt als eigener Auftrag.
 
-**Entscheidungen E-MYS-95, E-MYS-96 und E-MYS-97 (gelten, nicht neu verhandeln; stehen in `docs/entscheidungen.md`):**
-Der Agent hat MYS-06-31 zu Recht blockiert: `@microsoft/signalr` **10.0.12 ist nicht veröffentlicht** (letzte
-10.0.x ist 10.0.11; NuGet `Microsoft.AspNetCore.SignalR.Client` 10.0.12 gibt es dagegen wohl — zwei getrennte
-Veröffentlichungen). **E-MYS-97 legt die Fassung auf 10.0.11 fest** (letzte 10.0.x, gleiche Hauptfassung wie
-der net10.0-Dienst; auf unpkg nachweislich abrufbar, 47.668 Byte). Keine neue Frage: mit 10.0.11 unverändert
-umsetzen. Die SignalR-Browserdatei liegt als `wwwroot/lib/signalr/signalr.min.js` in Fassung **10.0.11** und ist wie
-Bootstrap/Alpine frei von `http://`/`https://` (Funktion unverändert), Fassung und SHA-256 in `uistructure.md`
-**UI-02**. Der Anschluss steckt im eigenen Skript `wwwroot/js/echtzeit.js`, eine Verbindung je Fenster, nur
-bei vorhandener Sitzung; Hinweise erreichen die Ansichten als Dokumentereignis `mys:hinweis` mit
-`detail = { bereich }` (ohne Inhalte, ohne Kennungen), Abgleich als `mys:abgleich`.
+**Entscheidungen E-MYS-98 und E-MYS-99 (gelten, nicht neu verhandeln; stehen in `docs/entscheidungen.md`):**
+- **E-MYS-98:** A11 lauscht auf `calendar`; die Terminwahl auf `calendar` und `poll`; A10 auf `board`.
+  Jede Ansicht ruft bei `mys:hinweis` **und** bei `mys:abgleich` ihre **vorhandene** Ladefunktion erneut
+  auf, gebündelt (höchstens ein Nachziehen je Ansicht, Muster `echtzeitLaeuft`/`echtzeitAusstehend` aus
+  `beitrag.js`). Alle drei laden `/lib/signalr/signalr.min.js` und `/js/echtzeit.js`.
+- **E-MYS-99:** Rechtewechsel ohne neue Speicherung — der Abgleich über `mys:abgleich` (Start, Wiederkehr,
+  Fokus) liest neu; eine `401`/`403`-Antwort der Ladefunktion leert den gezeigten Stand und leitet nach
+  `/anmelden.html` bzw. zeigt den Satz aus § 14.7/§ 18.7.
 
 **Erlaubte Änderungen (nur diese Dateien):**
 
-- `src/Mys.Web/wwwroot/lib/signalr/signalr.min.js` (neu)
-- `src/Mys.Web/wwwroot/js/echtzeit.js` (neu)
-- `src/Mys.Web/wwwroot/index.html`, `src/Mys.Web/wwwroot/beitrag.html`, `src/Mys.Web/wwwroot/gespraeche.html`
-  (nur die beiden `<script>`-Verweise ergänzen)
-- `src/Mys.Web/wwwroot/app.js`, `src/Mys.Web/wwwroot/beitrag.js`, `src/Mys.Web/wwwroot/gespraeche.js`
-  (Zuhörer und Abgleich; keine neuen Fachwege)
-- `uistructure.md` (**nur** die Zeile UI-02: Fassung und SHA-256 der neuen Datei ergänzen)
-- `tests/Mys.Tests/OberflaecheTests.cs` (Pfadlisten erweitern) — oder eine neue
+- `src/Mys.Web/wwwroot/initiative.html`, `src/Mys.Web/wwwroot/initiative.js` (A10)
+- `src/Mys.Web/wwwroot/termine.html`, `src/Mys.Web/wwwroot/termine.js` (A11)
+- `src/Mys.Web/wwwroot/terminwahl.html`, `src/Mys.Web/wwwroot/terminwahl.js` (A10-Terminwahl)
+- `uistructure.md` (**nur** die neue Zeile UI-10 in § 10, Wortlaut in Punkt 4)
+- `tests/Mys.Tests/OberflaecheTests.cs` (Pfadlisten und neue Tests) — oder eine neue
   `tests/Mys.Tests/EchtzeitOberflaecheTests.cs` im gleichen Muster; nicht beides nötig
 - `BERICHT.md`
 
-**Ausgeschlossen:** keine Änderung unter `src/Mys.Web/Realtime/`, an `DependencyInjection.cs`, an
-Endpunktdateien oder an anderen `wwwroot/`-Skripten als den drei genannten; keine Änderung an
-`datastructure.md`, `README.md`, `db/mys-schema.sql`, `abbildung-rwi.md`, `AGENTS.md`, `VORAB-PLAN.md`,
-`HERMES-ZOOCODE.md`, `plans/`, `docs/` (außer den Nachweisen unten), `AUFTRAG.md`; keine Änderung unter
-`scripts/`; keine neue Tabelle, keine Migration, kein neues NuGet-Paket, keine neue Baukette, kein
-RWI-Aufruf; keine Änderung außerhalb des Projektordners; keine Git-Befehle; keine fremden Server; keine
-Ausgabe von Zugangsdaten.
+**Ausgeschlossen:** keine Änderung an `src/Mys.Web/wwwroot/js/echtzeit.js`, an
+`src/Mys.Web/wwwroot/lib/signalr/signalr.min.js`, unter `src/Mys.Web/Realtime/`, an
+`DependencyInjection.cs`, an Endpunktdateien oder an anderen `wwwroot/`-Dateien als den sechs genannten;
+keine Änderung an `datastructure.md`, `README.md`, `db/mys-schema.sql`, `abbildung-rwi.md`, `AGENTS.md`,
+`VORAB-PLAN.md`, `HERMES-ZOOCODE.md`, `plans/`, `docs/` (außer den Nachweisen unten), `AUFTRAG.md`;
+keine Änderung unter `scripts/`; keine neue Tabelle, keine Migration, kein neues NuGet-Paket, keine neue
+Baukette, kein RWI-Aufruf; keine Änderung außerhalb des Projektordners; keine Git-Befehle; keine fremden
+Server; keine Ausgabe von Zugangsdaten.
 
-### 1. Örtliche SignalR-Browserdatei
+### 1. Anschluss der drei Ansichten
 
-Die offizielle Browserdatei der SignalR-JavaScript-Clientbibliothek **@microsoft/signalr 10.0.11**
-(`dist/browser/signalr.min.js`) nach `src/Mys.Web/wwwroot/lib/signalr/signalr.min.js` legen. Wie bei
-Bootstrap und Alpine alle `http://`- und `https://`-Vorkommen entfernen (z. B. in Kommentaren); die
-Funktion bleibt unverändert. Fassung und **SHA-256 der abgelegten** Datei in `uistructure.md` **UI-02**
-eintragen. Die Datei enthält keinen Betreibernamen und keine Heimatadresse.
+In `initiative.html`, `termine.html` und `terminwahl.html` je die beiden Verweise ergänzen, genau wie in
+`index.html` (Zeilen 231–232), vor den Bootstrap-/Alpine-Verweisen:
 
-### 2. Der Echtzeitanschluss im Browser (`wwwroot/js/echtzeit.js`)
+```html
+<script src="/lib/signalr/signalr.min.js" defer></script>
+<script src="/js/echtzeit.js" defer></script>
+```
 
-- Eine **einzige** Verbindung je Fenster, auch bei mehrfachem Laden des Skripts (Modul mit merkbarem
-  Zustand). Aufbau nur, wenn eine Sitzung besteht: zuerst `GET /api/mys/v1/konto`; bei Erfolg verbinden,
-  sonst nichts tun (Gast liest über REST, M45). Die Adresse ergibt sich aus der API-Basis
-  (`/api/mys/v1/realtime`) und wird **relativ** gebildet, nie absolut.
-- Die Ereignisbehandlung **vor** dem Start registrieren: `on("Changed", …)`, danach `start()`. Ein
-  fehlgeschlagener **Erststart** wird wie ein Abbruch erneut versucht (die eingebaute automatische
-  Wiederverbindung allein startet einen fehlgeschlagenen Erststart nicht neu).
-- Wiederverbindung mit **wachsenden Abständen** (begrenzte Folge, genau **ein** Versuch gleichzeitig),
-  danach erst manuell; „Erneut versuchen“ ist bedienbar. Kein dauerhaftes Abfragen aller Kanäle.
-- Ruhiger Status bei unterbrochener Echtzeit („Neue Hinweise kommen gerade nicht an“); die Anwendung
-  bleibt bedienbar, **REST bleibt maßgeblich** (M44). SignalR-Ausfall ist **nicht** Netzausfall.
-- Ein `Changed` mit `bereich` löst ein Dokumentereignis **`mys:hinweis`** mit `detail = { bereich }` aus
-  (keine Inhalte, keine Kennungen). Zusätzlich meldet das Skript **`mys:abgleich`** (ohne `detail`) nach
-  erfolgreichem Start, nach Wiederkehr der Verbindung und bei Fokuswechsel (`visibilitychange` / `focus`).
-- Beim Abmelden alle Wiederholungen abbrechen und die Verbindung schließen; keine privaten Inhalte im
-  dauerhaften Speicher (es bleibt bei `mys.ort` und `mys.thema`). Doppelte oder schnell aufeinanderfolgende
-  Hinweise bündeln: höchstens ein Nachziehen je Ansicht.
+### 2. Reaktion je Ansicht (E-MYS-98)
 
-### 3. Ansichten dieses Teils
+- **A11 (`termine.js`):** lauscht auf `mys:hinweis` mit `detail.bereich === 'calendar'` und auf
+  `mys:abgleich`; ruft die vorhandene Ladefunktion der Terminliste (`datenLaden`) erneut auf, gebündelt
+  nach dem Muster aus `beitrag.js` (`echtzeitLaeuft`/`echtzeitAusstehend`, höchstens ein Nachziehen).
+- **A10-Terminwahl (`terminwahl.js`):** lauscht auf `mys:hinweis` mit `calendar` **oder** `poll`; lädt die
+  Wahl neu (`wahlLaden`); bei `mys:abgleich` die Seite neu lesen (`initiativeLaden` und `wahlLaden`),
+  gebündelt.
+- **A10 (`initiative.js`):** lauscht auf `mys:hinweis` mit `board` und auf `mys:abgleich`; liest die
+  Initiativseite neu (`initiativeLaden`), gebündelt.
+- Keine Ansicht sendet Inhalte oder Kennungen im Hinweis, kein Signal vor der Speicherung, keine
+  Lesebestätigung. Kein `localStorage`, kein `innerHTML`, keine absolute Adresse; Helfer aus `app.js`
+  (`window.Mys`) benutzen. Der Zuhörer enthält **keine** Fachlogik und **keinen** neuen Schreibweg.
 
-- **A2 (`index.html`/`app.js`):** `index.html` lädt `/lib/signalr/signalr.min.js` und `/js/echtzeit.js`.
-  Bei `mys:hinweis { bereich: "board" }` erscheint der Streifen **„Neue Beiträge anzeigen“**, ohne die
-  Leseposition zu verschieben (M43); erst der Griff lädt neu. Bei `mys:abgleich` lädt A2 neu (bündeln,
-  keine doppelte parallele Ladung).
-- **A3 (`beitrag.html`/`beitrag.js`):** lädt beide Skripte; bei `board`/`inbox` lädt sie die betroffenen
-  Listen (Antworten, Zusagen) nach; bei `mys:abgleich` den aktuellen Stand.
-- **A8 (`gespraeche.html`/`gespraeche.js`):** lädt beide Skripte; bei `inbox` lädt sie den offenen
-  Gesprächsverlauf nach und führt ihn anhand stabiler Nachrichtenkennungen zusammen (keine Dublette,
-  kein gelöschter Text, T-04).
-- Keine Ansicht sendet Inhalte im Hinweis, kein Signal vor der Speicherung, keine Lesebestätigung.
+### 3. Rechtewechsel (E-MYS-99; M45)
 
-### 4. Tests
+- Eine `401`/`403`-Antwort aus der eigenen Ladefunktion führt wie bisher zur Weiterleitung nach
+  `/anmelden.html` bzw. zum passenden Satz (§ 14.7, § 18.7); der zuvor angezeigte Stand wird **geleert**,
+  bevor weitergeleitet wird, damit nach Sitzungsende keine alten Inhalte stehen bleiben.
+- Der Abgleich über `mys:abgleich` (Start, Wiederkehr, Fokus/`visibilitychange`) deckt den
+  Kontowechsel-Fall über Zurücknavigation ab, ohne neue Speicherung.
+
+### 4. UI-10 (Wortlaut, in `uistructure.md` § 10 als neue Zeile einfügen)
+
+```text
+| UI-10 | Echtzeitanschluss der Ansichten | `[ENT]` | A2, A3, A8, A10, A10-Terminwahl und A11 laden `/lib/signalr/signalr.min.js` und `/js/echtzeit.js` (E-MYS-96). A2: `board`; A3: `board`/`inbox`; A8: `inbox`; A10: `board`; A10-Terminwahl: `calendar`/`poll`; A11: `calendar`; bei `mys:abgleich` liest jede Ansicht ihren Stand neu, höchstens ein Nachziehen je Ansicht (E-MYS-98, E-MYS-99). Fassung und Prüfsumme siehe UI-02 | — |
+```
+
+### 5. Tests
 
 Im Muster von `tests/Mys.Tests/OberflaecheTests.cs`:
 
-- die neuen Pfade `/lib/signalr/signalr.min.js` und `/js/echtzeit.js` in die Pfadlisten aufnehmen, sodass
-  der bestehende Auslieferungs- und der Adress-Test sie abdecken (200; kein `http://`/`https://`, kein
-  Betreibername);
-- `/js/echtzeit.js` enthält `mys:hinweis` und `mys:abgleich` und registriert die Behandlung vor dem Start;
-  der Hinweis trägt keine Inhalte oder Kennungen;
-- die drei Ansichtsdateien laden `/lib/signalr/signalr.min.js` und `/js/echtzeit.js`.
+- Vor dem Ergänzen der Pfadlisten prüfen, ob `/lib/signalr/signalr.min.js` und `/js/echtzeit.js` sowie
+  `/termine.js`, `/terminwahl.js`, `/initiative.js` aus MYS-06-32 bereits in den Listen stehen — nichts
+  doppelt eintragen.
+- neue Tests: jede der drei HTML-Dateien (`/initiative.html`, `/termine.html`, `/terminwahl.html`) lädt
+  `/lib/signalr/signalr.min.js` und `/js/echtzeit.js`;
+- jedes der drei Skripte (`/initiative.js`, `/termine.js`, `/terminwahl.js`) enthält
+  `document.addEventListener('mys:hinweis'` und `mys:abgleich` und den erwarteten Bereich
+  (`termine.js`: `calendar`; `terminwahl.js`: `calendar` und `poll`; `initiative.js`: `board`);
+- die drei Skripte enthalten kein `http://`/`https://`, kein `innerHTML`, keine absolute Adresse.
 
-### 5. Nachweis, der im Bericht zu benennen ist
+### 6. Nachweis, der im Bericht zu benennen ist
 
-Was automatisiert nicht prüfbar ist (echte Wiederverbindung, Statusanzeige im Browser), im Bericht offen
-benennen; die Browsernachweise T-01, T-03 und T-04 gehören in den Nachweis zu WP-06e (echtes Gerät), nicht
-in diesen Auftrag. Sie hier **nicht** als bestanden behaupten.
+Was automatisiert nicht prüfbar ist (echte Wiederverbindung, Statusanzeige, Mehrfenster-Abgleich),
+offen benennen; die Browsernachweise T-02, T-04 und T-05 gehören in den Nachweis zu WP-06e (echtes
+Gerät), nicht in diesen Auftrag. Sie hier **nicht** als bestanden behaupten.
 
 **Abnahme:**
 
@@ -112,14 +109,13 @@ in diesen Auftrag. Sie hier **nicht** als bestanden behaupten.
 |---|---|---|
 | Bau | `dotnet build Mys.slnx` — 0 Warnungen, 0 Fehler | — |
 | Prüflauf | `dotnet test --solution Mys.slnx` — kein Fehlschlag; Gesamtzahl nennen | kein Fall übersprungen; Zahlen selbst nennen |
-| Bibliothek | `signalr.min.js` wird ausgeliefert; Fassung 10.0.11 und SHA-256 stehen in `uistructure.md` UI-02 und stimmen mit der abgelegten Datei | Datei enthält kein `http://`/`https://`, keinen Betreibernamen; kein CDN-Verweis |
-| Anschluss | genau eine Verbindung je Fenster; Ereignisbehandlung vor `start()`; keine Verbindung ohne Sitzung | kein absoluter Adressaufbau; kein Nachladen der Bibliothek aus fremder Quelle |
-| Status und Wiederanschluss | wachsende Abstände, begrenzte Folge, danach manuell; ruhiger Status; REST bleibt bedienbar | kein dauerhaftes Abfragen aller Kanäle; SignalR-Ausfall wird nicht als Netzausfall gezeigt |
-| Abgleich | `board`/`inbox` ohne Neuladen; Abgleich nach Start, Wiederkehr und Fokus; doppelte Hinweise gebündelt | andere Bereiche `calendar`/`poll` werden hier **nicht** bedient (Teil 2); kein Signal vor der Speicherung |
-| Umfang | nur die im Auftrag genannten Dateien geändert | keine Änderung an `src/Mys.Web/Realtime/`, `DependencyInjection.cs`, Endpunktdateien, `wwwroot/`-Skripten außer den drei; keine neue Tabelle, kein Paket, keine Baukette |
+| Anschluss | A10, A10-Terminwahl und A11 laden beide Skripte; je Ansicht höchstens ein Nachziehen | kein eigenes Verbinden in einer Ansicht; keine zweite Verbindung; kein Nachladen der Bibliothek aus fremder Quelle |
+| Bereiche | A11 ← `calendar`; Terminwahl ← `calendar`/`poll`; A10 ← `board` (E-MYS-98) | Hinweis trägt keine Inhalte und keine Kennungen; kein Signal vor der Speicherung |
+| Rechtewechsel | `401`/`403` leert die Anzeige und führt zu A1 bzw. zum Satz; Abgleich bei Fokus (E-MYS-99) | alte Inhalte bleiben nach Sitzungsende nicht stehen; keine Rechte im Browser gespeichert |
+| Umfang | nur die im Auftrag genannten Dateien geändert | keine Änderung an `echtzeit.js`, `signalr.min.js`, `Realtime/`, `DependencyInjection.cs`, Endpunktdateien, anderen `wwwroot/`-Dateien; keine neue Tabelle, kein Paket, keine Baukette |
 
 **Prüfung am Ende:** `dotnet build Mys.slnx`; `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank
 (Container `mys-mys-db-1`, Port 5435). Die Rolle `mys` hat oft kein nutzbares Passwort — vor dem Lauf
 selbst setzen: `docker exec mys-mys-db-1 psql -U mys -d postgres -c "ALTER USER mys PASSWORD '<wert>';"`
 und genau diesen Wert in `MYS_TEST_CONNECTION` verwenden. Ausgelassene Tests getrennt melden. Bericht in
-`BERICHT.md` mit Kennung **MYS-06-32**, danach Stopp.
+`BERICHT.md` mit Kennung **MYS-06-33**, danach Stopp.

@@ -56,12 +56,16 @@
         freigabeMeldung: '',
         freigabeFehlerText: '',
         freigabeFehlerCode: '',
+        echtzeitLaeuft: false,
+        echtzeitAusstehend: false,
+        echtzeitVollAusstehend: false,
 
         async init() {
           this.dunkel = Mys.leseThema() === 'dark';
           Mys.setzeThema(this.dunkel ? 'dark' : 'light');
           this.ort = Mys.leseOrt();
           this.initiativeId = leseId();
+          this.echtzeitEinrichten();
           await this.metaLaden();
           await this.kontoLaden();
           if (!this.initiativeId || !gueltigeId(this.initiativeId)) {
@@ -69,6 +73,57 @@
             return;
           }
           await this.initiativeLaden();
+        },
+
+        echtzeitEinrichten() {
+          var self = this;
+          this.hinweisZuhoerer = function (ereignis) {
+            var bereich = ereignis && ereignis.detail ? ereignis.detail.bereich : '';
+            if (bereich === 'calendar' || bereich === 'poll') {
+              self.echtzeitNachladen(false);
+            }
+          };
+          this.abgleichZuhoerer = function () {
+            self.echtzeitNachladen(true);
+          };
+          document.addEventListener('mys:hinweis', this.hinweisZuhoerer);
+          document.addEventListener('mys:abgleich', this.abgleichZuhoerer);
+        },
+
+        async echtzeitNachladen(voll) {
+          if (this.echtzeitLaeuft) {
+            this.echtzeitAusstehend = true;
+            if (voll) {
+              this.echtzeitVollAusstehend = true;
+            }
+            return;
+          }
+          this.echtzeitLaeuft = true;
+          try {
+            if (voll) {
+              await this.initiativeLaden(true);
+            } else if (this.initiative && this.initiative.terminwahl_id) {
+              await this.wahlLaden();
+            } else {
+              await this.initiativeLaden(true);
+            }
+          } finally {
+            this.echtzeitLaeuft = false;
+            if (this.echtzeitAusstehend) {
+              var naechsteVoll = this.echtzeitVollAusstehend === true;
+              this.echtzeitAusstehend = false;
+              this.echtzeitVollAusstehend = false;
+              await this.echtzeitNachladen(naechsteVoll);
+            }
+          }
+        },
+
+        anzeigeLeeren() {
+          this.initiative = null;
+          this.wahl = null;
+          this.vorschlaege = [];
+          this.summen = [];
+          this.eigeneStimmen = {};
         },
 
         async metaLaden() {
@@ -111,6 +166,14 @@
             var antwort = await fetch(
               Mys.API_BASIS + '/initiativen/' + encodeURIComponent(this.initiativeId),
               { headers: { 'Accept': 'application/json' } });
+            if (antwort.status === 401) {
+              this.anzeigeLeeren();
+              window.location.assign('/anmelden.html');
+              return;
+            }
+            if (antwort.status === 403) {
+              this.anzeigeLeeren();
+            }
             if (antwort.status === 404) {
               this.unbekannt();
               return;
@@ -154,10 +217,12 @@
               Mys.API_BASIS + '/terminwahl/' + encodeURIComponent(this.initiative.terminwahl_id),
               { headers: { 'Accept': 'application/json' } });
             if (antwort.status === 401) {
+              this.anzeigeLeeren();
               window.location.assign('/anmelden.html');
               return;
             }
             if (antwort.status === 403) {
+              this.anzeigeLeeren();
               this.fehlerCode = '403';
               this.zustand = 'kein_mitglied';
               return;

@@ -51,12 +51,15 @@
         leitungMeldung: '',
         leitungFehlerText: '',
         leitungFehlerCode: '',
+        echtzeitLaeuft: false,
+        echtzeitAusstehend: false,
 
         async init() {
           this.dunkel = Mys.leseThema() === 'dark';
           Mys.setzeThema(this.dunkel ? 'dark' : 'light');
           this.ort = Mys.leseOrt();
           this.initiativeId = leseId();
+          this.echtzeitEinrichten();
           await this.metaLaden();
           await this.kontoLaden();
           if (!this.initiativeId || !gueltigeId(this.initiativeId)) {
@@ -64,6 +67,42 @@
             return;
           }
           await this.initiativeLaden();
+        },
+
+        echtzeitEinrichten() {
+          var self = this;
+          this.hinweisZuhoerer = function (ereignis) {
+            var bereich = ereignis && ereignis.detail ? ereignis.detail.bereich : '';
+            if (bereich === 'board') {
+              self.echtzeitNachladen();
+            }
+          };
+          this.abgleichZuhoerer = function () {
+            self.echtzeitNachladen();
+          };
+          document.addEventListener('mys:hinweis', this.hinweisZuhoerer);
+          document.addEventListener('mys:abgleich', this.abgleichZuhoerer);
+        },
+
+        async echtzeitNachladen() {
+          if (this.echtzeitLaeuft) {
+            this.echtzeitAusstehend = true;
+            return;
+          }
+          this.echtzeitLaeuft = true;
+          try {
+            await this.initiativeLaden(true);
+          } finally {
+            this.echtzeitLaeuft = false;
+            if (this.echtzeitAusstehend) {
+              this.echtzeitAusstehend = false;
+              await this.echtzeitNachladen();
+            }
+          }
+        },
+
+        anzeigeLeeren() {
+          this.initiative = null;
         },
 
         async metaLaden() {
@@ -106,6 +145,14 @@
             var antwort = await fetch(
               Mys.API_BASIS + '/initiativen/' + encodeURIComponent(this.initiativeId),
               { headers: { 'Accept': 'application/json' } });
+            if (antwort.status === 401) {
+              this.anzeigeLeeren();
+              window.location.assign('/anmelden.html');
+              return;
+            }
+            if (antwort.status === 403) {
+              this.anzeigeLeeren();
+            }
             if (antwort.status === 404) {
               this.unbekannt();
               return;

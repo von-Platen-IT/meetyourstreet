@@ -1279,3 +1279,35 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
   umsetzbar.
 - **Verworfen:** 11.0.0 (fremde Hauptfassung ohne Nutzen); an der nicht existierenden 10.0.12 festhalten
   (nicht abrufbar); das npm-Paket als Bauabhängigkeit aufnehmen (neue Baukette, WP-06b verbietet sie).
+
+## 27.12.2026 · E-MYS-98 · Zuordnung der Echtzeitbereiche zu A10, A10-Terminwahl und A11 (WP-06b Teil 2; M43, M45; API-05; E-MYS-91, E-MYS-96)
+
+- **Frage:** Welche der verbleibenden Ansichten lauschen auf welchen Bereich, und was laden sie nach?
+- **Wahl `[ENT]`:** A11 (`termine.html`/`termine.js`) lauscht auf **`calendar`**; die Terminwahl
+  (`terminwahl.html`/`terminwahl.js`) auf **`calendar`** und **`poll`**; A10 (`initiative.html`/`initiative.js`)
+  auf **`board`**. Jede Ansicht ruft bei `mys:hinweis` **und** bei `mys:abgleich` ihre **vorhandene**
+  Ladefunktion erneut auf, gebündelt (höchstens ein Nachziehen je Ansicht; Muster
+  `echtzeitLaeuft`/`echtzeitAusstehend` aus `beitrag.js`). Alle drei laden `/lib/signalr/signalr.min.js`
+  und `/js/echtzeit.js`; in `uistructure.md` § 10 wird dafür die Zeile **UI-10** angelegt.
+- **Begründung:** Deckt die Bereiche aus **API-05** genau dort ab, wo sie sichtbar werden (Termin
+  anlegen/absagen/freigeben → Kalender; Stimme und Freigabe → Terminwahl; Aushang/Ergebnis einer
+  Initiative → A10), ohne eine Ansicht mit fremden Bereichen zu belasten; `mys:abgleich` genügt für
+  Rechtewechsel und Kontowechsel.
+- **Verworfen:** A10 zusätzlich an `calendar`/`poll` hängen (die Terminwahl liegt auf der eigenen Seite
+  § 18, A10 zeigt keine Termine und keine Stimmen); jede Ansicht an allen Bereichen lauschen lassen
+  (unnötige Ladungen, widerspricht „kein dauerhaftes Abfragen aller Kanäle"); den Rechtewechsel über
+  einen eigenen Bereich melden (der Dienst kennt die Sitzung; kein Inhaltsbereich nötig).
+
+## 27.12.2026 · E-MYS-99 · Rechtewechsel im Browser nach Sitzungsende oder Kontowechsel (WP-06b Teil 2; M45; T-05)
+
+- **Frage:** Wie halten A10, A10-Terminwahl und A11 die Anforderung „keine Altanzeige beim neuen Konto
+  oder über Zurücknavigation" ein, ohne neue Speicherung?
+- **Wahl `[ENT]`:** Keine neue Speicherung. Die Ansicht stützt sich auf `mys:abgleich` (nach Start,
+  Wiederkehr und Fokuswechsel), das die Ladefunktion neu ausführt. Eine `401`/`403`-Antwort der
+  Ladefunktion führt zur Weiterleitung nach `/anmelden.html` bzw. zum passenden Satz aus § 14.7/§ 18.7;
+  der zuvor angezeigte Stand wird **geleert**, bevor weitergeleitet wird. Die Echtzeitverbindung selbst
+  wird von `echtzeit.js` bei `401`/`403` geschlossen (Teil 1).
+- **Begründung:** Die Prüfung bleibt beim Dienst (V4); der Browser zeigt nur, was die letzte bestätigte
+  Antwort enthält — kein Rechtewissen und keine Kontodaten im Browser.
+- **Verworfen:** alte Inhalte bis zum nächsten manuellen Laden stehen lassen (verletzt M45); Rechte lokal
+  speichern (U8, V4); eine zweite Prüfroutine neben `mys:abgleich`.

@@ -452,6 +452,7 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 | UI-07 | Endpunkt zum Ändern des Anzeigenamens | `[ENT]` | `POST /api/mys/v1/konto/anzeigename` in `MYS-03-05` festgelegt; A6 zeigt und ändert den Namen ohne offene Endpunktlücke | — |
 | UI-08 | Art der einfachen Bestätigung vor Kontolöschung | `[ENT]` | bestätigt und gebaut: Eingabe des Wortes „LÖSCHEN" in ein eigenes Feld, nicht vorausgewählt; Knopf erst danach bedienbar (`docs/entscheidungen.md` E-MYS-63) | — |
 | UI-09 | Anzeige der Gerätekennung in der Sitzungsliste | `[ENT]` | bestätigt und gebaut: je Sitzung Gerätekennung, zuletzt gesehen, gültig bis, widerrufene gekennzeichnet; keine Standortdaten, kein „zuletzt online" (`docs/entscheidungen.md` E-MYS-63) | — |
+| UI-10 | Echtzeitanschluss der Ansichten | `[ENT]` | A2, A3, A8, A10, A10-Terminwahl und A11 laden `/lib/signalr/signalr.min.js` und `/js/echtzeit.js` (E-MYS-96). A2: `board`; A3: `board`/`inbox`; A8: `inbox`; A10: `board`; A10-Terminwahl: `calendar`/`poll`; A11: `calendar`; bei `mys:abgleich` liest jede Ansicht ihren Stand neu, höchstens ein Nachziehen je Ansicht (E-MYS-98, E-MYS-99). Fassung und Prüfsumme siehe UI-02 | — |
 
 ## 11. Abnahme und Gegenprobe
 
