@@ -1,104 +1,109 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-06-27
+Kennung: MYS-06-28
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-06 · Teil 27: Die letzten offenen Soll-Funktionen der Stufe 1 — Stichwortsuche (M18, A2) und Vorlage „Wer hat Lust auf …?“ (M38, A4)
+## WP-06a · Teil 1: Der Echtzeitkanal — Sitzungsanmeldung, Empfänger und der private Hinweis (M43, M45; T-01/T-05 dienstseitig)
 
-Teil 26 (MYS-06-26) ist geprüft und übernommen: **345 Prüffälle grün** (von Hermes selbst reproduziert:
-`dotnet build Mys.slnx` 0 Warnungen/0 Fehler; `dotnet test --solution Mys.slnx` 345 gesamt, 345 erfolgreich,
-0 übersprungen). Die interne Terminwahl steht in `terminwahl.html`/`terminwahl.js`; `InitiativeEndpunkte.cs`
-trägt das Feld `terminwahl_id`.
+Teil 27 (MYS-06-27) ist geprüft und übernommen: **349 Prüffälle grün** (von Hermes selbst reproduziert:
+`dotnet build Mys.slnx` 0 Warnungen/0 Fehler; `dotnet test --solution Mys.slnx` 349 gesamt, 349 erfolgreich,
+0 übersprungen). **WP-06 ist damit abgeschlossen** (Stichwortsuche M18 und Vorlage M38 sind gebaut).
 
-Mit diesem Auftrag schließt **WP-06** ab: `README.md` § 9 nennt als Nachweis „§ 7.2 bis M38 prüfen“. Offen
-sind nur noch die beiden **Soll**-Funktionen **M18 (Stichwortsuche)** und **M38 (Vorlage „Wer hat Lust auf …?“)**;
-beide werden in diesem Paket gebaut. Die Entscheidung dazu steht in **E-MYS-90** in `docs/entscheidungen.md` —
-dort bereits protokolliert, **nicht** ändern. WP-06a (SignalR, M43) folgt danach.
+Mit diesem Auftrag beginnt **WP-06a** (SignalR, M43/M45) gemäß `plans/06-echtzeit-pwa.md`. Die Entscheidung
+zur Aufteilung und zur Form des Kanals steht in **E-MYS-91** in `docs/entscheidungen.md` — dort bereits
+protokolliert, **nicht** ändern. WP-06a wird geteilt: **Teil 1 (dieses Paket)** baut den Kanal selbst
+(Anmeldung, Empfängerbestimmung, Ereignis, Rechteprüfung bei der Zustellung) und führt ihn am **privaten**
+Weg (Nachricht im Gespräch) mit dem Bereich `inbox` durch; **Teil 2** folgt danach für
+`board`/`calendar`/`poll` und füllt die Zeile API-05.
 
-**Ziel M18 (Stichwortsuche, README § 7.2):** Suche über die **eigene** Ablage (Text) innerhalb des gewählten
-Ortes und Zeitraums; der RWI hat keine Volltextsuche (§ 5.4). Gast und Nachbar dürfen suchen; gelesen werden
-nur **öffentliche** Inhalte (M27).
+**Ziel (README § 3.8, M43):** REST speichert und liest; SignalR meldet **nur**, dass sich etwas geändert hat.
+Ein anmeldepflichtiger Endpunkt `realtime` relativ zur konfigurierten API-Basis (Standard
+`/api/mys/v1/realtime`). **Eine** Verbindung je geöffnetem, angemeldetem Fenster, nicht je Raum. Ereignis
+`Changed` mit genau **einem** Bereich (`inbox`, `board`, `calendar`, `poll`) und **keinen** Inhalten (keine
+Texte, Namen, Orts-, Gruppen-, Empfänger- oder Beitragskennungen). Empfänger bestimmt **allein** der Dienst
+aus gültiger Sitzung und aktuellen Rechten; keine freie Raumwahl per Kennung; Gruppen sind nur ein
+Zustellungsweg, kein Recht. Erst nach **erfolgreicher** Speicherung melden (E29). Bei Zustellfehler **nicht**
+erneut speichern.
 
-**Ziel M38 (Vorlage „Wer hat Lust auf …?“, A4):** Eine Vorlage für Spaziergang, Spieleabend oder gemeinsame
-Fahrt genügt. Mitmachen ist ohne Gruppenbildung möglich (bereits über M32 vorhanden). Eine private
-Abholadresse gehört ins freigegebene Gespräch, **nicht** in den Aushang.
+**Ziel M45 (dienstseitig):** Nach Abmeldung, Sitzungsende, Austritt oder Sperre endet die Zustellung; ein
+Verbindungsende allein genügt **nicht** für Rechteentzug — die Rechte werden bei **jeder** Zustellung erneut
+geprüft.
 
 **Erlaubte Änderungen (nur diese Dateien):**
 
-1. `src/Mys.Web/BeitragEndpunkte.cs` — **neuer Endpunkt** `GET /api/mys/v1/suche` in derselben Gruppe,
-   **ohne** Sitzungspflicht (Gast liest öffentliche Inhalte, M27); nur bei Bedarf zusätzlich
-   `src/Mys.Data/BeitragRepository.cs` (Abfrage) — **keine** neue Tabelle, keine Schemaänderung.
-   - Abfrageparameter: `q` (Pflicht; nach Trim **2–100 Zeichen**, sonst `400`), `ort_id` (Pflicht, `Guid`,
-     sonst `400`), `von` und `bis` (optional, ISO-Zeitpunkte; fehlt einer, gilt in dieser Richtung keine
-     Grenze; nicht lesbar oder `von > bis` → `400`). Der Ort wird als **`ort_id`** abgefragt, wie bei der
-     Pinnwand (`GET /beitraege?ort_id=…`) — nicht als `ort` (E-MYS-90).
-   - Antwort `200`: `{ treffer: [ <PinnwandZeile> ] }` — **genau die vorhandene Zeilenform `PinnwandZeile`**
-     aus `BeitragEndpunkte.cs` wiederverwenden; keine neue Zeilenform, keine internen Angaben, keine Summen,
-     keine Zusagen, keine Mitgliederzahl.
-   - Inhalt: nur **veröffentlichte** Beiträge des angegebenen Ortes (Zustand wie die Pinnwand); Treffer bei
-     Teilzeichenkette im Text **ohne** Beachtung der Groß-/Kleinschreibung; **neueste zuerst** (dieselbe feste
-     Sortierung wie die Pinnwand); höchstens **50** Treffer. `von`/`bis` grenzen auf `veroeffentlicht_am` ein.
-     Kein RWI-Aufruf, kein SignalR, kein Entwurf, kein widerrufener und kein gemeldeter Beitrag.
-   - Fehler wie gehabt als Problem Details (M16) über den vorhandenen `ProblemHelfer`.
-2. `src/Mys.Web/wwwroot/index.html` und `index.js` — A2: Suchbereich „Stichwortsuche“ mit Eingabefeld
-   (`id="stichwort"`), Knopf „Suchen“ und „Filter zurücksetzen“; gesendet wird genau
-   `GET /api/mys/v1/suche?q=…&ort_id=…&von=…&bis=…` (Werte über `encodeURIComponent`). Ergebnisliste in
-   derselben Darstellung wie die Pinnwandzeilen (Art, Zeit, Anzeigename, Textanfang, Verweis auf
-   `/beitrag.html?id=…`). Ein leeres Ergebnis wird **erklärt** („Zu diesem Stichwort gibt es in diesem Ort
-   und Zeitraum keinen Aushang.“), nie leer gelassen; `400`/Netzfehler als Satz in einfacher Sprache mit
-   technischem Code klein darunter (M16, NFA-09). Der übrige Inhalt von A2 (Zeitachse M12, Art-Filter M13,
-   Orte in der Nähe M11, „Ältere laden“ M05) bleibt unverändert.
-3. `src/Mys.Web/wwwroot/schreiben.html` und `schreiben.js` — A4: Vorlage „Wer hat Lust auf …?“ mit drei
-   Knöpfen (Spaziergang, Spieleabend, gemeinsame Fahrt); ein Klick **belegt nur das Textfeld vor** (die Art
-   bleibt wählbar) und sendet nichts. Dazu der Hinweis: „Eine private Abholadresse gehört in das Gespräch,
-   nicht in den Aushang.“ Kein neuer Endpunkt, keine Fachlogik im Browser (U2); die übrigen Angaben von A4
-   (Text 10–2.000 Zeichen, Art Pflicht, Ort) bleiben unverändert.
-4. `uistructure.md` — Kopf **Fassung 0.22**, **Stand 27.12.2026**: § 4 (A2) um die **Stichwortsuche** ergänzen
-   (Skizze, Reihenfolge/Aktion mit den Abfrageparametern, Datenbindung `treffer`, Zustände leer/`400`/Netzfehler);
-   § 12 (A4) um die **Vorlage M38** ergänzen; § 3 (Zeilen A2/A4) und § 11 kurz nachziehen. § 1, § 2 und
-   § 5–§ 18 bleiben inhaltlich unverändert.
-5. `docs/01-mys-schnittstelle.md` — Kopf **Fassung 0.14**, **Stand 27.12.2026**: die Zeile „Stichwortsuche“
-   auf den **gebauten** Weg richtigstellen: `GET /api/mys/v1/suche?q=…&ort_id=…&von=…&bis=…`,
-   `200 { treffer: [ … ] }` (dieselbe Zeilenform wie die Pinnwand), `400` bei ungültiger Eingabe; die übrigen
+1. `src/Mys.Web/Realtime/` (**neu**) — der Kanal liegt in `Mys.Web`, **nicht** in `Mys.Api`:
+   - `EchtzeitHub` (SignalR) **ohne** vom Browser aufrufbare Schreibmethode (nur die Verbindung selbst).
+     Beim Verbinden wird die Sitzung aus dem vorhandenen Cookie `mys_sitzung` gelesen und wie in
+     `src/Mys.Web/Sitzung.cs` (`SitzungFilter`) geprüft (`LadenNachSchluesselAsync`,
+     `SitzungRegeln.IstGueltig`, `KontoRegeln.DarfAnmelden`); **keine** neue Anmeldung, **keine** Kennung
+     im Aufruf. Fehlende/ungültige Sitzung → die Verbindung wird abgelehnt.
+   - Ein Hinweisgeber (z. B. `EchtzeitHinweise`) mit einer Methode wie
+     `MeldeAsync(string bereich, IEnumerable<Guid> kontoIds)`, die `Changed` mit genau dem Feld `bereich`
+     an die Verbindungen **genau** dieser Konten sendet (Gruppe je `konto_id`), **keine** Rundsendung.
+   - **Rechteprüfung bei jeder Zustellung:** vor dem Senden prüfen, ob die Sitzung des Empfängers noch
+     gültig ist; ist sie es nicht, wird die Verbindung beendet und nichts gesendet. Ein Verbindungsende
+     allein entzieht keine Rechte.
+   - **Keine** Tabelle, **kein** zweiter Prozess (Gruppen nur im Speicher), **kein** neues Paket im Dienst
+     (der SignalR-Server liegt im Shared Framework `Microsoft.AspNetCore.App`, den `Mys.Web` bereits führt).
+2. `src/Mys.Web/DependencyInjection.cs` — `services.AddSignalR()` in `AddMysWeb` und die Zuordnung des Hubs
+   `endpoints.MapHub<EchtzeitHub>("/api/mys/v1/realtime")` in `MapMysApi` (an der vorhandenen Stelle der
+   Endpunkt-Zuordnung, relativ zur konfigurierten API-Basis); die Verdrahtung in `src/Mys.Api/Program.cs`
+   bleibt unverändert bzw. ruft nur die vorhandene Erweiterung.
+3. `src/Mys.Web/KontaktEndpunkte.cs` — nach **erfolgreicher** Speicherung einer Nachricht
+   (`NachrichtAblaufStatus.Erfolg` in `NachrichtSendenAsync`) **einmal** den Hinweis `inbox` an den
+   Empfänger auslösen (den anderen Teilnehmer des Gesprächs). Bei `Wiederholt` (idempotente Wiederholung)
+   **kein** zweiter Hinweis; bei Fehlschlag **kein** Hinweis. Der Hinweis trägt **keine** Inhalte und
+   wiederholt den Schreibvorgang **nicht**. Die Speicherlogik in `src/Mys.Data/PrivatAblaeufe.cs` bleibt
+   unverändert.
+4. `docs/01-mys-schnittstelle.md` — Kopf **Fassung 0.15**, **Stand 27.12.2026**: die Zeile „Echtzeit“ (§ 2)
+   auf **gebaut/`[ENT]`** setzen (Pfad `realtime` unter der API-Basis, Anmeldung per Sitzung, Ereignis
+   `Changed` mit **einem** Bereich, keine Inhalte, Empfänger serverseitig, erst nach Speicherung); § 5
+   (Echtzeit) um Anmeldung (Sitzung) und Rechteprüfung **je Zustellung** ergänzen und den Bereich `inbox`
+   als gebaut kennzeichnen. **API-05** bleibt für Teil 2 offen (jetzt nur `inbox` belegt); die übrigen
    Zeilen, Wege und Antwortcodes bleiben unverändert.
-6. `tests/Mys.Tests/SucheEndpunktTests.cs` (neu) — Prüffälle mit **echter** Anlage über die Endpunkte
-   (Muster `RegistriereUeberEndpunktAsync`, `MeldeAnAsync(geraet:)`, `MitCookie` aus
-   `tests/Mys.Tests/KontoEndpunkteTests.cs`), je Beispiel und Gegenbeispiel:
-   - `StichwortsucheFindetNurVeroeffentlichteBeitraegeDesOrtes`: zwei veröffentlichte Beiträge („Leiter
-     ausleihen“, „Spieleabend“) in Ort A, ein Beitrag in Ort B → `q=Leiter&ort_id=A` findet **genau** den
-     einen Treffer. **Gegenbeispiel:** `q=Spieleabend&ort_id=B` → `200` mit leerer Liste; `q` fehlt oder hat
-     ein Zeichen → `400`; `ort_id` fehlt → `400`; `von > bis` → `400`; ein Entwurf und ein widerrufener
-     Beitrag erscheinen **nicht**.
-   - `StichwortsucheGrenztAufDenZeitraumEin`: `von`/`bis` um einen der beiden Beiträge → nur der passende
-     Treffer. **Gegenbeispiel:** Zeitraum ohne Treffer → `200` mit leerer Liste (kein Fehler).
-7. `tests/Mys.Tests/OberflaecheTests.cs` — je Beispiel und Gegenbeispiel ergänzen: die ausgelieferten
-   `index.html`/`index.js` tragen das Suchfeld und senden `/suche?q=`; `schreiben.html`/`schreiben.js` tragen
-   die drei Vorlagen und den Hinweis zur Abholadresse. **Gegenbeispiel:** keine dieser Dateien enthält
-   `localStorage`, `innerHTML`, `window.confirm` oder eine absolute Adresse; ein Klick auf eine Vorlage sendet
-   nichts (kein `fetch` im Vorlagenpfad).
+5. `tests/Mys.Tests/EchtzeitTests.cs` (**neu**) — Prüffälle mit **echter** Anlage über die Endpunkte (Muster
+   `RegistriereUeberEndpunktAsync`, `MeldeAnAsync(geraet:)`, `MitCookie` aus
+   `tests/Mys.Tests/KontoEndpunkteTests.cs`) und einem **echten** SignalR-Client über die
+   `WebApplicationFactory` (`Factory.Server.CreateHandler()` als `HttpMessageHandlerFactory`, das
+   Sitzungscookie mitgeben), je Beispiel und Gegenbeispiel:
+   - `PrivaterHinweisErreichtNurDenEmpfaenger` (T-01 dienstseitig): zwei angemeldete Sitzungen A und B, ein
+     unbeteiligtes Konto C und ein Gast; A sendet B eine Nachricht → B erhält **genau einen** `Changed` mit
+     `bereich = "inbox"`; C und der Gast erhalten **keinen** Hinweis. **Gegenbeispiel:** scheitert die
+     Speicherung (Versand-/Speicherfehler), kommt **kein** Hinweis; die Nutzlast trägt **keine** Texte,
+     Namen oder Kennungen (nur `bereich`); **keine** Lesebestätigung; ein Verbindungsversuch **ohne**
+     gültige Sitzung wird abgelehnt.
+   - `RechtewechselBeendetDieZustellung` (M45, T-05 dienstseitig): nach **Abmelden** von B erhält B
+     **keinen** weiteren Hinweis (eine danach gesendete Nachricht löst keinen Hinweis an B aus).
+     **Gegenbeispiel:** eine weiterhin gültige zweite Sitzung desselben Kontos (anderes Gerät) erhält den
+     Hinweis weiterhin; ein Verbindungsende **allein** (ohne Rechteentzug) beendet die Zustellung **nicht**.
+6. `tests/Mys.Tests/Mys.Tests.csproj` — **nur** hier ist für die Prüfung das Paket
+   `Microsoft.AspNetCore.SignalR.Client` (Fassung passend zu .NET 10, wie die vorhandenen
+   `Microsoft.AspNetCore.*`-Pakete) zulässig. **Kein** anderes Paket, **keine** Änderung an
+   `src/`-Projektdateien.
 
 **Abnahme (jeder Fall Beispiel und Gegenbeispiel):**
 
 | Fall | Beispiel | Gegenbeispiel |
 |---|---|---|
-| Suche | `q` + `ort_id` → `200` mit den veröffentlichten Treffern des Ortes, neueste zuerst, höchstens 50 | `q` fehlt/zu kurz → `400`; `ort_id` fehlt → `400`; `von > bis` → `400` |
-| Umfang | nur veröffentlichte Beiträge des Ortes | Entwurf, widerrufener und fremder Ort erscheinen nicht |
-| Zeitraum | `von`/`bis` grenzen auf `veroeffentlicht_am` ein | leerer Zeitraum → `200` mit leerer Liste, kein Fehler |
-| Oberfläche A2 | Suchfeld sendet genau `q`, `ort_id`, `von`, `bis`; leeres Ergebnis erklärt | kein `localStorage`/`innerHTML`/`window.confirm`/absolute Adresse |
-| Oberfläche A4 | drei Vorlagen belegen nur das Textfeld vor; Hinweis zur Abholadresse | Klick auf eine Vorlage sendet nichts; übrige Angaben unverändert |
-| Unterlagen | `uistructure.md` Fassung 0.22; `docs/01` Fassung 0.14 mit dem gebauten Suchweg | keine Datei außerhalb der Liste angefasst |
-| Frühere Pakete bleiben | MYS-06-26 und alle früheren Pakete funktionieren unverändert | `datastructure.md`, `README.md`, `db/mys-schema.sql`, `abbildung-rwi.md`, `docs/entscheidungen.md` bleiben unverändert |
+| Kanal | Verbindung nur mit gültiger Sitzung; eine Verbindung je Fenster | fehlende/ungültige Sitzung → Verbindung abgelehnt; keine browser-aufrufbare Schreibmethode |
+| Empfänger (T-01) | A→B: nur B erhält **einen** `inbox`-Hinweis | C und der Gast erhalten keinen Hinweis |
+| Nutzlast | nur `Changed` mit **einem** `bereich` | keine Texte, Namen, Orts-/Gruppen-/Empfänger-/Beitragskennungen; keine Lesebestätigung |
+| Ausfall | Speicherung gelingt → Hinweis danach, genau einmal | Speicherung scheitert → kein Hinweis, kein zweites Speichern; idempotente Wiederholung → kein zweiter Hinweis |
+| Rechte (M45, T-05) | nach Abmelden/Sitzungsende kein weiterer Hinweis | weiterhin gültige Sitzung eines anderen Geräts erhält weiter; Verbindungsende allein entzieht keine Rechte |
+| Unterlagen | `docs/01` Fassung 0.15, realtime-Zeile `[ENT]`, § 5 mit Anmeldung/Rechteprüfung | keine Datei außerhalb der Liste angefasst |
+| Frühere Pakete bleiben | MYS-06-27 und alle früheren Pakete funktionieren unverändert | `datastructure.md`, `README.md`, `db/mys-schema.sql`, `abbildung-rwi.md`, `docs/entscheidungen.md`, `docs/wp-06-pruefprotokoll.md` bleiben unverändert |
 
-**Ausgeschlossen:** keine neue Tabelle, keine Schema- oder Migrationsänderung, kein RWI-Aufruf, kein SignalR,
-keine PWA; keine Änderung an `datastructure.md`, `README.md`, `abbildung-rwi.md`, `db/mys-schema.sql`,
-`docs/entscheidungen.md`, `docs/wp-06-pruefprotokoll.md`; keine Git-Befehle, keine fremden Server; kein Eintrag
-unter `scripts/`. Es entstehen **keine** neuen Tabellen, die Aufräum-Blöcke (`DROP … CASCADE`) in
-`tests/Mys.Tests/*.cs` bleiben unverändert. Nur bei echt offener fachlicher Frage selbst entscheiden und in
-`docs/entscheidungen.md` protokollieren.
+**Ausgeschlossen:** keine neue Tabelle, keine Schema- oder Migrationsänderung (keine Tabelle für
+Verbindungen), kein RWI-Aufruf, keine PWA, keine Oberfläche in `wwwroot/` (das ist WP-06b), keine Änderung an
+`datastructure.md`, `README.md`, `abbildung-rwi.md`, `db/mys-schema.sql`, `docs/entscheidungen.md`,
+`docs/wp-06-pruefprotokoll.md`; keine Git-Befehle, keine fremden Server; kein Eintrag unter `scripts/`.
+Es entstehen **keine** neuen Tabellen, die Aufräum-Blöcke (`… CASCADE`) in `tests/Mys.Tests/*.cs` bleiben
+unverändert. Nur bei echt offener fachlicher Frage selbst entscheiden und in `docs/entscheidungen.md`
+protokollieren.
 
 **Prüfung am Ende:** `dotnet build Mys.slnx`; `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank
 (Container `mys-mys-db-1`, Port 5435). Die Rolle `mys` hat oft kein nutzbares Passwort — vor dem Lauf selbst
 setzen: `docker exec mys-mys-db-1 psql -U mys -d postgres -c "ALTER USER mys PASSWORD '<wert>';"` und genau
-diesen Wert in `MYS_TEST_CONNECTION` verwenden. Derzeit sind 345 Prüffälle grün; die neuen kommen hinzu.
-Ausgelassene Tests getrennt melden. Bericht in `BERICHT.md` mit Kennung **MYS-06-27**, danach Stopp.
+diesen Wert in `MYS_TEST_CONNECTION` verwenden. Derzeit sind 349 Prüffälle grün; die neuen kommen hinzu.
+Ausgelassene Tests getrennt melden. Bericht in `BERICHT.md` mit Kennung **MYS-06-28**, danach Stopp.

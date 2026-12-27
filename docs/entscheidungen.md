@@ -1129,3 +1129,38 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
 - **Verworfen:** für M18 und M38 je ein eigenes Paket (doppelter Durchlauf für zwei kleine Soll-Funktionen);
   den Parameter `ort` aus der Vorschlagszeile beibehalten (zweite Schreibweise für dieselbe Sache);
   WP-06 ohne die beiden Soll-Funktionen abschließen (der Nachweis in § 9 nennt „bis M38“).
+
+## 27.12.2026 · E-MYS-91 · WP-06a wird geteilt; Form des Echtzeitkanals in Stufe 1 (M43, M45; README § 3.8; plans/06-echtzeit-pwa.md)
+
+- **Frage:** `plans/06-echtzeit-pwa.md` bündelt WP-06a als **ein** Paket (M43, M45, T-01/02/05
+  dienstseitig). Der Kanal selbst (Anmeldung, Empfängerbestimmung, Rechteprüfung) und vier Bereiche sind
+  zusammen groß. Wie wird WP-06a geschnitten, und welche konkrete Form hat der Kanal in Stufe 1?
+- **Wahl `[ENT]`:** WP-06a wird in **zwei** Pakete geteilt. **Teil 1** (MYS-06-28) baut den Kanal selbst —
+  Hub in `src/Mys.Web/Realtime/`, Zuordnung `realtime` unter der API-Basis (`/api/mys/v1/realtime`),
+  Anmeldung **nur** über die vorhandene Sitzung (Cookie `mys_sitzung`, wie `SitzungFilter`; keine neue
+  Anmeldung, keine Kennung im Aufruf), **keine** vom Browser aufrufbare Schreibmethode — und führt ihn am
+  **privaten** Weg (Nachricht im Gespräch) mit dem Bereich `inbox` durch; **Teil 2** folgt danach für
+  `board`/`calendar`/`poll` und füllt **API-05**.
+  - **Ereignis:** genau `Changed` mit **einem** Feld `bereich` (`inbox`, `board`, `calendar`, `poll`) und
+    **keinen** Inhalten (keine Texte, Namen, Orts-, Gruppen-, Empfänger- oder Beitragskennungen).
+  - **Empfänger:** allein der Dienst aus gültiger Sitzung; private Hinweise **nur** an die Verbindungen der
+    betroffenen Konten (Gruppe je `konto_id`), **keine** Rundsendung, **keine** freie Raumwahl per Kennung.
+    Gruppen sind nur ein Zustellungsweg, kein Recht.
+  - **Zeitpunkt:** erst nach **erfolgreicher** Speicherung (E29) genau **einmal**; bei idempotenter
+    Wiederholung kein zweiter Hinweis; bei Fehlschlag **kein** Hinweis und **kein** zweites Speichern.
+  - **Rechte (M45):** bei **jeder** Zustellung erneut prüfen, ob die Sitzung des Empfängers noch gültig ist;
+    ist sie es nicht, wird die Verbindung beendet und nichts gesendet. Ein Verbindungsende allein entzieht
+    **keine** Rechte.
+  - **Technik:** **keine** neue Tabelle (Verbindungen nur im Speicher), **kein** zweiter Prozess, **kein**
+    neues Paket im Dienst (der SignalR-Server liegt im Shared Framework `Microsoft.AspNetCore.App`). Nur die
+    Prüfung erhält `Microsoft.AspNetCore.SignalR.Client` **in `tests/Mys.Tests`**.
+- **Begründung:** Der Kanal ist die Grundlage jeder weiteren Echtzeitfunktion; ihn zuerst und allein an einem
+  Weg zu bauen, hält je Paket eine prüfbare Funktion mit Beispiel und Gegenbeispiel (AGENTS.md, „Abschluss je
+  Paket“) und lässt T-01/T-05 sauber dienstseitig belegen. Die vorhandene Sitzung als einzige Anmeldung
+  vermeidet einen zweiten Anmeldeweg (V4) und einen zweiten Schreibweg. Empfänger nur aus der Sitzung und
+  ohne Inhalt im Hinweis hält die private Zustellung dicht (§ 3.8, § 15.6). Verbindungen ohne Tabelle und
+  ohne zweiten Prozess halten V6 und die Vorgabe „keine Infrastruktur für mehrere Prozesse“.
+- **Verworfen:** WP-06a in **einem** Paket (zu großer Umfang für eine Prüfung, vier Bereiche auf einmal);
+  eine eigene Anmeldung oder ein Token für den Kanal (zweiter Anmeldeweg, V4); Inhalte oder Kennungen im
+  Hinweis (verrät private Vorgänge); Rundsendung an alle Verbundenen; eine Tabelle für Verbindungen
+  (WP-00b verbietet sie ausdrücklich); eine Kennung im Aufruf zur Raumwahl.

@@ -979,3 +979,51 @@ Rückmeldung des Agenten in `BERICHT.md`; hier steht, was Hermes **selbst** nach
   `/home/bernd/webprojects/mys`, `task` „Weiter“).
 - **Nächster Schritt:** Folgeauftrag **MYS-06-27** (WP-06-Abschluss: Stichwortsuche M18 und Vorlage M38;
   E-MYS-90). Danach **WP-06a** (SignalR, M43).
+
+## MYS-06-27 · WP-06-Abschluss: Stichwortsuche (M18) und Vorlage „Wer hat Lust auf …?“ (M38; A2, A4) — abgenommen am 27.12.2026
+
+- **Kopfzeilen:** `AUFTRAG.md` und `BERICHT.md` trugen dieselbe Kennung MYS-06-27; Bericht `FERTIG`,
+  blockierende Frage „keine“.
+- **Änderungsumfang:** `find . -newermt '2026-12-27 06:13'` zeigte im Fenster des Pakets (06:14–06:21) genau
+  `src/Mys.Data/BeitragRepository.cs`, `src/Mys.Web/BeitragEndpunkte.cs`, `src/Mys.Web/wwwroot/app.js`,
+  `index.html`, `schreiben.html`, `schreiben.js`, `uistructure.md`, `docs/01-mys-schnittstelle.md`,
+  `tests/Mys.Tests/SucheEndpunktTests.cs` (neu), `tests/Mys.Tests/OberflaecheTests.cs` sowie die
+  Hermes-eigenen Dateien `AUFTRAG.md`, `BERICHT.md`, `docs/entscheidungen.md`, `docs/wp-06-pruefprotokoll.md`
+  — genau die erlaubte Liste. `datastructure.md`, `README.md`, `db/mys-schema.sql`, `abbildung-rwi.md` und
+  die übrigen `*.html`/`*.js` blieben unberührt; kein Eintrag unter `scripts/`.
+- **Bau:** `dotnet build Mys.slnx` — 0 Warnungen, 0 Fehler (20,0 s).
+- **Prüflauf:** `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank (Container `mys-mys-db-1`, Port
+  5435, Passwort vorher per `ALTER USER` gesetzt) — **349 gesamt, 349 erfolgreich, 0 fehlgeschlagen,
+  0 übersprungen** (3m 58s). Der Bericht nennt genau diese Zahlen; gegenüber dem vorigen Stand (345) kamen
+  **vier** Prüfungen hinzu (`StichwortsucheFindetNurVeroeffentlichteBeitraegeDesOrtes`,
+  `StichwortsucheGrenztAufDenZeitraumEin`, `StichwortsucheOberflaeche_A2`, `VorlageOberflaeche_A4`).
+- **Gegenprobe Suche:** `BeitragEndpunkte.SucheAsync` liest `q` (Trim 2–100), `ort_id` (Pflicht-UUID),
+  `von`/`bis` (optional, ISO, `RoundtripKind`); `400` bei ungültiger Eingabe; `SucheAntwort` trägt genau
+  `treffer` in der **vorhandenen** Zeilenform `PinnwandZeile` (`beitrag_id`, `art`, `text`, `anzeigename`,
+  `veroeffentlicht_am`, `elternbeitrag_id`). `BeitragRepository.SucheAsync` filtert
+  `zustand = 'veroeffentlicht'` und `ort_id`, `text ILIKE` mit gefluchteten Wildcards (`%`, `_`, `\`),
+  `veroeffentlicht_am` gegen `von`/`bis`, den Ausblende-Filter (`moderationsentscheidung`) und den
+  Sperrfilter; `ORDER BY veroeffentlicht_am DESC, beitrag_id DESC LIMIT 50`. Kein RWI-Aufruf, kein SignalR.
+- **Gegenprobe Oberfläche:** `index.html` trägt `id="stichwort"`, „Suchen“ und „Filter zurücksetzen“ und
+  erklärt den Leerzustand („Zu diesem Stichwort gibt es in diesem Ort und Zeitraum keinen Aushang.“);
+  `app.js` sendet genau `/suche?q=…&ort_id=…&von=…&bis=…` über `encodeURIComponent`; `schreiben.html` trägt
+  die drei Vorlagen und den Hinweis zur Abholadresse; `schreiben.js` `vorlageSetzen` setzt nur `this.text`
+  (kein `fetch`). Kein `innerHTML`, kein `window.confirm`, keine absolute Adresse im Suchpfad; `localStorage`
+  bleibt allein für Ort/Thema (E-MYS-57).
+- **Abweichung (kein Mangel):** der Auftrag nannte `index.js`; die Datei existiert nicht — die
+  Startseitenlogik A2 liegt laut **E-MYS-59** in `app.js` (`index.html` lädt `/app.js`). Die Suchlogik wurde
+  dort ergänzt; `OberflaecheTests` prüfen `/` und `/app.js`. Der Auftragstext hatte den Dateinamen falsch;
+  die Umsetzung ist richtig.
+- **Gegenprobe Unterlagen (U0):** `uistructure.md` Kopf **Fassung 0.22**, **Stand 27.12.2026** mit § 4
+  (Stichwortsuche), § 12 (Vorlage M38) und nachgezogenen Zeilen A2/A4 in § 3 sowie § 11;
+  `docs/01-mys-schnittstelle.md` Kopf **Fassung 0.14**, **Stand 27.12.2026** mit der Zeile „Stichwortsuche“
+  auf dem **gebauten** Weg `GET /api/mys/v1/suche?q=…&ort_id=…&von=…&bis=…`.
+- **Gegenprobe Aufräum-Blöcke:** alle 42 `tests/Mys.Tests/*.cs` mit einem Aufräum-Block nennen `thema`
+  (42/42) — keine neue Tabelle, die Blöcke blieben unverändert.
+- **Offen (kein Mangel):** die Geräteprobe im Browser (320–430 CSS-Pixel, Tastatur) bleibt für WP-06e
+  (`plans/06-echtzeit-pwa.md`, T-06) offen.
+- **Zählerstand:** `state.json` meldet für den 27.12.2026 **22** automatische Starts; das VM-Skript führt
+  `TAGESGRENZE = 40`, `HERMES-ZOOCODE.md` nennt 12 — Abweichung nur gemeldet, nicht angeglichen. Der Lauf
+  MYS-06-27 hat im Projektordner gearbeitet (`history_item.json`: `workspace` `/home/bernd/webprojects/mys`,
+  `task` „Weiter“).
+- **Nächster Schritt:** Folgeauftrag **MYS-06-28** (WP-06a Teil 1: Echtzeitkanal, Bereich `inbox`; E-MYS-91).
