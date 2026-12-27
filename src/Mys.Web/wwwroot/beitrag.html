@@ -161,7 +161,11 @@
                       :disabled="zusageLaeuft"
                       @click="zusageUmschalten()"
                       x-text="zugesagt ? 'Zusage zurücknehmen' : 'Ich mache mit'"></button>
-              <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Beitritt <span class="small">(folgt)</span></button>
+              <button type="button" class="btn btn-outline-primary"
+                      x-show="beitrag && beitrag.initiative_id"
+                      :disabled="beitrittLaeuft"
+                      @click="beitrittUmschalten()"
+                      x-text="beitrag && beitrag.initiative_mitglied ? 'Austritt' : 'Beitritt'"></button>
               <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Danke <span class="small">(folgt)</span></button>
               <button type="button" class="btn btn-outline-secondary"
                       x-show="!eigenerBeitrag()"
@@ -279,6 +283,13 @@
             <div class="alert alert-danger mt-3" role="alert" x-show="zusageFehlerText">
               <p class="mb-1" x-text="zusageFehlerText"></p>
               <p class="small mb-0" x-text="zusageFehlerCode ? 'Technischer Code: ' + zusageFehlerCode : ''"></p>
+            </div>
+            <div class="alert alert-success mt-3" role="status" x-show="beitrittMeldung">
+              <p class="mb-0" x-text="beitrittMeldung"></p>
+            </div>
+            <div class="alert alert-danger mt-3" role="alert" x-show="beitrittFehlerText">
+              <p class="mb-1" x-text="beitrittFehlerText"></p>
+              <p class="small mb-0" x-text="beitrittFehlerCode ? 'Technischer Code: ' + beitrittFehlerCode : ''"></p>
             </div>
           </section>
         </div>

@@ -473,6 +473,80 @@ public class InitiativeEndpunktTests
     }
 
     [Fact]
+    public async Task BeitragTraegtInitiativeKennungUndMitgliedschaft()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (a, cookieA) = await RegistriereUndMeldeAnAsync(app, ortId, "a@example.de");
+        var (b, cookieB) = await RegistriereUndMeldeAnAsync(app, ortId, "b@example.de");
+
+        var beitragA = await VeroeffentlichtenBeitragAnlegenAsync(ortId, a);
+        var gewoehnlich = await VeroeffentlichtenBeitragAnlegenAsync(ortId, a);
+        var initiativeId = await InitiativeGruendenAsync(app, cookieA, beitragA);
+
+        // Ursprungsbeitrag traegt initiative_id und initiative_titel; Gast: initiative_mitglied false.
+        var gastAntwort = await app.Client.GetAsync($"{Basis}/beitraege/{beitragA}");
+        Assert.Equal(HttpStatusCode.OK, gastAntwort.StatusCode);
+        using (var dokument = JsonDocument.Parse(await gastAntwort.Content.ReadAsStringAsync()))
+        {
+            var kopf = dokument.RootElement.GetProperty("beitrag");
+            Assert.Equal(initiativeId, kopf.GetProperty("initiative_id").GetGuid());
+            Assert.False(string.IsNullOrWhiteSpace(kopf.GetProperty("initiative_titel").GetString()));
+            Assert.False(kopf.GetProperty("initiative_mitglied").GetBoolean());
+            Assert.False(kopf.TryGetProperty("konto_id", out _));
+        }
+
+        // Gewoehnlicher Aushang: beide Felder leer.
+        var gewoehnlichAntwort = await app.Client.GetAsync($"{Basis}/beitraege/{gewoehnlich}");
+        Assert.Equal(HttpStatusCode.OK, gewoehnlichAntwort.StatusCode);
+        using (var dokument = JsonDocument.Parse(await gewoehnlichAntwort.Content.ReadAsStringAsync()))
+        {
+            var kopf = dokument.RootElement.GetProperty("beitrag");
+            Assert.Equal(JsonValueKind.Null, kopf.GetProperty("initiative_id").ValueKind);
+            Assert.Equal(JsonValueKind.Null, kopf.GetProperty("initiative_titel").ValueKind);
+            Assert.False(kopf.GetProperty("initiative_mitglied").GetBoolean());
+        }
+
+        // Angemeldetes Nicht-Mitglied: false; nach Beitritt neu gelesen: true.
+        var vorBeitritt = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/beitraege/{beitragA}", cookieB));
+        Assert.Equal(HttpStatusCode.OK, vorBeitritt.StatusCode);
+        using (var dokument = JsonDocument.Parse(await vorBeitritt.Content.ReadAsStringAsync()))
+        {
+            Assert.False(dokument.RootElement.GetProperty("beitrag").GetProperty("initiative_mitglied").GetBoolean());
+        }
+
+        var beitritt = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/initiativen/{initiativeId}/mitglieder", cookieB));
+        Assert.Equal(HttpStatusCode.Created, beitritt.StatusCode);
+
+        var nachBeitritt = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/beitraege/{beitragA}", cookieB));
+        Assert.Equal(HttpStatusCode.OK, nachBeitritt.StatusCode);
+        using (var dokument = JsonDocument.Parse(await nachBeitritt.Content.ReadAsStringAsync()))
+        {
+            Assert.True(dokument.RootElement.GetProperty("beitrag").GetProperty("initiative_mitglied").GetBoolean());
+        }
+
+        // Nach Austritt: wieder false.
+        var austritt = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Delete, $"{Basis}/initiativen/{initiativeId}/mitglieder/{b}", cookieB));
+        Assert.Equal(HttpStatusCode.NoContent, austritt.StatusCode);
+
+        var nachAustritt = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/beitraege/{beitragA}", cookieB));
+        Assert.Equal(HttpStatusCode.OK, nachAustritt.StatusCode);
+        using (var dokument = JsonDocument.Parse(await nachAustritt.Content.ReadAsStringAsync()))
+        {
+            Assert.False(dokument.RootElement.GetProperty("beitrag").GetProperty("initiative_mitglied").GetBoolean());
+        }
+    }
+
+    [Fact]
     public void KeinRwiZugriffInInitiativeEndpunkten()
     {
         var felder = typeof(InitiativeEndpunkte).GetFields(

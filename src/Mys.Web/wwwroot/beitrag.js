@@ -55,6 +55,10 @@
         zusageMeldung: '',
         zusageFehlerText: '',
         zusageFehlerCode: '',
+        beitrittLaeuft: false,
+        beitrittMeldung: '',
+        beitrittFehlerText: '',
+        beitrittFehlerCode: '',
         zusagen: [],
         zusagelisteSichtbar: false,
         bearbeitenOffen: false,
@@ -258,6 +262,85 @@
             this.zusageFehlerCode = 'netz';
           } finally {
             this.zusageLaeuft = false;
+          }
+        },
+
+        async beitrittUmschalten() {
+          if (this.beitrittLaeuft || !this.beitrag || !this.beitrag.initiative_id) {
+            return;
+          }
+          this.beitrittLaeuft = true;
+          this.beitrittMeldung = '';
+          this.beitrittFehlerText = '';
+          this.beitrittFehlerCode = '';
+          try {
+            var initiativeId = this.beitrag.initiative_id;
+            var antwort;
+            if (this.beitrag.initiative_mitglied) {
+              var kontoAntwort = await fetch(Mys.API_BASIS + '/konto', { headers: { 'Accept': 'application/json' } });
+              if (kontoAntwort.status === 401) {
+                window.location.assign('/anmelden.html');
+                return;
+              }
+              if (!kontoAntwort.ok) {
+                var kontoFehler = await Mys.fehlerAus(kontoAntwort);
+                this.beitrittFehlerText = kontoFehler.text;
+                this.beitrittFehlerCode = kontoFehler.code;
+                return;
+              }
+              var kontoDaten = await kontoAntwort.json();
+              var kontoId = kontoDaten && kontoDaten.konto_id ? kontoDaten.konto_id : '';
+              if (!kontoId) {
+                this.beitrittFehlerText = 'Der Austritt konnte nicht gespeichert werden.';
+                this.beitrittFehlerCode = 'netz';
+                return;
+              }
+              antwort = await fetch(
+                Mys.API_BASIS + '/initiativen/' + encodeURIComponent(initiativeId)
+                  + '/mitglieder/' + encodeURIComponent(kontoId),
+                { method: 'DELETE', headers: { 'Accept': 'application/json' } });
+              if (antwort.status === 204) {
+                this.beitrittMeldung = 'Dein Austritt ist vollzogen.';
+                await this.verlaufLaden(true);
+                return;
+              }
+            } else {
+              antwort = await fetch(
+                Mys.API_BASIS + '/initiativen/' + encodeURIComponent(initiativeId) + '/mitglieder',
+                { method: 'POST', headers: { 'Accept': 'application/json' } });
+              if (antwort.status === 201 || antwort.status === 200) {
+                this.beitrittMeldung = 'Dein Beitritt ist gespeichert.';
+                await this.verlaufLaden(true);
+                return;
+              }
+            }
+            if (antwort.status === 401) {
+              window.location.assign('/anmelden.html');
+              return;
+            }
+            if (antwort.status === 403) {
+              this.beitrittFehlerText = 'Zum Beitreten brauchst du ein Konto mit bestätigtem Ort.';
+              this.beitrittFehlerCode = '403';
+              return;
+            }
+            if (antwort.status === 404) {
+              this.beitrittFehlerText = 'Diese Initiative gibt es nicht mehr.';
+              this.beitrittFehlerCode = '404';
+              return;
+            }
+            if (antwort.status === 409) {
+              this.beitrittFehlerText = 'Der Beitritt konnte nicht gespeichert werden.';
+              this.beitrittFehlerCode = '409';
+              return;
+            }
+            var fehler = await Mys.fehlerAus(antwort);
+            this.beitrittFehlerText = fehler.text;
+            this.beitrittFehlerCode = fehler.code;
+          } catch (e) {
+            this.beitrittFehlerText = 'Der Beitritt konnte nicht gespeichert werden. Bitte prüfe deine Verbindung und versuche es noch einmal.';
+            this.beitrittFehlerCode = 'netz';
+          } finally {
+            this.beitrittLaeuft = false;
           }
         },
 

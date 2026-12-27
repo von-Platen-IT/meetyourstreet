@@ -22,6 +22,7 @@ public static class DependencyInjection
         services.AddSingleton<KontoExternRepository>();
         services.AddSingleton<BeitragRepository>();
         services.AddSingleton<ThemaRepository>();
+        services.AddSingleton<InitiativeRepository>();
         services.AddSingleton<ThemaAblaeufe>();
         services.AddSingleton<PinnwandAblaeufe>();
         services.AddSingleton<BeitragVerlaufAblaeufe>();

@@ -615,3 +615,59 @@ Rückmeldung des Agenten in `BERICHT.md`; hier steht, was Hermes **selbst** nach
   Tastatur und Screenreader) bleibt für WP-06e (`plans/06-echtzeit-pwa.md`, T-06).
 - **Nächster Schritt:** Folgeauftrag **MYS-06-20** (A7 „Thema“, M14; Entscheidungen E-MYS-73 bis E-MYS-75,
   plus die gebündelte Kleinigkeit).
+
+## MYS-06-20 · A7 „Thema“ (M14) — Thema zuordnen und die Themenseite lesen — abgenommen am 27.12.2026
+
+- **Kopfzeilen:** `AUFTRAG.md` und `BERICHT.md` trugen dieselbe Kennung MYS-06-20; Bericht `FERTIG`,
+  blockierende Frage „keine“.
+- **Änderungsumfang:** `find . -newermt '-6 hours' -type f` über den Baum zeigte im Fenster 03:52–04:06 genau
+  `uistructure.md`, `db/mys-schema.sql`, die `DROP`-Blöcke in `tests/Mys.Tests/*.cs`, `src/Mys.Core/ThemaRegeln.cs`,
+  `src/Mys.Data/ThemaRepository.cs`, `ThemaAblaeufe.cs`, `BeitragAblaeufe.cs`, `BeitragRepository.cs`,
+  `BeitragVerlaufAblaeufe.cs`, `DependencyInjection.cs`, `src/Mys.Web/BeitragEndpunkte.cs`, `ThemaEndpunkte.cs`,
+  `DependencyInjection.cs`, `wwwroot/schreiben.html`/`schreiben.js`/`beitrag.html`/`beitrag.js`/`thema.html`/`thema.js`,
+  `tests/Mys.Tests/ThemaEndpunktTests.cs` und `OberflaecheTests.cs` — genau die erlaubte Liste. Die übrigen Treffer
+  (`AUFTRAG.md`, `BERICHT.md`, `docs/entscheidungen.md`, `docs/wp-06-pruefprotokoll.md`) sind Hermes-eigene Dateien
+  aus der Auftragszeit. `README.md`, `datastructure.md`, `abbildung-rwi.md`, `docs/01-mys-schnittstelle.md`,
+  `KontoEndpunkte.cs`, `MeldeEndpunkte.cs`, `InitiativeEndpunkte.cs`, `KontaktEndpunkte.cs`, `HilfeEndpunkte.cs`,
+  `TerminEndpunkte.cs`, `TerminwahlEndpunkte.cs`, `OrteEndpunkte.cs`, `MetaEndpunkte.cs`, `SperreRepository.cs`,
+  `PinnwandAblaeufe.cs` blieben im Fenster unberührt. `scripts/` blieb unberührt (`find -newermt` leer).
+- **Bau:** `dotnet build Mys.slnx` — 0 Warnungen, 0 Fehler (19,3 s).
+- **Prüflauf:** `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank (Container `mys-mys-db-1`, Port 5435,
+  Passwort vorher per `ALTER USER` gesetzt) — **330 gesamt, 330 erfolgreich, 0 fehlgeschlagen, 0 übersprungen**
+  (3m 35s). Der Bericht nennt genau diese Zahlen; gegenüber dem vorigen Stand (318) kamen **zwölf** Prüfungen hinzu.
+- **Gegenprobe Schema:** `db/mys-schema.sql` § „thema“ deckt sich mit `datastructure.md` § 27 (Spalten `thema_id`,
+  `name`, `name_normalisiert` eindeutig, `erstellt_am`, `erstellt_von_konto_id` Fremdverweis auf `konto`, `zustand`);
+  **kein** Fremdschlüssel an `beitrag.thema_id`, keine andere Tabelle geändert.
+- **Gegenprobe Aufräum-Blöcke:** alle **40** Dateien mit `DROP … CASCADE` in `tests/Mys.Tests/*.cs` führen `thema`
+  in der Liste (selbst per `grep` geprüft) — der vorige Stand nannte 39, die neue Datei `ThemaEndpunktTests.cs` ist
+  die 40.
+- **Gegenprobe Dienst (V2/V4):** `ThemaAblaeufe` bindet nur `ThemaRepository` ein — **kein** RWI-Aufruf, kein SignalR;
+  `ZuordnenAsync` normalisiert (Trimmen, Mehrfach-Leerzeichen, kleingeschrieben, ß→ss) und legt bei Bedarf neu an
+  (`zustand = aktiv`), sonst das vorhandene Thema; `ThemenseiteAsync` liefert `null` bei unbekanntem Thema, bei
+  `zustand ≠ aktiv` und bei **null** veröffentlichten Beiträgen. `ThemaRepository.BeitraegeAsync` filtert
+  `zustand = 'veroeffentlicht'`, sortiert `veroeffentlicht_am DESC, beitrag_id DESC`, über alle Orte, ohne
+  Sitzungsfilter.
+- **Gegenprobe Endpunkt:** `ThemaEndpunkte` ist eine reine `MapGet`-Route `/themen/{themaId:guid}`; unbekannt/leer →
+  `404` mit dem Satz „Dieses Thema gibt es nicht oder es hat keine Beitraege mehr.“; keine Konto-Kennung, kein
+  Schreibweg. `BeitragEndpunkte` erweitert nur `thema` in Anfragen (`400` „Das Thema muss 2 bis 60 Zeichen haben.“).
+- **Gegenprobe Oberfläche:** `thema.js` liest `Mys.API_BASIS + '/themen/' + encodeURIComponent(themaId)`; **kein**
+  `localStorage`, **kein** `innerHTML`, **kein** `window.confirm`, keine absolute Adresse (selbst per `grep` geprüft,
+  rc=1). A4 sendet `thema` (`minlength="2"`/`maxlength="60"`), A3 zeigt den Verweis `/thema.html?id=` und belegt das
+  Bearbeiten-Feld vor; `thema.html` wird als statische Datei aus `wwwroot` ausgeliefert.
+- **Gegenprobe Abnahmefälle:** `ThemaEndpunktTests.cs` prüft Anlegen mit Thema (`201`, Einzelbeitrag trägt
+  `thema_id`/`thema_name`), andere Schreibweise → kein zweites Thema, zu kurzes Thema → `400`, Bearbeiten setzt neues
+  Thema (`200`), `PATCH` ohne `thema` lässt die Zuordnung unverändert, Dritter `403` / ohne Sitzung `401`, Themenseite
+  über **zwei** Orte (neueste zuerst, `anzahl`), unveröffentlichter Beitrag **nicht** enthalten, unbekannt `404`,
+  letzter Beitrag widerrufen `404`; `OberflaecheTests.ThemaOberflaeche_A4_A3_A7` deckt A4/A3/A7 ab (Gast liest ohne
+  Konto). Der gebündelte Prüffall `SperrenBestehtBereits_409` (zweimal blockieren → `409`; direkter Weg mit
+  `blockiertesKontoId` → ebenfalls `409`) ist vorhanden und grün.
+- **Unterlagen:** `uistructure.md` Kopf Fassung 0.16, Stand 27.12.2026; § 3 A7 „(Detail in § 16)“ und der A5-Satz;
+  § 5.2/§ 5.5/§ 5.7/§ 12 nachgezogen; § 11 um A7 ergänzt; neuer § 16 mit 16.1–16.8; das Antwortfeld `sperre_id` in
+  § 5.4 Zeile 8/§ 5.5/§ 5.7 auf **`sperreId`** angeglichen (nur der Pfad `{sperre_id}` bleibt, er ist eine
+  Wegangabe, kein Antwortfeld).
+- **Offen (kein Mangel):** die Geräteprobe (320–430 CSS-Pixel, Bildschirmtastatur, Hell/Dunkel, Tastatur und
+  Screenreader) bleibt für WP-06e (`plans/06-echtzeit-pwa.md`, T-06).
+- **Kleinigkeit (gebündelt in MYS-06-21):** die Zeile „Beitreten“ in `docs/01-mys-schnittstelle.md` § 2 nennt einen
+  `idempotenz_schluessel`, den der umgesetzte Weg nicht entgegennimmt — wird in MYS-06-21 angeglichen (E-MYS-78).
+- **Nächster Schritt:** Folgeauftrag **MYS-06-21** (A3 „Beitritt“ zur Initiative, M33; Entscheidungen E-MYS-76 bis
+  E-MYS-78).

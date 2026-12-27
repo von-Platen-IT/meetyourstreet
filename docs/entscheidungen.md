@@ -872,3 +872,51 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
   Vertragsrisiko. Ein Abgleich darf keine Entwürfe veröffentlichen.
 - **Verworfen:** die Relation sofort mitschreiben (Vertrag ungeprüft, URL-Muster offen); die Themenseite im
   RWI veröffentlichen (dort liegen nur Karten, das Bündel wird aus mys gelesen).
+
+## 27.12.2026 · E-MYS-76 · A3 „Beitritt“ zur Initiative: Kennung am Beitrag und Beitritt/Austritt (M33; A3; BEITRAG-08)
+
+- **Frage:** Wie wird „Beitritt“ (M33) auf A3 bedienbar, wenn die Beitragsantwort die
+  Initiativenkennung nicht trägt und der Browser keine Konto-Kennung kennen darf?
+- **Wahl `[ENT]`:** `BeitragVerlaufKopf` (`GET /api/mys/v1/beitraege/{beitrag_id}`) erhält zusätzlich
+  **`initiative_id`** und **`initiative_titel`** (nur wenn der Beitrag der Ursprungsbeitrag einer
+  Initiative ist; sonst leer) sowie **`initiative_mitglied`** (Wahrheitswert, nur für den Anrufer; Gast
+  `false`). Der Knopf „Beitritt“ ist **nur** bei vorhandener `initiative_id` bedienbar; „Beitritt“ sendet
+  `POST /api/mys/v1/initiativen/{initiative_id}/mitglieder` ohne Inhalt (`201` neu / `200` schon Mitglied),
+  „Austritt“ sendet `DELETE /api/mys/v1/initiativen/{initiative_id}/mitglieder/{konto_id}` mit der
+  **eigenen** `konto_id` aus `GET /api/mys/v1/konto` (`204`). Danach wird der Kopf neu gelesen. **Kein**
+  neuer Endpunkt, **keine** neue Tabelle, **kein** `localStorage`.
+- **Begründung:** E-MYS-68 hat „Beitritt“ ausdrücklich auf ein eigenes Paket vertagt („braucht die
+  Initiativenkennung, die die Beitragsantwort nicht trägt“); die Wege stehen fertig und geprüft in
+  `InitiativeEndpunkte.cs` (`BeitretenAsync`/`AustretenAsync`) und `InitiativeRepository`
+  (`ZuUrsprungsbeitragAsync`, `AktivesMitgliedAsync`). `initiative_mitglied` ist ein Feld über den Anrufer
+  selbst — wie `eigener_beitrag` (E-MYS-69) — und verrät nichts über Dritte (§ 15.6, E30).
+- **Verworfen:** ein neuer Endpunkt `POST /initiativen/{id}/beitritt` (unnötig); die Konto-Kennung in der
+  Beitragsantwort (verboten); den Beitritt nur ohne Zustandsanzeige anbieten und `200` als einzigen Beleg
+  nehmen (E-MYS-70 gilt nur für die Zusage, wo es keinen Leseweg gibt); ein Merker im `localStorage` (P5).
+
+## 27.12.2026 · E-MYS-77 · A3 „Danke“ bleibt zurückgestellt (A3; § 5.4 Punkt 7)
+
+- **Frage:** Soll „Danke“ (A3, „persönliche Rückmeldung ohne öffentlichen Zähler“) in diesem Schritt
+  mitgebaut werden?
+- **Wahl `[ENT]`:** **Nein.** „Danke“ bleibt sichtbar-abgeschaltet mit „folgt“. Es gibt weder eine
+  Tabellenbeschreibung noch einen Endpunkt oder eine Muss-Anforderung; der Aufwand steht außer Verhältnis
+  zum kleinsten konkreten Nutzen (P0). Der Knopf wird in einem eigenen Paket behandelt, wenn der Bedarf
+  belegt ist.
+- **Begründung:** `datastructure.md` führt keine Tabelle für „Danke“; README § 5.4 nennt es nur als
+  persönliche Rückmeldung ohne Zähler. Ein neuer Speicher- und Leseweg ohne Anforderung wäre Umfang ohne
+  Auftrag (V2).
+- **Verworfen:** „Danke“ jetzt mit einer neuen Tabelle bauen (keine Anforderung); den Knopf ganz entfernen
+  (§ 5.4 führt ihn als sichtbar-abgeschaltet).
+
+## 27.12.2026 · E-MYS-78 · Schnittstellendokument: „Beitreten“-Zeile angleichen (A3/A10; docs/01-mys-schnittstelle.md)
+
+- **Frage:** Die Zeile „Beitreten“ in `docs/01-mys-schnittstelle.md` § 2 nennt als Eingabe einen
+  `idempotenz_schluessel`; der umgesetzte Weg `POST /api/mys/v1/initiativen/{initiative_id}/mitglieder`
+  nimmt jedoch **keinen** Inhalt entgegen und antwortet `201`/`200` mit `{ initiative_id }`.
+- **Wahl `[ENT]`:** Die Zeile wird an die Umsetzung angeglichen (keine Eingabe; Erfolg `201` neu / `200`
+  schon Mitglied mit `{ initiative_id }`); die Zeile „Beitrag lesen“ erhält die drei neuen Felder
+  `initiative_id`, `initiative_titel`, `initiative_mitglied`. Neue Fassung 0.9, Stand 27.12.2026.
+- **Begründung:** das Dokument soll den tatsächlichen Weg beschreiben (kein zweiter Schreibweg, keine
+  erfundenen Felder); die Abweichung wurde bei der Prüfung von MYS-06-20/21 festgestellt.
+- **Verworfen:** den Endpunkt um einen `idempotenz_schluessel` erweitern (unnötig; der Dienst behandelt
+  Doppelbeitritt bereits idempotent); die Abweichung unerwähnt lassen (das Dokument würde irreführen).

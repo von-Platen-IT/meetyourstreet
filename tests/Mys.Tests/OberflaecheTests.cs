@@ -852,4 +852,28 @@ public class OberflaecheTests
         var gast = await app.Client.GetAsync($"{Basis}/themen/{Guid.NewGuid()}");
         Assert.Equal(HttpStatusCode.NotFound, gast.StatusCode);
     }
+
+    [Fact]
+    public async Task BeitrittOberflaeche_A3()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var beitragHtml = await app.Client.GetStringAsync("/beitrag.html");
+        Assert.Contains("beitrag.initiative_id", beitragHtml);
+        Assert.Contains("beitrag.initiative_mitglied", beitragHtml);
+        Assert.Contains("beitrittUmschalten()", beitragHtml);
+        Assert.Contains("Danke <span class=\"small\">(folgt)</span>", beitragHtml);
+        Assert.DoesNotContain("disabled aria-disabled=\"true\">Beitritt", beitragHtml);
+
+        var beitragJs = await app.Client.GetStringAsync("/beitrag.js");
+        Assert.Contains("'/initiativen/'", beitragJs);
+        Assert.Contains("'/mitglieder'", beitragJs);
+        Assert.Contains("initiative_id", beitragJs);
+        Assert.Contains("initiative_mitglied", beitragJs);
+        Assert.DoesNotContain("localStorage", beitragJs, StringComparison.Ordinal);
+        Assert.DoesNotContain("innerHTML", beitragJs, StringComparison.Ordinal);
+        Assert.DoesNotContain("window.confirm", beitragJs, StringComparison.Ordinal);
+        Assert.DoesNotContain("http://", beitragJs, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("https://", beitragJs, StringComparison.OrdinalIgnoreCase);
+    }
 }

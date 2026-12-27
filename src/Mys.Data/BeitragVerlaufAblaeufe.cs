@@ -19,7 +19,10 @@ public sealed record BeitragVerlaufKopf(
     [property: JsonPropertyName("elternbeitrag_id")] Guid? ElternbeitragId,
     [property: JsonPropertyName("eigener_beitrag")] bool EigenerBeitrag,
     [property: JsonPropertyName("thema_id")] Guid? ThemaId,
-    [property: JsonPropertyName("thema_name")] string? ThemaName);
+    [property: JsonPropertyName("thema_name")] string? ThemaName,
+    [property: JsonPropertyName("initiative_id")] Guid? InitiativeId,
+    [property: JsonPropertyName("initiative_titel")] string? InitiativeTitel,
+    [property: JsonPropertyName("initiative_mitglied")] bool InitiativeMitglied);
 
 /// <summary>
 /// Eine Antwort im Verlauf (README.md § 7.2 M08; uistructure.md § 5; E-MYS-55).
@@ -53,17 +56,20 @@ public sealed class BeitragVerlaufAblaeufe
     private readonly KontoRepository _konten;
     private readonly OrtRepository _orte;
     private readonly ThemaRepository _themen;
+    private readonly InitiativeRepository _initiativen;
 
     public BeitragVerlaufAblaeufe(
         BeitragRepository beitraege,
         KontoRepository konten,
         OrtRepository orte,
-        ThemaRepository themen)
+        ThemaRepository themen,
+        InitiativeRepository initiativen)
     {
         _beitraege = beitraege;
         _konten = konten;
         _orte = orte;
         _themen = themen;
+        _initiativen = initiativen;
     }
 
     /// <summary>
@@ -88,6 +94,18 @@ public sealed class BeitragVerlaufAblaeufe
         var ortName = await OrtsnameAsync(kopf.OrtId);
         var themaName = await ThemennameAsync(kopf.ThemaId);
 
+        var initiative = await _initiativen.ZuUrsprungsbeitragAsync(kopf.BeitragId);
+        var initiativeId = initiative?.InitiativeId;
+        var initiativeTitel = initiative?.Titel;
+        var initiativeMitglied = false;
+        if (initiative is not null
+            && leserKontoId is Guid leserId
+            && leserId != Guid.Empty)
+        {
+            initiativeMitglied = await _initiativen.AktivesMitgliedAsync(
+                initiative.InitiativeId, leserId) is not null;
+        }
+
         var eigenerBeitrag = leserKontoId is Guid leser
             && leser != Guid.Empty
             && kopf.VerfasserKontoId == leser;
@@ -104,7 +122,10 @@ public sealed class BeitragVerlaufAblaeufe
             kopf.ElternbeitragId,
             eigenerBeitrag,
             kopf.ThemaId,
-            themaName);
+            themaName,
+            initiativeId,
+            initiativeTitel,
+            initiativeMitglied);
 
         var antworten = new List<BeitragVerlaufAntwort>(verlauf.Antworten.Count);
         foreach (var eintrag in verlauf.Antworten)
