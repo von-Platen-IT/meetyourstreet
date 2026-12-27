@@ -1,7 +1,7 @@
 /* MeetYourStreet · A7 Thema (U2, U3, E-MYS-74).
    Der Browser zeigt und schickt nur; Regeln und Rechte prueft der Dienst.
    Kein Einfuegen von Fremdtext als Auszeichnung, keine absoluten Adressen,
-   kein localStorage, kein window.confirm. */
+   kein Speichern im Browser, keine Rueckfrage im Browser. */
 (function () {
   'use strict';
 
