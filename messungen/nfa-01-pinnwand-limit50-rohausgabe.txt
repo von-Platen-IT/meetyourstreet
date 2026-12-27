@@ -1,0 +1,10 @@
+Aufruf: GET http://127.0.0.1:5080/api/mys/v1/beitraege?ort_id=01a2b85b-d492-7346-accc-5df005a5817d&limit=50
+Lauf;time_total_s;size_download_bytes;http_code;gelieferte_beitraege
+1;0.049271;12472;200;50
+2;0.080719;12472;200;50
+3;0.061930;12472;200;50
+4;0.059283;12472;200;50
+5;0.119820;12472;200;50
+
+=== Grenze limit=51 ===
+http_code=400
