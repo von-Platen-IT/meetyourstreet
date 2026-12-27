@@ -632,3 +632,39 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
   Gegenbeispiel: A tippt „Ich helfe" auf einem **eigenen** Aushang → `400`, keine Anfrage; eine
   abgelehnte Anfrage erzeugt **kein** Gespräch und keine erneute Anfrage ohne Freigabe; ein bekannter
   Verweis auf ein fremdes Gespräch → `403`/`404` (M27).
+
+## 27.12.2026 · E-MYS-66 · A11 „Veranstaltungen“ — Tagesübersicht, Einstieg und Gastzugang (A11, M17, M35)
+
+- **Frage:** Was zeigt A11 „Veranstaltungen“ in Stufe 1, wie wird die Ansicht erreicht, was bedeutet
+  „aktuell gültige Warnungen“ in M17, und was sieht ein Gast?
+- **Wahl:**
+  1. **Ansicht:** `/termine.html` mit der Zeitwahl „Heute“ (Standard), „Wochenende“ und „Zeitraum“.
+     „Wochenende“ heißt der kommende Samstag und Sonntag; fällt „heute“ auf einen Samstag oder Sonntag,
+     dann der laufende Samstag und Sonntag. Der Zeitraum sendet `von` und `bis` gemeinsam als lokale
+     Datumsangaben (`yyyy-MM-dd`, Ortszeit); „bis“ ist der letzte **angezeigte** Tag (der Dienst liest
+     halboffen bis Tagesende). Datenquelle ist
+     `GET /api/mys/v1/termine?ort_id=&von=&bis=&zeitzone=Europe/Berlin` (E-MYS-45) mit
+     `{ termine: [ … ] }`: nächster Beginn zuerst, überlappende Termine, abgesagte Termine inklusive
+     und mit `absage_grund` gekennzeichnet, „kostenlos“ als Kennzeichen und Filter.
+  2. **M17 „Heute im Ort“:** Die Tagesübersicht zeigt die heute beginnenden oder laufenden Termine des
+     Ortskalenders **und** die heute (Ortszeit) veröffentlichten Warnungen des Ortes über die
+     öffentliche Pinnwandliste (`GET /api/mys/v1/beitraege?ort_id=&art=Warnung&von=&bis=`, `von` =
+     heute 00:00 Ortszeit, `bis` = morgen 00:00 Ortszeit). „Heute Abend“ erscheint damit schon morgens;
+     eine **eigene Gültigkeitsfrist** für Warnungen wird nicht erfunden — sie wäre eine Änderung an
+     `datastructure.md` und gehört in ein eigenes Paket.
+  3. **Einstieg:** „Veranstaltungen“ in der Bereichsleiste wird ein bedienbarer Verweis auf
+     `/termine.html` (bisher sichtbar-abgeschaltet). Die Ansicht selbst ist nur lesend; Anlegen,
+     Bearbeiten und Absagen von Terminen (M35 schreibend) folgen in einem eigenen Paket.
+  4. **Gast:** Die Kalenderliste verlangt nach E-MYS-45 eine gültige Sitzung; ohne Sitzung antwortet
+     `GET /termine` mit `401`, die Ansicht leitet nach A1. Öffentliche Termin-Aushänge bleiben für
+     Gäste ohne Konto über die Pinnwand lesbar (Aushänge der Art „Termin“ sind öffentlich) — damit gilt
+     README § 7.1 („Gast: … Termine … lesen“) weiter, ohne E-MYS-45 zu ändern.
+- **Begründung:** README § 6.3 führt „Veranstaltungen“ als eigenen Bereich mit Einstieg A11; M35 nennt
+  heute, Wochenende und Zeitraum in Ortszeit; M17 verlangt eine Tagesübersicht aus Ortskalender und
+  gültigen Warnungen, für die „jetzt“ allein nicht genügt; E-MYS-45 hat Zeitraum-Abfrage, Zeitzone und
+  Sitzungsbedarf bereits entschieden, E-MYS-52 den `art`- und Zeitraum-Filter der Pinnwand.
+- **Verworfen:** eine Monatsansicht (A11 will ausdrücklich eine Tagesliste); eine eigene
+  Gültigkeitsfrist für Warnungen (Schemaänderung, eigenes Paket); die Kalenderliste ohne Sitzung
+  freigeben (widerspräche E-MYS-45 und dem geprüften Endpunkt); Anlegen/Bearbeiten/Absagen in dasselbe
+  Paket zu ziehen (zwei Rollen und zu großer Umfang); den Ort je Termin aus dem Termin statt aus dem im
+  Kopf gewählten Ort ableiten (der Kopf muss zur Liste passen).

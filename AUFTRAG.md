@@ -1,178 +1,138 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-06-14
+Kennung: MYS-06-15
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-06 · Teil 14: A8 „Gespräche" bauen (M23, M27; A8) und die gebündelte Nachbesserung aus MYS-06-13
+## WP-06 · Teil 15: A11 „Veranstaltungen“ lesen (M17, M35; A11) und die gebündelte Nachbesserung aus MYS-06-14
 
-Rolle: Schnittstelle (Web) und Oberfläche. Teil 13 (MYS-06-13) ist geprüft und im Übrigen übernommen:
-der neue Weg `DELETE /api/mys/v1/konto/sitzungen/{sitzungId}` ist gebaut, `konto.js` nutzt ihn,
-`uistructure.md` § 7.5 trägt den Nachtrag mit `[ENT]`, 310 Prüffälle grün (von Hermes selbst
-reproduziert: `dotnet build Mys.slnx` 0 Warnungen/0 Fehler, `dotnet test --solution Mys.slnx` 310
-gesamt, 310 erfolgreich, 0 übersprungen). **Ein Mangel bleibt:** die Abnahmetabelle verlangt zu jedem
-Fall Beispiel **und** Gegenbeispiel mit echter Sitzung (eigene Sitzung → `204` mit Cookie-Löschung und
-folgendem `GET /konto` → `401`; Sitzung eines zweiten Geräts desselben Kontos → `204`, eigene Sitzung
-bleibt gültig; Sitzung eines fremden Kontos → `404` und unverändert; dieselbe Sitzung zweimal → `404`).
-Der Bericht nennt diese vier Fälle selbst als „noch nicht geprüft"; umgesetzt sind nur der `401`-Fall
-ohne Sitzung und der Inhalt von `konto.js`. Sie werden hier als **eigener Prüffall** nachgeholt
-(Punkt 9 unten).
+Rolle: Oberfläche. Teil 14 (MYS-06-14) ist geprüft und im Übrigen übernommen: A8 ist gebaut
+(`gespraeche.html`/`gespraeche.js`), der Empfänger wird in `POST /api/mys/v1/kontaktanfragen` aus
+`bezugBeitragId` abgeleitet (eigener Aushang → `400`), beide Listen tragen `gegenueberAnzeigename`,
+A3 zeigt genau eine der beiden Hauptaktionen, die Startseite verweist auf `/gespraeche.html`;
+**313 Prüffälle grün** (von Hermes selbst reproduziert: `dotnet build Mys.slnx` 0 Warnungen/0 Fehler,
+`dotnet test --solution Mys.slnx` 313 gesamt, 313 erfolgreich, 0 übersprungen). **Zwei kleine Mängel
+bleiben** und werden hier als eigene Punkte nachgeholt: das Zeichen `[ENT]` fehlt in § 13 und im
+Nachtrag § 5.4 (Punkt 1 c), und der Sitzungsprüffall (c) widerruft nur die **eigene** Sitzung, nicht
+die eines anderen Geräts desselben Kontos (Punkt 5).
 
-Die Entscheidungen für A8 stehen in **E-MYS-65** in `docs/entscheidungen.md` — dort bereits
+Die Entscheidungen für A11 stehen in **E-MYS-66** in `docs/entscheidungen.md` — dort bereits
 protokolliert, **nicht** ändern.
 
-**Kein** weiteres Schreiben: keine Ansicht A5, A7, A9–A11, kein SignalR, keine Echtzeit, keine
-Installation/PWA, keine neue Tabelle, keine Schema- oder Migrationsänderung, keine Umbenennung
-bestehender Endpunkte oder Antwortfelder, kein RWI-Aufruf, keine Änderung am RWI, keine Git-Befehle,
-keine fremden Server. **Kein Gruppenraum** (M33 gehört zu A10). In A3 bleiben „Ich mache mit",
-„Beitritt", „Melden"/„Blockieren", „Danke" und „Bearbeiten"/„Löschen" unverändert sichtbar-abgeschaltet
-mit dem Zusatz „folgt"; ihre Pakete kommen später.
+**Kein** weiteres Schreiben: keine Ansicht A5, A7, A9, A10; **kein** Anlegen, Bearbeiten oder Absagen
+von Terminen (eigenes Paket; nur lesend); kein SignalR, keine Echtzeit, keine Installation/PWA; keine
+neue Tabelle, keine Schema- oder Migrationsänderung; keine Änderung an `README.md`,
+`datastructure.md`, `abbildung-rwi.md`, `docs/entscheidungen.md` oder `docs/wp-06-pruefprotokoll.md`;
+kein neuer Endpunkt, kein umbenannter Weg und kein umbenanntes Antwortfeld; kein RWI-Aufruf, keine
+Git-Befehle, keine fremden Server.
 
 **Vorab — genau lesen:**
 
-- `uistructure.md` § 2.1 (Bereich „Gespräche"), § 2.3 (sichtbarer Empfängerkreis), § 2.4 (Gast/Nachbar),
-  § 3 (Zeile A8), § 5.4 (Zeilen 3 und 5 und der Absatz darunter), § 5.5, § 8 (gemeinsame Zustände),
-  § 10, § 12 (Muster für einen Detailabschnitt).
-- `docs/entscheidungen.md` E-MYS-27, E-MYS-28, **E-MYS-65**; `docs/01-mys-schnittstelle.md` § 2
-  (Zeilen „Kontakt anfragen" bis „Gespräch beenden").
-- `datastructure.md` § 37 (`kontaktanfrage`), § 38 (`gespraech`, `gespraech_teilnehmer`),
-  § 39 (`nachricht`).
-- `src/Mys.Web/KontaktEndpunkte.cs` (ganz), `src/Mys.Data/KontaktanfrageRepository.cs`
-  (`LesenAsync`, `EigeneOffeneAsync`), `GespraechRepository.cs` (`EigeneAktiveAsync`, `LesenAsync`),
-  `NachrichtRepository.cs`, `BeitragRepository.LesenAsync`, `KontoRepository.LadenAsync`.
-- `src/Mys.Web/wwwroot/beitrag.html` (Aktionszeile, derzeit Zeilen 120–135), `beitrag.js`, `app.js`
-  (Helfer unter `window.Mys`), `index.html` (Bereichsleiste), `konto.js` (Muster für Zustände,
-  Fehlertext mit technischem Code, `crypto.randomUUID()` mit Rückfall).
-- `tests/Mys.Tests/OberflaecheTests.cs` (`EigenePfade`), `tests/Mys.Tests/KontaktEndpunktTests.cs`
-  (`RegistriereUndMeldeAnAsync`, `KontaktanfrageStellenAsync`, `GespraechStartenAsync`),
-  `tests/Mys.Tests/KontoEndpunkteTests.cs` (`RegistriereUeberEndpunktAsync`, `MeldeAnAsync`,
-  `MitCookie`, `AbmeldenEinerSitzungLaesstAndereGueltig`).
+- `uistructure.md` § 2.1 (Bereich „Veranstaltungen“), § 2.2 (Ortswechsel), § 2.4 (Gast/Nachbar),
+  § 3 (Zeile A11), § 8 (gemeinsame Zustände), § 9 (Gegenproben 1, 2 und 4), § 10, § 13 (Muster für
+  einen Detailabschnitt).
+- `docs/entscheidungen.md` **E-MYS-66**, E-MYS-42 bis E-MYS-45, E-MYS-52; `docs/01-mys-schnittstelle.md`
+  § 2 (Zeilen „Öffentlicher Ortskalender (Tagesliste/Zeitraum)“, „Pinnwand lesen“) und § 5 (Rollen).
+- `src/Mys.Web/TerminEndpunkte.cs` (`ListeAsync`, `Mappe`, `TerminAntwort`, `TerminListeAntwort`),
+  `src/Mys.Web/BeitragEndpunkte.cs` (Pinnwandliste mit `art`, `von`, `bis`).
+- `src/Mys.Web/wwwroot/gespraeche.html` und `gespraeche.js` (Muster: Kopf mit Ort/Zustand/Rückweg,
+  Zustände, Fehlersatz mit technischem Code, Helfer aus `app.js`), `app.js` (Helfer unter `window.Mys`),
+  `index.html` (Bereichsleiste), `app.css`.
+- `tests/Mys.Tests/OberflaecheTests.cs` (`EigenePfade`, `GesprachsseiteWirdAusgeliefertUndKontaktWegeOhneSitzung`
+  als Muster), `tests/Mys.Tests/TerminEndpunktTests.cs` (`TageslisteUndAndererOrt`,
+  `UeberMitternachtUndFolgetag`, `AbendterminMorgensUndStandardHeute`, `SortierungNaechsterBeginnUndTerminId`,
+  `SichtbarkeitUndAbsageSichtbar`, `ZugriffOhneUndMitSitzung`), `tests/Mys.Tests/PinnwandFilterEndpunktTests.cs`.
 
 **Erlaubte Änderungen (nur diese Dateien):**
 
-1. `uistructure.md` — **Nachtrag** (U0, **als erstes**), ohne Umnummerierung von § 4–12:
-   a. § 3: Zeile A8 erhält „(Detail in § 13)".
-   b. Neuer Abschnitt **§ 13 „A8 Gespräche — Detail"** mit § 13.1–13.8 nach dem Muster von § 12:
-      Zweck und Zugriff (Gast: kein Zugriff, kein Zwang zu Konto oder Installation beim Lesen
-      öffentlicher Aushänge; Nachbar mit bestätigter Ortszugehörigkeit: eigene Anfragen und Gespräche;
-      ein bekannter Verweis öffnet kein fremdes Gespräch, M27); Skizze für 320–430 CSS-Pixel (Kopf
-      „Gespräche" mit Ort, Zustand und Rückweg zur Nachbarschaft; Bereich **Anfragen** — eingehende
-      offene Anfragen mit Anzeigename des Absenders, Bezug als bedienbarer Verweis auf
-      `/beitrag.html?id=<beitrag_id>`, Zeitpunkt, Knöpfe „Annehmen" und „Ablehnen"; ausgehende offene
-      Anfragen mit Anzeigename des Empfängers und Knopf „Zurückziehen"; kein Textfeld in der Anfrage,
-      M23; Bereich **Gespräche** — eigene aktive Gespräche mit Anzeigename des Gegenübers, Zeitpunkt
-      und letzter Sequenz, Knopf „Öffnen"; geöffnetes Gespräch mit chronologischem Verlauf,
-      Eingabefeld und Knopf „Senden", „Gespräch beenden" und „Löschen" an der eigenen Nachricht);
-      Unterschiede am Rechner (zweispaltig: links Anfragen und Gespräche, rechts der Verlauf);
-      Reihenfolge und Aktionen; Datenbindungen (genaue Wege und Antwortfelder, einschließlich
-      `gegenueberAnzeigename` und des abgeleiteten Empfängers); Rechte und Sichtbarkeit (nur eigene
-      Anfragen und Gespräche, keine fremde Kennung, keine Lesebestätigung, kein „schreibt gerade",
-      kein „zuletzt online", U8/M19); Zustände (leer, lädt, Fehler, gefüllt; `401` → A1; `403`
-      `nicht_bestaetigt` → Hinweis „Zum Schreiben brauchst du ein Konto mit bestätigtem Ort.");
-      Tastatur, Fokus, Kontrast, Sichtbarkeit.
-   c. § 5.4: Zeile 3 und Zeile 5 werden auf die gebauten Wege umgestellt; der Absatz darunter nennt als
-      bedienbar „Antworten" (2), „Ich helfe" (3, **nur** bei Art „Gesuch"), „Privater Kontakt" (5) und
-      „Weiterempfehlen" (6) und führt „Ich mache mit" (3), „Beitritt" (4), „Danke" (7),
-      „Melden"/„Blockieren" (8) sowie „Bearbeiten"/„Löschen" (9) weiter als sichtbar-abgeschaltet mit
-      „folgt".
-   d. § 2.1: der Einstieg „Gespräche" nennt den bedienbaren Weg `/gespraeche.html`.
-2. `docs/01-mys-schnittstelle.md` — **Nachtrag** § 2, nur diese Stellen: in der Zeile „Kontakt
-   anfragen" ergänzen, dass `anKontoId` fehlen darf, wenn `bezugBeitragId` gesetzt ist — dann ist der
-   Empfänger der Verfasser dieses Beitrags (eigener Beitrag → `400`); in den Zeilen „Eigene
-   Kontaktanfragen" und „Eigene Gespräche" ergänzen, dass die Antwort zusätzlich
-   `gegenueberAnzeigename` trägt (Anzeigename der anderen Seite, `null`, wenn nicht ermittelbar).
-   Kein neuer Endpunkt, kein Feld umbenannt, keine weiteren Zeilen.
-3. `src/Mys.Web/KontaktEndpunkte.cs` — **ergänzen**, nichts umbenennen, keinen bestehenden Weg
-   entfernen:
-   a. In `AnfragenAsync`: fehlt `anKontoId` (leer) und ist `bezugBeitragId` gesetzt, ermittelt der
-      Dienst den Empfänger aus `BeitragRepository.LesenAsync(bezugBeitragId)` → `VerfasserKontoId`;
-      fehlt der Beitrag oder sein Verfasser → `404` `konto_nicht_gefunden` mit dem vorhandenen Text
-      „Das Empfaenger-Konto besteht nicht."; ist der Verfasser der Aufrufer selbst → `400` `eingabe`
-      mit dem Satz „Zu einem eigenen Aushang ist keine Kontaktanfrage noetig." Alle übrigen Fälle
-      (`201`, `403` bei Sperre, `403` `nicht_bestaetigt`, `404`) bleiben unverändert; ein `hinweis`
-      wird nicht entgegengenommen und nicht gesendet.
-   b. `KontaktanfrageEintragAntwort` und `GespraechAntwort` erhalten **zusätzlich** das Feld
-      `GegenueberAnzeigename` (JSON-Name `gegenueberAnzeigename`, `string?`). Gefüllt in
-      `EigeneAnfragenAsync` (die jeweils andere Seite von `von_konto_id`/`an_konto_id`) und in
-      `EigeneGespraecheAsync` (`kontaktanfrage_id` → `KontaktanfrageRepository.LesenAsync` → andere
-      Seite → `KontoRepository.LadenAsync` → `Anzeigename`); `null`, wenn nicht ermittelbar. **Keine**
-      Konto-Kennung der anderen Seite wird ausgeliefert (V4). Kein zweiter Endpunkt, kein zweiter Weg.
-4. `src/Mys.Web/wwwroot/gespraeche.html` (**neu**) und `gespraeche.js` (**neu**) — die Ansicht A8 nach
-   `uistructure.md` § 13: Kopf „Gespräche" mit Ort, Zustand und Rückweg zur Nachbarschaft (`/`);
-   Bereich „Anfragen" (eingehend: Anzeigename, Bezug als Verweis auf `/beitrag.html?id=…`, Zeitpunkt,
-   „Annehmen"/„Ablehnen"; ausgehend: „Zurückziehen"; **kein** Textfeld, kein freier Text — M23);
-   Bereich „Gespräche" (eigene aktive Gespräche, „Öffnen"); geöffnetes Gespräch mit chronologischem
-   Verlauf (Anzeigename, Zeit, Text; gelöschte Nachricht als neutraler Platzhalter ohne Text
-   „Diese Nachricht wurde gelöscht."; bearbeitete Nachricht gekennzeichnet) und Eingabefeld
-   (10–2.000 Zeichen) mit sichtbarem Empfängerkreis „Nur für dich und <Anzeigename>" (§ 2.3), Knopf
-   „Senden" mit `idempotenz_schluessel` je Sendeversuch (`crypto.randomUUID()`, Rückfall über
-   `crypto.getRandomValues`; derselbe Schlüssel bleibt **nur** im Netzfehler-Zweig, sonst wird er
-   verworfen; **nie** im `localStorage`), „Gespräch beenden", „Löschen" an der eigenen Nachricht.
-   Zustände leer/lädt/Fehler/gefüllt; jeder Fehler als Satz in einfacher Sprache mit technischem Code
-   klein darunter (M16); `401` → Weiterleitung nach A1; `403` `nicht_bestaetigt` → Hinweis „Zum
-   Schreiben brauchst du ein Konto mit bestätigtem Ort."; kein `innerHTML` mit Fremdtext, kein
-   `http://`/`https://`, keine Lesebestätigung, kein „schreibt gerade", kein „zuletzt online" (U8,
-   M19); Helfer aus `app.js` (`window.Mys`) benutzen, nicht doppelt schreiben.
-5. `src/Mys.Web/wwwroot/beitrag.html` — in der Aktionszeile genau **einen** der beiden abgeschalteten
-   Knöpfe bedienbar machen: bei Art „Gesuch" „Ich helfe", bei allen anderen Arten „Privater Kontakt";
-   der jeweils andere wird **nicht** gezeigt. Der Knopf sendet `POST /api/mys/v1/kontaktanfragen` mit
-   `bezugBeitragId` (die geladene `beitrag_id`) und **ohne** `anKontoId` und ohne Text; `201` → Satz
-   „Deine Anfrage ist unterwegs." mit bedienbarem Verweis auf `/gespraeche.html`; `400`, `403`, `404`,
-   `409` über `Mys.fehlerAus` mit technischem Code klein darunter; `401` → A1. Ohne Konto mit
-   bestätigter Ortszugehörigkeit bleibt der Knopf abgeschaltet mit „Zum Kontakt brauchst du ein Konto
-   mit bestätigtem Ort." (M03, M27). Alle übrigen Aktionen der Zeile bleiben unverändert.
-6. `src/Mys.Web/wwwroot/index.html` — in der Bereichsleiste ein bedienbarer Verweis „Gespräche" auf
-   `/gespraeche.html`, nur mit Sitzung sichtbar (`x-show="konto"`). Sonst nichts.
-7. `tests/Mys.Tests/OberflaecheTests.cs` — **erweitern** (keine neue Tabelle → **keine** Änderung an
+1. `uistructure.md` — **Nachtrag** (U0, **als erstes**), ohne Umnummerierung von § 4–13:
+   a. Kopf: **Fassung 0.11**, **Stand 27.12.2026**; im Geltungsbereich die im Detail beschriebenen
+      Ansichten nennen: **A1, A2, A3, A4, A6, A8 und A11**.
+   b. § 3: Zeile A11 erhält „(Detail in § 14)“.
+   c. § 13.1 und § 5.4 (Zeilen 3 und 5 sowie der Absatz darunter): den Marker **`[ENT]`** neben dem
+      vorhandenen Verweis auf E-MYS-65 ergänzen — nur die Kennzeichnung, kein neuer Inhalt
+      (Nachbesserung aus MYS-06-14).
+   d. Neuer Abschnitt **§ 14 „A11 Kalender — Detail“** mit § 14.1–14.8 nach dem Muster von § 13:
+      Zweck und Zugriff (Gast: die Kalenderliste verlangt eine gültige Sitzung nach E-MYS-45; ohne
+      Sitzung führt der Weg nach A1; öffentliche Termin-Aushänge bleiben über die Pinnwand ohne Konto
+      lesbar); Skizze für 320–430 CSS-Pixel (Kopf „Veranstaltungen“ mit Ort, Zustand und Rückweg zur
+      Nachbarschaft `/`; Zeitwahl „Heute“, „Wochenende“, „Zeitraum“ mit zwei Datumsfeldern; Bereich
+      „Heute im Ort“ aus den heute beginnenden oder laufenden Terminen **und** den heute
+      veröffentlichten Warnungen; Terminliste mit Titel, Beginn und Ende in Ortszeit, Ort/Veranstalter,
+      Kennzeichen „kostenlos“ und Filter, abgesagte Termine gekennzeichnet mit `absage_grund`;
+      leer/lädt/Fehler/gefüllt); Unterschiede am Rechner (zweispaltig: links Zeitwahl und Tagesübersicht,
+      rechts die Liste; **kein** Monatsraster); Reihenfolge und Aktionen (**nur lesend**: Zeitwahl,
+      Warnungen öffnen, Termin öffnen, „Erneut versuchen“); Datenbindungen (genaue Wege und
+      Antwortfelder: `GET /api/mys/v1/termine?ort_id=&von=&bis=&zeitzone=`, Antwort `{ termine: [ … ] }`
+      mit `termin_id`, `beitrag_id`, `ort_id`, `titel`, `beschreibung`, `beginn_am`, `ende_am`,
+      `zeitzone`, `ganztaetig`, `kostenlos`, `veranstalter`, `sichtbarkeit`, `zustand`, `absage_am`,
+      `absage_grund`, `erstellt_am`, `zuletzt_geaendert_am`; Warnungen über die Pinnwandliste mit
+      `art=Warnung` und `von`/`bis` von heute; der im Kopf gewählte Ort (`Mys.leseOrt()`), sonst der
+      Heim-Ort aus `GET /api/mys/v1/konto`; die Vorprüfung im Browser dient nur der Anzeige, geprüft
+      wird im Dienst, V4); Rechte und Sichtbarkeit (nur öffentliche Termine, keine internen Angaben,
+      keine Teilnehmer- oder Zusagelisten, keine fremde Kennung, kein „jetzt läuft“ als Zwang); Zustände
+      (leer „Heute ist nichts eingetragen.“ mit Rückweg, lädt, Fehler mit Satz und technischem Code klein
+      darunter, gefüllt; `401` → A1; `400` bei ungültigem Zeitraum mit verständlichem Satz); Tastatur,
+      Fokus, Kontrast, Sichtbarkeit (Tagesliste, kein horizontales Rollen bei 320 Pixeln, Ziele ≥ 44 px,
+      Grundschrift ≥ 16 px, Statusmeldungen auch für Tastatur und Screenreader).
+   e. § 2.1: der Einstieg „Veranstaltungen“ nennt den bedienbaren Weg `/termine.html`.
+2. `src/Mys.Web/wwwroot/termine.html` (**neu**) und `termine.js` (**neu**) — die Ansicht A11 nach
+   `uistructure.md` § 14: Kopf „Veranstaltungen“ mit Ort, Zustand (mys/RWI), Rückweg `/` und
+   Hell/Dunkel wie in `gespraeche.html`; Zeitwahl „Heute“ (Vorauswahl), „Wochenende“ (kommender
+   Samstag und Sonntag; fällt heute auf Sa oder So, der laufende Samstag und Sonntag), „Zeitraum“ mit
+   zwei Datumsfeldern (`type="date"`), die **gemeinsam** gesendet werden; Bereich „Heute im Ort“ nur
+   bei der Wahl „Heute“: die Termine des Tages und die heute veröffentlichten Warnungen mit Verweis
+   auf den Aushang (`/beitrag.html?id=…`); Terminliste mit Titel, Beginn und Ende in Ortszeit (Helfer
+   `Mys.zeitText`), Ort/Veranstalter, Kennzeichen „kostenlos“ und einem Filter „Nur kostenlose
+   Termine“, abgesagte Termine deutlich gekennzeichnet mit dem Absagegrund; leer/lädt/Fehler/gefüllt;
+   jeder Fehler als Satz in einfacher Sprache mit technischem Code klein darunter (M16); `401` →
+   Weiterleitung nach A1 (`/anmelden.html`); `400` → Satz „Der gewählte Zeitraum ist nicht gültig.“;
+   kein `innerHTML` mit Fremdtext, kein `x-html`, kein `http://`/`https://`, kein Passwort und kein
+   Token im lokalen Speicher (nur Ort und Thema wie bisher), keine Lesebestätigung, kein „zuletzt
+   online“ (U8, M19); Helfer aus `app.js` (`window.Mys`) benutzen, nicht doppelt schreiben.
+3. `src/Mys.Web/wwwroot/index.html` — in der Bereichsleiste wird „Veranstaltungen“ ein bedienbarer
+   Verweis auf `/termine.html` (aus dem abgeschalteten Eintrag wird ein `<a class="nav-link">`); sonst
+   nichts. Die übrigen abgeschalteten Einträge bleiben unverändert.
+4. `tests/Mys.Tests/OberflaecheTests.cs` — **erweitern** (keine neue Tabelle → **keine** Änderung an
    den Aufräum-Blöcken der übrigen Testdateien; geprüft: derzeit 38 Dateien mit `DROP TABLE`-Blöcken):
-   `gespraeche.html` und `gespraeche.js` in `EigenePfade` aufnehmen (damit greifen die beiden
-   bestehenden Sammelprüfungen); ein Prüffall
-   „GespraechsseiteWirdAusgeliefertUndKontaktWegeOhneSitzung": `GET /gespraeche.html` → `200`
-   `text/html`, trägt „Anfragen" und „Gespräche"; `gespraeche.js` trägt `/kontaktanfragen` und
-   `/gespraeche/`; `POST /api/mys/v1/kontaktanfragen`, `GET /api/mys/v1/kontaktanfragen`,
-   `GET /api/mys/v1/gespraeche` und `GET /api/mys/v1/gespraeche/<beliebige Guid>/nachrichten` ohne
-   Sitzung → `401`; `index.html` trägt `/gespraeche.html`; `beitrag.html` trägt „Ich helfe" **ohne**
-   `disabled`. Die vorhandenen 310 Prüffälle bleiben grün.
-8. `tests/Mys.Tests/KontaktEndpunktTests.cs` — **erweitern**: ein Prüffall
-   „KontaktanfrageNurMitBezugUndAnzeigeDesGegenuebers": Anfrage mit `bezugBeitragId` und **ohne**
-   `anKontoId` → `201`; die Anfrage erscheint beim Empfänger in `GET /kontaktanfragen` mit
-   `gegenueberAnzeigename` des Absenders und beim Absender mit `gegenueberAnzeigename` des Empfängers;
-   Gegenproben: derselbe Aufruf auf einen **eigenen** Aushang → `400` und keine zweite Anfrage; ein
-   unbekannter `bezugBeitragId` → `404`; nach „annehmen" trägt `GET /gespraeche` ebenfalls
-   `gegenueberAnzeigename`. Die vorhandenen Prüffälle bleiben grün.
-9. `tests/Mys.Tests/KontoEndpunkteTests.cs` — **erweitern** (Nachbesserung aus MYS-06-13; Muster
-   `RegistriereUeberEndpunktAsync`, `MeldeAnAsync(geraet: …)`, `MitCookie`,
-   `AbmeldenEinerSitzungLaesstAndereGueltig`): ein Prüffall
-   „SitzungAbmeldenJeGeraetUeberEndpunkt" mit vier Fällen: (a) `DELETE /api/mys/v1/konto/sitzungen/
-   {eigene Sitzung}` → `204`, danach `GET /api/mys/v1/konto` mit demselben Cookie → `401` und die
-   Sitzungszeile ist widerrufen (`widerrufen_am IS NOT NULL`, Grund `abgemeldet`); (b) dieselbe
-   Kennung ein zweites Mal → `404` (kein `500`); (c) `DELETE …/{Kennung des zweiten Geräts desselben
-   Kontos}` → `204`, das zweite Gerät ist `401`, das erste bleibt `200`; (d) `DELETE …/{Kennung einer
-   Sitzung eines fremden Kontos}` → `404`, die fremde Sitzung bleibt offen. Die vorhandenen Prüffälle
-   bleiben grün.
+   `termine.html` und `termine.js` in `EigenePfade` aufnehmen; ein Prüffall
+   „TerminseiteWirdAusgeliefertUndKalenderOhneSitzung“: `GET /termine.html` → `200` `text/html`, trägt
+   „Veranstaltungen“ und „Heute im Ort“; `termine.js` trägt `/termine`, `/beitraege` und `Warnung`;
+   `GET /api/mys/v1/termine?ort_id=<beliebige Guid>` ohne Sitzung → `401`; `index.html` trägt
+   `/termine.html` **ohne** `disabled`; kein `http://`/`https://` in `termine.js`. Die vorhandenen 313
+   Prüffälle bleiben grün.
+5. `tests/Mys.Tests/KontoEndpunkteTests.cs` — **erweitern** (Nachbesserung aus MYS-06-14): im
+   Prüffall `SitzungAbmeldenJeGeraetUeberEndpunkt` den Fall (c) so ändern, dass die Sitzung des
+   **zweiten** Geräts von einem **dritten** Gerät desselben Kontos widerrufen wird
+   (`DELETE /api/mys/v1/konto/sitzungen/{sitzung2}` **mit `cookie3`**) → `204`; danach ist das zweite
+   Gerät `401` (`GET /konto` mit `cookie2`), das dritte bleibt `200` (`GET /konto` mit `cookie3`) und
+   sein Cookie bleibt gültig. Die Fälle (a), (b) und (d) bleiben unverändert; die vorhandenen
+   Prüffälle bleiben grün.
 
 **Abnahme (jeder Fall Beispiel und Gegenbeispiel):**
 
 | Fall | Beispiel | Gegenbeispiel |
 |---|---|---|
-| Anfrage aus A3 | „Ich helfe" auf einem fremden Gesuch → `POST /kontaktanfragen` mit `bezugBeitragId`, ohne `anKontoId` und ohne Text → `201`; der Empfänger sieht die offene Anfrage mit Anzeigename und Bezug | derselbe Aufruf auf einen **eigenen** Aushang → `400`, keine Anfrage; ein `hinweis` wird nirgends gesendet |
-| Annehmen/Ablehnen | Empfänger nimmt an → `200` mit `gespraechId`, das Gespräch erscheint in `GET /gespraeche` mit `gegenueberAnzeigename`; beide können schreiben | Ablehnen erzeugt **kein** Gespräch; ein Nicht-Empfänger → `403`; eine unbekannte Kennung → `404`; kein freier Text vor der Annahme (M23) |
-| Nachricht | Senden mit `idempotenz_schluessel` → `201` mit `sequenz`; gleicher Schlüssel und gleicher Inhalt → dieselbe Nachricht; Löschen der eigenen Nachricht → `204`, Platzhalter ohne Text, Sequenz bleibt | abweichender Inhalt zum selben Schlüssel → `409`; fremde Nachricht löschen → `403`; bekannter Verweis auf ein fremdes Gespräch → `403`/`404` (M27) |
-| Oberfläche | `/gespraeche.html` wird ausgeliefert und trägt Anfragen, Gespräche, Verlauf und Eingabefeld; Empfängerkreis steht vor dem Senden sichtbar da | kein `innerHTML`, kein `http://`/`https://`, kein Passwort und kein Token im lokalen Speicher, keine Lesebestätigung, kein „zuletzt online" (U8, M19) |
-| Sitzungen (Nachbesserung) | die vier Fälle aus Punkt 9 sind echte Prüffälle mit Sitzung und grün | die vorhandenen Prüffälle aus MYS-06-12/06-13 bleiben unverändert und grün |
-| Unterlagen | § 13 und der Nachtrag in § 5.4 tragen `[ENT]` (E-MYS-65); § 2 der Schnittstellendatei nennt `gegenueberAnzeigename` und den abgeleiteten Empfänger | § 7.2, § 7.4, § 7.5, § 7.7 und § 10 bleiben unverändert; kein Endpunkt und kein Antwortfeld umbenannt |
+| Seite | `/termine.html` wird ausgeliefert (`200`, `text/html`) und trägt Zeitwahl, „Heute im Ort“ und Liste; die Startseite verweist bedienbar auf `/termine.html` | kein `innerHTML`, kein `x-html`, kein `http://`/`https://`, kein Passwort und kein Token im lokalen Speicher |
+| Tagesliste | „Heute“ sendet `von`/`bis` von heute in Ortszeit und zeigt die Termine mit nächstem Beginn zuerst; „Wochenende“ sendet Samstag und Sonntag | ein Zeitraum mit nur einem Datum oder `bis` vor `von` → `400`, verständlicher Satz, kein leerer Bildschirm |
+| Über Mitternacht / Abendtermin | ein abends beginnender Termin erscheint schon morgens, ein über Mitternacht laufender Termin erscheint am Tag seines Beginns | ein Termin außerhalb des Fensters erscheint **nicht**; kein Monatsraster, keine Momentaufnahme („jetzt“) |
+| Absage und kostenlos | abgesagter Termin erscheint gekennzeichnet mit `absage_grund`; „kostenlos“ als Kennzeichen und Filter | Filter blendet kostenpflichtige Termine aus, ohne die übrigen zu verändern; abgesagte Termine bleiben auffindbar |
+| Gast | ohne Sitzung: `GET /termine` → `401`, die Ansicht führt nach A1 | öffentliche Termin-Aushänge bleiben ohne Konto über die Pinnwand lesbar (E-MYS-66, E-MYS-45) |
+| Unterlagen | § 14 mit § 14.1–14.8 tragen `[ENT]` (E-MYS-66); § 3 Zeile A11 und § 2.1 nennen `/termine.html`; Kopf trägt Fassung 0.11, Stand 27.12.2026, Geltungsbereich A1–A4, A6, A8, A11; § 13.1 und § 5.4 tragen `[ENT]` | § 4–§ 12 und § 13 bleiben inhaltlich unverändert (außer der Kennzeichnung `[ENT]`); kein Endpunkt und kein Antwortfeld umbenannt |
+| Sitzungen (Nachbesserung) | Fall (c) mit drittem Gerät: `204`, zweites Gerät `401`, drittes Gerät `200` | die Fälle (a), (b), (d) bleiben unverändert und grün |
 
-**Ausgeschlossen:** keine Ansicht A5, A7, A9–A11, kein Gruppenraum, kein SignalR, keine Echtzeit,
-keine Installation/PWA, keine Änderung an `README.md`, `datastructure.md`, `abbildung-rwi.md`,
-`docs/entscheidungen.md` oder `docs/wp-06-pruefprotokoll.md`, keine neue Tabelle, keine Schema- oder
-Migrationsänderung, keine Umbenennung von Endpunkten oder Antwortfeldern, kein RWI-Aufruf, keine
-Git-Befehle, keine fremden Server. Nur bei echt offener fachlicher Frage selbst entscheiden und in
-`docs/entscheidungen.md` protokollieren.
+**Ausgeschlossen:** keine Ansicht A5, A7, A9, A10; kein Anlegen, Bearbeiten oder Absagen von Terminen;
+kein SignalR, keine Echtzeit, keine Installation/PWA; keine Änderung an `README.md`,
+`datastructure.md`, `abbildung-rwi.md`, `docs/entscheidungen.md` oder `docs/wp-06-pruefprotokoll.md`;
+keine neue Tabelle, keine Schema- oder Migrationsänderung; keine Änderung an `TerminEndpunkte.cs`,
+`BeitragEndpunkte.cs` oder anderen Endpunktdateien; keine Umbenennung von Wegen oder Antwortfeldern;
+kein RWI-Aufruf, keine Git-Befehle, keine fremden Server. Nur bei echt offener fachlicher Frage selbst
+entscheiden und in `docs/entscheidungen.md` protokollieren.
 
 **Prüfung am Ende:** `dotnet build Mys.slnx`; `dotnet test --solution Mys.slnx` mit eigener
 Prüfdatenbank (`MYS_TEST_CONNECTION`, Container `mys-mys-db-1`, Port 5435). Die Rolle `mys` hat oft
 kein nutzbares Passwort — vor dem Lauf selbst setzen:
 `docker exec mys-mys-db-1 psql -U mys -d postgres -c "ALTER USER mys PASSWORD '<wert>';"` und genau
-diesen Wert in `MYS_TEST_CONNECTION` verwenden. Derzeit sind 310 Prüffälle grün (von Hermes
-reproduziert: 310 gesamt, 310 erfolgreich, 0 übersprungen); die neuen kommen hinzu. Ausgelassene Tests
-getrennt melden. Bericht in `BERICHT.md` mit Kennung **MYS-06-14**, danach Stopp.
+diesen Wert in `MYS_TEST_CONNECTION` verwenden. Derzeit sind 313 Prüffälle grün (von Hermes
+reproduziert: 313 gesamt, 313 erfolgreich, 0 übersprungen); die neuen kommen hinzu. Ausgelassene Tests
+getrennt melden. Bericht in `BERICHT.md` mit Kennung **MYS-06-15**, danach Stopp.

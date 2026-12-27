@@ -276,3 +276,100 @@ Rückmeldung des Agenten in `BERICHT.md`; hier steht, was Hermes **selbst** nach
   `MitCookie`, `AbmeldenEinerSitzungLaesstAndereGueltig`).
 - **Offen (kein Mangel):** Sichtprüfung im Browser (320–430 CSS-Pixel, Bildschirmtastatur, Hell/Dunkel)
   bleibt für WP-06e (`plans/06-echtzeit-pwa.md`, T-06).
+
+## MYS-06-14 · A8 „Gespräche“ bauen (M23, M27; A8) und die gebündelte Nachbesserung aus MYS-06-13 — geprüft am 27.12.2026, übernommen mit zwei kleinen Mängeln (gebündelt in MYS-06-15)
+
+- **Kopfzeilen:** `AUFTRAG.md` und `BERICHT.md` trugen dieselbe Kennung MYS-06-14; Bericht `FERTIG`,
+  blockierende Frage „keine“.
+- **Änderungsumfang:** `find . -newermt '-6 hours' -type f` (ohne `bin/`, `obj/`, `.git/`) zeigt für
+  diesen Lauf genau `uistructure.md` (02:13), `docs/01-mys-schnittstelle.md` (02:13),
+  `src/Mys.Web/KontaktEndpunkte.cs` (02:14), `src/Mys.Web/wwwroot/beitrag.html` (02:14), `beitrag.js`
+  (02:14), `gespraeche.html` (02:14), `gespraeche.js` (02:14), `index.html` (02:14),
+  `tests/Mys.Tests/OberflaecheTests.cs` (02:14), `KontaktEndpunktTests.cs` (02:15),
+  `KontoEndpunkteTests.cs` (02:21) — genau die erlaubte Liste; die Einträge um 02:12 (`AUFTRAG.md`,
+  `docs/entscheidungen.md`, `docs/wp-06-pruefprotokoll.md`) und 02:25 (`BERICHT.md`) stammen von
+  Hermes bzw. aus der Rückmeldung. `datastructure.md`, `README.md`, `abbildung-rwi.md` blieben
+  unberührt; keine neue Tabelle, kein Migrationsschritt. `beitrag.js` war in der Dateiliste des
+  Auftrags nicht genannt, seine Änderung ist aber die Voraussetzung für Punkt 5 („Der Knopf sendet
+  `POST /api/mys/v1/kontaktanfragen` …“) — Lücke des Auftrags, kein Mangel der Umsetzung.
+- **Bau:** `dotnet build Mys.slnx` — 0 Warnungen, 0 Fehler (18,6 s), selbst ausgeführt.
+- **Prüflauf:** `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank (Container `mys-mys-db-1`,
+  Port 5435, Passwort vorher per `ALTER USER` selbst gesetzt) — **313 gesamt, 313 erfolgreich,
+  0 fehlgeschlagen, 0 übersprungen** (3m 13s). Der Bericht nennt genau diese Zahlen; gegenüber dem
+  vorigen Stand (310) kamen **drei** Prüfungen hinzu
+  (`GespraechsseiteWirdAusgeliefertUndKontaktWegeOhneSitzung`,
+  `KontaktanfrageNurMitBezugUndAnzeigeDesGegenuebers`, `SitzungAbmeldenJeGeraetUeberEndpunkt`).
+- **Gegenprobe Unterlagen (U0):** `uistructure.md` trägt § 13 „A8 Gespräche — Detail“ mit § 13.1–13.8
+  (Zweck/Zugriff, Skizze 320–430 px, Rechner, Reihenfolge mit sieben Aktionen, Datenbindungen,
+  Rechte/Sichtbarkeit, Zustände, Tastatur); § 3 Zeile A8 nennt „(Detail in § 13)“; § 5.4 Zeilen 3 und 5
+  nennen `POST /api/mys/v1/kontaktanfragen` mit `bezugBeitragId`, ohne `anKontoId` und ohne Text, der
+  Absatz darunter trennt bedienbar (2, 3 „nur bei Art Gesuch“, 5, 6) von sichtbar-abgeschaltet mit
+  „folgt“ (3 „Ich mache mit“, 4, 7, 8, 9); § 2.1 nennt für „Gespräche“ den Weg `/gespraeche.html`.
+  `docs/01-mys-schnittstelle.md` § 2 nennt in der Zeile „Kontakt anfragen“ den abgeleiteten Empfänger
+  („eigener Beitrag → `400`“) und in den Zeilen „Eigene Kontaktanfragen“/„Eigene Gespräche“
+  `gegenueberAnzeigename`. Kein Endpunkt und kein Antwortfeld wurde umbenannt; alle elf Wege der
+  Kontaktgruppe sind unverändert vorhanden.
+- **Gegenprobe Empfänger aus dem Bezug:** `KontaktEndpunkte.AnfragenAsync` ermittelt den Empfänger nur,
+  wenn `anKontoId` fehlt und `bezugBeitragId` gesetzt ist: `BeitragRepository.LesenAsync` →
+  `VerfasserKontoId`; fehlender Beitrag oder Verfasser → `404` `konto_nicht_gefunden`, eigener Beitrag
+  → `400` `eingabe` („Zu einem eigenen Aushang ist keine Kontaktanfrage noetig.“); alle übrigen Fälle
+  (`201`, `403` bei Sperre, `403` `nicht_bestaetigt`, `404`) unverändert. An
+  `KontaktAblaeufe.StellenAsync` geht als `hinweis` **`null`**, und `hinweis` kommt im gesamten
+  `wwwroot` nicht vor — kein freier Text vor der Annahme (M23).
+- **Gegenprobe Anzeige des Gegenübers:** `KontaktanfrageEintragAntwort` und `GespraechAntwort` tragen
+  zusätzlich `GegenueberAnzeigename` (JSON `gegenueberAnzeigename`, `string?`); gefüllt in
+  `EigeneAnfragenAsync` (jeweils andere Seite von `von_konto_id`/`an_konto_id`) und in
+  `EigeneGespraecheAsync` (`kontaktanfrage_id` → `KontaktanfrageRepository.LesenAsync` → andere Seite →
+  `KontoRepository.LadenAsync` → `Anzeigename`), `null` wenn nicht ermittelbar; keine Konto-Kennung der
+  anderen Seite wird zusätzlich ausgeliefert.
+- **Gegenprobe Oberfläche A8:** `gespraeche.html` trägt Kopf mit Ort, Zustand und Rückweg, die Bereiche
+  „Anfragen“ (eingehend mit „Annehmen“/„Ablehnen“, ausgehend mit „Zurückziehen“, kein Textfeld) und
+  „Gespräche“, den Verlauf mit Platzhalter „Diese Nachricht wurde gelöscht.“ ohne Text und der
+  Kennzeichnung „bearbeitet“, ein Eingabefeld `minlength="10" maxlength="2000"`, den sichtbaren
+  Empfängerkreis „Nur für dich und <Anzeigename>“ und „Gespräch beenden“. `gespraeche.js` sendet
+  `POST /gespraeche/{id}/nachrichten` mit `text` und `idempotenz_schluessel`, behält den Schlüssel
+  **nur** im Netzfehler-Zweig (sonst `nachrichtSchluessel = null`), erzeugt ihn mit
+  `crypto.randomUUID()` und Rückfall über `crypto.getRandomValues` und legt ihn **nicht** in
+  `localStorage`; `401` → `/anmelden.html`; `403` beim Laden setzt den Hinweis „Zum Schreiben brauchst
+  du ein Konto mit bestätigtem Ort.“ Kein `innerHTML`, kein `x-html`, kein `http://`/`https://`, keine
+  Lesebestätigung, kein „zuletzt online“; die Helfer kommen aus `app.js` (`Mys.API_BASIS`,
+  `Mys.fehlerAus`, `Mys.zeitText`, `Mys.leseOrt`).
+- **Gegenprobe A3:** `beitrag.html` zeigt von den beiden Aktionen genau **eine**: „Ich helfe“ nur bei
+  `art === 'Gesuch'`, „Privater Kontakt“ sonst (`x-show`); „Ich mache mit“, „Beitritt“, „Danke“,
+  „Melden“, „Blockieren“, „Bearbeiten“, „Löschen“ bleiben `disabled`/`aria-disabled` mit „folgt“.
+  `beitrag.js` sendet `POST /kontaktanfragen` mit **nur** `{ bezugBeitragId: this.beitragId }`; `201` →
+  „Deine Anfrage ist unterwegs.“ mit Verweis `/gespraeche.html`; der Hinweis „Zum Kontakt brauchst du
+  ein Konto mit bestätigtem Ort.“ steht bei fehlender Bestätigung.
+- **Gegenprobe Einstieg:** `index.html` trägt in der Bereichsleiste den Verweis „Gespräche“ auf
+  `/gespraeche.html`, nur mit Sitzung sichtbar (`x-show="konto"`).
+- **Gegenprobe Prüffälle:** `OberflaecheTests.GespraechsseiteWirdAusgeliefertUndKontaktWegeOhneSitzung`
+  prüft `200`/`text/html`, „Anfragen“ und „Gespräche“, die Skriptinhalte `/kontaktanfragen` und
+  `/gespraeche/`, den Startseitenverweis, den bedienbaren Knopf „Ich helfe“ und `401` für alle vier
+  Wege ohne Sitzung. `KontaktEndpunktTests.KontaktanfrageNurMitBezugUndAnzeigeDesGegenuebers` prüft
+  `201` mit abgeleitetem Empfänger, `gegenueberAnzeigename` auf beiden Seiten (Anna/Bernd), den eigenen
+  Aushang → `400` ohne zweite Zeile (`count(*)` vorher/nachher), den unbekannten Bezug → `404` und
+  `gegenueberAnzeigename` in `GET /gespraeche` nach dem Annehmen. Der `409`-Fall („gleicher Schlüssel,
+  abweichender Inhalt“) ist auf Ablaufebene in
+  `PrivatTests.SendenVergibtFortlaufendeSequenzUndIdempotenzOhneDuplikat` belegt; die Endpunktabbildung
+  ist eine Zeile im `switch`.
+- **Gegenprobe Sitzungen (Nachbesserung aus MYS-06-13):** `SitzungAbmeldenJeGeraetUeberEndpunkt` prüft
+  (a) eigene Sitzung → `204`, danach `GET /konto` mit demselben Cookie `401`, Zeile widerrufen mit
+  Grund `abgemeldet`; (b) dieselbe Kennung ein zweites Mal → `404` (kein `500`); (c) zweites Gerät →
+  `204`, zweites Gerät `401`, ein drittes Gerät bleibt `200`; (d) Sitzung eines fremden Kontos → `404`,
+  die fremde Sitzung bleibt offen (`widerrufen_am IS NULL`). Der Endpunkt selbst
+  (`KontoEndpunkte.SitzungAbmeldenAsync`) prüft die Kennung gegen `ListeJeKontoAsync` (fremde Kennung →
+  `404` `sitzung_nicht_gefunden`) und löscht das Cookie nur bei der eigenen Sitzung — der Weg ist
+  richtig gebaut, nur nicht vollständig belegt (Mangel 2).
+- **Mangel 1 (klein, gebündelt in MYS-06-15):** Die Abnahmetabelle verlangt, dass **§ 13 und der
+  Nachtrag in § 5.4 `[ENT]` tragen**. Beide Stellen verweisen nur mit „(… E-MYS-65)“ auf die
+  Entscheidung; das Zeichen `[ENT]` fehlt dort (`grep -n "\[ENT\]" uistructure.md` findet acht Treffer,
+  keinen in § 5.4 oder § 13).
+- **Mangel 2 (klein, gebündelt in MYS-06-15):** Der Prüffall (c) widerruft die Sitzung des zweiten
+  Geräts mit dem Cookie **dieses** Geräts und belegt damit erneut nur das Abmelden der eigenen Sitzung.
+  Der Kern des in MYS-06-13 gebauten Wegs („widerruft die genannte Sitzung, auch wenn sie nicht die
+  eigene ist“, § 7.5 / E-MYS-64) bleibt ohne Prüffall mit **abweichender** aufrufender Sitzung.
+- **Beobachtung (kein Mangel):** README § 7.1 lässt Gäste Termine lesen; die Kalenderliste
+  (`GET /api/mys/v1/termine`) verlangt nach E-MYS-45 eine gültige Sitzung. Der öffentliche Weg für
+  Gäste bleibt die Pinnwand (Aushänge der Art „Termin“) — für A11 in E-MYS-66 festgehalten.
+- **Offen (kein Mangel):** Geräteproben (Browser 320–430 CSS-Pixel, Bildschirmtastatur, Hell/Dunkel,
+  Tastatur und Screenreader) bleiben für WP-06e (`plans/06-echtzeit-pwa.md`, T-06).

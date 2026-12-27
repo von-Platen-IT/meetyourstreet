@@ -1,8 +1,8 @@
 # MeetYourStreet · uistructure.md
 
-**Fassung:** 0.10 · **Stand:** 26.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
+**Fassung:** 0.11 · **Stand:** 27.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
 
-**Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3 und A6 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
+**Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3, A4, A6, A8 und A11 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
 
 **Quellen:** README §§ 1.5, 3.8–3.9, 6, 7.2; VORAB-PLAN.md WP-00c; AGENTS.md U0. **Regel U0:** Jede Änderung an der Oberfläche beginnt hier — vor Vorlage, Stil und Verhalten.
 
@@ -28,7 +28,7 @@
 | **Meine Nachbarschaft** | Neuigkeiten lesen, fragen, warnen, Ort wechseln | A2, Startseite |
 | **Nachbarschaftshilfe** | „Ich suche“ oder „Ich biete“ wählen; offene Gesuche zuerst | A2 mit Filter, kein zweiter Bestand |
 | **Gemeinsam aktiv** | „Wer hat Lust auf …?“ veröffentlichen, Initiativen entdecken oder fortsetzen | A2 mit Filter, A10 |
-| **Veranstaltungen** | Heute, Wochenende oder Zeitraum wählen; kostenlose Angebote finden | A11 |
+| **Veranstaltungen** | Heute, Wochenende oder Zeitraum wählen; kostenlose Angebote finden | A11, `/termine.html` |
 | **Gespräche** | Anfragen beantworten und Absprachen wiederfinden | A8, `/gespraeche.html` |
 
 Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhalten. Gespräche gehören zum Konto. Ein gemeinsamer Knopf **„Schreiben“** öffnet A4 mit passender Vorauswahl.
@@ -78,7 +78,7 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 | **A8 Gespräche** | Anfragen, Einzelgespräche und Gruppen mit klarer Anzeige des Empfängerkreises (Detail in § 13) | 1 | M23, M25–M27, M43–M45 | M43, M44, M45, M48 |
 | **A9 Moderation** | vertraulicher Meldeeingang, Entscheidung und Begründung; nur Berechtigte | 1 | M25–M27 | M45, M48 |
 | **A10 Initiative** | öffentliche Einladung und Ergebnis; getrennt davon interne Absprachen und Terminwahl | 1 | M32–M37, M43–M45 | M43, M44, M45, M48 |
-| **A11 Kalender** | Termine als Tagesliste, keine komplizierte Monatsansicht auf dem Telefon | 1 | M17, M35, M43, M44 | M43, M44, M48 |
+| **A11 Kalender** | Termine als Tagesliste, keine komplizierte Monatsansicht auf dem Telefon (Detail in § 14) | 1 | M17, M35, M43, M44 | M43, M44, M48 |
 
 **M43–M48 im Überblick:** M43 SignalR (A2, A3, A8, A10, A11); M44 Wiederanschluss (A2, A3, A8, A10, A11); M45 Rechtewechsel (A2, A3, A6, A8, A9, A10); M46 Installation (A1, A2, A3); M47 Netzausfall und Aktualisierung (A2, A3); M48 Fremdeinbau (alle Ansichten).
 
@@ -180,15 +180,15 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 |---|---|---|
 | 1 | Beitrag lesen | Art, Zeit, Anzeigename, Text, Ort, Herkunft, Bearbeitungshinweis |
 | 2 | „Antworten“ | Öffentliche Antwort; Antwort auf Antwort möglich; chronologisch (M08) |
-| 3 | Hauptaktion | Bei Art „Gesuch“ „Ich helfe“, bei allen anderen Arten „Privater Kontakt“; sendet `POST /api/mys/v1/kontaktanfragen` mit `bezugBeitragId` und ohne `anKontoId` und ohne Text (M23, E-MYS-65); „Ich mache mit“ bleibt sichtbar-abgeschaltet mit „folgt“ (M32, M34) |
+| 3 | Hauptaktion | Bei Art „Gesuch“ „Ich helfe“, bei allen anderen Arten „Privater Kontakt“; sendet `POST /api/mys/v1/kontaktanfragen` mit `bezugBeitragId` und ohne `anKontoId` und ohne Text (M23, E-MYS-65 `[ENT]`); „Ich mache mit“ bleibt sichtbar-abgeschaltet mit „folgt“ (M32, M34) |
 | 4 | „Beitritt“ (nur Initiative) | Beitritt zur Initiative; Zusage ist kein Beitritt (M33); sichtbar-abgeschaltet mit „folgt“ |
-| 5 | „Privater Kontakt“ | Bei allen Arten außer „Gesuch“ bedienbar; sendet `POST /api/mys/v1/kontaktanfragen` mit `bezugBeitragId` und ohne `anKontoId` und ohne Text (M23, E-MYS-65); erst nach Annahme schreiben |
+| 5 | „Privater Kontakt“ | Bei allen Arten außer „Gesuch“ bedienbar; sendet `POST /api/mys/v1/kontaktanfragen` mit `bezugBeitragId` und ohne `anKontoId` und ohne Text (M23, E-MYS-65 `[ENT]`); erst nach Annahme schreiben |
 | 6 | „Weiterempfehlen“ | Kopiert nur den öffentlichen Verweis |
 | 7 | „Danke“ | Persönliche Rückmeldung ohne öffentlichen Zähler |
 | 8 | „Melden“ / „Blockieren“ | Vertrauliche Meldung; Blockieren wirkt sofort (M25) |
 | 9 | „Bearbeiten“ / „Löschen“ | Nur eigener Beitrag; Löschen entfernt Text und Verfasserzuordnung (M09, ZM5) |
 
-Bedienbar sind „Antworten“ (2), „Ich helfe“ (3, **nur** bei Art „Gesuch“), „Privater Kontakt“ (5) und „Weiterempfehlen“ (6). „Ich mache mit“ (3), „Beitritt“ (4), „Danke“ (7), „Melden“/„Blockieren“ (8) sowie „Bearbeiten“/„Löschen“ (9) erscheinen bis zu ihren Paketen sichtbar, aber abgeschaltet mit dem Zusatz „folgt“ — ohne Ziel und ohne Aufruf.
+Bedienbar sind „Antworten“ (2), „Ich helfe“ (3, **nur** bei Art „Gesuch“), „Privater Kontakt“ (5) und „Weiterempfehlen“ (6). „Ich mache mit“ (3), „Beitritt“ (4), „Danke“ (7), „Melden“/„Blockieren“ (8) sowie „Bearbeiten“/„Löschen“ (9) erscheinen bis zu ihren Paketen sichtbar, aber abgeschaltet mit dem Zusatz „folgt“ — ohne Ziel und ohne Aufruf `[ENT]`.
 
 ### 5.5 Datenbindungen
 
@@ -508,9 +508,9 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 
 ### 13.1 Zweck und Zugriff
 
-- **Zweck:** offene Kontaktanfragen beantworten und eigene Einzelgespräche führen — mit klarer Anzeige des Empfängerkreises und ohne freien Text vor der Annahme (M23, M27; E-MYS-65).
+- **Zweck:** offene Kontaktanfragen beantworten und eigene Einzelgespräche führen — mit klarer Anzeige des Empfängerkreises und ohne freien Text vor der Annahme (M23, M27; E-MYS-65 `[ENT]`).
 - **Zugriff:** Gast hat keinen Zugriff auf A8; beim Lesen öffentlicher Aushänge besteht kein Zwang zu Konto oder Installation. Nachbar mit bestätigter Ortszugehörigkeit sieht nur die eigenen Anfragen und Gespräche. Ein bekannter Verweis öffnet kein fremdes Gespräch (M27); der Dienst prüft bei jedem Zugriff (V4).
-- **Bindung:** Die Ansicht bindet an die vorhandenen Endpunkte unter `/api/mys/v1` (`kontaktanfragen`, `gespraeche`, `nachrichten`) und an die Sitzung als httpOnly-Cookie `mys_sitzung` (E-MYS-06, E-MYS-27, E-MYS-65). Kein neuer Endpunkt, kein Feld umbenannt.
+- **Bindung:** Die Ansicht bindet an die vorhandenen Endpunkte unter `/api/mys/v1` (`kontaktanfragen`, `gespraeche`, `nachrichten`) und an die Sitzung als httpOnly-Cookie `mys_sitzung` (E-MYS-06, E-MYS-27, E-MYS-65 `[ENT]`). Kein neuer Endpunkt, kein Feld umbenannt.
 
 ### 13.2 Skizze für schmale Bildschirme (320–430 CSS-Pixel)
 
@@ -574,3 +574,71 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 - Nichts nur bei Mausberührung sichtbar; Statusmeldungen (Erfolg, Fehler) auch für Tastatur und Screenreader verständlich angekündigt.
 - Bei 320 Pixeln kein horizontales Rollen; bei geöffneter Bildschirmtastatur bleiben Eingabe und Senden erreichbar.
 - **M48 Fremdeinbau:** A8 setzt keinen Quelltext des Wirts voraus und keine fremden Speicher voraus.
+
+## 14. A11 Kalender — Detail
+
+### 14.1 Zweck und Zugriff
+
+- **Zweck:** Termine des Ortskalenders als Tagesliste lesen — heute, am Wochenende oder in einem Zeitraum; „Heute im Ort“ zeigt die heute beginnenden oder laufenden Termine und die heute veröffentlichten Warnungen (M17, M35; E-MYS-66 `[ENT]`).
+- **Zugriff:** Die Kalenderliste verlangt eine gültige Sitzung nach E-MYS-45; ohne Sitzung führt der Weg nach A1 (`/anmelden.html`). Öffentliche Termin-Aushänge bleiben über die Pinnwand ohne Konto lesbar (E-MYS-66, E-MYS-45). Der Dienst prüft bei jedem Zugriff (V4).
+- **Bindung:** Die Ansicht bindet an den vorhandenen Endpunkt `GET /api/mys/v1/termine` (E-MYS-45) und die öffentliche Pinnwandliste `GET /api/mys/v1/beitraege` (E-MYS-51, E-MYS-52) sowie an die Sitzung als httpOnly-Cookie `mys_sitzung` (E-MYS-06). Kein neuer Endpunkt, kein Feld umbenannt.
+
+### 14.2 Skizze für schmale Bildschirme (320–430 CSS-Pixel)
+
+1. **Kopf:** „Veranstaltungen“ · Ort („Orsbeck“) · Zustand (mys/RWI) · Rückweg zur Nachbarschaft (`/`) · Hell/Dunkel.
+2. **Zeitwahl:** „Heute“ (Vorauswahl), „Wochenende“ (kommender Samstag und Sonntag; fällt heute auf Sa oder So, der laufende Samstag und Sonntag), „Zeitraum“ mit zwei Datumsfeldern (`type="date"`), die gemeinsam gesendet werden.
+3. **Bereich „Heute im Ort“** (nur bei der Wahl „Heute“): die heute beginnenden oder laufenden Termine und die heute veröffentlichten Warnungen mit Verweis auf den Aushang (`/beitrag.html?id=…`).
+4. **Terminliste:** je Termin Titel, Beginn und Ende in Ortszeit, Ort/Veranstalter, Kennzeichen „kostenlos“; abgesagte Termine deutlich gekennzeichnet mit `absage_grund`; Filter „Nur kostenlose Termine“.
+5. **Zustände:** leer, lädt, Fehler, gefüllt.
+6. **Meldungen:** Fehler als Satz in einfacher Sprache mit technischem Code klein darunter (M16).
+
+### 14.3 Unterschiede am Rechner
+
+- Zweispaltig: links Zeitwahl und Tagesübersicht, rechts die Liste.
+- **Kein** Monatsraster; die Tagesliste bleibt maßgeblich.
+- Der Ort im Kopf bleibt sichtbar; der Rückweg zur Nachbarschaft bleibt in einem Griff.
+
+### 14.4 Reihenfolge und Aktionen
+
+| Reihenfolge | Aktion | Wirkung |
+|---|---|---|
+| 1 | Zeitwahl „Heute“ / „Wochenende“ / „Zeitraum“ | Liste neu laden; „Heute“ zeigt zusätzlich „Heute im Ort“ |
+| 2 | Warnung öffnen | Bedienbarer Verweis auf `/beitrag.html?id=<beitrag_id>` |
+| 3 | Termin öffnen | Bedienbarer Verweis auf `/beitrag.html?id=<beitrag_id>` |
+| 4 | Filter „Nur kostenlose Termine“ | Blendet kostenpflichtige Termine aus, ohne die übrigen zu verändern |
+| 5 | „Erneut versuchen“ | Lädt die Liste erneut |
+
+Nur lesend: kein Anlegen, Bearbeiten oder Absagen von Terminen.
+
+### 14.5 Datenbindungen
+
+- **Zustand im Kopf:** `GET /api/mys/v1/meta` (M01) — mys und RWI erreichbar; Hinweis bei RWI-Ausfall.
+- **Eigenes Konto:** `GET /api/mys/v1/konto` (E-MYS-56) — Anzeigename, Heim-Ort und Ortszugehörigkeits-Zustand; die Vorprüfung dient nur der Anzeige, geprüft wird im Dienst (V4).
+- **Ort:** der im Kopf gewählte Ort (`Mys.leseOrt()`), sonst der Heim-Ort aus `GET /api/mys/v1/konto`.
+- **Terminliste:** `GET /api/mys/v1/termine?ort_id=&von=&bis=&zeitzone=` (E-MYS-45); Antwort `{ termine: [ … ] }` mit `termin_id`, `beitrag_id`, `ort_id`, `titel`, `beschreibung`, `beginn_am`, `ende_am`, `zeitzone`, `ganztaetig`, `kostenlos`, `veranstalter`, `sichtbarkeit`, `zustand`, `absage_am`, `absage_grund`, `erstellt_am`, `zuletzt_geaendert_am`; nächster Beginn zuerst, überlappende öffentliche Termine, abgesagte inklusive.
+- **Warnungen:** `GET /api/mys/v1/beitraege?ort_id=&art=Warnung&von=&bis=` (E-MYS-51, E-MYS-52) mit `von`/`bis` von heute in Ortszeit.
+- **Keine Fachlogik im Browser:** Rechte, Sichtbarkeit und Zeitraum prüft der Dienst (U2, V4).
+
+### 14.6 Rechte und Sichtbarkeit
+
+- Gast: kein Zugriff auf die Kalenderliste; `GET /termine` → `401`, die Ansicht führt nach A1. Öffentliche Termin-Aushänge bleiben über die Pinnwand ohne Konto lesbar (E-MYS-66, E-MYS-45).
+- Nachbar mit gültiger Sitzung: liest die öffentlichen Termine des Ortes.
+- Sichtbar: Ort im Kopf, Zustand (mys/RWI), Absagegrund, Kennzeichen „kostenlos“.
+- Nicht sichtbar: interne Termine, Teilnehmer- oder Zusagelisten, fremde Kennung, Lesebestätigung, „zuletzt online“ (U8, M19); kein „jetzt läuft“ als Zwang.
+
+### 14.7 Zustände
+
+| Zustand | Anzeige | Verhalten |
+|---|---|---|
+| **Leer** | „Heute ist nichts eingetragen.“ | Rückweg zur Nachbarschaft anbieten |
+| **Lädt** | Ruhiger Platzhalter („Termine werden geladen …“) | Kein leerer Bildschirm |
+| **Fehler** | Satz in einfacher Sprache mit Vorschlag; technischer Code klein darunter (M16) | „Erneut versuchen“; bei `401` Weiterleitung zu A1; bei `400` Satz „Der gewählte Zeitraum ist nicht gültig.“ |
+| **Gefüllt** | Zeitwahl, „Heute im Ort“ (bei „Heute“), Terminliste, Filter | Liste nach Zeitwahl neu laden |
+
+### 14.8 Tastatur, Fokus, Kontrast, Sichtbarkeit
+
+- Ohne Maus bedienbar; Tab-Reihenfolge: Kopf → Zeitwahl → „Heute im Ort“ → Terminliste → Filter → Rückweg.
+- Fokus deutlich sichtbar; Ziele ≥ 44 px; Grundschrift ≥ 16 px; Kontrast WCAG AA.
+- Nichts nur bei Mausberührung sichtbar; Statusmeldungen auch für Tastatur und Screenreader verständlich angekündigt.
+- Bei 320 Pixeln kein horizontales Rollen; Tagesliste, kein Monatsraster.
+- **M48 Fremdeinbau:** A11 setzt keinen Quelltext des Wirts voraus und keine fremden Speicher voraus.
