@@ -25,8 +25,18 @@ docker run -d --name "$CONTAINER" \
   -e POSTGRES_DB="$DB" -e POSTGRES_USER=mys -e POSTGRES_PASSWORD=mys_last_lokal \
   -p "127.0.0.1:$PORT:5432" postgres:19 >/dev/null
 
+# Das offizielle postgres-Image startet beim ersten Lauf einen temporaeren Server
+# (initdb), faehrt ihn herunter und startet dann den eigentlichen Server. Deshalb
+# zweimal auf eine stabile Verbindung warten.
 for _ in $(seq 1 30); do
-  if docker exec "$CONTAINER" pg_isready -U mys -d "$DB" >/dev/null 2>&1; then
+  if docker exec "$CONTAINER" psql -U mys -d postgres -c "SELECT 1" >/dev/null 2>&1; then
+    break
+  fi
+  sleep 1
+done
+sleep 3
+for _ in $(seq 1 30); do
+  if docker exec "$CONTAINER" psql -U mys -d postgres -c "SELECT 1" >/dev/null 2>&1; then
     break
   fi
   sleep 1
