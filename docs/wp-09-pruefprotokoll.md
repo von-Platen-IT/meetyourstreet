@@ -53,3 +53,48 @@ Ergebnis: **deckungsgleich** (5 Spalten in beiden Richtungen, keine Abweichung).
 - Schritt 1 (Schreibsperre) ist als Ablaufschritt modelliert (`UmzugAblauf.SchreibsperreAktiv`), ohne neue Tabelle; das Werkzeug ist ein eigener Aufruf und kein Startvorgang. Der Betreiber hält den Dienst während des Laufs an (README § 5.6).
 - Schritt 5 (Kennungen umschreiben und Weiterleitung schreiben) läuft in einer Transaktion; ein Abbruch in Schritt 3 oder 4 lässt die eigene Ablage unverändert und ist durch einen erneuten Lauf nachholbar.
 - Kein Eingriff ins RWI, kein RWI-Quelltext, kein fremdes Projekt, keine Git-Befehle.
+
+---
+
+# MeetYourStreet · Prüfprotokoll WP-09c (MYS-08-07)
+
+**Datum:** 27.12.2026 · **Paket:** WP-09c · **Rolle:** Programm + Nachweis · **Datenbank:** eigene Prüfdatenbank `mys_test` (Container `mys-mys-db-1`, Port 5435)
+
+Keine Zugangsdaten in diesem Protokoll.
+
+## 1. Umfang
+
+- `src/Mys.Data/Umzug/WeiterleitungRepository.cs`: lesender Zugriff `FindeNachAlterAdresseAsync(string alteAdresse)` über den Primärschlüssel `alte_adresse`; geschrieben wird die Tabelle weiterhin ausschließlich im Umzugslauf (Schritt 5).
+- `src/Mys.Web/WeiterleitungAuslieferung.cs` (neu): bildet die vollständige Adresse aus `Request.Scheme`, `Request.Host`, `Request.PathBase`, `Request.Path`; trifft sie eine Zeile in `weiterleitung.alte_adresse`, antwortet mys mit **301 Moved Permanently** und `Location: neue_adresse`. Nur **GET und HEAD**, öffentlich, ohne Sitzungszwang; eine Abfrage (QueryString) wird nicht übernommen. Mit Pfadbasis wirkt die Umleitung nur innerhalb der mys-Pfadbasis. Fehlt die Tabelle oder ist die eigene Ablage nicht erreichbar, bleibt die normale Auslieferung unberührt.
+- `src/Mys.Web/Einbau.cs`: `WeiterleitungAuslieferung.Einhaengen(app, pfadbasis)` in `UseMeetYourStreet` **vor** `MysOberflaeche.Verdrahte`.
+- `tests/Mys.Tests/WeiterleitungAuslieferungTests.cs` (neu): sechs Prüffälle.
+- `README.md` § 5.6: Abhilfe-Zeile von `[VOR]` auf `[ENT]` gesetzt und die Auslieferung durch den Dienst (301, E-MYS-115) benannt; nur diese Zeile geändert.
+- `docs/entscheidungen.md`: E-MYS-115 bereits von Hermes eingetragen, nur geprüft, nicht doppelt angelegt.
+
+## 2. Prüffälle
+
+- `AlteAdresse_mit_Host_der_alten_Heimatadresse_wird_301_umgeleitet`: `GET https://alt.test/b/{id}` → **301**, `Location` = `https://neu.test/b/{id}`.
+- `Unbekannte_Adresse_wird_nicht_umgeleitet`: unbekannte Adresse → keine 301, kein `Location`.
+- `Neue_Adresse_wird_nicht_umgeleitet`: `GET https://neu.test/b/{id}` → keine 301, kein `Location`.
+- `Post_auf_alte_Adresse_wird_nicht_umgeleitet`: `POST https://alt.test/b/{id}` → keine 301, kein `Location`.
+- `Privates_Objekt_ohne_Weiterleitung_wird_nicht_umgeleitet`: Adresse ohne Zeile (privates Objekt) → keine 301, kein `Location`.
+- `Mit_Pfadbasis_wirkt_die_Umleitung_nur_innerhalb_der_mys_Pfadbasis`: innerhalb `/verein/mys` → 301; außerhalb → keine Umleitung.
+
+## 3. Aufräum-Blöcke der Tests
+
+- Dateien mit `DROP TABLE IF EXISTS`: **45** (44 vorhandene + neue Testdatei `WeiterleitungAuslieferungTests.cs`)
+- davon mit `weiterleitung` im Aufräum-Block: **45**
+- Keine neue Tabelle in diesem Paket; die neue Testdatei braucht den Aufräum-Block, weil sie das Schema anwendet.
+
+## 4. Prüflauf
+
+- `dotnet build Mys.slnx`: **0 Warnungen, 0 Fehler**.
+- `dotnet test --solution Mys.slnx` mit `MYS_TEST_CONNECTION` auf `mys_test`:
+  **387 gesamt, 387 erfolgreich, 0 fehlgeschlagen, 0 übersprungen** (5m 55s).
+- Neue Tests in `tests/Mys.Tests/WeiterleitungAuslieferungTests.cs` (6), alle erfolgreich.
+
+## 5. Hinweise und Grenzen
+
+- Die Weiterleitung ist öffentlich und ohne Personenbezug (E30); private Objekte erhalten keine Zeile und werden nicht umgeleitet.
+- Die Umleitung ist kein RWI-Schreibweg (P1, E22); das RWI wird nicht angerührt.
+- Kein Eingriff ins RWI, kein RWI-Quelltext, kein fremdes Projekt, keine Git-Befehle.
