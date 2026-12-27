@@ -111,7 +111,122 @@
     merkeGesehen();
   });
 
+  var SPEICHER_PRAEFIX = 'mys-app-';
+  var aktualisierungGewuenscht = false;
+
+  function zeigeFassungshinweis(registrierung) {
+    if (document.getElementById('mys-fassungshinweis')) {
+      return;
+    }
+    var box = document.createElement('div');
+    box.id = 'mys-fassungshinweis';
+    box.className = 'alert alert-info d-flex flex-wrap align-items-center gap-2 mt-2';
+    box.setAttribute('role', 'status');
+
+    var span = document.createElement('span');
+    span.className = 'flex-grow-1';
+    span.textContent = 'Neue Fassung verfuegbar';
+    box.appendChild(span);
+
+    var knopf = document.createElement('button');
+    knopf.type = 'button';
+    knopf.className = 'btn btn-sm btn-primary';
+    knopf.textContent = 'Aktualisieren';
+    knopf.addEventListener('click', function () {
+      aktualisierungGewuenscht = true;
+      if (registrierung.waiting) {
+        registrierung.waiting.postMessage({ typ: 'skipWaiting' });
+      }
+      schliesseHinweis(box);
+    });
+    box.appendChild(knopf);
+
+    var schliessen = document.createElement('button');
+    schliessen.type = 'button';
+    schliessen.className = 'btn btn-sm btn-outline-secondary';
+    schliessen.setAttribute('aria-label', 'Hinweis schliessen');
+    schliessen.textContent = 'Schliessen';
+    schliessen.addEventListener('click', function () {
+      schliesseHinweis(box);
+    });
+    box.appendChild(schliessen);
+
+    var ziel = document.querySelector('main') || document.body;
+    if (ziel) {
+      ziel.insertBefore(box, ziel.firstChild);
+    }
+  }
+
+  function beobachteFassung(registrierung) {
+    if (registrierung.waiting) {
+      zeigeFassungshinweis(registrierung);
+    }
+    registrierung.addEventListener('updatefound', function () {
+      var neu = registrierung.installing;
+      if (!neu) {
+        return;
+      }
+      neu.addEventListener('statechange', function () {
+        if (neu.state === 'installed' && navigator.serviceWorker.controller) {
+          zeigeFassungshinweis(registrierung);
+        }
+      });
+    });
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (aktualisierungGewuenscht) {
+        aktualisierungGewuenscht = false;
+        window.location.reload();
+      }
+    });
+  }
+
+  function registriereDienst() {
+    if (!('serviceWorker' in navigator)) {
+      return;
+    }
+    if (!window.isSecureContext) {
+      return;
+    }
+    navigator.serviceWorker.register('sw.js').then(function (registrierung) {
+      beobachteFassung(registrierung);
+    }).catch(function (fehler) {
+      if (window.console && console.warn) {
+        console.warn('Dienst nicht registriert', fehler);
+      }
+    });
+  }
+
+  /* Abschalt-Hilfsroutine: entfernt die eigene Registrierung und die eigenen
+     mys-app-Speicher. Fremde Registrierungen und Speicher bleiben unberuehrt. */
+  function dienstAbschalten() {
+    if (!('serviceWorker' in navigator)) {
+      return Promise.resolve();
+    }
+    return navigator.serviceWorker.getRegistration().then(function (registrierung) {
+      if (registrierung) {
+        return registrierung.unregister();
+      }
+    }).then(function () {
+      if (window.caches && typeof window.caches.keys === 'function') {
+        return window.caches.keys().then(function (namen) {
+          return Promise.all(namen.map(function (name) {
+            if (name.indexOf(SPEICHER_PRAEFIX) === 0) {
+              return window.caches.delete(name);
+            }
+          }));
+        });
+      }
+    }).catch(function (fehler) {
+      if (window.console && console.warn) {
+        console.warn('Abschalten nicht moeglich', fehler);
+      }
+    });
+  }
+
+  window.mysDienstAbschalten = dienstAbschalten;
+
   function start() {
+    registriereDienst();
     if (istIosSafari()) {
       zeigeHinweis('Zum Home-Bildschirm: Teilen, dann Zum Home-Bildschirm', null, null);
     }
