@@ -1,6 +1,6 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-06-31
+Kennung: MYS-06-32
 Freigabe: BEREIT
 Auto-Weiter: JA
 
@@ -16,8 +16,12 @@ Teil 2 (die Bereiche `calendar` und `poll` in A10/A10-Terminwahl/A11 sowie der R
 als eigener Auftrag. **Zielpfade aus dem Plan sind verbindlich:** Bibliothek unter `wwwroot/lib/`,
 Browserskript unter `wwwroot/js/`.
 
-**Entscheidungen E-MYS-95 und E-MYS-96 (gelten, nicht neu verhandeln; stehen in `docs/entscheidungen.md`):**
-Die SignalR-Browserdatei liegt als `wwwroot/lib/signalr/signalr.min.js` in Fassung **10.0.12** und ist wie
+**Entscheidungen E-MYS-95, E-MYS-96 und E-MYS-97 (gelten, nicht neu verhandeln; stehen in `docs/entscheidungen.md`):**
+Der Agent hat MYS-06-31 zu Recht blockiert: `@microsoft/signalr` **10.0.12 ist nicht veröffentlicht** (letzte
+10.0.x ist 10.0.11; NuGet `Microsoft.AspNetCore.SignalR.Client` 10.0.12 gibt es dagegen wohl — zwei getrennte
+Veröffentlichungen). **E-MYS-97 legt die Fassung auf 10.0.11 fest** (letzte 10.0.x, gleiche Hauptfassung wie
+der net10.0-Dienst; auf unpkg nachweislich abrufbar, 47.668 Byte). Keine neue Frage: mit 10.0.11 unverändert
+umsetzen. Die SignalR-Browserdatei liegt als `wwwroot/lib/signalr/signalr.min.js` in Fassung **10.0.11** und ist wie
 Bootstrap/Alpine frei von `http://`/`https://` (Funktion unverändert), Fassung und SHA-256 in `uistructure.md`
 **UI-02**. Der Anschluss steckt im eigenen Skript `wwwroot/js/echtzeit.js`, eine Verbindung je Fenster, nur
 bei vorhandener Sitzung; Hinweise erreichen die Ansichten als Dokumentereignis `mys:hinweis` mit
@@ -46,7 +50,7 @@ Ausgabe von Zugangsdaten.
 
 ### 1. Örtliche SignalR-Browserdatei
 
-Die offizielle Browserdatei der SignalR-JavaScript-Clientbibliothek **@microsoft/signalr 10.0.12**
+Die offizielle Browserdatei der SignalR-JavaScript-Clientbibliothek **@microsoft/signalr 10.0.11**
 (`dist/browser/signalr.min.js`) nach `src/Mys.Web/wwwroot/lib/signalr/signalr.min.js` legen. Wie bei
 Bootstrap und Alpine alle `http://`- und `https://`-Vorkommen entfernen (z. B. in Kommentaren); die
 Funktion bleibt unverändert. Fassung und **SHA-256 der abgelegten** Datei in `uistructure.md` **UI-02**
@@ -108,7 +112,7 @@ in diesen Auftrag. Sie hier **nicht** als bestanden behaupten.
 |---|---|---|
 | Bau | `dotnet build Mys.slnx` — 0 Warnungen, 0 Fehler | — |
 | Prüflauf | `dotnet test --solution Mys.slnx` — kein Fehlschlag; Gesamtzahl nennen | kein Fall übersprungen; Zahlen selbst nennen |
-| Bibliothek | `signalr.min.js` wird ausgeliefert; Fassung 10.0.12 und SHA-256 stehen in `uistructure.md` UI-02 und stimmen mit der abgelegten Datei | Datei enthält kein `http://`/`https://`, keinen Betreibernamen; kein CDN-Verweis |
+| Bibliothek | `signalr.min.js` wird ausgeliefert; Fassung 10.0.11 und SHA-256 stehen in `uistructure.md` UI-02 und stimmen mit der abgelegten Datei | Datei enthält kein `http://`/`https://`, keinen Betreibernamen; kein CDN-Verweis |
 | Anschluss | genau eine Verbindung je Fenster; Ereignisbehandlung vor `start()`; keine Verbindung ohne Sitzung | kein absoluter Adressaufbau; kein Nachladen der Bibliothek aus fremder Quelle |
 | Status und Wiederanschluss | wachsende Abstände, begrenzte Folge, danach manuell; ruhiger Status; REST bleibt bedienbar | kein dauerhaftes Abfragen aller Kanäle; SignalR-Ausfall wird nicht als Netzausfall gezeigt |
 | Abgleich | `board`/`inbox` ohne Neuladen; Abgleich nach Start, Wiederkehr und Fokus; doppelte Hinweise gebündelt | andere Bereiche `calendar`/`poll` werden hier **nicht** bedient (Teil 2); kein Signal vor der Speicherung |
@@ -118,4 +122,4 @@ in diesen Auftrag. Sie hier **nicht** als bestanden behaupten.
 (Container `mys-mys-db-1`, Port 5435). Die Rolle `mys` hat oft kein nutzbares Passwort — vor dem Lauf
 selbst setzen: `docker exec mys-mys-db-1 psql -U mys -d postgres -c "ALTER USER mys PASSWORD '<wert>';"`
 und genau diesen Wert in `MYS_TEST_CONNECTION` verwenden. Ausgelassene Tests getrennt melden. Bericht in
-`BERICHT.md` mit Kennung **MYS-06-31**, danach Stopp.
+`BERICHT.md` mit Kennung **MYS-06-32**, danach Stopp.

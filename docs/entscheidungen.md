@@ -1261,3 +1261,21 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
 - **Verworfen:** in `app.js` einbetten (belastet jede öffentliche Seite); je Ansicht eine eigene Verbindung
   (mehr als eine je Fenster, die Wiederverbindung vervielfacht sie); die Bibliothek als Bauabhängigkeit
   (neue Baukette).
+
+## 27.12.2026 · E-MYS-97 · Fassung der örtlichen SignalR-Browserdatei: 10.0.11 statt 10.0.12 (WP-06b; M43–M45; U7)
+
+- **Frage:** E-MYS-95 legte die Fassung der örtlichen SignalR-Browserdatei auf **10.0.12** fest (dieselbe
+  Nummer wie `Microsoft.AspNetCore.SignalR.Client` in `tests/Mys.Tests`). Das npm-Paket `@microsoft/signalr`
+  führt diese Nummer jedoch nicht: die 10.0.x-Reihe endet bei **10.0.11** (Registry-Abfrage bestätigt:
+  10.0.0, 10.0.11, dann 11.0.0). Die NuGet-Nummer 10.0.12 und die npm-Nummer sind zwei getrennte
+  Veröffentlichungen. Zoo Code blockierte MYS-06-31 deshalb zu Recht.
+- **Wahl `[ENT]`:** Fassung **10.0.11** (letzte veröffentlichte 10.0.x), abgelegt unter
+  `src/Mys.Web/wwwroot/lib/signalr/signalr.min.js`, wie Bootstrap/Alpine von `http://`/`https://` befreit
+  (Funktion unverändert), Fassung und SHA-256 in `uistructure.md` UI-02. E-MYS-95 gilt nur noch mit dieser
+  Fassungsnummer.
+- **Begründung:** Dieselbe Hauptfassung wie der Dienst (net10.0) hält die Kanalaushandlung am einfachsten;
+  eine 11er-Browserbibliothek gehört zur nächsten Hauptfassung und wäre ohne Nutzen eine Vermischung. Die
+  Datei ist unter 10.0.11 als Browserdatei abrufbar (unpkg, 47.668 Byte), also ohne weitere Rückfrage
+  umsetzbar.
+- **Verworfen:** 11.0.0 (fremde Hauptfassung ohne Nutzen); an der nicht existierenden 10.0.12 festhalten
+  (nicht abrufbar); das npm-Paket als Bauabhängigkeit aufnehmen (neue Baukette, WP-06b verbietet sie).
