@@ -653,4 +653,19 @@ CREATE TABLE termin_freigabe (
     vorschau_bestaetigt_am   timestamptz NOT NULL
 );
 
+-- ---------------------------------------------------------------------------
+-- weiterleitung: Umzugslauf, alte Ortsadresse -> neue Kennung/Adresse
+-- (datastructure.md § 50; README § 5.6, E22, ZM9)
+-- ---------------------------------------------------------------------------
+CREATE TABLE weiterleitung (
+    alte_adresse   text PRIMARY KEY CHECK (char_length(alte_adresse) > 0),
+    neue_adresse   text NOT NULL CHECK (char_length(neue_adresse) > 0),
+    neue_kennung   text,
+    beitrag_id     uuid REFERENCES beitrag (beitrag_id),
+    angelegt_am    timestamptz NOT NULL
+);
+
+-- Suchweg: Weiterleitungen eines Beitrags.
+CREATE INDEX ix_weiterleitung_beitrag ON weiterleitung (beitrag_id);
+
 COMMIT;

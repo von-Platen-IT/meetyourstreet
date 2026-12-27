@@ -37,6 +37,7 @@
 | `rolle` | Rollen (z. B. Moderator, Hüter, Betreiber) | Rechte und Rollen |
 | `konto_rolle` | Zuordnung Konto ↔ Rolle mit Gültigkeit | Rechte und Rollen |
 | `konto_extern` | externe Kennung für die Einbindung in fremde Benutzerverwaltungen | Vorbereitung Fremdeinbau |
+| `weiterleitung` | Umzugslauf: alte Ortsadresse → neue Adresse und neue RWI-Kennung | Adresswechsel einer Instanz (README § 5.6, E22, ZM9) |
 
 Keine Tabelle für SignalR-Verbindungen oder Gerätebenachrichtigungen. Keine separate Verwaltungshierarchie-Tabelle: die Hierarchie steht als Codes/Names in `ort`. Keine Tabelle für private Nachrichten in diesem Durchgang.
 
@@ -966,3 +967,25 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 - Rechte beim Lesen und Schreiben sowie vor SignalR-Hinweisen geprüft; Nachrichten ohne Lücken oder Doppelungen nachladbar; keine Lesebestätigung, keine Anwesenheitsüberwachung; keine privaten Inhalte im RWI.
 - Kein SQL, keine Migration, keine Programmierung.
 - Gegenprobe in beide Richtungen erfolgt in WP-01/WP-05: keine Spalte im SQL, die hier fehlt, und keine Spalte hier, die im SQL fehlt.
+
+## 50. Tabelle `weiterleitung`
+
+**Zweck:** Umzugslauf bei Adresswechsel (README § 5.6, E22, ZM9): ordnet jeder alten, aus der alten Heimatadresse gebildeten Adresse eines öffentlichen Objekts die neue Adresse und die neue RWI-Kennung zu. **Primärschlüssel:** `alte_adresse`.
+
+| Spalte | Fachlicher Typ | Schlüssel / Null | Bedeutung | Regel / Ableitung |
+|---|---|---|---|---|
+| `alte_adresse` | Text | Primärschlüssel, nicht leer | die alte, aus der alten Heimatadresse gebildete Adresse des Objekts | Permalink aus der alten Heimatadresse und `beitrag_id`; einmalig je Objekt |
+| `neue_adresse` | Text | nicht leer | die neue Adresse desselben Objekts | Permalink aus der neuen Heimatadresse und `beitrag_id` |
+| `neue_kennung` | Text | leer erlaubt | die neue RWI-Kennung (UUIDv5) | leer, wenn das Objekt keine Karte hat; sonst aus `neue_adresse` nachgerechnet |
+| `beitrag_id` | UUIDv7 | Fremdverweis auf `beitrag`, leer erlaubt | betroffener Beitrag, sofern vorhanden | Fremdverweis auf `beitrag`; nur öffentliche Beiträge |
+| `angelegt_am` | Zeitpunkt | nicht leer | Zeitpunkt des Eintrags (Umzugslauf) | in UTC |
+
+**Schlüssel und Eindeutigkeit:** `alte_adresse` ist Primärschlüssel. Je öffentlichem Objekt entsteht höchstens eine Zeile; ein erneuter Lauf aktualisiert dieselbe Zeile.
+
+**Löschfolge:** Die Weiterleitung ist ein Umzugsnachweis und wird nicht mit dem Beitrag gelöscht; sie bleibt für die Dauer der Weiterleitung bestehen. Private Objekte (Konten, Nachrichten) erhalten keine Zeile.
+
+## 51. Abnahme und Gegenprobe (Teil 5)
+
+- Jede Spalte der Tabelle `weiterleitung` ist einzeln beschrieben.
+- Gegenprobe in beide Richtungen: keine Spalte im SQL, die hier fehlt, und keine Spalte hier, die im SQL fehlt.
+- Der Umzugslauf ändert nur öffentliche Objekte; Konten und private Nachrichten bleiben unberührt (README § 5.6).

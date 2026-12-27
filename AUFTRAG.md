@@ -1,45 +1,48 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-08-05
+Kennung: MYS-08-06
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-09a · Betriebsanleitung für fremde Betreiber und Sicherheitsweg
+## WP-09b · Umzugslauf-Werkzeug und Weiterleitungstabelle
 
-Rolle: **Dokument + Nachweis**. **MYS-08-04 ist geprüft und bestanden**: `docs/08-abnahmeprotokoll.md` enthält Abschnitt 3 über alle 28 Nummern M21–M48 (beide Tabellen aus README § 7.2), Abschnitt 4 (Abnahmeempfehlung) und den Nachtrag NFA-05 (objektive Teile aus `src/Mys.Web/wwwroot/app.css` belegt, Personenteil `offen`); kein Code geändert. Dieses Paket eröffnet **WP-09 (Fremdbetrieb und Umzug)** mit seinem ersten, dokumentarischen Schritt (E-MYS-113). **Kein Programmcode, keine Schemaänderung, kein Umbau** — nur zwei neue Dokumente.
+Rolle: **Programm + Nachweis**. **MYS-08-05 ist geprüft und bestanden**: `docs/06-betrieb-fuer-fremde.md` (Betriebsanleitung, NFA-11) und `SECURITY.md` (Weg für Sicherheitsmeldungen, O6) liegen vor; Stichproben gegen das Projekt hielten (global.json 10.0.100, compose.yaml postgres:19 auf Port 5435, `tools/Mys.Ortskatalog` mit `--land/--dump/--zip/--schema/--connection-env/--help`, die Heimatadresse-Meldungen in `src/Mys.Core/Heimatadresse.cs`, `.env.example` mit leeren Platzhaltern, `db/mys-schema.sql`, `artifacts/` mit den drei `.nupkg`); keinen Code geändert. Dieses Paket setzt **WP-09** fort (README § 9): das **Umzugslauf-Werkzeug** `tools/Mys.Umzug/` samt **Weiterleitungstabelle** (README § 5.6, E22; Prüffall ZM9). **Änderungen am RWI, an dessen Quelltext oder an einem fremden Projekt sind verboten.**
 
 ### Ziel
 
-**Neu anlegen** (beide auf Deutsch, einfache Sprache):
+1. **Nachtrag in `datastructure.md`** (Regel V0: erst hier, dann SQL): neue Tabelle `weiterleitung` (Zweck: Umzugslauf, alte Ortsadresse → neue Kennung/Adresse) in der Tabellenübersicht und ein eigener Abschnitt mit den Spalten unten. Gegenprobe in beide Richtungen wie bei den anderen Tabellen.
+2. **`db/mys-schema.sql`**: `CREATE TABLE weiterleitung` im Stil der vorhandenen Tabellen (Kommentare, Fremdverweise, Typen wie in `datastructure.md`).
+3. **Umzugslauf-Logik**, prüfbar abgetrennt in `src/Mys.Data/Umzug/` (nicht im Werkzeug): die sechs Schritte aus README § 5.6 in dieser Reihenfolge. RWI-Ansprache **ausschließlich** über das vorhandene `IRwiZugriff` (`KarteAnlegenAsync`, `KarteWiderrufenAsync`); kein zweiter Weg zur Datenhaltung, kein neues RWI-Verhalten.
+4. **`tools/Mys.Umzug/`** (Console, Vorbild `tools/Mys.Ortskatalog`): dünne Hülle über der Logik. Schalter: `--alt <alte Heimatadresse>`, `--neu <neue Heimatadresse>`, `--connection-env NAME` (Standard `MYS_CONNECTION`), `--rwi-adresse <url>` (sonst aus `MeetYourStreet__RwiAdresse`), `--probelauf` (zeigt die geplanten Schritte, ändert **nichts** — weder Datenbank noch RWI), `--help`. Fehlt `--alt` oder `--neu`, bricht das Werkzeug mit einer Meldung ab.
+5. **Eintrag in `Mys.slnx`** für das neue Projekt unter `/tools/`.
+6. **Prüfungen** in `tests/Mys.Tests`: Prüffall ZM9 auf kleiner Datenmenge mit einem **Fake-`IRwiZugriff`** (kein echtes RWI): Adresse tauschen, jede Kennung nachrechnen, `weiterleitung` enthält eine Zeile je öffentlichem Objekt, Kartenzahl vorher = nachher. Gegenproben: `--probelauf` schreibt nichts; ein Abbruch mitten im Lauf lässt den Bestand unverändert bzw. nachholbar; private Objekte (Konten, Nachrichten) werden **nicht** angefasst.
 
-1. `docs/06-betrieb-fuer-fremde.md` — **Betriebsanleitung für fremde Betreiber** (README § 3.7 O3, § 5.6, § 10; Abnahme ist **NFA-11**). Sie muss einen Fremden, der uns nicht fragen kann, in die Lage versetzen: **installieren, den Ortskatalog einlesen, die Heimatadresse setzen, die Betreiberangaben eintragen und starten** — in dieser Reihenfolge, Schritt für Schritt, mit Voraussetzungen und Fehlerhilfe.
-   - **Voraussetzungen** nennen: .NET SDK 10, PostgreSQL 19 (Compose-Datei `compose.yaml`), Quellordner/Pakete aus `artifacts/`.
-   - **Bau und Prüfung:** die Befehle aus `AGENTS.md` (`dotnet build Mys.slnx`, `dotnet test --solution Mys.slnx`) und der Start (`src/Mys.Api`), soweit vorhanden.
-   - **Ortskatalog:** der eigene Aufruf `tools/Mys.Ortskatalog` (kein Startvorgang) — nur Aufruf und Wirkung nennen, die es wirklich gibt.
-   - **Heimatadresse:** `MeetYourStreet:Heimatadresse` ist **Pflicht ohne Ersatzwert** (A5, § 3.6) — der Dienst startet ohne sie nicht; erklären, was passiert und warum.
-   - **Betreiberangaben:** die Schlüssel `MeetYourStreet:Betreiber:Name/Anschrift/Impressum/Kontakt` (O1, § 3.7) — im Programm steht **kein** Betreiberwert, der Fremde trägt seine eigenen ein. **Im Dokument keine echten Betreiberangaben** (keine Anschrift, kein Impressum, kein Name von Bernd).
-   - **RWI-Adresse** (`MeetYourStreet:RwiAdresse`) und **Datenbankverbindung** (`ConnectionStrings__Mys`), Beispielwerte nur als leere Platzhalter wie in `.env.example`.
-   - **Umzug bei Adresswechsel** (README § 5.6): die sechs Schritte in der dortigen Reihenfolge knapp beschreiben und auf das **geplante** eigene Werkzeug `tools/Mys.Umzug/` sowie die Weiterleitungstabelle verweisen — als noch nicht vorhanden kennzeichnen, nicht als vorhanden.
-   - **Fehlerhilfe:** typische Startfehler (fehlende Heimatadresse, Datenbank, Ortskatalog) und der jeweils nächste Schritt.
-   - **Sicherheitsweg:** Verweis auf `SECURITY.md`.
+### Tabelle `weiterleitung` (entschieden, E-MYS-114)
 
-2. `SECURITY.md` — **Weg für Sicherheitsmeldungen** (README § 3.7 O6): wie eine Sicherheitslücke gemeldet wird, welcher Kontaktweg gilt, was zugesagt wird (Eingangsbestätigung, keine Ausnutzung), keine Geheimnisse.
+| Spalte | Fachlicher Typ | Schlüssel / Null | Bedeutung |
+|---|---|---|---|
+| `alte_adresse` | Text | Primärschlüssel, nicht leer | die alte, aus der alten Heimatadresse gebildete Adresse des Objekts |
+| `neue_adresse` | Text | nicht leer | die neue Adresse desselben Objekts |
+| `neue_kennung` | Text | leer erlaubt | die neue RWI-Kennung (UUIDv5); leer, wenn das Objekt keine Karte hat |
+| `beitrag_id` | UUIDv7 | Fremdverweis auf `beitrag`, leer erlaubt | betroffener Beitrag, sofern vorhanden |
+| `angelegt_am` | Zeitpunkt | nicht leer | Zeitpunkt des Eintrags (Umzugslauf) |
 
 ### Regeln (verbindlich)
 
-- Nur die Dateien aus „Erlaubte Änderungen“ ändern. Kein Code, keine neue Tabelle, keine Änderung an `src/`, `tests/`, `datastructure.md`, `uistructure.md`, `README.md`, `abbildung-rwi.md`, `docs/01-mys-schnittstelle.md`, `docs/08-abnahmeprotokoll.md`, `db/`, `artifacts/`, `messungen/`, am RWI oder an der Verbraucherkopie.
-- **Nur Bezeichner, Dateien, Schalter und Schritte nennen, die es wirklich gibt.** Vor dem Schreiben gegen die tatsächlichen Dateien prüfen: `ls src/ tools/`, `.env.example`, `compose.yaml`, `tools/Mys.Ortskatalog/Program.cs`, `src/Mys.Api/Program.cs`, `src/Mys.Web/DependencyInjection.cs`, README § 3.6/§ 3.7/§ 5.6/§ 9/§ 10. Erfundene Schalter oder Dateien sind ein Mangel.
-- Keine Geheimnisse, keine Zugangsdaten, keine echten Betreiberangaben oder Adressen im Dokument. Beispielwerte bleiben leer.
-- Nur vorhandene Belege nennen; was noch nicht existiert (etwa `tools/Mys.Umzug/`), ausdrücklich als geplant kennzeichnen.
+- Nur die Dateien aus „Erlaubte Änderungen" ändern. **Kein** Eingriff ins RWI, kein RWI-Quelltext, kein fremdes Projekt, keine Verbraucherkopie.
+- **Die neue Tabelle `weiterleitung` muss in JEDEM Aufräum-Block der Tests eingetragen werden** — die Blöcke (`DROP … CASCADE`) sind über `tests/Mys.Tests/*.cs` dupliziert; fehlt der Eintrag, scheitert der nächste Test am doppelten `CREATE TABLE`. Beleg: `grep -l "DROP[[:space:]]*TABLE IF EXISTS" tests/Mys.Tests/*.cs | wc -l` und dieselbe Zahl mit dem Muster `DROP[[:space:]]*TABLE IF EXISTS.*weiterleitung`.
+- Nur Bezeichner, Schalter, Dateien und Spalten nennen, die es wirklich gibt. Vor dem Schreiben gegen `src/Mys.Data` (`IRwiZugriff`, `BeitragRepository`), `datastructure.md` § 26 (`beitrag`: `rwi_kennung`, `rwi_adresse`, `veroeffentlichungs_status`, `zustand`), `tools/Mys.Ortskatalog/Program.cs` (Muster der Hülle) und `Mys.slnx` prüfen.
+- Keine Geheimnisse, keine echten Betreiberangaben, keine festen Adressen im Code (A1–A5, ZM8); die Adressen kommen aus den Schaltern bzw. der Konfiguration.
+- Keine Git-Befehle.
 
 ### Erlaubte Änderungen
 
-`docs/06-betrieb-fuer-fremde.md` (neu), `SECURITY.md` (neu), `BERICHT.md`.
+`datastructure.md`, `db/mys-schema.sql`, `src/Mys.Data/Umzug/` (neu), `tools/Mys.Umzug/` (neu), `Mys.slnx`, `tests/Mys.Tests/`, `docs/wp-09-pruefprotokoll.md` (neu), `BERICHT.md`.
 
 ### Abnahme
 
-- Beide Dateien vorhanden; `docs/06-betrieb-fuer-fremde.md` nennt für jeden NFA-11-Schritt (installieren, Ortskatalog einlesen, Heimatadresse setzen, Betreiberangaben eintragen, starten) mindestens einen konkreten, im Projekt vorhandenen Befehl/Schalter. Stichprobe: drei genannte Befehle/Dateien existieren nachweislich.
-- `SECURITY.md` nennt einen Kontaktweg.
-- Keine Codeänderung; `dotnet build`/`dotnet test` sind dafür nicht erforderlich (werden sie ausgeführt, Ergebnis melden).
-- Keine echten Betreiberangaben und keine Geheimnisse in den neuen Dateien.
+- `dotnet build Mys.slnx` ohne Fehler, `dotnet test --solution Mys.slnx` grün — die Zahl im Bericht nennen und die vorgewiesenen Werte sind selbst nachzufahren.
+- `datastructure.md` und `db/mys-schema.sql` deckungsgleich für `weiterleitung`; Gegenprobe beidseitig.
+- Prüffall ZM9 belegt: Kennungen nachgerechnet, `weiterleitung` vollständig, Kartenzahl vorher = nachher; `--probelauf` schreibt nichts; privates unberührt.
+- `tools/Mys.Umzug/` als eigener Aufruf belegt: Start mit `--help` nennt die Schalter.
 - Kurzbericht gemäß AGENTS.md. Keine Folgeaufträge, dann Stopp.
