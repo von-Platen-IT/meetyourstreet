@@ -562,3 +562,30 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
 - **Verworfen:** „Abmelden" aus A1 entfernen (hätte den abgenommenen Prüffall geändert, ohne Nutzen);
   die Löschung ohne Bestätigung auslösen; ein eigenes Ablaufdatum oder eine Sitzungsverlängerung im
   Browser; eine zweite Kontoansicht je Bereich.
+
+## 27.12.2026 · E-MYS-64 · Gezieltes Abmelden eines Geräts in A6 (Korrektur nach MYS-06-12)
+
+- **Frage:** Wie wird in A6 „Mein Konto" das Abmelden **einer einzelnen** Sitzung gebaut? § 7.2 Punkt 5
+  und § 7.4 Zeile 6 verlangen je Sitzungszeile einen Knopf „Abmelden" („Diese Sitzung wird beendet");
+  README § 7.2 und `datastructure.md` (Zeile `sitzung`, Beispiel „gezieltes Abmelden eines Geräts")
+  verlangen das gezielte Abmelden ausdrücklich. Der geprüfte Stand aus MYS-06-12 ruft dafür
+  `POST /api/mys/v1/konto/abmeldung` an; dieser Weg beendet die **eigene** Sitzung und löscht das Cookie.
+  Ein Klick auf die Zeile eines fremden Geräts meldet also den Bediener selbst ab, das fremde Gerät bleibt
+  angemeldet — das widerspricht § 7.4 Zeile 6 und README/`datastructure.md`.
+- **Wahl:** eigener Weg `DELETE /api/mys/v1/konto/sitzungen/{sitzungId}` in `KontoEndpunkte.cs` (Gruppe
+  `/api/mys/v1/konto`, `SitzungFilter` → `401`). Er widerruft genau die genannte Sitzung über den
+  vorhandenen Kernweg (`IKontoAblaeufe.AbmeldenAsync(sitzungId)`, Grund `abgemeldet`), antwortet `204`
+  und `404`, wenn die Sitzung nicht existiert **oder nicht zum Konto des Aufrufers gehört**; war es die
+  eigene Sitzung, wird zusätzlich das Cookie gelöscht. Die Sitzungsliste bleibt `GET /konto/sitzungen`,
+  „Abmelden" bleibt `POST /konto/abmeldung`, „Alle Sitzungen abmelden" bleibt
+  `POST /konto/abmeldung/alle`. `uistructure.md` § 7.5 wird um diesen Weg ergänzt (`[ENT]`).
+- **Begründung:** Der Kern kann eine einzelne Sitzung längst widerrufen (`SitzungRepository.WiderrufenAsync`);
+  es fehlte nur der Web-Weg. Die Zugehörigkeitsprüfung über `ListeJeKontoAsync` verhindert, dass ein Konto
+  fremde Sitzungen widerruft, und gibt keine Auskunft über fremde Kennungen (V4). Kein Feld wird umbenannt,
+  keine Tabelle und kein Schema geändert.
+- **Verworfen:** den Knopf je Zeile zu entfernen (widerspricht README/`datastructure.md` und § 7.4); die
+  Sitzungsliste um einen Kennzeichner „das ist die aktuelle Sitzung" zu erweitern (nach dem Widerruf der
+  eigenen Sitzung führt der nächste Aufruf ohnehin zu A1, das Feld wäre eine Änderung an einem
+  bestehenden Antwortfeld ohne Nutzen); ein zweiter Weg unter `/api/mys/v1/sitzungen` (so die
+  Vorschlagszeilen in `docs/01-mys-schnittstelle.md` § 2 — maßgeblich sind die gebauten Wege unter
+  `/api/mys/v1/konto`; die Datei bleibt hier unverändert).

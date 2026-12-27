@@ -80,6 +80,8 @@ public static class KontoEndpunkte
             .AddEndpointFilter<SitzungFilter>();
         gruppe.MapGet("/sitzungen", SitzungenAsync)
             .AddEndpointFilter<SitzungFilter>();
+        gruppe.MapDelete("/sitzungen/{sitzungId:guid}", SitzungAbmeldenAsync)
+            .AddEndpointFilter<SitzungFilter>();
         gruppe.MapPost("/passwort-reset", PasswortResetAnfordernAsync)
             .RequireRateLimiting(Drosselung.PasswortReset);
         gruppe.MapPost("/passwort-reset/bestaetigen", PasswortResetBestaetigenAsync);
@@ -275,6 +277,42 @@ public static class KontoEndpunkte
                     s.WiderrufenGrund))
                 .ToList();
             return Results.Ok(antwort);
+        });
+    }
+
+    private static async Task<IResult> SitzungAbmeldenAsync(
+        Guid sitzungId,
+        HttpContext http,
+        IKontoAblaeufe ablaeufe,
+        SitzungRepository sitzungen,
+        IHostEnvironment environment,
+        CancellationToken cancellationToken)
+    {
+        return await FuehreAus(http, async () =>
+        {
+            var kontext = SitzungKontextAus(http);
+            var liste = await sitzungen.ListeJeKontoAsync(kontext.Konto.KontoId);
+            if (!liste.Any(s => s.SitzungId == sitzungId))
+            {
+                return ProblemHelfer.Fehler(
+                    http, 404, "sitzung_nicht_gefunden", "Sitzung nicht gefunden",
+                    "Die Sitzung besteht nicht oder gehoert nicht zu diesem Konto.");
+            }
+
+            var widerrufen = await ablaeufe.AbmeldenAsync(sitzungId, cancellationToken);
+            if (!widerrufen)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 404, "sitzung_nicht_gefunden", "Sitzung nicht gefunden",
+                    "Die Sitzung ist bereits beendet oder besteht nicht mehr.");
+            }
+
+            if (sitzungId == kontext.Sitzung.SitzungId)
+            {
+                SitzungCookie.Loesche(http, environment.IsProduction());
+            }
+
+            return Results.NoContent();
         });
     }
 

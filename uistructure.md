@@ -349,7 +349,8 @@ Bis zu ihren Paketen erscheinen die schreibenden Aktionen aus dieser Tabelle (3�
 - **Wohnortwechsel:** `POST /api/mys/v1/konto/wohnort` mit `neueOrtId` und optionalem `weg`; Antwort `200` mit Konto- und Bestätigungskennung.
 - **Ortszugehörigkeit bestätigen:** `POST /api/mys/v1/konto/ortsbestaetigung` mit `bestaetigungId` und `ortId`; Antwort `204` oder `400` (Bestätigung ungültig oder abgelaufen).
 - **Erscheinungsbild:** örtliche Wahl (U5), kein Konto-Endpunkt nötig; bleibt erhalten.
-- **Sitzungen:** `GET /api/mys/v1/konto/sitzungen`; Antwortliste mit `sitzungId`, `geraetKennung`, `erstelltAm`, `zuletztGesehenAm`, `gueltigBis`, `widerrufenAm` und `widerrufenGrund`.
+- **Sitzungen:** `GET /api/mys/v1/konto/sitzungen`; Antwortliste mit `sitzungId`, `geraetKennung`, `erstelltAm`, `zuletztGesehenAm`, `gueltigBis`, `widerrufenAm` und `widerrufenGrund`; jede Zeile wird mit ihrer `sitzungId` bedient.
+- **Sitzung abmelden (je Gerät):** `DELETE /api/mys/v1/konto/sitzungen/{sitzungId}`; Antwort `204`, sonst `404`; widerruft die genannte Sitzung, auch wenn sie nicht die eigene ist; war es die eigene, wird zusätzlich das Cookie gelöscht (`[ENT]`, `docs/entscheidungen.md` E-MYS-64).
 - **Abmelden:** `POST /api/mys/v1/konto/abmeldung`; Antwort `204`, Cookie wird gelöscht.
 - **Alle Sitzungen abmelden:** `POST /api/mys/v1/konto/abmeldung/alle`; Antwort `204`, Cookie wird gelöscht.
 - **Kontolöschung:** `DELETE /api/mys/v1/konto/konto`; Antwort `204` oder `404` (Konto nicht gefunden); Cookie wird gelöscht.

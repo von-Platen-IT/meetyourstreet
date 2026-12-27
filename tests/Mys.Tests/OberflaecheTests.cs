@@ -269,6 +269,7 @@ public class OberflaecheTests
         Assert.Contains("/konto/wohnort", skript);
         Assert.Contains("/konto/ortsbestaetigung", skript);
         Assert.Contains("/konto/sitzungen", skript);
+        Assert.Contains("/konto/sitzungen/", skript);
         Assert.DoesNotContain("http://", skript, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("https://", skript, StringComparison.OrdinalIgnoreCase);
 
@@ -280,6 +281,9 @@ public class OberflaecheTests
 
         var sitzungen = await app.Client.GetAsync("/api/mys/v1/konto/sitzungen");
         Assert.Equal(HttpStatusCode.Unauthorized, sitzungen.StatusCode);
+
+        var sitzungAbmelden = await app.Client.DeleteAsync($"/api/mys/v1/konto/sitzungen/{Guid.NewGuid()}");
+        Assert.Equal(HttpStatusCode.Unauthorized, sitzungAbmelden.StatusCode);
 
         var loeschen = await app.Client.DeleteAsync("/api/mys/v1/konto/konto");
         Assert.Equal(HttpStatusCode.Unauthorized, loeschen.StatusCode);

@@ -313,21 +313,33 @@
           }
         },
 
-        async sitzungAbmelden() {
+        async sitzungAbmelden(s) {
           if (this.laeuft) {
+            return;
+          }
+          if (!s || !s.sitzungId) {
+            this.aktionsFehlerSetzen('Die Sitzung konnte nicht abgemeldet werden.', 400);
             return;
           }
           this.laeuft = true;
           this.meldung = '';
           this.aktionsFehlerLeeren();
           try {
-            var antwort = await fetch(Mys.API_BASIS + '/konto/abmeldung', {
-              method: 'POST',
+            var antwort = await fetch(Mys.API_BASIS + '/konto/sitzungen/' + encodeURIComponent(s.sitzungId), {
+              method: 'DELETE',
               headers: { 'Accept': 'application/json' }
             });
-            if (antwort.status === 204 || antwort.status === 401) {
+            if (antwort.status === 204) {
               await this.sitzungenLaden();
               this.erfolgSetzen('Die Sitzung ist beendet.');
+              return;
+            }
+            if (antwort.status === 401) {
+              window.location.assign(ANMELDEN_PFAD);
+              return;
+            }
+            if (antwort.status === 404) {
+              this.aktionsFehlerSetzen('Die Sitzung wurde nicht gefunden. Bitte lade die Seite neu.', 404);
               return;
             }
             var fehler = await Mys.fehlerAus(antwort);

@@ -171,3 +171,55 @@ Rückmeldung des Agenten in `BERICHT.md`; hier steht, was Hermes **selbst** nach
   Bau von A6 (MYS-06-12) wird die Notiz ohnehin neu gefasst.
 - **Offen (kein Mangel):** Sichtprüfung im Browser (320–430 CSS-Pixel, Bildschirmtastatur, Hell/Dunkel)
   bleibt für WP-06e (`plans/06-echtzeit-pwa.md`, T-06).
+
+## MYS-06-12 · A6 „Mein Konto" bauen (M02–M04; A6) und die gebündelte Korrektur aus MYS-06-11 — geprüft am 27.12.2026, übernommen mit einem Mangel (Nachbesserung in MYS-06-13)
+
+- **Kopfzeilen:** `AUFTRAG.md` und `BERICHT.md` trugen dieselbe Kennung MYS-06-12; Bericht `FERTIG`,
+  blockierende Frage „keine".
+- **Änderungsumfang:** die erlaubte Liste ist eingehalten — `uistructure.md`, `src/Mys.Web/wwwroot/konto.html`
+  (neu), `konto.js` (neu), `anmelden.html`, `index.html`, `tests/Mys.Tests/OberflaecheTests.cs`.
+  `KontoEndpunkte.cs`, `datastructure.md`, `README.md`, `abbildung-rwi.md` und `docs/entscheidungen.md`
+  blieben unberührt (keine neue Tabelle, keine Schemaänderung).
+- **Bau:** `dotnet build Mys.slnx` — 0 Warnungen, 0 Fehler (18,7 s).
+- **Prüflauf:** `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank (Container `mys-mys-db-1`,
+  Port 5435, Passwort vorher per `ALTER USER` gesetzt) — **309 gesamt, 309 erfolgreich, 0 fehlgeschlagen,
+  0 übersprungen** (3m 09s). Der Bericht nennt genau diese Zahlen; gegenüber dem vorigen Stand (308) kam
+  **eine** Prüfung hinzu (`KontoseiteWirdAusgeliefertUndKontoWegeOhneSitzung`).
+- **Gegenprobe Seite:** `GET /konto.html` → `200` `text/html`; der Prüffall fordert „Mein Konto",
+  „Anzeigename", „Ort wechseln", „Sitzungen", „Konto endgültig löschen" und „Abmelden" an — alle vorhanden.
+  Unbekannte Datei weiterhin `404`. Kein zweiter Kontoweg aus A1 heraus.
+- **Gegenprobe Verweise:** `anmelden.html` Zeile 39 und `index.html` Zeile 23 tragen einen bedienbaren
+  Verweis „Mein Konto" auf `/konto.html`; der Verweis in A2 ist mit `x-show="konto"` nur mit Sitzung
+  sichtbar, „Anmelden" nur ohne Sitzung.
+- **Gegenprobe Feldnamen:** `EigenesKontoAntwort` liefert `konto_id`, `anzeigename`, `ort_id`, `ort`,
+  `ortszugehoerigkeit_status`, `zustand`; `konto.js` liest genau `ort_id`, `ort`, `anzeigename`,
+  `ortszugehoerigkeit_status`. Die Anfragen senden `anzeigename`, `neueOrtId` + `weg`, `bestaetigungId` +
+  `ortId` — deckungsgleich mit `AnzeigenameAnfrage`, `WohnortAnfrage`, `OrtsbestaetigungAnfrage`.
+  `SitzungAntwort` wird mangels abweichender Nennungsregel als camelCase ausgeliefert; `konto.js` liest
+  `sitzungId`, `geraetKennung`, `zuletztGesehenAm`, `gueltigBis`, `widerrufenAm` entsprechend.
+- **Gegenprobe Endpunkte:** `konto.js` spricht ausschließlich `GET /konto`, `GET /konto/sitzungen`,
+  `POST /konto/anzeigename`, `POST /konto/wohnort`, `POST /konto/ortsbestaetigung`,
+  `POST /konto/abmeldung`, `POST /konto/abmeldung/alle`, `DELETE /konto/konto` und `GET /orte` an — kein
+  weiterer Endpunkt, kein RWI-Aufruf. `GET /konto/sitzungen` und `DELETE /konto/konto` ohne Sitzung → `401`.
+- **Gegenprobe Kontolöschung:** der Knopf ist mit `:disabled="laeuft || loeschWort !== 'LÖSCHEN'"`
+  gesperrt, das Feld ist nicht vorausgewählt; die Warnung steht sichtbar darüber. Kein versehentliches
+  Löschen möglich.
+- **Gegenprobe Zustände:** Platzhalter „Kontodaten werden geladen …" bei `zustand === 'laedt'`, gesperrte
+  Knöpfe über `laeuft`, Fehlerzweig mit Satz, technischem Code klein darunter und „Erneut versuchen"; bei
+  `401` führt der Weg zu A1. § 7.7 blieb unverändert.
+- **Gegenprobe Wirt:** `konto.html`/`konto.js` stehen in `EigenePfade` und laufen durch
+  `AusgelieferteDateienTragenKeineAdresseUndKeineBetreiberangabe` — kein `http://`/`https://`, kein
+  `innerHTML`, kein Katalog-Ortsname („Orsbeck"), keine Betreiberangabe.
+- **Nachtrag gelesen:** `uistructure.md` § 3 Zeile A6 trägt „(Detail in § 7)"; § 6.2 Punkt 8 und § 6.4
+  Punkt 7 tragen „„Abmelden" steht in A1 und in A6 „Mein Konto" (E-MYS-62, E-MYS-63)"; § 7.5 nennt die
+  ausgelieferten Feldnamen und `DELETE /api/mys/v1/konto/konto`; § 10 führt UI-08 und UI-09 auf `[ENT]`
+  (E-MYS-63), UI-03, UI-05 und UI-06 bleiben `[VOR]`.
+- **Mangel (Nachbesserung MYS-06-13):** Der Knopf „Abmelden" je Sitzungszeile ruft
+  `POST /api/mys/v1/konto/abmeldung` an (`konto.js`, `sitzungAbmelden`), obwohl die Zeile eine **andere**
+  Sitzung meint. Dieser Weg widerruft die eigene Sitzung und löscht das Cookie; der anschließende
+  `GET /konto/sitzungen` liefert `401` und leitet zu A1. Ein Klick auf ein fremdes Gerät meldet damit den
+  Bediener selbst ab, das fremde Gerät bleibt angemeldet — das widerspricht § 7.4 Zeile 6 („Diese Sitzung
+  wird beendet") und README § 7.2 / `datastructure.md` („gezieltes Abmelden eines Geräts"). Entscheidung
+  und Korrekturweg: E-MYS-64, Auftrag MYS-06-13.
+- **Offen (kein Mangel):** Sichtprüfung im Browser (320–430 CSS-Pixel, Bildschirmtastatur, Hell/Dunkel)
+  bleibt für WP-06e (`plans/06-echtzeit-pwa.md`, T-06).
