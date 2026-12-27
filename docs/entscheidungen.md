@@ -534,3 +534,31 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
   ausgeschlossen); den Rückweg über den Verlauf des Browsers (nach dem Abmelden unsicher); die
   Anmeldeantwort als Quelle des Kopfzustands (zwei Wahrheiten, U2); eine eigene Anmeldeseite je
   Bereich; die Gerätekennung als Passwort-Ersatz oder im lokalen Speicher zusammen mit Zugangsdaten.
+
+## 27.12.2026 · E-MYS-63 · A6 „Mein Konto" bauen (M02–M04 vollständig; A6): Abmelden, Feldnamen, Löschbestätigung
+
+- **Frage:** Wie wird A6 „Mein Konto" als statische Seite gebaut, wo steht „Abmelden", nachdem A6
+  existiert, welche Feldnamen spricht der Browser an, und wie wird die Kontolöschung bestätigt?
+- **Wahl:**
+  - **Seite:** neue statische Seite `/konto.html` mit `konto.js` nach dem Muster von E-MYS-58/59/62
+    (dieselben Helfer aus `app.js` unter `window.Mys`); Aufbau nach `uistructure.md` § 7.2
+    (Anzeigename, Ort und Zugehörigkeit, Erscheinungsbild, Sitzungen, Kontolöschung, Abmelden). A1 und
+    A2 erhalten im angemeldeten Zustand einen bedienbaren Verweis „Mein Konto" auf `/konto.html`.
+  - **Abmelden:** „Abmelden" steht in A6 (§ 7.2 Punkt 7) **und** bleibt als kurzer Weg in A1 erhalten
+    (bereits abgenommen, kein Rückbau). Die Notiz „solange A6 fehlt" in § 6.2 Punkt 8 und § 6.4
+    Punkt 7 wird durch „Abmelden steht in A1 und in A6 „Mein Konto" (E-MYS-62, E-MYS-63)" ersetzt.
+  - **Feldnamen:** Die JSON-Namen sind die der Datensätze in `src/Mys.Web/KontoEndpunkte.cs`
+    (`anzeigename`, `neueOrtId`, `weg`, `bestaetigungId`, `ortId`) — keine Umbenennung, keine neuen
+    Felder; die Sitzungsliste kommt aus `GET /api/mys/v1/konto/sitzungen`.
+  - **Kontolöschung (UI-08):** deutliche Warnung und eine einfache Bestätigung (Eingabe des Wortes
+    „LÖSCHEN" in ein eigenes Feld, nicht vorausgewählt), erst danach ist der Knopf „Konto endgültig
+    löschen" bedienbar; der Aufruf ist `DELETE /api/mys/v1/konto/konto`.
+  - **Sitzungsliste (UI-09):** je Sitzung Gerätekennung, „zuletzt gesehen" und „gültig bis", widerrufene
+    Sitzungen gekennzeichnet; **keine** Standortdaten, **kein** „zuletzt online" (U8, M19).
+  - **Erscheinungsbild:** örtliche Wahl Hell/Dunkel ohne Kontozwang (U5), wie im Kopf aller Ansichten.
+- **Begründung:** § 7 beschreibt A6 vollständig; die Endpunkte liegen aus MYS-03-03 vor, A1 ist der
+  Eingang und A6 der Ort für Kontodaten. Gebaut wird nur die Oberfläche, ohne Endpunkt- oder
+  Schemaänderung.
+- **Verworfen:** „Abmelden" aus A1 entfernen (hätte den abgenommenen Prüffall geändert, ohne Nutzen);
+  die Löschung ohne Bestätigung auslösen; ein eigenes Ablaufdatum oder eine Sitzungsverlängerung im
+  Browser; eine zweite Kontoansicht je Bereich.
