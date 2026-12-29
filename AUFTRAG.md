@@ -1,7 +1,7 @@
 # Auftrag an Zoo Code
 
 Kennung: MYS-09-09
-Freigabe: BLOCKIERT (siehe BERICHT.md, Frage an Bernd)
+Freigabe: ABGESCHLOSSEN (veröffentlicht am 29.12.2026; kein Folgeauftrag)
 Auto-Weiter: NEIN
 
 ## WP-09m · Zwei Befunde aus dem Stufe-1-Durchlauf beheben: Zeitpunkte mit Offset, Hilfegesuch-Antwort

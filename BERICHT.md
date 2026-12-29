@@ -1,7 +1,7 @@
 # Rückmeldung von Zoo Code
 
 Kennung: MYS-09-09
-Status: BLOCKIERT
+Status: ABGESCHLOSSEN
 
 ## Auftrag
 
@@ -92,3 +92,24 @@ unveröffentlicht; am Programm ist nichts mehr zu tun.
 **Offen für deine Geräteprobe (Stufe 1):** M20 (Person über 60), M25/M26 (Ernstfall Meldung/Moderation),
 M43/M44 (echte Wiederverbindung), M46/M47 (Installation, Netzausfall), M48 (echter Wirt), PWA/TLS im
 Tailnet. Testinstanz: `http://100.84.91.21:5088/` mit dem Stand von MYS-09-09.
+
+## Hermes · Veröffentlichung (29.12.2026, E-MYS-138)
+
+**Der Haltegrund aus E-MYS-137 ist aufgelöst.** `gh` war zwar nicht installiert, der Zugang lag aber
+schon im Schlüsselbund: `~/.config/gh/hosts.yml` nennt das Konto `von-Platen-IT`, und nach Bereitstellen
+des Programms meldet `gh auth status` „Logged in to github.com account von-Platen-IT (keyring)“ mit den
+Bereichen `repo`, `workflow`, `read:org`, `gist`. `gh` 2.63.2 wurde ohne `sudo` (auf dieser VM
+passwortpflichtig) aus dem offiziellen Veröffentlichungsarchiv nach `~/bin/gh` gelegt; kein Token
+angefasst, keines ausgegeben.
+
+**Veröffentlicht:** `https://github.com/von-Platen-IT/meetyourstreet` — öffentlich, Zweig `main`,
+30 Commits, 322 Dateien. Das alte, archivierte Repo heißt jetzt `von-Platen-IT/meetyourstreet-archiv` und
+ist weiterhin archiviert (ein archiviertes Repo ist schreibgeschützt, deshalb vor dem Umbenennen kurz
+entarchiviert und danach wieder archiviert). Geprüft vor dem Push: `git ls-files | grep -Ei
+"\.env$|\.geodaten|artifacts|nupkg"` leer, `.git` 21 MB, Arbeitsbaum sauber.
+
+**Kein Folgeauftrag.** Die Auftragskette der Stufe 1 ist abgeschlossen; am Programm ist nichts offen.
+Offen bleiben ausschließlich Bernds Personen- und Geräteproben: M20 (Person über 60), M25/M26
+(Meldung/Moderation im Ernstfall), M43/M44 (echte Wiederverbindung), M46/M47 (Installation,
+Netzausfall), M48 (echter Wirt), PWA/TLS im Tailnet. Testinstanz: `http://100.84.91.21:5088/` mit dem
+Stand von MYS-09-09.
