@@ -796,6 +796,75 @@ public class KontoEndpunkteTests
     }
 
     [Fact]
+    public async Task AnmeldungUeberHttp_SetztCookieOhneSecureAberHttpOnly()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        await RegistriereUeberEndpunktAsync(app, ortId);
+
+        var anmeldung = await app.Client.PostAsJsonAsync($"{Basis}/anmeldung",
+            new { email = "anna@example.de", passwort = GueltigesPasswort, geraeteKennung = "geraet-1" });
+        Assert.Equal(HttpStatusCode.OK, anmeldung.StatusCode);
+
+        var setCookie = anmeldung.Headers.GetValues("Set-Cookie")
+            .Single(w => w.StartsWith("mys_sitzung=", StringComparison.Ordinal));
+        Assert.DoesNotContain("secure", setCookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("httponly", setCookie, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task AnmeldungUeberHttps_SetztCookieMitSecure()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        await RegistriereUeberEndpunktAsync(app, ortId);
+
+        using var httpsClient = app.Factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+            HandleCookies = false,
+            AllowAutoRedirect = false
+        });
+
+        var anmeldung = await httpsClient.PostAsJsonAsync($"{Basis}/anmeldung",
+            new { email = "anna@example.de", passwort = GueltigesPasswort, geraeteKennung = "geraet-1" });
+        Assert.Equal(HttpStatusCode.OK, anmeldung.StatusCode);
+
+        var setCookie = anmeldung.Headers.GetValues("Set-Cookie")
+            .Single(w => w.StartsWith("mys_sitzung=", StringComparison.Ordinal));
+        Assert.Contains("secure", setCookie, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task AbmeldungUeberHttp_LoeschCookieOhneSecure()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        await RegistriereUeberEndpunktAsync(app, ortId);
+        var cookie = await MeldeAnAsync(app);
+
+        var abmeldung = await app.Client.SendAsync(MitCookie(HttpMethod.Post, $"{Basis}/abmeldung", cookie));
+        Assert.Equal(HttpStatusCode.NoContent, abmeldung.StatusCode);
+
+        var setCookie = abmeldung.Headers.GetValues("Set-Cookie")
+            .Single(w => w.StartsWith("mys_sitzung=", StringComparison.Ordinal));
+        Assert.Contains("expires=", setCookie, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("secure", setCookie, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task TestprotokollAus_SchreibtKeineDatei()
     {
         await using var connection = new NpgsqlConnection(ConnectionString());

@@ -107,6 +107,7 @@ Betreiber.
 | Schlüssel | Umgebungsvariable | Bedeutung |
 |---|---|---|
 | `MeetYourStreet:RwiAdresse` | `MeetYourStreet__RwiAdresse` | Adresse der RWI-Webschnittstelle. Fehlt sie, startet mys trotzdem; die RWI-Anbindung bleibt dann unerreichbar. |
+| `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true`, wenn ein Stellvertreter TLS beendet; sonst erkennt der Dienst den Übertragungsweg nicht als `https` und das Sitzungscookie trägt kein `Secure`. |
 | `ConnectionStrings:Mys` | `ConnectionStrings__Mys` | Verbindungszeichenfolge zur eigenen Datenbank. Fehlt sie, bricht der Start ab. |
 | `MeetYourStreet:Pfadbasis` | `MeetYourStreet__Pfadbasis` | optionaler Unterpfad beim Einbau in einen fremden Wirt, z. B. `/verein/mys/`. Ohne Angabe bleibt mys an der Wurzel. |
 | `MeetYourStreet:Testbetrieb` | `MeetYourStreet__Testbetrieb` | nur Entwicklung/Test: liefert `bestaetigungsLink`/`resetLink` in den Antworten; in Produktion aus lassen (Standard `false`). |

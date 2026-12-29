@@ -25,6 +25,14 @@ wird und was du erwarten kannst (README § 3.7 O6).
 Im Quelltext und in den Konfigurationsbeispielen stehen keine Zugangsdaten und keine echten
 Betreiberangaben. Die Datei `.env.example` enthält nur leere Platzhalter.
 
+## Sitzungscookie und Transport
+
+Das Sitzungscookie `mys_sitzung` trägt das Merkmal `Secure` nur, wenn die Anfrage tatsächlich
+über TLS (`https`) eintrifft. Im Betrieb über TLS ist ein Stellvertreter, der TLS beendet, mit
+`ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` zu betreiben, damit der Dienst den Übertragungsweg
+als `https` erkennt und das Cookie weiterhin `Secure` trägt. Unverschlüsseltes `http` bleibt
+unsicher und ist nur für Test und Entwicklung gedacht.
+
 ## Testbetrieb und Testprotokoll
 
 `MeetYourStreet:Testbetrieb` und `MeetYourStreet:Testprotokoll` sind **nur für Entwicklung und Test**

@@ -7,7 +7,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
 using Npgsql;
 
 namespace ItKuemmerer.MeetYourStreet.Web;
@@ -223,7 +222,6 @@ public static class KontoEndpunkte
     private static async Task<IResult> AnmeldungAsync(
         AnmeldungAnfrage anfrage,
         IKontoAblaeufe ablaeufe,
-        IHostEnvironment environment,
         HttpContext http,
         CancellationToken cancellationToken)
     {
@@ -247,7 +245,7 @@ public static class KontoEndpunkte
                     "E-Mail oder Passwort ist falsch, oder das Konto ist gesperrt.");
             }
 
-            SitzungCookie.Setze(http, ergebnis.Sitzungsschluessel, ergebnis.GueltigBis, environment.IsProduction());
+            SitzungCookie.Setze(http, ergebnis.Sitzungsschluessel, ergebnis.GueltigBis, http.Request.IsHttps);
             return Results.Ok(new AnmeldungAntwort(ergebnis.KontoId, ergebnis.SitzungId, ergebnis.GueltigBis));
         });
     }
@@ -255,14 +253,13 @@ public static class KontoEndpunkte
     private static async Task<IResult> AbmeldungAsync(
         HttpContext http,
         IKontoAblaeufe ablaeufe,
-        IHostEnvironment environment,
         CancellationToken cancellationToken)
     {
         return await FuehreAus(http, async () =>
         {
             var kontext = SitzungKontextAus(http);
             await ablaeufe.AbmeldenAsync(kontext.Sitzung.SitzungId, cancellationToken);
-            SitzungCookie.Loesche(http, environment.IsProduction());
+            SitzungCookie.Loesche(http, http.Request.IsHttps);
             return Results.NoContent();
         });
     }
@@ -270,14 +267,13 @@ public static class KontoEndpunkte
     private static async Task<IResult> AlleAbmeldungAsync(
         HttpContext http,
         IKontoAblaeufe ablaeufe,
-        IHostEnvironment environment,
         CancellationToken cancellationToken)
     {
         return await FuehreAus(http, async () =>
         {
             var kontext = SitzungKontextAus(http);
             await ablaeufe.AlleAbmeldenAsync(kontext.Konto.KontoId, cancellationToken);
-            SitzungCookie.Loesche(http, environment.IsProduction());
+            SitzungCookie.Loesche(http, http.Request.IsHttps);
             return Results.NoContent();
         });
     }
@@ -337,7 +333,6 @@ public static class KontoEndpunkte
         HttpContext http,
         IKontoAblaeufe ablaeufe,
         SitzungRepository sitzungen,
-        IHostEnvironment environment,
         CancellationToken cancellationToken)
     {
         return await FuehreAus(http, async () =>
@@ -361,7 +356,7 @@ public static class KontoEndpunkte
 
             if (sitzungId == kontext.Sitzung.SitzungId)
             {
-                SitzungCookie.Loesche(http, environment.IsProduction());
+                SitzungCookie.Loesche(http, http.Request.IsHttps);
             }
 
             return Results.NoContent();
@@ -425,7 +420,6 @@ public static class KontoEndpunkte
     private static async Task<IResult> PasswortResetBestaetigenAsync(
         PasswortResetBestaetigenAnfrage anfrage,
         IKontoAblaeufe ablaeufe,
-        IHostEnvironment environment,
         HttpContext http,
         CancellationToken cancellationToken)
     {
@@ -440,7 +434,7 @@ public static class KontoEndpunkte
 
             var ok = await ablaeufe.PasswortResetAbschliessenAsync(
                 anfrage.Token, anfrage.NeuesPasswort, cancellationToken);
-            SitzungCookie.Loesche(http, environment.IsProduction());
+            SitzungCookie.Loesche(http, http.Request.IsHttps);
             return ok
                 ? Results.NoContent()
                 : ProblemHelfer.Fehler(
@@ -539,14 +533,13 @@ public static class KontoEndpunkte
     private static async Task<IResult> KontoLoeschenAsync(
         HttpContext http,
         IKontoAblaeufe ablaeufe,
-        IHostEnvironment environment,
         CancellationToken cancellationToken)
     {
         return await FuehreAus(http, async () =>
         {
             var kontext = SitzungKontextAus(http);
             var geloescht = await ablaeufe.LoeschenAsync(kontext.Konto.KontoId, cancellationToken);
-            SitzungCookie.Loesche(http, environment.IsProduction());
+            SitzungCookie.Loesche(http, http.Request.IsHttps);
             return geloescht
                 ? Results.NoContent()
                 : ProblemHelfer.Fehler(
