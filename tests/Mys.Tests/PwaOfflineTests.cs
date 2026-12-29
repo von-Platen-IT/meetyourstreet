@@ -1,4 +1,7 @@
+using System.IO;
+using System.Linq;
 using System.Net;
+using System.Text.RegularExpressions;
 using ItKuemmerer.MeetYourStreet.Core;
 using ItKuemmerer.MeetYourStreet.Core.Rwi;
 using ItKuemmerer.MeetYourStreet.Data;
@@ -191,5 +194,95 @@ public class PwaOfflineTests
         var skip = sw.IndexOf("skipWaiting()", StringComparison.Ordinal);
         Assert.True(message >= 0, "Kein message-Handler gefunden.");
         Assert.True(skip > message, "skipWaiting() steht nicht im message-Handler.");
+    }
+
+    private static string ProjektWurzel()
+    {
+        var verzeichnis = new DirectoryInfo(AppContext.BaseDirectory);
+        while (verzeichnis != null)
+        {
+            if (File.Exists(Path.Combine(verzeichnis.FullName, "Mys.slnx")))
+            {
+                return verzeichnis.FullName;
+            }
+            verzeichnis = verzeichnis.Parent;
+        }
+        Assert.Fail("Projektwurzel mit Mys.slnx wurde oberhalb von " + AppContext.BaseDirectory + " nicht gefunden.");
+        return string.Empty;
+    }
+
+    private static string[] PositivlisteAusSw(string sw)
+    {
+        var start = sw.IndexOf("var POSITIVLISTE = [", StringComparison.Ordinal);
+        Assert.True(start >= 0, "POSITIVLISTE in sw.js nicht gefunden.");
+        var ende = sw.IndexOf("];", start, StringComparison.Ordinal);
+        Assert.True(ende > start, "Ende der POSITIVLISTE in sw.js nicht gefunden.");
+        var block = sw.Substring(start, ende - start);
+        return Regex.Matches(block, "'([^']+)'").Select(m => m.Groups[1].Value).ToArray();
+    }
+
+    [Fact]
+    public async Task PositivlisteIstVollstaendig()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+        var sw = await app.Client.GetStringAsync("/sw.js");
+        var liste = PositivlisteAusSw(sw);
+
+        var wwwroot = Path.Combine(ProjektWurzel(), "src", "Mys.Web", "wwwroot");
+        Assert.True(Directory.Exists(wwwroot), "Quellordner wwwroot fehlt: " + wwwroot);
+
+        var erwartet = new List<string>();
+        var htmlAnsichten = new List<string>();
+        foreach (var datei in Directory.EnumerateFiles(wwwroot, "*", SearchOption.AllDirectories))
+        {
+            var relativ = Path.GetRelativePath(wwwroot, datei).Replace('\\', '/');
+            if (relativ == "sw.js")
+            {
+                continue;
+            }
+            if (relativ.EndsWith(".js", StringComparison.OrdinalIgnoreCase)
+                || relativ.EndsWith(".css", StringComparison.OrdinalIgnoreCase)
+                || relativ == "manifest.webmanifest"
+                || relativ == "offline.html"
+                || relativ.StartsWith("icons/", StringComparison.Ordinal))
+            {
+                erwartet.Add(relativ);
+            }
+            else if (relativ.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
+            {
+                htmlAnsichten.Add(relativ);
+            }
+        }
+
+        var fehlend = erwartet.Where(e => !liste.Contains(e)).OrderBy(e => e).ToArray();
+        Assert.True(fehlend.Length == 0, "In sw.js fehlen: " + string.Join(", ", fehlend));
+
+        foreach (var seite in htmlAnsichten)
+        {
+            Assert.DoesNotContain(seite, liste);
+        }
+    }
+
+    [Fact]
+    public async Task PositivlisteHatKeineTotenEintraege()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+        var sw = await app.Client.GetStringAsync("/sw.js");
+        var liste = PositivlisteAusSw(sw);
+
+        Assert.NotEmpty(liste);
+        Assert.Contains("app.js", liste);
+
+        foreach (var eintrag in liste)
+        {
+            var antwort = await app.Client.GetAsync("/" + eintrag);
+            Assert.True(antwort.StatusCode == HttpStatusCode.OK,
+                "Eintrag nicht abrufbar: " + eintrag + " → " + (int)antwort.StatusCode);
+        }
+
+        var fassung = Regex.Match(sw, @"var\s+FASSUNG\s*=\s*'([^']*)'");
+        Assert.True(fassung.Success, "FASSUNG in sw.js nicht gefunden.");
+        Assert.False(string.IsNullOrWhiteSpace(fassung.Groups[1].Value), "FASSUNG ist leer.");
+        Assert.Matches(@"var\s+CACHE_NAME\s*=\s*SPEICHER_PRAEFIX\s*\+\s*FASSUNG\s*;", sw);
     }
 }
