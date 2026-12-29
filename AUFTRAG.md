@@ -1,86 +1,94 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-09-08
+Kennung: MYS-09-09
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-09l · Stufe-1-Durchlauf über die Schnittstelle: Hilfe, Gruppe mit Termin, Gespräch, Melden/Blockieren
+## WP-09m · Zwei Befunde aus dem Stufe-1-Durchlauf beheben: Zeitpunkte mit Offset, Hilfegesuch-Antwort
 
-Rolle: **Prüf- und Nachweisarbeit**. Kein Programmcode, keine Schemaänderung. `MYS-09-07` ist bestanden
-(eigene Prüfung: `dotnet build Mys.slnx` 0 Warnungen/0 Fehler, `dotnet test --solution Mys.slnx`
-**404/404 grün**; `Set-Cookie` über `http` **ohne** `secure`, `httponly` und `samesite` gesetzt, und
-derselbe Cookie trägt danach `GET /api/mys/v1/konto` mit **200**; `FASSUNG = 'v4'` unverändert).
+Rolle: **Programmänderung, klein und gezielt.** Grundlage ist `MYS-09-08` (`docs/wp-09l-durchlauf.md`),
+von Hermes geprüft und **bestanden** (eigene Prüfung: Kopfzeilen deckungsgleich, nur die erlaubten
+Dateien geändert, `dotnet build Mys.slnx` 0 Warnungen/0 Fehler, `dotnet test --solution Mys.slnx`
+**404/404 grün**, 46 Aufräum-Blöcke unverändert, `FASSUNG` in `sw.js` `'v4'` unverändert).
 
-**Stand der Testinstanz (von Hermes gesetzt, bitte nicht ändern):** `mys-demo` hört auf
-`127.0.0.1:5088` **und** `100.84.91.21:5088`; `MeetYourStreet__Heimatadresse` ist
-`http://100.84.91.21:5088`, damit die Testbetrieb-Links von jedem Gerät im Tailnet gültig sind.
-`meta` antwortet `{"mys":true,"rwi":true}`; `rwi-demo` läuft.
-
-Über die laufende Instanz ist bisher belegt: Registrierung → Bestätigung → Anmeldung →
-Ortsbestätigung → Aushang (E-MYS-134). **Nicht** belegt sind vier Wege, die die Abnahme tragen:
-Hilfe mit Zusage, Gruppe mit Terminwahl und öffentlicher Vorschau, privates Einzelgespräch,
-Melden/Blockieren.
+Aus dem Durchlauf bleiben zwei Programmfehler (B1, B3). **B2 ist entschieden und wird nicht geändert**
+(siehe `docs/entscheidungen.md`, E-MYS-136): Nach einer Ablehnung bleibt eine erneute Kontaktanfrage an
+dasselbe Konto gesperrt, auch zu einem anderen Beitrag — das ist gewollt (Schutz vor Bedrängen,
+`datastructure.md` § 715/912), die Auftragserwartung von MYS-09-08 war falsch.
 
 ### Ziel
 
-Ein Durchlaufprotokoll `docs/wp-09l-durchlauf.md`, das diese vier Wege **über die HTTP-Schnittstelle
-der laufenden Testinstanz** nachfährt, mit Anfrage, Antwortstatus und der geprüften Wirkung. Jede
-Abweichung ist ein **Befund** (mit wörtlicher Antwort und Fundstelle in `docs/01-mys-schnittstelle.md`,
-`datastructure.md` oder `uistructure.md`) — nicht stillschweigend beheben.
+1. **B1 — Zeitpunkte mit Zeitzonen-Offset dürfen keinen 500 erzeugen.** `POST
+   /api/mys/v1/initiativen/{id}/terminwahl/vorschlaege` mit `beginn_am`/`ende_am` als
+   `2027-01-10T09:00:00+01:00` antwortet heute **500** (`System.InvalidCastException`, Npgsql schreibt
+   nur UTC in `timestamp with time zone`). Derselbe Fehler steckt in den Schreibwegen des Ortskalenders
+   (`POST /api/mys/v1/termine`, `PATCH /api/mys/v1/termine/{id}`), weil dort dieselben
+   `DateTimeOffset`-Werte aus der Anfrage unverändert in `beginn_am`/`ende_am`/`abgesagt_am` gehen.
+   Erwartet: **derselbe Zeitpunkt, auf UTC normalisiert**, gespeichert und zurückgegeben (`Z`); kein
+   500, kein stiller Versatz.
+2. **B3 — die Antwort auf `POST /api/mys/v1/beitraege/{id}/hilfegesuch` trägt echte Zeitpunkte.**
+   Heute liefert sie `eroeffnetAm` und `standGeaendertAm` als `0001-01-01T00:00:00+00:00`, obwohl das
+   Hilfegesuch angelegt wurde (`src/Mys.Web/HilfeEndpunkte.cs`, `EroeffnenAsync`, zwei `default` im
+   Antwortdatensatz).
 
 ### Erlaubte Änderungen
 
-- `docs/wp-09l-durchlauf.md` (**neu**): Aufbau, Aufrufe je Schritt, Statuscodes, Wirkungsprobe,
-  Abweichungen/Befunde, was nicht geprüft wurde.
-- `docs/08-abnahmeprotokoll.md`: **nur** Verweiszeilen auf das neue Protokoll bei den bereits
-  vorhandenen Anforderungen (keine Statusänderung ohne Beleg).
+- `src/Mys.Data/Zeitpunkt.cs` (**neu**, klein): eine Stelle für die Umrechnung, z. B.
+  `public static class Zeitpunkt { public static DateTimeOffset NachUtc(DateTimeOffset wert) => wert.ToUniversalTime(); public static DateTimeOffset? NachUtc(DateTimeOffset? wert) => wert?.ToUniversalTime(); }`
+- `src/Mys.Data/TerminRepository.cs`: an **allen** Schreibstellen die Zeitpunkte aus dem Eintrag über
+  `Zeitpunkt.NachUtc` führen — `AnlegenAsync`, `AnlegenMitTransaktionAsync` (`BeginnAm`, `EndeAm`,
+  `AbgesagtAm`), `BearbeitenAsync` (`beginnAm`, `endeAm`), `ZustandSetzenAsync` (`abgesagtAm`).
+  Lesezugriffe unverändert.
+- `src/Mys.Data/TerminwahlRepository.cs`: in `VorschlagAnlegenAsync` `BeginnAm`/`EndeAm` über
+  `Zeitpunkt.NachUtc` führen. Andere Schreibstellen (`erstellt_am`, `gestimmt_am`, `freigegeben_am`)
+  nutzen bereits `DateTimeOffset.UtcNow` und bleiben.
+- `src/Mys.Web/HilfeEndpunkte.cs`: in `EroeffnenAsync` den angelegten Datensatz per
+  `HilfegesuchRepository.LesenAsync(ergebnis.HilfegesuchId!.Value)` lesen und über die vorhandene
+  `Mappe(...)` zurückgeben; die Unterscheidung `201` neu / `200` schon vorhanden bleibt (`ergebnis.Neu`).
+  Das Antwortformat (`HilfegesuchAntwort`) bleibt gleich.
+- `tests/Mys.Tests/TerminwahlEndpunktTests.cs`, `tests/Mys.Tests/TerminEndpunktTests.cs`,
+  `tests/Mys.Tests/HilfeEndpunktTests.cs`: **je ein bis zwei Prüffälle** (siehe Abnahme).
 - `BERICHT.md`.
-- Prüfskript **außerhalb** des Projekts: `/home/bernd/mys-demo/durchlauf0908.py` (Python 3, nur
-  Standardbibliothek; Passwörter nur in dieser Datei, nicht im Protokoll und nicht im Bericht).
 
 ### Ausgeschlossen
 
-`src/`, `tests/`, `db/`, `src/Mys.Web/wwwroot/sw.js`, `scripts/`, `demo.env`, RWI und Bürgerlobby,
-jede Schema- oder Programmänderung, jede Änderung an `docs/entscheidungen.md` (führt Hermes).
+`db/`, jede Schema- oder Migrationsänderung, neue Tabellen, `src/Mys.Web/wwwroot/` (keine Oberflächen-
+datei, also **kein** `sw.js`/`FASSUNG`), `docs/` (außer `BERICHT.md`), `scripts/`, `demo.env`, RWI,
+Bürgerlobby, `docs/entscheidungen.md` (führt Hermes), Änderungen an bestehenden Prüffällen außer der
+notwendigen Anpassung, falls ein Fall die alten Default-Zeitpunkte festgeschrieben hat (dann im Bericht
+nennen).
 
-### Schritte (je Schritt nur die nötigen Aufrufe, keine Oberfläche)
+### Schritte
 
-1. **Zwei frische Konten** über `POST /api/mys/v1/konto/registrierung` (Testbetrieb liefert
-   `bestaetigungsLink`); Ortsbestätigung über `GET /api/mys/v1/konto` → `ortsbestaetigungId` →
-   `POST /api/mys/v1/konto/ortsbestaetigung`. Orte im Kreis Heinsberg, vorher per SQL gegen `ort_plz`
-   prüfen (`feature_class='P'`). Konten A und B getrennt führen (eigene Sitzungscookies).
-2. **Hilfe und Zusage:** A legt eine Nachbarschaftshilfe an, B sagt zu, B nimmt die Zusage zurück,
-   B sagt ein zweites Mal zu → die doppelte Betätigung darf keine zweite Zusage erzeugen. Erwartete
-   Codes aus `docs/01-mys-schnittstelle.md` belegen, nicht raten.
-3. **Gruppe mit Termin:** A legt eine gemeinsame Aktion an, B tritt bei, A legt eine Terminwahl an,
-   B stimmt ab, B tritt aus. Danach die **öffentliche Vorschau** desselben Themas abrufen und
-   belegen, dass Teilnehmerliste, Stimmen und Austritt **nicht** darin stehen (nur das öffentliche
-   Ergebnis).
-4. **Privates Einzelgespräch:** A bittet B um ein Einzelgespräch zu einem Beitrag → B lehnt ab;
-   Gegenprobe: A kann nicht schreiben (erwarteter Fehlercode). Zweite Anfrage zu einem anderen
-   Beitrag → B stimmt zu; A und B tauschen je eine Nachricht. Belegen, dass die öffentliche Antwort
-   auf den Beitrag **keine** private Freigabe erteilt.
-5. **Melden/Blockieren:** B meldet einen Beitrag; B blockiert A. Gegenprobe: was A danach sieht und
-   was nicht (nach `datastructure.md`/`uistructure.md`, nicht nach Vermutung).
-6. **RWI-Grenze:** `GET /api/v1/feed` des RWI-Demos (mit `lat`/`lon`) zeigt den veröffentlichten
-   Aushang, aber **keine** Gruppe, keine Teilnehmer, keine Abstimmung, keine Meldung und keine
-   private Nachricht. Nur lesen, nichts im RWI schreiben außer dem, was mys selbst beim Aushang tut.
+1. `Zeitpunkt.cs` anlegen; die genannten Schreibwege umstellen. **Keine** zweite Umrechnungsstelle,
+   keine Prüfung im Endpunkt duplizieren.
+2. `HilfegesuchAntwort` aus dem gelesenen Datensatz bauen (nicht aus `default`).
+3. Prüffälle schreiben (nächster Abschnitt), dann bauen und testen.
 
-### Nachweise
+### Abnahme (Prüffälle, je Beispiel und Gegenbeispiel)
 
-- `dotnet build Mys.slnx` (0 Warnungen/0 Fehler) und `dotnet test --solution Mys.slnx` mit eigener
-  Prüfdatenbank (Container `mys-mys-db-1`, Port 5435; Passwort vorher per
+- **Terminwahl mit Offset:** `POST /api/mys/v1/initiativen/{id}/terminwahl/vorschlaege` mit zwei
+  Vorschlägen in `+01:00` → **200** (nicht 500), und der anschließende `GET
+  /api/mys/v1/terminwahl/{id}` nennt denselben Zeitpunkt in UTC (`09:00+01:00` = `08:00Z`).
+  Gegenbeispiel: Vorschlag mit `Z` → 200, unveränderter Zeitpunkt.
+- **Termin mit Offset:** `POST /api/mys/v1/termine` mit `beginn_am`/`ende_am` in `+01:00` → **201**,
+  `GET` desselben Termins (Tagesliste oder `LesenAsync`) zeigt denselben Zeitpunkt als UTC.
+  Gegenbeispiel: `PATCH /api/mys/v1/termine/{id}` mit Offset → **200**, gleicher Zeitpunkt.
+- **Hilfegesuch:** `POST .../hilfegesuch` → **201**, `eroeffnetAm` und `standGeaendertAm` sind **nicht**
+  `0001-01-01` und stimmen mit der Zeile in `hilfegesuch` überein; zweiter Aufruf → **200** mit
+  demselben `hilfegesuchId` und denselben Zeitpunkten. Gegenbeispiel: fremder Beitrag → **403**
+  `kein_recht` (unverändert).
+- **Bestand:** `dotnet build Mys.slnx` 0 Warnungen/0 Fehler; `dotnet test --solution Mys.slnx` mit
+  eigener Prüfdatenbank (`mys-mys-db-1`, Port 5435, Passwort vorher per
   `docker exec … psql -U mys -d postgres -c "ALTER USER mys PASSWORD …"` setzen). Stand vorher:
-  **404 gesamt, alle grün**; Zahl nennen.
-- `grep -l "DROP[[:space:]]*TABLE IF EXISTS" tests/Mys.Tests/*.cs | wc -l` unverändert (keine neue
-  Tabelle).
-- `FASSUNG` in `src/Mys.Web/wwwroot/sw.js` unverändert (`'v4'`), keine Positivlisten-Datei geändert —
+  **404 gesamt, alle grün**; die Zahl muss um die neuen Fälle steigen und darf nicht fallen.
+- Neue Tabellen: keine. `grep -l "DROP[[:space:]]*TABLE IF EXISTS" tests/Mys.Tests/*.cs | wc -l`
+  muss **46** bleiben.
+- `FASSUNG` in `src/Mys.Web/wwwroot/sw.js` unverändert `'v4'`, keine Positivlisten-Datei geändert —
   ausdrücklich im Bericht feststellen.
-- Im Protokoll **keine** Passwörter, Token oder Cookie-Werte; Konten nur mit E-Mail und Anzeigename.
 
-### Abnahme
+### Bericht
 
-Kurzbericht mit Testzahl, den vier gefahrenen Wegen samt Ergebnis je Weg, den gefundenen Abweichungen
-(oder ausdrücklich „keine"), der Feststellung „`FASSUNG` unverändert, keine Positivlisten-Datei
-geändert" und dem Hinweis, welche Schritte nicht prüfbar waren und warum. Bericht in `BERICHT.md`,
-danach Stopp.
+Kurzbericht mit Testzahl, den geänderten Dateien, je Befund die Fundstelle alt/neu und je Prüffall
+Beispiel/Gegenbeispiel mit Status; Abweichungen einzeln; keine Passwörter, Token oder Cookie-Werte.
+Bericht in `BERICHT.md`, danach Stopp.

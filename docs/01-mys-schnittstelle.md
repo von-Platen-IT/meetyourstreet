@@ -85,6 +85,10 @@ Die drei Zeilen „Terminwahl: Vorschläge", „Terminwahl: verwerfen" und „Te
 
 **Nur bei Testbetrieb:** Ist `MeetYourStreet:Testbetrieb=true`, enthält die Antwort von `POST /api/mys/v1/konto/registrierung` (201) zusätzlich `bestaetigungsLink` und die von `POST /api/mys/v1/konto/passwort-reset` (202) zusätzlich `resetLink` (vollständige Adresse auf der Heimatadresse); in Produktion fehlen beide Felder.
 
+**Zeitpunkte in Anfragen (`[ENT]`, E-MYS-136):** ISO 8601 mit oder ohne Zeitzonen-Offset; ein mitgegebener Offset wird auf UTC normalisiert. Gespeichert und zurückgegeben wird derselbe Zeitpunkt (`Z`) – ein Offset ist kein Fehlerfall und erzeugt nie `500`. Gilt für `terminwahl/vorschlaege`, `POST /termine` und `PATCH /termine/{id}`.
+
+**Nach einer Ablehnung (`[ENT]`, E-MYS-136):** Eine erneute Kontaktanfrage an dasselbe Konto antwortet `403` `blockiert` – auch zu einem anderen Beitrag (`datastructure.md` § 715/912, Schutz vor wiederholtem Bedrängen).
+
 **Gegenrichtung mitgedacht:** Anlegen, Bearbeiten, Löschen/Widerrufen, Antworten, Zusagen, Beitreten/Austreten, Kontakt anfragen/annehmen/ablehnen, Melden, Blockieren, Terminwahl, Veröffentlichen sowie Konto anlegen, E-Mail bestätigen, Passwort zurücksetzen, Ort bestätigen, Anmelden/Abmelden/angemeldet bleiben, Initiative gründen, Initiative lesen, Termin anlegen/bearbeiten/absagen, Ergebnis veröffentlichen/Initiative abschließen und Stichwortsuche sind je mit Aufrufer, Recht, Eingabe, Erfolg, Wiederholung, Fehler, Sichtbarkeit und Hinweisbereich beschrieben. Sitzungs- und Zugangsvorgänge setzen `Changed` nur, wo README einen Hinweisbereich vorsieht; hier keiner.
 
 ## 3. Zuordnung der Muss-Funktionen M01–M48
