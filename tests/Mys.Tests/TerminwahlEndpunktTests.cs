@@ -565,4 +565,64 @@ public class TerminwahlEndpunktTests
         // Abgrenzung: kein RWI-Aufruf.
         Assert.Equal(0, app.Rwi.Aufrufe);
     }
+
+    [Fact]
+    public async Task VorschlaegeMitOffsetWerdenUtc()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (initiativeId, leitung, _, _, cookieLeitung, _, _) = await VorbereitenAsync(app, ortId);
+
+        // Beispiel: zwei Vorschlaege mit +01:00 -> 200, in UTC gespeichert und gelesen.
+        var offset = TimeSpan.FromHours(1);
+        var beginn = new DateTimeOffset(2027, 1, 10, 9, 0, 0, offset);
+        var body = new
+        {
+            vorschlaege = new[]
+            {
+                new { beginn_am = beginn, ende_am = beginn.AddHours(2), zeitzone = "Europe/Berlin" },
+                new { beginn_am = beginn.AddDays(1), ende_am = beginn.AddDays(1).AddHours(2), zeitzone = "Europe/Berlin" }
+            }
+        };
+        var terminwahlId = await VorschlaegeAnlegenAsync(app, cookieLeitung, initiativeId, body);
+        var wahl = await WahlLesenAsync(app, cookieLeitung, terminwahlId);
+        var vorschlaege = wahl.GetProperty("vorschlaege").EnumerateArray().ToList();
+        Assert.Equal(2, vorschlaege.Count);
+        var erster = vorschlaege.Single(v =>
+            v.GetProperty("beginn_am").GetDateTimeOffset() == new DateTimeOffset(2027, 1, 10, 8, 0, 0, TimeSpan.Zero));
+        Assert.Equal(new DateTimeOffset(2027, 1, 10, 10, 0, 0, TimeSpan.Zero),
+            erster.GetProperty("ende_am").GetDateTimeOffset());
+
+        // Gegenbeispiel: Vorschlag mit Z -> 200, unveraenderter Zeitpunkt.
+        var beitrag2 = await VeroeffentlichtenBeitragAnlegenAsync(ortId, leitung);
+        var initiative2 = await InitiativeGruendenAsync(app, cookieLeitung, beitrag2);
+        var zBody = new
+        {
+            vorschlaege = new[]
+            {
+                new
+                {
+                    beginn_am = new DateTimeOffset(2027, 1, 10, 9, 0, 0, TimeSpan.Zero),
+                    ende_am = new DateTimeOffset(2027, 1, 10, 11, 0, 0, TimeSpan.Zero),
+                    zeitzone = "Europe/Berlin"
+                },
+                new
+                {
+                    beginn_am = new DateTimeOffset(2027, 1, 11, 9, 0, 0, TimeSpan.Zero),
+                    ende_am = new DateTimeOffset(2027, 1, 11, 11, 0, 0, TimeSpan.Zero),
+                    zeitzone = "Europe/Berlin"
+                }
+            }
+        };
+        var wahl2Id = await VorschlaegeAnlegenAsync(app, cookieLeitung, initiative2, zBody);
+        var wahl2 = await WahlLesenAsync(app, cookieLeitung, wahl2Id);
+        var ersterZ = wahl2.GetProperty("vorschlaege").EnumerateArray().Single(v =>
+            v.GetProperty("beginn_am").GetDateTimeOffset() == new DateTimeOffset(2027, 1, 10, 9, 0, 0, TimeSpan.Zero));
+        Assert.Equal(new DateTimeOffset(2027, 1, 10, 11, 0, 0, TimeSpan.Zero),
+            ersterZ.GetProperty("ende_am").GetDateTimeOffset());
+    }
 }

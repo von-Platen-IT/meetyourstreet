@@ -77,6 +77,10 @@ public sealed class TerminRepository
             eintrag.ZuletztGeaendertAm = eintrag.ErstelltAm;
         }
 
+        eintrag.BeginnAm = Zeitpunkt.NachUtc(eintrag.BeginnAm);
+        eintrag.EndeAm = Zeitpunkt.NachUtc(eintrag.EndeAm);
+        eintrag.AbgesagtAm = Zeitpunkt.NachUtc(eintrag.AbgesagtAm);
+
         using var connection = _db.Oeffne();
         return await connection.ExecuteScalarAsync<Guid>(
             """
@@ -129,6 +133,10 @@ public sealed class TerminRepository
         {
             eintrag.ZuletztGeaendertAm = eintrag.ErstelltAm;
         }
+
+        eintrag.BeginnAm = Zeitpunkt.NachUtc(eintrag.BeginnAm);
+        eintrag.EndeAm = Zeitpunkt.NachUtc(eintrag.EndeAm);
+        eintrag.AbgesagtAm = Zeitpunkt.NachUtc(eintrag.AbgesagtAm);
 
         return await connection.ExecuteScalarAsync<Guid>(
             """
@@ -208,7 +216,7 @@ public sealed class TerminRepository
         {
             TerminId = terminId,
             Zustand = zustand,
-            AbgesagtAm = abgesagt,
+            AbgesagtAm = Zeitpunkt.NachUtc(abgesagt),
             AbsageGrund = absageGrund,
             Jetzt = jetzt
         });
@@ -267,8 +275,8 @@ public sealed class TerminRepository
             TerminId = terminId,
             Titel = titel,
             Beschreibung = beschreibung,
-            BeginnAm = beginnAm,
-            EndeAm = endeAm,
+            BeginnAm = Zeitpunkt.NachUtc(beginnAm),
+            EndeAm = Zeitpunkt.NachUtc(endeAm),
             Zeitzone = zeitzone,
             Ganztaegig = ganztaegig,
             Kostenlos = kostenlos,

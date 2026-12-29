@@ -723,4 +723,48 @@ public class TerminEndpunktTests
         var mit = await ListeAsync(app, cookieA, ortId, "2026-07-01", "2026-07-01");
         Assert.Equal(HttpStatusCode.OK, mit.StatusCode);
     }
+
+    [Fact]
+    public async Task TerminMitOffsetWirdUtc()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (_, cookieA) = await RegistriereUndMeldeAnAsync(app, ortId, "a@example.de");
+
+        // Beispiel: POST mit +01:00 -> 201, in UTC gespeichert.
+        var offset = TimeSpan.FromHours(1);
+        var beginn = new DateTimeOffset(2027, 1, 10, 9, 0, 0, offset);
+        var (terminId, _) = await TerminAnlegenAsync(app, cookieA, TerminBody(
+            beginn: beginn, ende: beginn.AddHours(2)));
+        var gelesen = await new TerminRepository(Db()).LesenAsync(terminId);
+        Assert.NotNull(gelesen);
+        Assert.Equal(new DateTimeOffset(2027, 1, 10, 8, 0, 0, TimeSpan.Zero), gelesen!.BeginnAm);
+        Assert.Equal(new DateTimeOffset(2027, 1, 10, 10, 0, 0, TimeSpan.Zero), gelesen.EndeAm);
+
+        // Gegenbeispiel: PATCH mit Offset -> 200, gleicher Zeitpunkt in UTC.
+        var neuerBeginn = new DateTimeOffset(2027, 1, 11, 9, 0, 0, offset);
+        var bearbeiten = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Patch, $"{Basis}/termine/{terminId}", cookieA,
+            new
+            {
+                titel = "Sommerfest neu",
+                beschreibung = "Geaenderte Beschreibung.",
+                beginn_am = neuerBeginn,
+                ende_am = neuerBeginn.AddHours(2),
+                zeitzone = "Europe/Berlin",
+                ganztaegig = false,
+                kostenlos = false,
+                veranstalter = "Heimatverein",
+                sichtbarkeit = "oeffentlich"
+            }));
+        Assert.Equal(HttpStatusCode.OK, bearbeiten.StatusCode);
+        var nachher = await new TerminRepository(Db()).LesenAsync(terminId);
+        Assert.NotNull(nachher);
+        Assert.Equal(new DateTimeOffset(2027, 1, 11, 8, 0, 0, TimeSpan.Zero), nachher!.BeginnAm);
+        Assert.Equal(new DateTimeOffset(2027, 1, 11, 10, 0, 0, TimeSpan.Zero), nachher.EndeAm);
+    }
 }

@@ -88,16 +88,8 @@ public static class HilfeEndpunkte
             return ergebnis.Status switch
             {
                 HilfeAblaufStatus.Erfolg => Results.Json(
-                    new HilfegesuchAntwort(
-                        ergebnis.HilfegesuchId!.Value,
-                        beitragId,
-                        kontext.Konto.KontoId,
-                        HilfeRegeln.StandGesucht,
-                        default,
-                        default,
-                        null,
-                        null,
-                        anfrage?.Hinweis),
+                    Mappe((await new HilfegesuchRepository(db).LesenAsync(
+                        ergebnis.HilfegesuchId!.Value))!),
                     statusCode: ergebnis.Neu
                         ? StatusCodes.Status201Created
                         : StatusCodes.Status200OK),

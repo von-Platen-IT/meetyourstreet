@@ -77,6 +77,9 @@ public sealed class TerminwahlRepository
             eintrag.ErstelltAm = DateTimeOffset.UtcNow;
         }
 
+        eintrag.BeginnAm = Zeitpunkt.NachUtc(eintrag.BeginnAm);
+        eintrag.EndeAm = Zeitpunkt.NachUtc(eintrag.EndeAm);
+
         using var connection = _db.Oeffne();
         return await connection.ExecuteScalarAsync<Guid>(
             """

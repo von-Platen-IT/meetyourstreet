@@ -431,4 +431,54 @@ public class HilfeEndpunktTests
             BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
         Assert.DoesNotContain(felder, f => f.FieldType.Name.Contains("Rwi", StringComparison.OrdinalIgnoreCase));
     }
+
+    [Fact]
+    public async Task EroeffnenLiefertEchteZeitpunkte()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (a, cookieA) = await RegistriereUndMeldeAnAsync(app, ortId, "a@example.de");
+        var (_, cookieB) = await RegistriereUndMeldeAnAsync(app, ortId, "b@example.de");
+        var beitragA = await VeroeffentlichtenBeitragAnlegenAsync(ortId, a);
+
+        // Beispiel: POST -> 201, echte Zeitpunkte, stimmen mit der Zeile ueberein.
+        var erste = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/beitraege/{beitragA}/hilfegesuch", cookieA,
+            new { hinweis = "Brauche Hilfe." }));
+        Assert.Equal(HttpStatusCode.Created, erste.StatusCode);
+        var ersteJson = await erste.Content.ReadAsStringAsync();
+        using var ersteDok = JsonDocument.Parse(ersteJson);
+        var hilfegesuchId = ersteDok.RootElement.GetProperty("hilfegesuchId").GetGuid();
+        var eroeffnetAm = ersteDok.RootElement.GetProperty("eroeffnetAm").GetDateTimeOffset();
+        var standGeaendertAm = ersteDok.RootElement.GetProperty("standGeaendertAm").GetDateTimeOffset();
+        Assert.NotEqual(default(DateTimeOffset), eroeffnetAm);
+        Assert.NotEqual(default(DateTimeOffset), standGeaendertAm);
+
+        var zeile = await connection.QuerySingleAsync<HilfegesuchEintrag>(
+            "SELECT * FROM hilfegesuch WHERE hilfegesuch_id = @Id;", new { Id = hilfegesuchId });
+        Assert.Equal(zeile.EroeffnetAm, eroeffnetAm);
+        Assert.Equal(zeile.StandGeaendertAm, standGeaendertAm);
+
+        // Zweiter Aufruf -> 200, derselbe hilfegesuchId und dieselben Zeitpunkte.
+        var zweite = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/beitraege/{beitragA}/hilfegesuch", cookieA,
+            new { hinweis = "Brauche Hilfe." }));
+        Assert.Equal(HttpStatusCode.OK, zweite.StatusCode);
+        var zweiteJson = await zweite.Content.ReadAsStringAsync();
+        using var zweiteDok = JsonDocument.Parse(zweiteJson);
+        Assert.Equal(hilfegesuchId, zweiteDok.RootElement.GetProperty("hilfegesuchId").GetGuid());
+        Assert.Equal(eroeffnetAm, zweiteDok.RootElement.GetProperty("eroeffnetAm").GetDateTimeOffset());
+        Assert.Equal(standGeaendertAm, zweiteDok.RootElement.GetProperty("standGeaendertAm").GetDateTimeOffset());
+
+        // Gegenbeispiel: fremder Beitrag -> 403 kein_recht.
+        var fremd = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/beitraege/{beitragA}/hilfegesuch", cookieB,
+            new { hinweis = "Fremd." }));
+        Assert.Equal(HttpStatusCode.Forbidden, fremd.StatusCode);
+        Assert.Contains("kein_recht", await fremd.Content.ReadAsStringAsync());
+    }
 }
