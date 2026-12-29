@@ -310,7 +310,7 @@ Dieser Teil definiert die mys-eigene Benutzerverwaltung: Registrierung, Anmeldun
 | `konto_id` | UUIDv7 | nicht leer | Verweis auf `konto` | Fremdverweis |
 | `ort_id` | UUIDv7 | leer erlaubt; bei Zweck `ortszugehoerigkeit` nicht leer | zu bestätigender Ort | Fremdverweis auf `ort`; bindet die Ortsbestätigung an die `ort_id`; bei Wohnortwechsel werden alte Bestätigungen ungültig |
 | `zweck` | Text | nicht leer | `email_bestaetigung`, `passwort_reset` oder `ortszugehoerigkeit` | steuert die Verwendung |
-| `weg` | Text | leer erlaubt | Weg der Bestätigung | bei Ortszugehörigkeit: `buergschaft`, `postkarte`, `muendlich` (README § 8.2); bei E-Mail/Passwort: `email` |
+| `weg` | Text | leer erlaubt | Weg der Bestätigung | bei Ortszugehörigkeit: `buergschaft`, `postkarte`, `muendlich` (README § 8.2); bei E-Mail/Passwort: `email`; Wohnortwechsel und Registrierung legen die Ortsbestätigung **ohne** Weg an, die vier Nachweiswege bleiben unverändert |
 | `token_hash` | Text | eindeutig, leer erlaubt | Hash des Bestätigungs-Tokens | Token nie im Klartext; bei Ortszugehörigkeit ggf. leer, wenn der Weg ohne Token läuft |
 | `kennzeichen` | Text | leer erlaubt | Kennzeichen für Postkarte oder Bürgschaft | nur für den jeweiligen Weg |
 | `gueltig_bis` | Zeitpunkt | nicht leer | Frist der Bestätigung | abgelaufene Bestätigungen sind ungültig |

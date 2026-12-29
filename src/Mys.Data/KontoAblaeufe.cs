@@ -67,13 +67,17 @@ public sealed class KontoAblaeufe : IKontoAblaeufe
             ortId = null;
         }
 
+        var offeneOrtsbestaetigung = await _bestaetigungen.OffeneFuerKontoUndZweckAsync(
+            kontoId, KontoRegeln.ZweckOrtszugehoerigkeit, DateTimeOffset.UtcNow, cancellationToken);
+
         return new KontoLesenErgebnis(
             konto.KontoId,
             konto.Anzeigename,
             ortId,
             ortName,
             konto.OrtszugehoerigkeitStatus,
-            konto.Zustand);
+            konto.Zustand,
+            offeneOrtsbestaetigung?.BestaetigungId);
     }
 
     public async Task<RegistrierungErgebnis> RegistrierungAbschliessenAsync(
@@ -127,6 +131,17 @@ public sealed class KontoAblaeufe : IKontoAblaeufe
             token,
             null,
             jetzt.Add(EmailBestaetigungGueltigkeit),
+            erstelltAm: jetzt);
+
+        // Die Ortswahl im Formular ist die Erklaerung; der Knopf bestaetigt sie nur (E-MYS-131).
+        await _bestaetigungen.AnlegenAsync(
+            kontoId,
+            auftrag.OrtId,
+            KontoRegeln.ZweckOrtszugehoerigkeit,
+            null,
+            null,
+            null,
+            jetzt.Add(OrtsbestaetigungGueltigkeit),
             erstelltAm: jetzt);
 
         await _versand.SendeAsync(
@@ -267,6 +282,11 @@ public sealed class KontoAblaeufe : IKontoAblaeufe
         if (auftrag.NeueOrtId == Guid.Empty)
         {
             throw new ArgumentException("Neue ort_id fehlt.", nameof(auftrag));
+        }
+
+        if (!KontoRegeln.IstWeg(auftrag.Weg))
+        {
+            throw new ArgumentException("Unbekannter Bestaetigungsweg.", nameof(auftrag));
         }
 
         var konto = await _konten.LadenAsync(auftrag.KontoId)

@@ -73,6 +73,10 @@
             }
             var daten = await antwort.json();
             this.konto = daten;
+            if (!this.bestaetigungId && daten.ortsbestaetigungId) {
+              this.bestaetigungId = daten.ortsbestaetigungId;
+              this.bestaetigungOrtId = daten.ort_id || '';
+            }
             if (daten.ort_id && daten.ort) {
               this.ort = { ort_id: daten.ort_id, name: daten.ort };
               Mys.speichereOrt(this.ort);
@@ -249,8 +253,7 @@
               method: 'POST',
               headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
               body: JSON.stringify({
-                neueOrtId: this.gewaehlterOrt.ort_id,
-                weg: 'ortssuche'
+                neueOrtId: this.gewaehlterOrt.ort_id
               })
             });
             if (antwort.status === 200) {

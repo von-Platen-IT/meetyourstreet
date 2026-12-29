@@ -47,7 +47,8 @@ public sealed record EigenesKontoAntwort(
     [property: JsonPropertyName("ort_id")] Guid? OrtId,
     [property: JsonPropertyName("ort")] string? Ort,
     [property: JsonPropertyName("ortszugehoerigkeit_status")] string? OrtszugehoerigkeitStatus,
-    [property: JsonPropertyName("zustand")] string Zustand);
+    [property: JsonPropertyName("zustand")] string Zustand,
+    [property: JsonPropertyName("ortsbestaetigungId")] Guid? OrtsbestaetigungId);
 
 /// <summary>
 /// HTTP-Endpunkte der Konto-Ablaeufe aus Teil 2 (Basis /api/mys/v1/konto).
@@ -253,7 +254,8 @@ public static class KontoEndpunkte
                 ergebnis.OrtId,
                 ergebnis.Ort,
                 ergebnis.OrtszugehoerigkeitStatus,
-                ergebnis.Zustand));
+                ergebnis.Zustand,
+                ergebnis.OrtsbestaetigungId));
         });
     }
 
@@ -413,6 +415,13 @@ public static class KontoEndpunkte
                 return ProblemHelfer.Fehler(
                     http, 400, "eingabe", "Ungueltige Eingabe",
                     "Die neue ort_id fehlt.");
+            }
+
+            if (!KontoRegeln.IstWeg(anfrage.Weg))
+            {
+                return ProblemHelfer.Fehler(
+                    http, 400, "eingabe", "Ungueltige Eingabe",
+                    "Unbekannter Bestaetigungsweg.");
             }
 
             var kontext = SitzungKontextAus(http);

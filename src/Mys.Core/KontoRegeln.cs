@@ -50,6 +50,11 @@ public static class KontoRegeln
     public static bool IstZweck(string? zweck) =>
         zweck is ZweckEmailBestaetigung or ZweckPasswortReset or ZweckOrtszugehoerigkeit;
 
+    /// <summary>Leer oder einer der vier Nachweiswege; sonst unbekannt (E-MYS-131).</summary>
+    public static bool IstWeg(string? weg) =>
+        string.IsNullOrEmpty(weg)
+        || weg is WegBuergschaft or WegPostkarte or WegMuendlich or WegEmail;
+
     /// <summary>Nur lokale Konten haben ein Passwort; bei wirt bleibt passwort_hash leer.</summary>
     public static bool BrauchtPasswort(string? betriebsart) =>
         betriebsart == BetriebsartEigenstaendig;

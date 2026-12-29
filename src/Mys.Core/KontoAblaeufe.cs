@@ -38,7 +38,8 @@ public sealed record KontoLesenErgebnis(
     Guid? OrtId,
     string? Ort,
     string? OrtszugehoerigkeitStatus,
-    string Zustand);
+    string Zustand,
+    Guid? OrtsbestaetigungId = null);
 
 /// <summary>
 /// Fachliche Ablaeufe aus datastructure.md Teil 2 § 20. Die Datenhaltung implementiert

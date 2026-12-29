@@ -139,6 +139,30 @@ public sealed class BestaetigungRepository
     }
 
     /// <summary>
+    /// Juengste unverbrauchte, nicht abgelaufene Bestaetigung des Kontos fuer den Zweck
+    /// oder null (E-MYS-131).
+    /// </summary>
+    public async Task<BestaetigungEintrag?> OffeneFuerKontoUndZweckAsync(
+        Guid kontoId,
+        string zweck,
+        DateTimeOffset jetzt,
+        CancellationToken cancellationToken = default)
+    {
+        using var connection = _db.Oeffne();
+        var befehl = new CommandDefinition(
+            """
+            SELECT * FROM konto_bestaetigung
+            WHERE konto_id = @KontoId AND zweck = @Zweck
+              AND verbraucht_am IS NULL AND gueltig_bis > @Jetzt
+            ORDER BY erstellt_am DESC
+            LIMIT 1;
+            """,
+            new { KontoId = kontoId, Zweck = zweck, Jetzt = jetzt },
+            cancellationToken: cancellationToken);
+        return await connection.QuerySingleOrDefaultAsync<BestaetigungEintrag>(befehl);
+    }
+
+    /// <summary>
     /// Verbraucht eine Ortsbestaetigung nur, wenn sie an die angegebene ort_id gebunden ist
     /// (Gegenbeispiel 9: Bestaetigung fuer Ort A gilt nicht fuer Ort B).
     /// </summary>

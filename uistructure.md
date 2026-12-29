@@ -378,7 +378,7 @@ Nach E-MYS-70 beginnt der Zusage-Knopf nach dem Neuladen wieder als „Ich mache
 
 ### 7.5 Datenbindungen
 
-- **Eigenes Konto lesen:** „Mein Konto“ (A6) bezieht den eigenen Anzeigenamen, den Heim-Ort und den Ortszugehörigkeits-Zustand aus `GET /api/mys/v1/konto` (E-MYS-56).
+- **Eigenes Konto lesen:** „Mein Konto“ (A6) bezieht den eigenen Anzeigenamen, den Heim-Ort und den Ortszugehörigkeits-Zustand aus `GET /api/mys/v1/konto` (E-MYS-56); die offene Ortsbestätigung kommt aus `GET /konto` (`ortsbestaetigungId`), der Knopf ist damit auch nach einem Neuladen bedienbar.
 - **Anzeigename:** Anzeige des aktuellen Namens; Änderung über `POST /api/mys/v1/konto/anzeigename` mit `anzeigename`; der Dienst trimmt den Namen serverseitig; Antwort `204` oder `400` (leerer Name); Fehler werden in einfacher Sprache gezeigt.
 - **Wohnortwechsel:** `POST /api/mys/v1/konto/wohnort` mit `neueOrtId` und optionalem `weg`; Antwort `200` mit Konto- und Bestätigungskennung.
 - **Ortszugehörigkeit bestätigen:** `POST /api/mys/v1/konto/ortsbestaetigung` mit `bestaetigungId` und `ortId`; Antwort `204` oder `400` (Bestätigung ungültig oder abgelaufen).
