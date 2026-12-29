@@ -1,60 +1,67 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-09-02
+Kennung: MYS-09-03
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-09f · Nachbesserung: veraltete Programmdateien im Browser (Service-Worker-Ablage) und ORTSSUCHE
+## WP-09g · Nachbesserung: Ablage-Positivliste gegen den Dateibestand prüfbar machen
 
-Rolle: **Nachbesserung**. Befund aus Bernds zweitem Test am 29.12.2026, 12:45:
+Rolle: **Nachbesserung**. Befund aus der Prüfung von MYS-09-02 (29.12.2026):
 
-- Die api-Aufrufe kamen an: `GET /api/mys/v1/orte?land=DE&name=Wassenberg` → **200** mit genau einem
-  Treffer. Die Oberfläche zeigte trotzdem „kein Ort gefunden“.
-- Ursache: `src/Mys.Web/wwwroot/sw.js` hat `FASSUNG = 'v1'` **unverändert** gelassen, obwohl in
-  WP-09e `app.js`, `anmelden.js`, `konto.js` geändert wurden. Die Ablage (Cache-Name `mys-app-v1`)
-  liefert die **alten** Skripte aus; die neu geladene HTML-Vorlage ruft `ortAnzeige(o)` auf, das es im
-  alten `anmelden.js` nicht gibt → Anzeige bricht ab, obwohl die Antwort da ist.
-- Zweiter Befund aus demselben Protokoll: `GET /orte?land=DE&plz=H%C3%BCckelhoven` usw. Der Nutzer
-  hatte „Suche nach: Postleitzahl“ stehengelassen und einen Ortsnamen getippt → Antwort **leer**,
-  Meldung „kein Ort gefunden“. Der Unterschied der beiden Suchwege ist nicht selbsterklärend.
-- Dritter Befund: `landkreis` zeigt bei Wassenberg „Regierungsbezirk Köln“ (`admin2_name`); im
-  deutschen GeoNames ist der Kreis aber `admin3_name` („Kreis Heinsberg“).
+- Die Ursache von Bernds Fehlbefund war **nicht** ein Rechenfehler, sondern eine Programmdatei,
+  die im Browser aus einer **alten** Ablage kam (`FASSUNG` blieb `v1`, während `app.js`,
+  `anmelden.js`, `konto.js` geändert wurden). Der Fehler fiel erst beim Klicken auf.
+- Die **Positivliste** in `src/Mys.Web/wwwroot/sw.js` und das **Fassungsband** sind damit
+  sicherheitsrelevante Angaben, aber ungeprüft: `tests/Mys.Tests/PwaOfflineTests.cs` prüft nur,
+  dass HTML-Ansichtsseiten **nicht** im Speicher landen, nicht, dass jede Programmdatei
+  **drinsteht** und dass kein Eintrag ins Leere zeigt. Eine neue Seite (z. B. `karte.js`) würde
+  heute stillschweigend fehlen — dieselbe Fehlerklasse wie am 29.12.
 
-### Entscheidung (Hermes, E-MYS-127)
+### Entscheidung (Hermes, E-MYS-128)
 
-1. **`FASSUNG` in `sw.js` wird auf `'v2'` erhöht.** Ab jetzt ist das Fassungsband eine Pflicht bei
-   **jeder** Änderung an einer gelisteten Datei; die Regel wird in `sw.js` als Kommentar und in
-   `uistructure.md` (Abschnitt PWA/Offline) festgehalten: „Bei jeder Änderung an einer gelisteten
-   Programmdatei FASSUNG erhöhen; sonst liefert der Browser die alten Dateien aus.“
-2. **Ortsauswahl bekommt ein einziges Suchfeld ohne „Suche nach“-Auswahl:** sind alle Zeichen Ziffern
-   (Leerzeichen erlaubt), wird nach Postleitzahl gesucht, sonst nach Ortsname. Der Doppelfall
-   „Buchstabe bei Postleitzahl“ entfällt. Platzhalter „z. B. 41849 oder Wassenberg“.
-3. **`landkreis` = `admin3_name`, falls vorhanden, sonst `admin2_name`** (deutsche Kreisebene; bei
-   Ländern ohne admin3 bleibt die bisherige Angabe). Die PLZ- und Namenssuche sowie die Nachbarorte
-   liefern dieses Feld. Dokumentation (01-mys-schnittstelle.md Zeilen „Orte suchen“ und „Orte in der
-   Nähe“, uistructure.md) anpassen; für Wassenberg ist das Ergebnis „Kreis Heinsberg“,
-   Region „Nordrhein-Westfalen“, PLZ 41849.
-4. Kein neuer Baustein, keine Bibliothek, keine Schemaänderung, kein Eingriff in RWI/Bürgerlobby.
+1. Die Positivliste wird in **beide** Richtungen geprüft: (a) vollständig — jede Programmdatei
+   unter `wwwroot` steht drin, (b) lebendig — jeder Eintrag verweist auf eine vorhandene Datei.
+2. Die Pflicht „Änderung an einer gelisteten Programmdatei → `FASSUNG` erhöhen" wird dort
+   festgehalten, wo Zoo Code sie liest: `AGENTS.md`, Abschnitt „Abschluss je Paket".
+3. Keine Änderung am Programmverhalten, keine neue Bibliothek, kein Schema, kein Eingriff in
+   RWI/Bürgerlobby, keine Erhöhung von `FASSUNG` (das Verhalten von `sw.js` bleibt unverändert;
+   nur `sw.js` selbst wird gelesen, nicht geändert — falls doch nötig, gilt E-MYS-127).
 
 ### Ziel
 
-- `sw.js`: `FASSUNG = 'v2'`, Kommentarregel; `PLANS/…` nicht nötig.
-- `wwwroot/anmelden.html`, `anmelden.js`, `konto.html`, `konto.js`, `index.html`, `app.js`: Auswahlfeld
-  `suchart` entfernt; Suchfunktion erkennt Ziffernfolge gegen Ortsname selbst (auch in „Ort wählen“ und
-  „Ort wechseln“). Bei leerer Eingabe bleibt die Meldung „Bitte gib eine Postleitzahl oder einen
-  Ortsnamen ein.“; bei Namenssuche mit Umlauten gelten dieselben Regeln wie bisher.
-- `OrtRepository`/`OrteEndpunkte`: `landkreis` = COALESCE(NULLIF(admin3_name,''), NULLIF(admin2_name,'')).
-  Testfälle in `tests/Mys.Tests/OrteEndpunktTests.cs` um den deutschen Kreis (admin3 vor admin2)
-  ergänzen und den Wassenberg-Fall auf `Kreis Heinsberg`/`Kreis Heinsberg`-Fall umstellen; `plz`
-  (41849) und Region bleiben.
-- Gegenprobe am laufenden Dienst erlaubt und verlangt: `dotnet build -c Release` und **Neustart der
-  Einheit `mys-demo`** ist für diese Prüfung ausdrücklich erlaubt; danach `curl -s
-  http://127.0.0.1:5088/sw.js | grep FASSUNG`, `curl "http://127.0.0.1:5088/api/mys/v1/orte?land=DE&name=Wassenberg"`
-  und `...&plz=41849` (beide Treffer mit Landkreis Kreis Heinsberg, Region Nordrhein-Westfalen,
-  PLZ 41849) sowie `curl http://127.0.0.1:5088/anmelden.html | grep -c "suchart"` = 0. Die Einheit
-  `rwi-demo` und die Datenbank `mys_demo` (nur lesend) bleiben unangetastet.
-- `dotnet build Mys.slnx` 0 Warnungen/0 Fehler; `dotnet test --solution Mys.slnx` alle grün (Zahl im Bericht).
+- `tests/Mys.Tests/PwaOfflineTests.cs`, zwei neue Prüffälle (die bestehenden bleiben unverändert):
+  - **`PositivlisteIstVollstaendig`**: Bestand des Quellordners `src/Mys.Web/wwwroot` ermitteln
+    (aus `AppContext.BaseDirectory` aufwärts bis zum Ordner mit `Mys.slnx`; fehlt er, mit klarer
+    Meldung fehlschlagen, nicht überspringen). Erwartet in der Liste: alle `*.js` **außer**
+    `sw.js`, alle `*.css`, alle `js/*.js`, `manifest.webmanifest`, alle `icons/*` sowie
+    `offline.html`. HTML-Ansichtsseiten (`*.html` außer `offline.html`) gehören **nicht** hinein —
+    dieser Gegenfall ist ausdrücklich mitzuprüfen. Vergleich über die Einträge der Positivliste,
+    die aus `GET /sw.js` gelesen wird (kein zweiter Dateipfad im Prüffall).
+  - **`PositivlisteHatKeineTotenEintraege`**: jeder Eintrag der Liste lässt sich über den
+    Testclient abrufen (`GET /<pfad>` → `200`); mindestens ein bekannter Eintrag (`app.js`) wird
+    zusätzlich als Positivgegenprobe geprüft, damit der Prüffall nicht durch eine leere Liste
+    besteht. `FASSUNG` ist nicht leer und `CACHE_NAME` wird daraus gebildet (Textprüfung).
+- `AGENTS.md`: unter „Abschluss je Paket" ein Satz: „Wurde eine in `sw.js` gelistete
+  Programmdatei geändert, `FASSUNG` in `src/Mys.Web/wwwroot/sw.js` erhöhen (E-MYS-127); ohne
+  Erhöhung liefert der Browser die alten Dateien aus."
+- `uistructure.md` (UI-12, Pflichtregel E-MYS-127): ergänzen, dass die Vollständigkeit der
+  Positivliste durch einen Prüffall gegen den tatsächlichen Dateibestand abgesichert ist.
+- Keine Änderung an `src/` (außer falls ein Prüffall eine fehlende Listung aufdeckt — dann
+  **melden**, nicht selbst die Liste ändern; die Liste ist Verhalten, E-MYS-101/102).
 
-### Abnahme
+### Nachweise im Bericht
 
-Kurzbericht mit den Gegenproben und der neuen Fassung. Keine Folgeaufträge.
+- `dotnet build Mys.slnx` und `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank.
+- Vor dem Bau: kurz zeigen, dass der neue Prüffall **ohne** die Änderung fehlschlägt, indem du
+  testweise einen erfundenen Eintrag (`karte.js`) in eine **Kopie** der Liste im Prüffall
+  einsetzt oder die Prüffälle zuerst gegen eine absichtlich unvollständige Liste laufen lässt
+  (kleinste Form genügt; keine Änderung an `sw.js` dafür).
+- Ergebnis der Prüffälle nennen (Anzahl gesamt/erfolgreich/fehlgeschlagen/übersprungen).
+- Tabellenzahl unverändert: `grep -l "DROP[[:space:]]*TABLE IF EXISTS" tests/Mys.Tests/*.cs | wc -l`
+  (Stand 46) — neue Tabellen gibt es hier nicht.
+
+### Grenzen
+
+Kein Eingriff in `~/webprojects/rwi` oder `~/webprojects/buergerlobby`. Keine Änderung an
+`src/Mys.Web/wwwroot/sw.js` außer einer unvermeidbaren Korrektur (dann im Bericht begründen).
+Blockierende Frage höchstens eine.
