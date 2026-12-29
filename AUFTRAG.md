@@ -1,88 +1,92 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-09-05
+Kennung: MYS-09-06
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-09i · Weg vom frischen Konto zum Nachbarn: offene Ortsbestätigung ausliefern, kein 500 beim Wohnortwechsel
+## WP-09j · Nachbesserung: Ablagefassung erhöhen, Testbetrieb-Bestätigungslink, ausschaltbares Testprotokoll
 
-Rolle: **Nachbesserung** (Mangel aus Bernds Oberflächentest vom 29.12.2026, E-MYS-131). Der Weg
-„Konto anlegen → Nachbar werden → schreiben“ ist in der Oberfläche versperrt. Drei Ursachen, alle belegt:
+Rolle: **Nachbesserung**. Ein Mangel aus `MYS-09-05` und zwei Lücken aus dem Oberflächentest
+vom 29.12.2026 (Hermes, E-MYS-132):
 
-1. `src/Mys.Web/wwwroot/konto.js` (Zeile ~253) sendet beim Wohnortwechsel `weg: 'ortssuche'`.
-   `konto_bestaetigung.weg` erlaubt per CHECK nur `buergschaft|postkarte|muendlich|email` oder leer
-   (`db/mys-schema.sql` Zeile 179) → der Dienst antwortet **500**
-   (`23514 … violates check constraint "konto_bestaetigung_weg_check"`, `~/mys-demo/app.log`).
-2. Der Knopf „Ortszugehörigkeit bestätigen" (`konto.html` Zeile 87) ist `disabled`, weil
-   `bestaetigungId` **nur** aus der Antwort des Wohnortwechsels gesetzt wird (`konto.js` Zeile 258).
-   Nach einem Neuladen ist die offene Bestätigung unbekannt, obwohl sie in der Datenbank liegt.
-3. Die Registrierung legt nur eine `email_bestaetigung` an (`src/Mys.Data/KontoAblaeufe.cs` Zeile ~122);
-   für den in der Registrierung gewählten Ort entsteht **keine** offene `ortszugehoerigkeit`-Bestätigung.
-   `KontoRegeln.DarfSchreiben` verlangt aber `ortszugehoerigkeit_status = bestaetigt`.
+1. **Mangel aus `MYS-09-05`:** `src/Mys.Web/wwwroot/konto.js` wurde geändert, steht aber in der
+   Positivliste von `src/Mys.Web/wwwroot/sw.js` (Zeile 34); `FASSUNG` blieb trotzdem `'v3'`
+   (`sw.js` Zeile 9). Nach der Regel E-MYS-127 liefert der Browser damit weiterhin die **alte**
+   `konto.js` aus — die Korrektur erreicht den Nutzer nie. (Der Bericht hat `sw.js` als „unverändert“
+   gemeldet, das war der Fehler.)
+2. **Kein E-Mail-Versand** (`KeinVersandNaht`): Nach der Registrierung steht „Wir haben dir eine E-Mail
+   geschickt“ mit Token-Feld, es kommt aber nie ein Token. Für Prüfläufe fehlt ein Schalter, der den
+   Bestätigungslink (Registrierung, Passwort-Reset) sichtbar macht.
+3. **Kein Testprotokoll in mys**: Für die Beweisführung fehlt ein ausschaltbares Anfrageprotokoll wie im
+   RWI (`src/Rwi.Web/Testprotokoll.cs` als Vorbild; dort `UseRwiTestprotokoll`, Schalter
+   `Rwi:Testprotokoll` / `Rwi:TestprotokollPfad`).
 
-### Entscheidungen (Hermes, E-MYS-131)
+### Entscheidungen (Hermes, E-MYS-132)
 
-1. Der Wohnortwechsel ist eine **Selbsterklärung ohne Nachweis**; `weg` bleibt leer (`null`) — kein neuer
-   Wert in der Datenbank, keine Schemaänderung.
-2. Der Dienst prüft den Weg: ein Wert, der weder leer noch einer der vier erlaubten ist, ergibt
-   **400 `eingabe`**. Ein 500 aus einem Datenbank-CHECK ist kein zulässiger Umgang mit Fehleingaben.
-3. `GET /api/mys/v1/konto` liefert **`ortsbestaetigungId`** (offene Ortsbestätigung des Kontos, sonst `null`).
-   Die Konto-Seite ist damit nach jedem Neuladen bedienbar.
-4. Die Registrierung legt zusätzlich eine offene `ortszugehoerigkeit`-Bestätigung für den gewählten Ort an
-   (`weg` leer, gleiche Gültigkeit wie beim Wohnortwechsel). Die Ortswahl im Formular ist die Erklärung;
-   der Knopf bestätigt sie nur.
+- **(0) `FASSUNG` in `src/Mys.Web/wwwroot/sw.js` steigt auf `'v4'`** — wegen der geänderten `konto.js`
+  (Mangel aus MYS-09-05) und der in diesem Paket geänderten `anmelden.js`.
+- **(1) `MeetYourStreet:Testbetrieb`** (Standard `false`; Env `MeetYourStreet__Testbetrieb=true`): nur wenn
+  wahr, enthält die Antwort von `POST /api/mys/v1/konto` (201) zusätzlich `bestaetigungsLink` und die von
+  `POST /api/mys/v1/konto/passwort-reset` (202) zusätzlich `resetLink` — **vollständige Adresse** auf der
+  Heimatadresse: `…/anmelden.html?schritt=bestaetigen&token=<token>` bzw.
+  `…/anmelden.html?schritt=neu&token=<token>`. Fehlt die Heimatadresse (soll nicht vorkommen, A5), entfällt
+  das Feld. Die Oberfläche zeigt im Testbetrieb den Link als anklickbaren Text („Testbetrieb:
+  Bestätigungslink öffnen“) und sonst **nichts** davon. In Produktion (`false`) sind Antworten und
+  Oberfläche unverändert. Aufnahme in `docs/06-betrieb-fuer-fremde.md` (Konfigurationstabelle) und
+  `SECURITY.md`: „nur Entwicklung/Test — in Produktion aus lassen“.
+  **Es gibt keine Seiten `bestaetigen.html`/`passwort-neu.html`** — die Anmeldeseite `anmelden.html` hat die
+  Schritte `formular|bestaetigen|anfordern|neu` (`anmelden.html`, `anmelden.js`). Deshalb liest `anmelden.js`
+  in `init()` **einmal** die Adressparameter `schritt` (nur `bestaetigen` oder `neu` zulässig) und `token`;
+  danach steht der richtige Schritt mit gefülltem Token, der Nutzer drückt nur noch den vorhandenen Knopf.
+  Keine neuen Seiten, keine neuen Feldnamen.
+- **(2) `MeetYourStreet:Testprotokoll`** (Standard `false`) und `MeetYourStreet:TestprotokollPfad`
+  (Standard `mys-testprotokoll.jsonl` neben der Anwendung): Middleware wie im RWI. Zeile je Anfrage:
+  `zeit` (UTC, `yyyy-MM-ddTHH:mm:ss.fffZ`), `art` `"anfrage"`, `methode`, `pfad`, `abfrage` (Query ohne
+  Host), `status`, `dauer_ms`, `antwort_bytes`, `konto` (erste 8 Zeichen der `konto_id` **nur** wenn
+  angemeldet, sonst leer), `vorgang` (Endpunktname, z. B. `SuchenAsync`), `fehler` (ProblemDetails-Code,
+  nur wenn gesetzt). **Keine** Kopfzeilen, **keine** Inhalte, **keine** Passwörter/Token; Datei ohne BOM;
+  Schreibfehler dürfen die Anwendung nie stören (try/catch wie im RWI); Standard aus. Konfigurationstabelle
+  in `docs/06-betrieb-fuer-fremde.md` ergänzen.
 
 ### Ziel (kleinste erlaubte Änderung je Datei)
 
-- `src/Mys.Core/KontoRegeln.cs`: ergänze `public static bool IstWeg(string? weg)` — `true` für `null`/leer
-  und die vier vorhandenen Weg-Konstanten, sonst `false`. Sonst nichts.
-- `src/Mys.Core/KontoAblaeufe.cs`:
-  - `KontoLesenErgebnis` um `Guid? OrtsbestaetigungId` am **Ende** erweitern.
-  - `KontoLesenAsync`: offene Ortsbestätigung des Kontos nachschlagen und mitgeben.
-  - `RegistrierungAbschliessenAsync`: nach der `email_bestaetigung` **eine** weitere Bestätigung anlegen —
-    `zweck = ortszugehoerigkeit`, `ortId = auftrag.OrtId`, `weg = null`, Token und Kennzeichen leer,
-    Gültigkeit wie beim Wohnortwechsel (vorhandene Konstante). Rückgabewert `RegistrierungErgebnis`
-    bleibt unverändert (weiter die E-Mail-Bestätigung).
-- `src/Mys.Data/KontoAblaeufe.cs`: Umsetzung; in `WohnortWechselnAsync` den Weg mit `KontoRegeln.IstWeg`
-  prüfen, unbekannter Weg → `ArgumentException` (der Endpunkt macht daraus 400 `eingabe`).
-- `src/Mys.Data/BestaetigungRepository.cs`: **eine** neue Lesemethode
-  `OffeneFuerKontoUndZweckAsync(Guid kontoId, string zweck, DateTimeOffset jetzt, CancellationToken)` —
-  jüngste unverbrauchte, nicht abgelaufene Bestätigung oder `null`. Bestehende Methoden unverändert.
-- `src/Mys.Web/KontoEndpunkte.cs`: `EigenesKontoAntwort` um `Guid? OrtsbestaetigungId` am Ende erweitern
-  (JSON-Name `ortsbestaetigungId`); `WohnortAsync` prüft `anfrage.Weg` mit `KontoRegeln.IstWeg` und
-  antwortet 400 `eingabe`, Text „Unbekannter Bestaetigungsweg.". Sonst nichts.
-- `src/Mys.Web/wwwroot/konto.js`:
-  - `wohnortWechseln()`: `weg: 'ortssuche'` **entfernen** (Feld weglassen, Komma beachten).
-  - `kontoLaden()`: nach `this.konto = daten;` die offene Bestätigung übernehmen, ohne einen laufenden
-    Wechsel zu überschreiben:
-    `if (!this.bestaetigungId && daten.ortsbestaetigungId) { this.bestaetigungId = daten.ortsbestaetigungId; this.bestaetigungOrtId = daten.ort_id || ''; }`
-  - `ortsbestaetigungBestaetigen()`: nach 204 wie bisher leeren und `kontoLaden()`.
-- `uistructure.md` (Ansicht Konto): ein Halbsatz — die offene Ortsbestätigung kommt aus `GET /konto`
-  (`ortsbestaetigungId`), der Knopf ist damit auch nach einem Neuladen bedienbar.
-- `docs/01-mys-schnittstelle.md`: `GET /konto` um `ortsbestaetigungId` (nullable) ergänzen; bei
-  `POST /konto/wohnort` festhalten, dass `weg` entfällt/leer bleibt und unbekannte Werte 400 ergeben; bei
-  `POST /konto/registrierung` die zusätzlich angelegte offene Ortsbestätigung vermerken.
-- `datastructure.md` (Teil 2, `konto_bestaetigung`, Zeile `weg`): ein Halbsatz — Wohnortwechsel und
-  Registrierung legen die Ortsbestätigung **ohne** Weg an; die vier Nachweiswege bleiben unverändert.
+- `src/Mys.Web/wwwroot/sw.js`: **nur** `var FASSUNG = 'v4';` (Liste unverändert).
+- `src/Mys.Web/Testprotokoll.cs` (neu): Middleware nach dem Vorbild aus dem RWI, aber Schalter
+  `MeetYourStreet:Testprotokoll`/`MeetYourStreet:TestprotokollPfad`; Einbindung als Erweiterung
+  `UseMysTestprotokoll(this WebApplication app, IConfiguration configuration)`.
+- `src/Mys.Web/Einbau.cs`: in `UseMeetYourStreet` die Erweiterung einbinden, **nur** wenn der Schalter wahr
+  ist (`if (configuration[...Testprotokoll] == true)`); `Program.cs` bleibt unverändert, wenn dort schon
+  `UseMeetYourStreet` steht.
+- `src/Mys.Web/KontoEndpunkte.cs`: `RegistrierungAsync` gibt bei `Testbetrieb` statt `Results.Created(...)`
+  dieselbe 201-Antwort **mit** `bestaetigungsLink`; `PasswortResetAnfordernAsync` bei `Testbetrieb` statt
+  `Results.Accepted()` ein 202 mit `resetLink`. Inhalt in Produktion unverändert (kein Feld, kein anderer
+  Statuscode). Heimatadresse aus `IConfiguration`/`Heimatadresse`-Baustein, keinen Ersatzwert erfinden.
+- `src/Mys.Web/wwwroot/anmelden.js`: in `init()` `schritt`/`token` aus `window.location.search` übernehmen
+  (nur die zwei erlaubten Schrittnamen); im Testbetrieb-Zustand den Link aus der Antwort anzeigen.
+- `src/Mys.Web/wwwroot/anmelden.html`: im Schritt `bestaetigen`/`neu` einen Absatz für den Testbetrieb-Link
+  (`x-show` nur wenn vorhanden), Link als `<a :href>` mit Text „Testbetrieb: Bestätigungslink öffnen“.
+- Doku: `uistructure.md` (A1: Testbetrieb-Link und Schritt/Token aus der Adresse — je ein Halbsatz),
+  `docs/01-mys-schnittstelle.md` (`bestaetigungsLink`/`resetLink` als „nur bei Testbetrieb“),
+  `docs/06-betrieb-fuer-fremde.md` (beide Schalter in der Konfigurationstabelle), `SECURITY.md`
+  (Testbetrieb nur Entwicklung/Test).
+- Tests in `tests/Mys.Tests/` (neue Datei `TestbetriebTests.cs` oder Ergänzung in `KontoEndpunkteTests.cs`;
+  Muster `RegistriereUeberEndpunktAsync`, `MitCookie`): 1. ohne Schalter enthält die 201-Antwort **kein**
+  `bestaetigungsLink`; 2. mit Schalter enthält sie einen Link, der `anmelden.html?schritt=bestaetigen&token=`
+  enthält, und der Token daraus bestätigt das Konto (204); 3. Testprotokoll an → genau eine Zeile mit
+  `methode`, `pfad`, `status` und leerem `konto` bei einer Gastanfrage; 4. Testprotokoll aus → keine Datei
+  oder keine neue Zeile. Neue Tabellen entstehen nicht; die Aufräum-Blöcke `DROP … CASCADE` in
+  `tests/Mys.Tests/*.cs` bleiben deshalb unverändert (Zahl mitprüfen).
+- `dotnet build Mys.slnx` und `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank (Container
+  `mys-mys-db-1`, Port 5435; Passwort vorher per `ALTER USER mys PASSWORD …` setzen). Stand vorher:
+  397 gesamt, alle grün; alle Prüffälle grün, Zahl nennen.
+- Gegenprobe in der Testinstanz (erlaubt, wenn nach dem Bau der Bericht noch nicht geschrieben ist):
+  `dotnet build -c Release Mys.slnx`, Einheit `mys-demo` neu starten
+  (`systemctl --user restart mys-demo`), `curl -s http://127.0.0.1:5088/api/mys/v1/meta` →
+  `{"mys":true,"rwi":true}`, `curl -s http://127.0.0.1:5088/sw.js | grep FASSUNG` → `'v4'`.
+  Ein Testkonto auf `@example.org` in `mys_demo` ist dafür erlaubt (keine anderen Daten ändern).
+- Keine Schemaänderung, kein Eingriff in RWI/Bürgerlobby.
 
-### Prüfungen im Bericht
+### Abnahme
 
-- Neue Prüffälle in `tests/Mys.Tests/KontoEndpunkteTests.cs` (Muster dort: `RegistriereUeberEndpunktAsync`,
-  `MeldeAnAsync(geraet:)`, `MitCookie`):
-  1. Registrieren → `GET /konto` liefert `ortsbestaetigungId` ≠ `null` → `POST /konto/ortsbestaetigung` mit
-    dieser Id und der `ort_id` → **204**; danach `GET /konto` → `ortszugehoerigkeit_status = "bestaetigt"`
-     und `ortsbestaetigungId = null`.
-  2. `POST /konto/wohnort` **ohne** `weg` → **200**; die neue `ortsbestaetigungId` ist in `GET /konto`
-     sichtbar, die Bestätigung → **204**.
-  3. Gegenprobe: `POST /konto/wohnort` mit `weg: "ortssuche"` → **400** mit Code `eingabe` (**nicht** 500).
-- `dotnet build Mys.slnx` und `dotnet test --solution Mys.slnx` mit eigener Prüfdatenbank
-  (Container `mys-mys-db-1`, Port 5435, Passwort vorher per `ALTER USER mys PASSWORD …` setzen).
-  Alle Prüffälle grün; Anzahl gesamt/erfolgreich/fehlgeschlagen/übersprungen nennen (Stand vorher: 394).
-- Keine neue Tabelle: `grep -l "DROP[[:space:]]*TABLE IF EXISTS" tests/Mys.Tests/*.cs | wc -l` bleibt 46.
-- `grep -c "ortssuche" src/Mys.Web/wwwroot/konto.js` → 0.
-
-### Grenzen
-
-Kein Eingriff in `~/webprojects/rwi` oder `~/webprojects/buergerlobby`; `db/mys-schema.sql` unverändert;
-keine neue Bibliothek, kein neues NuGet-Paket. Blockierende Frage höchstens eine; fachliche Fragen
-entscheidet Hermes, nicht Bernd.
+Kurzbericht mit Testzahl, `grep -n "FASSUNG =" src/Mys.Web/wwwroot/sw.js` und den Gegenproben.
+Keine Folgeaufträge.
