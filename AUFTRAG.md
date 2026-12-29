@@ -1,8 +1,8 @@
 # Auftrag an Zoo Code
 
 Kennung: MYS-09-09
-Freigabe: BEREIT
-Auto-Weiter: JA
+Freigabe: BLOCKIERT (siehe BERICHT.md, Frage an Bernd)
+Auto-Weiter: NEIN
 
 ## WP-09m · Zwei Befunde aus dem Stufe-1-Durchlauf beheben: Zeitpunkte mit Offset, Hilfegesuch-Antwort
 

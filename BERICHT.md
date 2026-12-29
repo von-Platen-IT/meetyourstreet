@@ -1,7 +1,7 @@
 # Rückmeldung von Zoo Code
 
 Kennung: MYS-09-09
-Status: FERTIG
+Status: BLOCKIERT
 
 ## Auftrag
 
@@ -67,3 +67,28 @@ in `AUFTRAG.md` (Kennung MYS-09-09).
 ### Blockierende Frage
 
 - Keine.
+
+## Hermes · Prüfergebnis und Haltegrund (29.12.2026)
+
+**Prüfung: bestanden.** Kopfzeilen deckungsgleich, keine blockierende Frage; nur die erlaubten Dateien
+geändert (`Zeitpunkt.cs` neu, `TerminRepository.cs`, `TerminwahlRepository.cs`, `HilfeEndpunkte.cs`,
+drei Prüfdateien); `Zeitpunkt.cs` ist die einzige Umrechnungsstelle; `sw.js` unverändert `FASSUNG = 'v4'`,
+Aufräum-Blöcke 46. Selbst nachgefahren: `dotnet build Mys.slnx` 0/0, `dotnet test --solution Mys.slnx`
+**407/407 grün**. Zusätzlich am laufenden Dienst belegt (Release neu gebaut, `mys-demo` neu gestartet,
+`durchlauf0908.py` wiederholt, 52 Aufrufe, kein 500): Terminwahl mit `+01:00` → 200 und `08:00Z`,
+Hilfegesuch → 201 mit echten Zeitpunkten. Einzelheiten in `docs/entscheidungen.md` E-MYS-137.
+
+**Haltegrund (äußere Grenze: Zugangsdaten).** Die Veröffentlichung auf GitHub ist freigegeben, aber auf
+dieser VM nicht ausführbar: `gh` ist nicht installiert (kein `apt`-Paket, kein Snap, nichts in `~/bin`),
+`~/.config/gh/hosts.yml` enthält keinen Token, `~/.git-credentials` und `~/.netrc` fehlen. Ein Git-Push
+ginge per SSH-Schlüssel (`ssh -T git@github.com` → „Hi von-Platen-IT!“), das Umbenennen des archivierten
+Repos und das Anlegen von `von-Platen-IT/meetyourstreet` verlangen aber die GitHub-Schnittstelle.
+
+**Frage an Bernd:** Soll ich veröffentlichen, sobald ein Zugang vorhanden ist — bitte `gh` bereitstellen
+und einmal anmelden (`sudo apt install gh` bzw. die offizielle Archivdatei, danach `gh auth login` als
+`von-Platen-IT`)? Alternativ genügt ein Token in `~/.config/gh/hosts.yml`. Bis dahin bleibt das Projekt
+unveröffentlicht; am Programm ist nichts mehr zu tun.
+
+**Offen für deine Geräteprobe (Stufe 1):** M20 (Person über 60), M25/M26 (Ernstfall Meldung/Moderation),
+M43/M44 (echte Wiederverbindung), M46/M47 (Installation, Netzausfall), M48 (echter Wirt), PWA/TLS im
+Tailnet. Testinstanz: `http://100.84.91.21:5088/` mit dem Stand von MYS-09-09.
