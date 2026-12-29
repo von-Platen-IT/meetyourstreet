@@ -1,6 +1,6 @@
 # MeetYourStreet · uistructure.md
 
-**Fassung:** 0.24 · **Stand:** 29.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
+**Fassung:** 0.25 · **Stand:** 29.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
 
 **Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3, A4, A6, A8, A9, A10 und A11 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
 
@@ -309,6 +309,8 @@ Nach E-MYS-70 beginnt der Zusage-Knopf nach dem Neuladen wieder als „Ich mache
 - **Anmelden:** `POST /api/mys/v1/konto/anmeldung` mit E-Mail, Passwort und optionaler Gerätekennung; Antwort `200` mit Konto-, Sitzungskennung und Gültigkeit; Sitzung als httpOnly-Cookie `mys_sitzung` (E-MYS-06). Fehler `401` wird allgemein gehalten („E-Mail oder Passwort ist falsch, oder das Konto ist gesperrt“).
 - **Abmelden:** `POST /api/mys/v1/konto/abmeldung`; Antwort `204`, Cookie wird gelöscht.
 - **Passwort-Reset anfordern:** `POST /api/mys/v1/konto/passwort-reset` mit E-Mail; Antwort `202` ohne Auskunft, ob die E-Mail zu einem Konto gehört, und ohne Token in der Antwort.
+- **Testbetrieb-Link:** Bei `MeetYourStreet:Testbetrieb=true` zeigt A1 im Schritt `bestaetigen`/`neu` den Link aus `bestaetigungsLink`/`resetLink` als „Testbetrieb: Bestätigungslink öffnen“; sonst nichts.
+- **Schritt und Token aus der Adresse:** `anmelden.js` übernimmt in `init()` die Adressparameter `schritt` (`bestaetigen` oder `neu`) und `token` und öffnet den passenden Schritt mit gefülltem Token.
 - **Passwort-Reset abschließen:** `POST /api/mys/v1/konto/passwort-reset/bestaetigen` mit Token und neuem Passwort; Antwort `204` oder `400` (Token ungültig); danach erneut anmelden.
 - **Ortssuche:** ein Suchfeld; Ziffernfolge (Leerzeichen erlaubt) → `GET /api/mys/v1/orte?land=DE&plz=`, sonst `?land=DE&name=` (E-MYS-53, E-MYS-57, E-MYS-127).
 - **Keine Fachlogik im Browser:** Prüfung von E-Mail, Passwort, Token und Rechten erfolgt im Dienst; der Browser zeigt und schickt nur.

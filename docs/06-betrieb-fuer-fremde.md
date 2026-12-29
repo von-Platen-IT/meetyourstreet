@@ -109,6 +109,9 @@ Betreiber.
 | `MeetYourStreet:RwiAdresse` | `MeetYourStreet__RwiAdresse` | Adresse der RWI-Webschnittstelle. Fehlt sie, startet mys trotzdem; die RWI-Anbindung bleibt dann unerreichbar. |
 | `ConnectionStrings:Mys` | `ConnectionStrings__Mys` | Verbindungszeichenfolge zur eigenen Datenbank. Fehlt sie, bricht der Start ab. |
 | `MeetYourStreet:Pfadbasis` | `MeetYourStreet__Pfadbasis` | optionaler Unterpfad beim Einbau in einen fremden Wirt, z. B. `/verein/mys/`. Ohne Angabe bleibt mys an der Wurzel. |
+| `MeetYourStreet:Testbetrieb` | `MeetYourStreet__Testbetrieb` | nur Entwicklung/Test: liefert `bestaetigungsLink`/`resetLink` in den Antworten; in Produktion aus lassen (Standard `false`). |
+| `MeetYourStreet:Testprotokoll` | `MeetYourStreet__Testprotokoll` | nur Entwicklung/Test: schreibt eine JSON-Zeile je Anfrage; Standard `false`. |
+| `MeetYourStreet:TestprotokollPfad` | `MeetYourStreet__TestprotokollPfad` | Pfad der Protokolldatei; Standard `mys-testprotokoll.jsonl` neben der Anwendung. |
 
 **Ausbaustufe (NFA-02: 200 gleichzeitige Leser):** Für diese Gleichzeitigkeit sind zwei Einstellungen
 **Pflicht** und nach der erwarteten Gleichzeitigkeit zu bemessen:

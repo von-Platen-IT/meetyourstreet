@@ -10,6 +10,7 @@ internal static class ProblemHelfer
 {
     public static IResult Fehler(HttpContext http, int status, string code, string titel, string detail)
     {
+        http.Items["mys.fehler_code"] = code;
         return Results.Problem(
             statusCode: status,
             title: titel,

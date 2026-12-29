@@ -37,24 +37,39 @@ public class KontoEndpunkteTests
 
     private sealed class TestAnwendung : IAsyncDisposable
     {
+        private readonly Dictionary<string, string?> _vorher = new();
+
         public WebApplicationFactory<Program> Factory { get; }
         public TestVersandNaht Naht { get; } = new();
         public HttpClient Client { get; }
 
-        public TestAnwendung(string connectionString)
+        public TestAnwendung(
+            string connectionString,
+            bool testbetrieb = false,
+            bool testprotokoll = false,
+            string? protokollPfad = null)
         {
             // Program.cs liest die Konfiguration vor dem Host-Build; deshalb ueber
             // Umgebungsvariablen (doppelter Unterstrich = Abschnittstrenner).
             Environment.SetEnvironmentVariable("ConnectionStrings__Mys", connectionString);
             Environment.SetEnvironmentVariable("MeetYourStreet__Heimatadresse", "https://example.test");
+            Setze("MeetYourStreet__Testbetrieb", testbetrieb ? "true" : "false");
+            Setze("MeetYourStreet__Testprotokoll", testprotokoll ? "true" : "false");
+            if (protokollPfad is not null)
+            {
+                Setze("MeetYourStreet__TestprotokollPfad", protokollPfad);
+            }
 
             Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             {
                 builder.UseEnvironment("Testing");
                 builder.ConfigureServices(services =>
                 {
-                    services.RemoveAll<IVersandNaht>();
-                    services.AddSingleton<IVersandNaht>(Naht);
+                    if (!testbetrieb)
+                    {
+                        services.RemoveAll<IVersandNaht>();
+                        services.AddSingleton<IVersandNaht>(Naht);
+                    }
                 });
             });
 
@@ -65,10 +80,20 @@ public class KontoEndpunkteTests
             });
         }
 
+        private void Setze(string name, string? wert)
+        {
+            _vorher[name] = Environment.GetEnvironmentVariable(name);
+            Environment.SetEnvironmentVariable(name, wert);
+        }
+
         public async ValueTask DisposeAsync()
         {
             Client.Dispose();
             await Factory.DisposeAsync();
+            foreach (var paar in _vorher)
+            {
+                Environment.SetEnvironmentVariable(paar.Key, paar.Value);
+            }
         }
     }
 
@@ -691,5 +716,109 @@ public class KontoEndpunkteTests
         var json = await wechsel.Content.ReadAsStringAsync();
         using var dokument = JsonDocument.Parse(json);
         Assert.Contains("eingabe", dokument.RootElement.GetProperty("type").GetString() ?? string.Empty);
+    }
+
+    [Fact]
+    public async Task OhneTestbetrieb_EnthaeltRegistrierungKeinenBestaetigungsLink()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString(), testbetrieb: false);
+        var antwort = await app.Client.PostAsJsonAsync($"{Basis}/registrierung",
+            new { email = "anna@example.de", passwort = GueltigesPasswort, anzeigename = "Anna", ortId });
+        Assert.Equal(HttpStatusCode.Created, antwort.StatusCode);
+
+        using var dokument = JsonDocument.Parse(await antwort.Content.ReadAsStringAsync());
+        Assert.False(dokument.RootElement.TryGetProperty("bestaetigungsLink", out _));
+        Assert.True(dokument.RootElement.TryGetProperty("kontoId", out _));
+        Assert.True(dokument.RootElement.TryGetProperty("bestaetigungId", out _));
+    }
+
+    [Fact]
+    public async Task MitTestbetrieb_LinkBestaetigtKonto()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString(), testbetrieb: true);
+        var antwort = await app.Client.PostAsJsonAsync($"{Basis}/registrierung",
+            new { email = "anna@example.de", passwort = GueltigesPasswort, anzeigename = "Anna", ortId });
+        Assert.Equal(HttpStatusCode.Created, antwort.StatusCode);
+
+        using var dokument = JsonDocument.Parse(await antwort.Content.ReadAsStringAsync());
+        var link = dokument.RootElement.GetProperty("bestaetigungsLink").GetString();
+        Assert.NotNull(link);
+        Assert.Contains("anmelden.html?schritt=bestaetigen&token=", link);
+
+        var token = Uri.UnescapeDataString(link!.Split("token=", 2)[1]);
+        var bestaetigung = await app.Client.PostAsJsonAsync($"{Basis}/bestaetigung", new { token });
+        Assert.Equal(HttpStatusCode.NoContent, bestaetigung.StatusCode);
+    }
+
+    [Fact]
+    public async Task TestprotokollAn_SchreibtGenauEineZeileFuerGastanfrage()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+
+        var pfad = Path.Combine(Path.GetTempPath(), $"mys-testprotokoll-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            await using var app = new TestAnwendung(
+                ConnectionString(), testbetrieb: false, testprotokoll: true, protokollPfad: pfad);
+
+            var antwort = await app.Client.GetAsync("/api/mys/v1/meta");
+            Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
+
+            Assert.True(File.Exists(pfad));
+            var zeilen = await File.ReadAllLinesAsync(pfad);
+            var zeile = Assert.Single(zeilen);
+            using var dokument = JsonDocument.Parse(zeile);
+            var root = dokument.RootElement;
+            Assert.Equal("GET", root.GetProperty("methode").GetString());
+            Assert.Equal("/api/mys/v1/meta", root.GetProperty("pfad").GetString());
+            Assert.Equal(200, root.GetProperty("status").GetInt32());
+            Assert.Equal(string.Empty, root.GetProperty("konto").GetString());
+        }
+        finally
+        {
+            if (File.Exists(pfad))
+            {
+                File.Delete(pfad);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task TestprotokollAus_SchreibtKeineDatei()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+
+        var pfad = Path.Combine(Path.GetTempPath(), $"mys-testprotokoll-{Guid.NewGuid():N}.jsonl");
+        try
+        {
+            await using var app = new TestAnwendung(
+                ConnectionString(), testbetrieb: false, testprotokoll: false, protokollPfad: pfad);
+
+            var antwort = await app.Client.GetAsync("/api/mys/v1/meta");
+            Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
+
+            Assert.False(File.Exists(pfad));
+        }
+        finally
+        {
+            if (File.Exists(pfad))
+            {
+                File.Delete(pfad);
+            }
+        }
     }
 }

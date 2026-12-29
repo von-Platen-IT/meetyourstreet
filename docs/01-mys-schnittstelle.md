@@ -1,6 +1,6 @@
 # MeetYourStreet · Schnittstelle von mys
 
-**Fassung:** 0.18 · **Stand:** 27.12.2026 · **Rolle:** Schnittstellen · **Geltungsbereich:** WP-00d, zweiter Durchgang; Einbau-Abschnitt aus WP-07. Kein SQL, keine Änderung am RWI, keine Änderung an `datastructure.md` oder `uistructure.md`.
+**Fassung:** 0.19 · **Stand:** 29.12.2026 · **Rolle:** Schnittstellen · **Geltungsbereich:** WP-00d, zweiter Durchgang; Einbau-Abschnitt aus WP-07. Kein SQL, keine Änderung am RWI, keine Änderung an `datastructure.md` oder `uistructure.md`.
 
 **Quellen:** README §§ 3.2–3.9, 5, 7; VORAB-PLAN.md WP-00d; `uistructure.md` A1–A11 (nur für die Zuordnung der Ansichten); `abbildung-rwi.md` (RWI-Zuordnung). **Was nicht belegt ist, bleibt als Vorschlag markiert.** Die Endpunkte sind teils offen (UI-01); die hier genannten Pfade sind Vorschläge, keine erfundenen Zusagen.
 
@@ -82,6 +82,8 @@ Die Spalten folgen dem Auftrag: Aufrufer, Recht, Eingabe, Erfolg, Wiederholung, 
 | **Ortskatalog: Orte in der Nähe** | `GET /api/mys/v1/orte/{ort_id}/nachbarn` (bestätigt, E-MYS-53, E-MYS-125) | Gast/Nachbar | keine | `ort_id` (UUID) | `200`; `{ nachbarn: [ { ort_id, land, name, entfernung_m, rang, plz, landkreis, region } ] }`, nach `rang`, höchstens 20; `plz`, `landkreis`, `region` wie bei der Ortssuche | wiederholbar | `400`, `404` | öffentlich | keiner |
 
 Die drei Zeilen „Terminwahl: Vorschläge", „Terminwahl: verwerfen" und „Terminwahl: lesen" stammen aus E-MYS-47.
+
+**Nur bei Testbetrieb:** Ist `MeetYourStreet:Testbetrieb=true`, enthält die Antwort von `POST /api/mys/v1/konto/registrierung` (201) zusätzlich `bestaetigungsLink` und die von `POST /api/mys/v1/konto/passwort-reset` (202) zusätzlich `resetLink` (vollständige Adresse auf der Heimatadresse); in Produktion fehlen beide Felder.
 
 **Gegenrichtung mitgedacht:** Anlegen, Bearbeiten, Löschen/Widerrufen, Antworten, Zusagen, Beitreten/Austreten, Kontakt anfragen/annehmen/ablehnen, Melden, Blockieren, Terminwahl, Veröffentlichen sowie Konto anlegen, E-Mail bestätigen, Passwort zurücksetzen, Ort bestätigen, Anmelden/Abmelden/angemeldet bleiben, Initiative gründen, Initiative lesen, Termin anlegen/bearbeiten/absagen, Ergebnis veröffentlichen/Initiative abschließen und Stichwortsuche sind je mit Aufrufer, Recht, Eingabe, Erfolg, Wiederholung, Fehler, Sichtbarkeit und Hinweisbereich beschrieben. Sitzungs- und Zugangsvorgänge setzen `Changed` nur, wo README einen Hinweisbereich vorsieht; hier keiner.
 

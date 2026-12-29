@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json.Serialization;
 using ItKuemmerer.MeetYourStreet.Core;
 using ItKuemmerer.MeetYourStreet.Data;
@@ -5,6 +6,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
 
@@ -27,6 +29,35 @@ public sealed record AnzeigenameAnfrage(string? Anzeigename);
 public sealed record OrtsbestaetigungAnfrage(Guid BestaetigungId, Guid OrtId);
 
 public sealed record RegistrierungAntwort(Guid KontoId, Guid BestaetigungId);
+
+public sealed record RegistrierungAntwortMitLink(Guid KontoId, Guid BestaetigungId, string BestaetigungsLink);
+
+public sealed record PasswortResetAntwort(string ResetLink);
+
+/// <summary>
+/// Versandnaht nur fuer den Testbetrieb: merkt sich den zuletzt erzeugten Klartext-Token
+/// je Zweck, damit der Endpunkt den Testlink bilden kann. In Produktion nicht registriert.
+/// </summary>
+public sealed class TestbetriebVersandNaht : IVersandNaht
+{
+    private readonly ConcurrentDictionary<string, string> _letzteToken = new();
+
+    public Task SendeAsync(VersandAuftrag auftrag, CancellationToken cancellationToken = default)
+    {
+        _letzteToken[auftrag.Zweck] = auftrag.Token;
+        return Task.CompletedTask;
+    }
+
+    public void Leeren(string zweck)
+    {
+        _letzteToken.TryRemove(zweck, out _);
+    }
+
+    public string? LetzterToken(string zweck)
+    {
+        return _letzteToken.TryGetValue(zweck, out var token) ? token : null;
+    }
+}
 
 public sealed record AnmeldungAntwort(Guid KontoId, Guid SitzungId, DateTimeOffset GueltigBis);
 
@@ -100,6 +131,8 @@ public static class KontoEndpunkte
         RegistrierungAnfrage anfrage,
         IKontoAblaeufe ablaeufe,
         KontoRepository konten,
+        IConfiguration configuration,
+        IVersandNaht versand,
         HttpContext http,
         CancellationToken cancellationToken)
     {
@@ -136,9 +169,26 @@ public static class KontoEndpunkte
                     "Fuer diese E-Mail besteht bereits ein Konto.");
             }
 
+            var testbetrieb = configuration.GetValue<bool>("MeetYourStreet:Testbetrieb");
+            var testNaht = testbetrieb ? versand as TestbetriebVersandNaht : null;
+            testNaht?.Leeren(KontoRegeln.ZweckEmailBestaetigung);
+
             var ergebnis = await ablaeufe.RegistrierungAbschliessenAsync(
                 new RegistrierungAuftrag(anfrage.Email, anfrage.Passwort, anfrage.Anzeigename, anfrage.OrtId),
                 cancellationToken);
+
+            if (testNaht is not null
+                && testNaht.LetzterToken(KontoRegeln.ZweckEmailBestaetigung) is string token
+                && !string.IsNullOrEmpty(token))
+            {
+                var link = BaueTestLink(configuration, "bestaetigen", token);
+                if (link is not null)
+                {
+                    return Results.Json(
+                        new RegistrierungAntwortMitLink(ergebnis.KontoId, ergebnis.BestaetigungId, link),
+                        statusCode: StatusCodes.Status201Created);
+                }
+            }
 
             return Results.Json(
                 new RegistrierungAntwort(ergebnis.KontoId, ergebnis.BestaetigungId),
@@ -322,6 +372,8 @@ public static class KontoEndpunkte
         PasswortResetAnfrage anfrage,
         IKontoAblaeufe ablaeufe,
         KontoRepository konten,
+        IConfiguration configuration,
+        IVersandNaht versand,
         HttpContext http,
         CancellationToken cancellationToken)
     {
@@ -342,10 +394,27 @@ public static class KontoEndpunkte
                     "Die E-Mail-Adresse ist ungueltig.");
             }
 
+            var testbetrieb = configuration.GetValue<bool>("MeetYourStreet:Testbetrieb");
+            var testNaht = testbetrieb ? versand as TestbetriebVersandNaht : null;
+            testNaht?.Leeren(KontoRegeln.ZweckPasswortReset);
+
             var konto = await konten.LadenNachEmailNormalisiertAsync(normalisiert);
             if (konto is not null && KontoRegeln.DarfAnmelden(konto.Zustand))
             {
                 await ablaeufe.PasswortResetAnfordernAsync(konto.KontoId, cancellationToken);
+            }
+
+            if (testNaht is not null
+                && testNaht.LetzterToken(KontoRegeln.ZweckPasswortReset) is string token
+                && !string.IsNullOrEmpty(token))
+            {
+                var link = BaueTestLink(configuration, "neu", token);
+                if (link is not null)
+                {
+                    return Results.Json(
+                        new PasswortResetAntwort(link),
+                        statusCode: StatusCodes.Status202Accepted);
+                }
             }
 
             // Keine Auskunft, ob die E-Mail zu einem Konto gehoert; kein Token in der Antwort.
@@ -488,6 +557,28 @@ public static class KontoEndpunkte
 
     private static SitzungKontext SitzungKontextAus(HttpContext http) =>
         (SitzungKontext)http.Items[SitzungFilter.ItemSchluessel]!;
+
+    private static string? BaueTestLink(IConfiguration configuration, string schritt, string token)
+    {
+        var heimat = configuration["MeetYourStreet:Heimatadresse"];
+        if (string.IsNullOrWhiteSpace(heimat))
+        {
+            return null;
+        }
+
+        Uri uri;
+        try
+        {
+            uri = Heimatadresse.Pruefe(heimat);
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+
+        var basis = uri.ToString().TrimEnd('/');
+        return $"{basis}/anmelden.html?schritt={schritt}&token={Uri.EscapeDataString(token)}";
+    }
 
     private static async Task<IResult> FuehreAus(HttpContext http, Func<Task<IResult>> aktion)
     {

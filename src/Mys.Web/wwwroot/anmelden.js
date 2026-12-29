@@ -91,6 +91,7 @@
         anzeigename: '',
         angemeldetBleiben: false,
         token: '',
+        testLink: '',
         neuesPasswort: '',
         suchWert: '',
         suchErgebnis: [],
@@ -101,6 +102,26 @@
           this.dunkel = Mys.leseThema() === 'dark';
           Mys.setzeThema(this.dunkel ? 'dark' : 'light');
           this.ort = Mys.leseOrt();
+          try {
+            var parameter = new URLSearchParams(window.location.search);
+            var schritt = parameter.get('schritt');
+            var token = parameter.get('token');
+            if (schritt === 'bestaetigen') {
+              this.weg = 'registrierung';
+              this.schritt = 'bestaetigen';
+              if (token) {
+                this.token = token;
+              }
+            } else if (schritt === 'neu') {
+              this.weg = 'passwort';
+              this.schritt = 'neu';
+              if (token) {
+                this.token = token;
+              }
+            }
+          } catch (e) {
+            /* Adressparameter nicht lesbar */
+          }
           await this.metaLaden();
           await this.kontoLaden();
         },
@@ -147,6 +168,7 @@
         wegWaehlen(weg) {
           this.weg = weg;
           this.schritt = weg === 'passwort' ? 'anfordern' : 'formular';
+          this.testLink = '';
           this.meldung = '';
           this.fehlerText = '';
           this.fehlerCode = '';
@@ -259,6 +281,15 @@
             if (antwort.status === 201) {
               this.passwort = '';
               this.schritt = 'bestaetigen';
+              this.testLink = '';
+              try {
+                var daten = await antwort.json();
+                if (daten && typeof daten.bestaetigungsLink === 'string') {
+                  this.testLink = daten.bestaetigungsLink;
+                }
+              } catch (e) {
+                /* Kein Testbetrieb-Link */
+              }
               this.erfolgSetzen('Wir haben dir eine E-Mail geschickt.');
               return;
             }
@@ -292,6 +323,7 @@
             });
             if (antwort.status === 204) {
               this.token = '';
+              this.testLink = '';
               this.weg = 'anmelden';
               this.schritt = 'formular';
               this.erfolgSetzen('Deine E-Mail ist bestätigt. Du kannst dich jetzt anmelden.');
@@ -323,6 +355,15 @@
             });
             if (antwort.status === 202) {
               this.schritt = 'neu';
+              this.testLink = '';
+              try {
+                var daten = await antwort.json();
+                if (daten && typeof daten.resetLink === 'string') {
+                  this.testLink = daten.resetLink;
+                }
+              } catch (e) {
+                /* Kein Testbetrieb-Link */
+              }
               this.erfolgSetzen('Wenn die E-Mail zu einem Konto gehört, haben wir dir einen Link geschickt.');
               return;
             }
@@ -355,6 +396,7 @@
             });
             if (antwort.status === 204) {
               this.token = '';
+              this.testLink = '';
               this.neuesPasswort = '';
               this.weg = 'anmelden';
               this.schritt = 'formular';

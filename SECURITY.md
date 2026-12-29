@@ -24,3 +24,9 @@ wird und was du erwarten kannst (README § 3.7 O6).
 
 Im Quelltext und in den Konfigurationsbeispielen stehen keine Zugangsdaten und keine echten
 Betreiberangaben. Die Datei `.env.example` enthält nur leere Platzhalter.
+
+## Testbetrieb und Testprotokoll
+
+`MeetYourStreet:Testbetrieb` und `MeetYourStreet:Testprotokoll` sind **nur für Entwicklung und Test**
+gedacht — in Produktion aus lassen. Der Testbetrieb gibt Bestätigungs- und Reset-Links in der Antwort
+aus; das Testprotokoll schreibt Anfragezeilen ohne Kopfzeilen, Inhalte oder Token.

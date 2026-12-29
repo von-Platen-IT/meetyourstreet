@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace ItKuemmerer.MeetYourStreet.Web;
 
@@ -22,6 +23,11 @@ public static class Einbau
     {
         Heimatadresse.Pruefe(configuration["MeetYourStreet:Heimatadresse"]);
         services.AddMysData(configuration);
+        if (configuration.GetValue<bool>("MeetYourStreet:Testbetrieb"))
+        {
+            services.RemoveAll<IVersandNaht>();
+            services.AddSingleton<IVersandNaht, TestbetriebVersandNaht>();
+        }
         services.AddMysWeb(configuration);
         return services;
     }
@@ -51,6 +57,11 @@ public static class Einbau
 
                 await next();
             });
+        }
+
+        if (app.Configuration.GetValue<bool>("MeetYourStreet:Testprotokoll"))
+        {
+            app.UseMysTestprotokoll(app.Configuration);
         }
 
         WeiterleitungAuslieferung.Einhaengen(app, pfadbasis);

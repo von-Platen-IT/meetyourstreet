@@ -164,6 +164,9 @@
 
           <div x-show="schritt === 'bestaetigen'">
             <p class="mb-2">Wir haben dir eine E-Mail geschickt.</p>
+            <p class="mb-2" x-show="testLink">
+              <a :href="testLink" target="_blank" rel="noopener">Testbetrieb: Bestätigungslink öffnen</a>
+            </p>
             <form @submit.prevent="bestaetigen()">
               <div class="mb-2">
                 <label class="form-label" for="bestaetigung-token">Bestätigungs-Token</label>
@@ -192,6 +195,9 @@
           </div>
 
           <div x-show="schritt === 'neu'">
+            <p class="mb-2" x-show="testLink">
+              <a :href="testLink" target="_blank" rel="noopener">Testbetrieb: Bestätigungslink öffnen</a>
+            </p>
             <form @submit.prevent="passwortSpeichern()">
               <div class="mb-2">
                 <label class="form-label" for="passwort-token">Token aus der E-Mail</label>
