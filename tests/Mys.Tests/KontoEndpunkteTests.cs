@@ -609,4 +609,87 @@ public class KontoEndpunkteTests
             new { Id = fremdeSitzung });
         Assert.Equal(1, fremdOffen);
     }
+
+    [Fact]
+    public async Task RegistrierungLiefertOffeneOrtsbestaetigungUndBestaetigungSetztStatus()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        await RegistriereUeberEndpunktAsync(app, ortId);
+        var cookie = await MeldeAnAsync(app);
+
+        var kontoAntwort = await app.Client.SendAsync(MitCookie(HttpMethod.Get, Basis, cookie));
+        Assert.Equal(HttpStatusCode.OK, kontoAntwort.StatusCode);
+        using var kontoDokument = JsonDocument.Parse(await kontoAntwort.Content.ReadAsStringAsync());
+        var root = kontoDokument.RootElement;
+        Assert.Equal(JsonValueKind.String, root.GetProperty("ortsbestaetigungId").ValueKind);
+        var bestaetigungId = root.GetProperty("ortsbestaetigungId").GetGuid();
+        Assert.Equal(ortId, root.GetProperty("ort_id").GetGuid());
+
+        var bestaetigung = await app.Client.SendAsync(MitCookie(HttpMethod.Post, $"{Basis}/ortsbestaetigung", cookie,
+            new { bestaetigungId, ortId }));
+        Assert.Equal(HttpStatusCode.NoContent, bestaetigung.StatusCode);
+
+        var danach = await app.Client.SendAsync(MitCookie(HttpMethod.Get, Basis, cookie));
+        Assert.Equal(HttpStatusCode.OK, danach.StatusCode);
+        using var danachDokument = JsonDocument.Parse(await danach.Content.ReadAsStringAsync());
+        var danachRoot = danachDokument.RootElement;
+        Assert.Equal(KontoRegeln.OrtszugehoerigkeitBestaetigt, danachRoot.GetProperty("ortszugehoerigkeit_status").GetString());
+        Assert.Equal(JsonValueKind.Null, danachRoot.GetProperty("ortsbestaetigungId").ValueKind);
+    }
+
+    [Fact]
+    public async Task WohnortwechselOhneWegLiefert200UndOffeneOrtsbestaetigung()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortA = await OrtAnlegenAsync("2813786", "Wassenberg");
+        var ortB = await OrtAnlegenAsync("2867542", "Heinsberg");
+
+        await using var app = new TestAnwendung(ConnectionString());
+        await RegistriereUeberEndpunktAsync(app, ortA);
+        var cookie = await MeldeAnAsync(app);
+
+        var wechsel = await app.Client.SendAsync(MitCookie(HttpMethod.Post, $"{Basis}/wohnort", cookie,
+            new { neueOrtId = ortB }));
+        Assert.Equal(HttpStatusCode.OK, wechsel.StatusCode);
+
+        var kontoAntwort = await app.Client.SendAsync(MitCookie(HttpMethod.Get, Basis, cookie));
+        Assert.Equal(HttpStatusCode.OK, kontoAntwort.StatusCode);
+        using var kontoDokument = JsonDocument.Parse(await kontoAntwort.Content.ReadAsStringAsync());
+        var root = kontoDokument.RootElement;
+        Assert.Equal(JsonValueKind.String, root.GetProperty("ortsbestaetigungId").ValueKind);
+        var bestaetigungId = root.GetProperty("ortsbestaetigungId").GetGuid();
+        Assert.Equal(ortB, root.GetProperty("ort_id").GetGuid());
+
+        var bestaetigung = await app.Client.SendAsync(MitCookie(HttpMethod.Post, $"{Basis}/ortsbestaetigung", cookie,
+            new { bestaetigungId, ortId = ortB }));
+        Assert.Equal(HttpStatusCode.NoContent, bestaetigung.StatusCode);
+    }
+
+    [Fact]
+    public async Task WohnortwechselMitUnbekanntemWegLiefert400Eingabe()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortA = await OrtAnlegenAsync("2813786", "Wassenberg");
+        var ortB = await OrtAnlegenAsync("2867542", "Heinsberg");
+
+        await using var app = new TestAnwendung(ConnectionString());
+        await RegistriereUeberEndpunktAsync(app, ortA);
+        var cookie = await MeldeAnAsync(app);
+
+        var wechsel = await app.Client.SendAsync(MitCookie(HttpMethod.Post, $"{Basis}/wohnort", cookie,
+            new { neueOrtId = ortB, weg = "ortssuche" }));
+        Assert.Equal(HttpStatusCode.BadRequest, wechsel.StatusCode);
+        var json = await wechsel.Content.ReadAsStringAsync();
+        using var dokument = JsonDocument.Parse(json);
+        Assert.Contains("eingabe", dokument.RootElement.GetProperty("type").GetString() ?? string.Empty);
+    }
 }
