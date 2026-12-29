@@ -2,9 +2,11 @@
    (E-MYS-101, E-MYS-102, WP-06d).
    Speichert nur die Positivliste eigener Programmdateien und offline.html.
    Keine HTML-Ansichtsseiten, keine /api-Antworten, keine SignalR-Aushandlung,
-   keine Anmeldeantworten, keine fremden Quellen. */
+   keine Anmeldeantworten, keine fremden Quellen.
+   Regel (E-MYS-127): Bei jeder Aenderung an einer gelisteten Programmdatei
+   FASSUNG erhoehen; sonst liefert der Browser die alten Dateien aus. */
 
-var FASSUNG = 'v1';
+var FASSUNG = 'v2';
 var SPEICHER_PRAEFIX = 'mys-app-';
 var CACHE_NAME = SPEICHER_PRAEFIX + FASSUNG;
 

@@ -170,7 +170,6 @@
         sucheTreffer: [],
         sucheFehlerText: '',
         sucheFehlerCode: '',
-        suchArt: 'name',
         suchWert: '',
         suchErgebnis: [],
         suchFehler: '',
@@ -493,8 +492,8 @@
           }
           var parameter = new URLSearchParams();
           parameter.set('land', 'DE');
-          if (this.suchArt === 'plz') {
-            parameter.set('plz', wert);
+          if (/^[0-9 ]+$/.test(wert)) {
+            parameter.set('plz', wert.replace(/ /g, ''));
           } else {
             parameter.set('name', wert);
           }

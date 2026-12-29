@@ -66,19 +66,12 @@
         <div class="card-body">
           <h2 class="h5">Ort wählen</h2>
           <form class="row g-2 align-items-end" @submit.prevent="ortSuchen()">
-            <div class="col-12 col-sm-4">
-              <label class="form-label" for="suchart">Suche nach</label>
-              <select id="suchart" class="form-select" x-model="suchArt">
-                <option value="name">Ortsname</option>
-                <option value="plz">Postleitzahl</option>
-              </select>
-            </div>
-            <div class="col-12 col-sm-5">
+            <div class="col-12 col-sm-8">
               <label class="form-label" for="suchwert">Ort</label>
               <input id="suchwert" type="text" class="form-control" x-model="suchWert"
-                     autocomplete="off" placeholder="z. B. Ortsname oder PLZ">
+                     autocomplete="off" placeholder="z. B. 41849 oder Wassenberg">
             </div>
-            <div class="col-12 col-sm-3">
+            <div class="col-12 col-sm-4">
               <button type="submit" class="btn btn-primary w-100">Suchen</button>
             </div>
           </form>

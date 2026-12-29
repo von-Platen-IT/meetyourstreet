@@ -135,19 +135,13 @@
               <div class="mb-2">
                 <label class="form-label" for="registrierung-ort">Ort</label>
                 <div class="row g-2 align-items-end">
-                  <div class="col-12 col-sm-4">
-                    <label class="form-label" for="registrierung-suchart">Suche nach</label>
-                    <select id="registrierung-suchart" class="form-select" x-model="suchArt" :disabled="laeuft">
-                      <option value="name">Ortsname</option>
-                      <option value="plz">Postleitzahl</option>
-                    </select>
-                  </div>
-                  <div class="col-12 col-sm-5">
+                  <div class="col-12 col-sm-8">
                     <label class="form-label" for="registrierung-suchwert">Ort suchen</label>
                     <input id="registrierung-suchwert" type="text" class="form-control" autocomplete="off"
+                           placeholder="z. B. 41849 oder Wassenberg"
                            x-model="suchWert" :disabled="laeuft">
                   </div>
-                  <div class="col-12 col-sm-3">
+                  <div class="col-12 col-sm-4">
                     <button type="button" class="btn btn-outline-primary w-100"
                             :disabled="laeuft" @click="ortSuchen()">Suchen</button>
                   </div>

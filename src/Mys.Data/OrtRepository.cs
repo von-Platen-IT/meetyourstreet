@@ -41,14 +41,14 @@ public sealed class OrtRepository
         var rows = await connection.QueryAsync<OrtSuchEintrag>(
             """
             SELECT o.ort_id, o.land, o.name,
-                   NULLIF(TRIM(o.admin2_name), '') AS landkreis,
+                   COALESCE(NULLIF(TRIM(o.admin3_name), ''), NULLIF(TRIM(o.admin2_name), '')) AS landkreis,
                    NULLIF(TRIM(o.admin1_name), '') AS region,
                    COALESCE(array_agg(p.plz ORDER BY p.plz) FILTER (WHERE p.plz IS NOT NULL), '{}') AS plz
             FROM ort o
             LEFT JOIN ort_plz p ON p.ort_id = o.ort_id
             WHERE o.land = @Land AND o.name_normalisiert = @NameNormalisiert
               AND o.feature_class = 'P'
-            GROUP BY o.ort_id, o.land, o.name, o.admin2_name, o.admin1_name
+            GROUP BY o.ort_id, o.land, o.name, o.admin3_name, o.admin2_name, o.admin1_name
             ORDER BY o.name, o.ort_id;
             """, new { Land = land, NameNormalisiert = nameNormalisiert });
         return rows.AsList();
@@ -60,14 +60,14 @@ public sealed class OrtRepository
         var rows = await connection.QueryAsync<OrtSuchEintrag>(
             """
             SELECT o.ort_id, o.land, o.name,
-                   NULLIF(TRIM(o.admin2_name), '') AS landkreis,
+                   COALESCE(NULLIF(TRIM(o.admin3_name), ''), NULLIF(TRIM(o.admin2_name), '')) AS landkreis,
                    NULLIF(TRIM(o.admin1_name), '') AS region,
                    COALESCE(array_agg(p2.plz ORDER BY p2.plz) FILTER (WHERE p2.plz IS NOT NULL), '{}') AS plz
             FROM ort o
             JOIN ort_plz p ON p.ort_id = o.ort_id
             LEFT JOIN ort_plz p2 ON p2.ort_id = o.ort_id
             WHERE p.land = @Land AND p.plz = @Plz
-            GROUP BY o.ort_id, o.land, o.name, o.admin2_name, o.admin1_name
+            GROUP BY o.ort_id, o.land, o.name, o.admin3_name, o.admin2_name, o.admin1_name
             ORDER BY o.name, o.ort_id;
             """, new { Land = land, Plz = plz });
         return rows.AsList();
@@ -84,14 +84,14 @@ public sealed class OrtRepository
         var rows = await connection.QueryAsync<OrtNachbarEintrag>(
             """
             SELECT n.nachbar_ort_id AS ort_id, o.land, o.name, n.entfernung_m, n.rang,
-                   NULLIF(TRIM(o.admin2_name), '') AS landkreis,
+                   COALESCE(NULLIF(TRIM(o.admin3_name), ''), NULLIF(TRIM(o.admin2_name), '')) AS landkreis,
                    NULLIF(TRIM(o.admin1_name), '') AS region,
                    COALESCE(array_agg(p.plz ORDER BY p.plz) FILTER (WHERE p.plz IS NOT NULL), '{}') AS plz
             FROM ort_nachbar n
             JOIN ort o ON o.ort_id = n.nachbar_ort_id
             LEFT JOIN ort_plz p ON p.ort_id = o.ort_id
             WHERE n.ort_id = @OrtId
-            GROUP BY n.nachbar_ort_id, o.land, o.name, n.entfernung_m, n.rang, o.admin2_name, o.admin1_name
+            GROUP BY n.nachbar_ort_id, o.land, o.name, n.entfernung_m, n.rang, o.admin3_name, o.admin2_name, o.admin1_name
             ORDER BY n.rang
             LIMIT @Limit;
             """, new { OrtId = ortId, Limit = limit });

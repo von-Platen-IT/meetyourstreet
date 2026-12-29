@@ -127,7 +127,7 @@ public class OrteEndpunktTests
 
     private static async Task<Guid> OrtAnlegenMitAsync(
         string geonamesId, string name, string land, string featureClass, string featureCode,
-        string? admin1Name, string? admin2Name)
+        string? admin1Name, string? admin2Name, string? admin3Name = null)
     {
         var repository = new OrtRepository(Db());
         return await repository.AnlegenAsync(new OrtEintrag
@@ -140,6 +140,7 @@ public class OrteEndpunktTests
             FeatureCode = featureCode,
             Admin1Name = admin1Name,
             Admin2Name = admin2Name,
+            Admin3Name = admin3Name,
             AnkerLat = 51.09,
             AnkerLon = 6.15,
             RasterZelle = Rasterzelle.Berechne(51.09, 6.15),
@@ -301,8 +302,9 @@ public class OrteEndpunktTests
         await SchemaAnwendenAsync(connection);
 
         // (a) Siedlung Wassenberg im Kreis Heinsberg, Nordrhein-Westfalen.
+        // Im deutschen GeoNames ist der Kreis admin3_name, admin2_name ist der Regierungsbezirk.
         var siedlungId = await OrtAnlegenMitAsync(
-            "2813786", "Wassenberg", "DE", "P", "PPL", "Nordrhein-Westfalen", "Kreis Heinsberg");
+            "2813786", "Wassenberg", "DE", "P", "PPL", "Nordrhein-Westfalen", "Regierungsbezirk Köln", "Kreis Heinsberg");
         await PlzAnlegenAsync(siedlungId, "41849");
 
         // (b) Verwaltungsgebiet und sonstiges Objekt mit gleichem Namen.
@@ -351,6 +353,20 @@ public class OrteEndpunktTests
         Assert.Equal("41849", plzOrte[0].GetProperty("plz")[0].GetString());
         Assert.Equal("Kreis Heinsberg", plzOrte[0].GetProperty("landkreis").GetString());
         Assert.Equal("Nordrhein-Westfalen", plzOrte[0].GetProperty("region").GetString());
+
+        // (e) Nachbarorte liefern dasselbe Feld: admin3 vor admin2, sonst admin2.
+        await NachbarAnlegenAsync(neustadtA, siedlungId, 1000, 1);
+        await NachbarAnlegenAsync(siedlungId, neustadtA, 1000, 1);
+        var nachbarnVonNeustadt = await GetAsync(app, $"{Basis}/orte/{neustadtA}/nachbarn");
+        var nachbarListe = nachbarnVonNeustadt.GetProperty("nachbarn").EnumerateArray().ToList();
+        Assert.Single(nachbarListe);
+        Assert.Equal("Kreis Heinsberg", nachbarListe[0].GetProperty("landkreis").GetString());
+        Assert.Equal("Nordrhein-Westfalen", nachbarListe[0].GetProperty("region").GetString());
+        var nachbarnVonWassenberg = await GetAsync(app, $"{Basis}/orte/{siedlungId}/nachbarn");
+        var nachbarListe2 = nachbarnVonWassenberg.GetProperty("nachbarn").EnumerateArray().ToList();
+        Assert.Single(nachbarListe2);
+        Assert.Equal("Kreisfreie Stadt Neustadt", nachbarListe2[0].GetProperty("landkreis").GetString());
+        Assert.Equal("Rheinland-Pfalz", nachbarListe2[0].GetProperty("region").GetString());
     }
 
     [Fact]
