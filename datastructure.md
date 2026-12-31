@@ -1,6 +1,6 @@
 # MeetYourStreet · datastructure.md
 
-**Fassung:** 0.8 · **Stand:** 21.12.2026 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
+**Fassung:** 0.9 · **Stand:** 31.12.2026 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
 
 **Geltungsbereich:** WP-00b, Teil 1 (Ortskatalog und geografische Zuordnung) und Teil 2 (Konten, Anmeldung, Sitzungen und Ortszuordnung). Weitere Teile (Aushänge, Gespräche und Initiativen) folgen in eigenen Durchgängen. Kein SQL, keine Migration, keine Programmierung.
 
@@ -38,6 +38,7 @@
 | `konto_rolle` | Zuordnung Konto ↔ Rolle mit Gültigkeit | Rechte und Rollen |
 | `konto_extern` | externe Kennung für die Einbindung in fremde Benutzerverwaltungen | Vorbereitung Fremdeinbau |
 | `weiterleitung` | Umzugslauf: alte Ortsadresse → neue Adresse und neue RWI-Kennung | Adresswechsel einer Instanz (README § 5.6, E22, ZM9) |
+| `konto_voreinstellung` | Konto-Voreinstellungen für neue Beiträge (Art, Ort, Empfängerkreis, übliche Uhrzeit) | Stufe 2, E-MYS-144/146 |
 
 Keine Tabelle für SignalR-Verbindungen oder Gerätebenachrichtigungen. Keine separate Verwaltungshierarchie-Tabelle: die Hierarchie steht als Codes/Names in `ort`. Keine Tabelle für private Nachrichten in diesem Durchgang.
 
@@ -991,3 +992,26 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 **Wahrheit und Rechte:** mys behält die Wahrheit über Inhalte und Rechte; der RWI führt nur Verweise und Verhältnisse. **Private Verhältnisse** (Gruppen, Gespräche, Moderation) werden **nicht** exportiert (P1, ZM4, E30).
 
 **Widerruf:** Löschen eines Beitrags trägt ihn aus allen Verhältnissen aus (Zielbild; Nachhol-Liste bei RWI-Ausfall). Die bestehenden Aussagen zu E1/E2 (zwei Ablagen), zum RWI-Ausfall (§ 32) und zu E30 (keine personenbezogene Kennung im RWI) bleiben unverändert gültig.
+
+## 53. Tabelle `konto_voreinstellung` (Stufe 2, E-MYS-144/146)
+
+**Zweck:** persönliche Voreinstellungen eines Kontos für **neue** Beiträge (Art, Ort, Empfängerkreis, übliche Uhrzeit). **Primärschlüssel:** `konto_id`. **Eindeutig:** eine Zeile je Konto.
+
+| Spalte | Fachlicher Typ | Schlüssel / Null | Bedeutung | Regel |
+|---|---|---|---|---|
+| `konto_id` | UUIDv7 | Primärschlüssel, nicht leer | Konto der Voreinstellungen | Fremdverweis auf `konto`; **eine Zeile je Konto** |
+| `art` | Text | nicht leer, Standard `nicht_bestimmt` | Vorauswahl der Art neuer Beiträge | weiche Liste wie `beitrag.art` (E11, E-MYS-139); der Dienst prüft keine feste Liste |
+| `ort_id` | UUIDv7 | leer erlaubt | Vorauswahl des Ortes | Fremdverweis auf `ort`; leer = Heimatort des Kontos (`konto.ort_id`) |
+| `empfaengerkreis` | Text | nicht leer, Standard `nachbarschaft` | Sichtbarkeitskreis neuer Beiträge | nur `heimatort` (nur eigener Ort) oder `nachbarschaft` (Heimatort und Nachbarorte) |
+| `zeit_von` | Tageszeit | leer erlaubt; nur zusammen mit `zeit_bis` | übliche Uhrzeit ab | **Vorschlag**, nie Pflicht; leer = keine Vorbelegung |
+| `zeit_bis` | Tageszeit | leer erlaubt; nur zusammen mit `zeit_von` | übliche Uhrzeit bis | `zeit_bis` ≥ `zeit_von`; über Mitternacht laufende Fenster sind **nicht** zulässig (dann leer lassen) |
+| `erstellt_am` | Zeitpunkt | nicht leer | Anlage | UTC |
+| `zuletzt_geaendert_am` | Zeitpunkt | nicht leer | letzte Änderung | UTC; für Abgleich |
+
+**Schlüssel und Eindeutigkeit:** `konto_id` ist Primärschlüssel; mehr als eine Zeile je Konto ist ausgeschlossen. **Rechte:** nur das eigene Konto liest und ändert; es gibt **keinen** Kontoparameter im Pfad. **Löschfolge:** Bei Kontolöschung wird die Zeile mit dem Konto gelöscht (keine Reste, keine personenbezogenen Angaben in anderen Tabellen). **Abgrenzung:** private Empfängerkreise und Gespräche gehören zu A8/`gespraech`, nicht hierher; die Zeit eines Beitrags bleibt `beitrag.zeitpunkt_am`.
+
+## 54. Abnahme und Gegenprobe (Stufe 2)
+
+- **Vorgaben ohne Zeile:** Fehlt eine Zeile, liefert der Dienst die Vorgaben (`art = nicht_bestimmt`, `ort_id` = Heimatort des Kontos, `empfaengerkreis = nachbarschaft`, Zeiten leer) — kein `404`.
+- **Änderung wirkt nur auf neue Beiträge:** Eine geänderte Voreinstellung verändert bestehende Beiträge nicht; sie gilt nur für künftig angelegte Beiträge.
+- **Kontolöschung räumt ab:** Mit dem Konto wird die Zeile in `konto_voreinstellung` gelöscht; es bleiben keine Reste.

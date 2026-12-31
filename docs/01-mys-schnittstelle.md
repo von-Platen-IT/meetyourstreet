@@ -1,6 +1,6 @@
 # MeetYourStreet · Schnittstelle von mys
 
-**Fassung:** 0.20 · **Stand:** 31.12.2026 · **Rolle:** Schnittstellen · **Geltungsbereich:** WP-00d, zweiter Durchgang; Einbau-Abschnitt aus WP-07; RWI-Anbindung (Zielbild) aus WP-11. Kein SQL, keine Änderung am RWI, keine Änderung an `datastructure.md` oder `uistructure.md`.
+**Fassung:** 0.21 · **Stand:** 31.12.2026 · **Rolle:** Schnittstellen · **Geltungsbereich:** WP-00d, zweiter Durchgang; Einbau-Abschnitt aus WP-07; RWI-Anbindung (Zielbild) aus WP-11; Konto-Voreinstellungen aus WP-12-02. Kein SQL, keine Änderung am RWI, keine Änderung an `datastructure.md` oder `uistructure.md`.
 
 **Quellen:** README §§ 3.2–3.9, 5, 7; VORAB-PLAN.md WP-00d; `uistructure.md` A1–A11 (nur für die Zuordnung der Ansichten); `abbildung-rwi.md` (RWI-Zuordnung). **Was nicht belegt ist, bleibt als Vorschlag markiert.** Die Endpunkte sind teils offen (UI-01); die hier genannten Pfade sind Vorschläge, keine erfundenen Zusagen.
 
@@ -70,6 +70,8 @@ Die Spalten folgen dem Auftrag: Aufrufer, Recht, Eingabe, Erfolg, Wiederholung, 
 | **Abmelden** | `DELETE /api/mys/v1/sitzungen/{sitzung_id}` | angemeldetes Konto | eigene Sitzung | — | `204`; Sitzung widerrufen; gezieltes Abmelden je Gerät | wiederholtes Abmelden idempotent | `401`, `404` | privat | keiner |
 | **Angemeldet bleiben** | `GET /api/mys/v1/sitzungen/aktuell` | angemeldetes Konto | gültige Sitzung | — | `200`; Sitzung gültig bis Ablauf | wiederholbar | `401` | privat | keiner |
 | **Eigenes Konto lesen** | `GET /api/mys/v1/konto` (bestätigt, E-MYS-56) | Nachbar | nur eigenes Konto (gültige Sitzung) | — | `200`; `{ konto_id, anzeigename, ort_id, ort, ortszugehoerigkeit_status, zustand, ortsbestaetigungId }`; `ortsbestaetigungId` ist die offene Ortsbestätigung oder `null` | wiederholbar | `401` | nur eigenes Konto | — |
+| **Konto-Voreinstellungen lesen** | `GET /api/mys/v1/konto/voreinstellungen` (§ 11) | Nachbar | nur eigenes Konto (gültige Sitzung) | — | `200`; `{ art, ortId, ortName, empfaengerkreis, zeitVon, zeitBis, zuletztGeaendertAm }`; ohne gespeicherte Zeile die Vorgaben (`art: "nicht_bestimmt"`, `ortId` = Heimatort, `empfaengerkreis: "nachbarschaft"`, Zeiten `null`) | wiederholbar | `401` | nur eigenes Konto | — |
+| **Konto-Voreinstellungen ändern** | `PATCH /api/mys/v1/konto/voreinstellungen` (§ 11) | Nachbar | nur eigenes Konto (gültige Sitzung) | teilweise Änderung: `art`, `ortId`, `empfaengerkreis`, `zeitVon`, `zeitBis` | `200`; derselbe Körper wie `GET` | idempotent | `400` bei unbekanntem Feld, `empfaengerkreis` außerhalb `heimatort`/`nachbarschaft`, nur einer der beiden Zeiten, `zeitBis < zeitVon`; `401` ohne Sitzung | nur eigenes Konto | — |
 | **Initiative gründen** | `POST /api/mys/v1/initiativen` | Verfasser eines bestehenden Aushangs | nur Verfasser | `ursprung_beitrag_id`, Titel, Ziel | `201` mit `initiative_id`; Gruppe und Mitgliedschaft in mys; öffentliche Karte nur nach E29 (Ursprungsbeitrag bleibt) | je Ursprungsbeitrag eine Initiative; gleicher Schlüssel → dieselbe Initiative | `400`, `401`, `403`, `404`, `409` | öffentliche Einladung bleibt der Ursprungsbeitrag; Mitgliedschaft intern | `board`/`inbox` |
 | **Initiative lesen** | `GET /api/mys/v1/initiativen/{initiative_id}` (bestätigt, E-MYS-81) | Gast/Nachbar | keine | `initiative_id` | `200`; `{ initiative_id, titel, ziel, zustand, ursprung_beitrag_id, ergebnis_beitrag_id, erstellt_am, abgeschlossen_am, geschlossen_am, mitglied, leitung, terminwahl_id }`; leere Zeitpunkte und fehlender Ergebnisbeitrag `null`; `mitglied`/`leitung` nur für den Anrufer wahr (Gast `false`); `terminwahl_id` nur für Mitglied/Leitung belegt, sonst `null` (auch ohne Wahl oder nach `verworfen`); `200` auch bei `abgeschlossen`/`geschlossen` (M37); keine Mitgliederliste, keine Mitgliederzahl, keine Konto-Kennung | wiederholbar | `404` unbekannt | öffentlich | `board` |
 | **Termin anlegen** | `POST /api/mys/v1/termine` (bestätigt, E-MYS-43) | Nachbar | Konto mit bestätigter Ortszugehörigkeit | Titel, Beginn, Ende, Ort, Zeitzone, optional kostenlos, Sichtbarkeit, `idempotenz_schluessel` | `201` mit `termin_id`; öffentliche Karte nur nach E29 | gleicher Schlüssel + gleicher Inhalt → derselbe Termin | `400`, `401`, `403`, `404`, `409` | öffentlich nach Freigabe | `calendar` |
@@ -254,16 +256,34 @@ app.MapMeetYourStreet();   // mys-Endpunkte und Echtzeit-Hub
 
 **Grundlage:** E-MYS-140, E-MYS-141; Zielbild, noch nicht gebaut. Den Schreibweg für Verhältnisse schafft der RWI-Lauf (WP-11, eigener Ordner). Die mys-Seite des Vertrags steht in `datastructure.md` § 52.
 
-**Heutiger Stand:** `IRwiZugriff.KarteAnlegenAsync` sendet nur `url`, `time`, `location` (Indexkarte eines öffentlichen Beitrags). Verhältnisse und anwendungsinterne Knoten kennt der heutige Vertrag nicht.
+**Heutiger Stand:** `IRwiZugriff.KarteAnlegenAsync` sendet nur `url`, `time`, `location` (Indexkarte eines öffentlichen Beitrags). Verhältnisse und anwendungsinterne Knoten kennt der heutige mys-Code noch nicht; der **RWI-Vertrag 2.4** (E-MYS-145) liefert sie aber bereits.
 
-**Geplante Erweiterung als Vertrag** (Feldnamen, die erst mit dem RWI-Lauf entstehen, sind **Vorschlag** `[VOR]`, keine erfundene Zusage):
+**RWI-Vertrag 2.4** (E-MYS-140/141/145) — vorhanden:
+
+- **Anwendungsinterne Knoten:** `quelle` + `schluessel` (UUIDv5 mit Präfix `anwendung:`), Welt `sichtbarkeit = geschlossen`; nur Knoten mit `quelle` + `schluessel` sind bekannt.
+- **Verhältnisse:** `relation_art`-Katalog (`GET /api/v1/relation-arten`), `PUT/DELETE /api/v1/relations/{guid}`, `GET /api/v1/relations/{guid}` mit `ordnung=ab`, `seitPosition`, `gesamt`, `hatMehr`, `GET /api/v1/relations?rwi=…`.
+- **Mitglieder:** **`POST/DELETE /api/v1/relations/{guid}/mitglieder`** — einzelnes Anhängen und Austragen, idempotent, Position `MAX+10`.
+- **Schlüssel:** `X-Rwi-Schluessel` (`Rwi:Dienstschluessel`) weist den Dienst aus.
+
+**Geplante mys-Erweiterung als Vertrag** (Feldnamen, die erst mit dem mys-Lauf entstehen, sind **Vorschlag** `[VOR]`, keine erfundene Zusage):
 
 - `VerhaeltnisAnlegenAsync(art, bezeichnung, bezug)` — legt ein Verhältnis (Kante) zwischen Knoten an; `art` und `bezeichnung` sind Vorschlag.
 - `MitgliedEintragenAsync(verhaeltnisGuid, knotenGuid, position, elternGuid, rolle)` — trägt einen Knoten als Mitglied eines Verhältnisses ein; `position` in Zehnerschritten, `elternGuid` für Bäume, `rolle` als Vorschlag.
 - `MitgliedAustragenAsync(...)` — trägt einen Knoten aus einem Verhältnis aus (Widerruf).
+
+**Was jetzt noch fehlt** `[OFF]`: ein **Schreibschutz für interne Knoten nur mit Schlüssel** und ein **Schlüssel je Anwendung** (heute ein gemeinsamer Dienstschlüssel).
 
 **Kennungen:** deterministisch nach `datastructure.md` § 52 — `quelle = 'mys'`, `schluessel = '<art>:<id>'`, `guid = UUIDv5` über `mys|<art>:<id>`; öffentliche Beiträge behalten zusätzlich ihre URL-Kennung. Die Welt ist eine **geschlossene Welt**: nur Knoten mit `quelle` + `schluessel` sind bekannt.
 
 **Idempotenz:** Gleicher Aufruf zweimal = ein Verhältnis, ein Mitglied — kein `409`-Fehler im Normalfall.
 
 **Verhalten bei RWI-Ausfall:** Speichern in mys gelingt weiter; der Export wird vorgemerkt und nachgeholt; der Nutzer sieht keinen Fehler. **Widerruf** trägt aus allen Verhältnissen aus (Nachhol-Liste bei RWI-Ausfall). Die bestehenden Aussagen zu E1/E2 (zwei Ablagen), zum RWI-Ausfall (§ 6) und zu E30 (keine personenbezogene Kennung im RWI) bleiben unverändert gültig.
+
+## 11. Konto-Voreinstellungen
+
+**Grundlage:** Stufe 2, E-MYS-144/146; Datenhaltung in `datastructure.md` § 53. Beide Endpunkte nur mit gültiger Sitzung (`mys_sitzung`), ohne Kontoparameter im Pfad; das Konto ergibt sich aus der Sitzung.
+
+- **`GET /api/mys/v1/konto/voreinstellungen`** → `200` mit `art`, `ortId`, `ortName`, `empfaengerkreis`, `zeitVon`, `zeitBis`, `zuletztGeaendertAm`. Ohne gespeicherte Zeile liefert der Dienst die **Vorgaben** (`art: "nicht_bestimmt"`, `ortId` = Heimatort, `empfaengerkreis: "nachbarschaft"`, Zeiten `null`) — kein `404`.
+- **`PATCH /api/mys/v1/konto/voreinstellungen`** → teilweise Änderung, `200` mit demselben Körper wie `GET`, idempotent. `400` bei unbekanntem Feld, bei `empfaengerkreis` außerhalb der zwei Werte (`heimatort`, `nachbarschaft`), bei nur einer der beiden Zeiten und bei `zeitBis < zeitVon`. `401` ohne Sitzung.
+
+Antwortfeldnamen in camelCase wie die übrigen Konto-Endpunkte. Keine erfundene Versionierung, kein neuer Präfix.

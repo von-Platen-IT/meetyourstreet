@@ -1,8 +1,10 @@
 # MeetYourStreet · uistructure.md
 
-**Fassung:** 0.25 · **Stand:** 29.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
+**Fassung:** 0.26 · **Stand:** 31.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
 
 **Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3, A4, A6, A8, A9, A10 und A11 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
+
+**Leitbild Stufe 2 (E-MYS-144):** Die Stufe-1-Abschnitte gelten bis zur Umsetzung der Stufe-2-Pakete (12-01 … 12-05) weiter. Zielbild-Abschnitte sind mit `[VOR]`/`[ENT]` markiert: **A12 „Für dich"** (§ 19), das **A4-Zielbild „Eingabe wie ein Chat-Client"** (§ 12.9) und die **A6-Voreinstellungen** (§ 7.9). Die Wortwahl der Oberfläche steht in § 1.
 
 **Quellen:** README §§ 1.5, 3.8–3.9, 6, 7.2; VORAB-PLAN.md WP-00c; AGENTS.md U0. **Regel U0:** Jede Änderung an der Oberfläche beginnt hier — vor Vorlage, Stil und Verhalten.
 
@@ -18,6 +20,17 @@
 - **Hell und Dunkel** über das Bootstrap-Thema; Wahl bleibt erhalten (U5).
 - **Kein sozialer Druck:** keine Lesebestätigung, kein „schreibt gerade“, kein „zuletzt online“, keine Zahl, die drängt (U8, P5).
 - **Ohne Maus bedienbar:** Grundschrift ≥ 16 px, Ziele ≥ 44 px, Kontrast WCAG AA, Fokus sichtbar, nichts nur bei Mausberührung sichtbar (U9).
+
+### 1.1 Wörterliste der Oberfläche `[ENT]`
+
+| Stufe-2-Wort | Bedeutung | Stufe-1-Wort (abgelöst) |
+|---|---|---|
+| **Beitrag** | öffentlich sichtbarer Inhalt | „Aushang" |
+| **Nachricht** | geschlossener Inhalt (nur Empfängerkreis) | — |
+| **Unterhaltung** | Chat-Verlauf | — |
+| **Nachbarschaft** / **Neuigkeiten** | Ortsübersicht | „Pinnwand" |
+
+Tabellennamen und Schnittstelle bleiben unverändert (`beitrag`). Die Wörterliste gilt für die Oberfläche; sie ändert keine Endpunkte oder Feldnamen.
 
 ## 2. Gemeinsamer Aufbau
 
@@ -79,6 +92,7 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 | **A9 Moderation** | vertraulicher Meldeeingang, Entscheidung und Begründung; nur Berechtigte (Detail in § 15) | 1 | M25–M27 | M45, M48 |
 | **A10 Initiative** | öffentliche Einladung und Ergebnis; getrennt davon interne Absprachen und Terminwahl (Terminwahl intern: § 18) | 1 | M32–M37, M43–M45 | M43, M44, M45, M48 |
 | **A11 Kalender** | Termine als Tagesliste, keine komplizierte Monatsansicht auf dem Telefon (Detail in § 14) | 1 | M17, M35, M43, M44 | M43, M44, M48 |
+| **A12 „Für dich"** | Start-Übersicht: erst Nachrichten, dann regionale Neuigkeiten (Detail in § 19) | 2 `[VOR]` | M24 | — |
 
 **M43–M48 im Überblick:** M43 SignalR (A2, A3, A8, A10, A11); M44 Wiederanschluss (A2, A3, A8, A10, A11); M45 Rechtewechsel (A2, A3, A6, A8, A9, A10); M46 Installation (A1, A2, A3); M47 Netzausfall und Aktualisierung (A2, A3); M48 Fremdeinbau (alle Ansichten).
 
@@ -413,6 +427,17 @@ Nach E-MYS-70 beginnt der Zusage-Knopf nach dem Neuladen wieder als „Ich mache
 - Die Kontolöschung löst nicht versehentlich aus: deutliche Warnung, einfache Bestätigung, Knopf nicht vorausgewählt.
 - Bei 320 Pixeln kein horizontales Rollen; bei geöffneter Bildschirmtastatur bleiben Eingabe und Senden erreichbar.
 
+### 7.9 Meine Voreinstellungen `[VOR]`
+
+Zielbild Stufe 2 (E-MYS-144, Paket 12-02). Ergänzt A6 um einen Abschnitt **„Meine Voreinstellungen"** für neue Beiträge:
+
+- **Bezug/Art:** Vorauswahl der Art für neue Beiträge.
+- **Ort:** Vorgabe Heimatort; änderbar.
+- **Zeitfenster:** übliche Uhrzeit, freiwillig, nie Pflicht; leer = keine Vorbelegung.
+- **Empfängerkreis:** Vorgabe für neue Beiträge, `heimatort` (nur eigener Ort) oder `nachbarschaft` (Heimatort und Nachbarorte).
+
+Die Voreinstellungen sind jederzeit änderbar und gelten für **neue** Beiträge; bestehende bleiben wie sie sind (Hinweis in der Ansicht: „gilt für neue Beiträge, bestehende bleiben wie sie sind"). Sie sind nie Pflicht — wer nur Text schreibt, sendet gültig. Die Bindung an `GET/PATCH /api/mys/v1/konto/voreinstellungen` (docs/01 § 11) steht; die **Ansicht** folgt mit Paket 12-03, der Abschnitt bleibt bis dahin `[VOR]`.
+
 ## 8. Gemeinsame Zustände und Störungen
 
 - **RWI-Ausfall:** Hinweis im Kopf; bekannte Ortsbeiträge über mys lesbar; keine vollständige Umkreissuche; RWI-Ausfall ist weder SignalR- noch Netzausfall (M01).
@@ -552,6 +577,15 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 - Nichts nur bei Mausberührung sichtbar; Statusmeldungen (Erfolg, Fehler) auch für Tastatur und Screenreader verständlich angekündigt.
 - Bei 320 Pixeln kein horizontales Rollen; bei geöffneter Bildschirmtastatur bleiben Eingabe und Senden erreichbar.
 - **M48 Fremdeinbau:** A4 setzt keinen Quelltext des Wirts voraus und keine fremden Speicher voraus.
+
+### 12.9 Zielbild „Eingabe wie ein Chat-Client" `[VOR]`
+
+Zielbild Stufe 2 (E-MYS-144, Paket 12-03). Der bisherige Formular-Ablauf („Speichern"-Knopf) gilt bis `MYS-12-03` weiter und wird dann abgelöst.
+
+- **Eingabezeile unten:** ein Feld, das mit dem Text wächst; **Enter sendet**, **Umschalt+Enter** fügt einen Zeilenumbruch ein; ein **Senden-Pfeil** löst aus.
+- **Angaben als Chips:** Bezug/Art, Ort, Zeit und Empfängerkreis kommen aus den **Konto-Voreinstellungen** (§ 7.9) und stehen als änderbare Chips neben der Eingabezeile. Nichts davon ist Pflicht.
+- **Sofort sichtbar:** Nach dem Senden bleibt man im Verlauf und sieht den Eintrag sofort; Antworten stehen inline; Tagestrenner gliedern den Verlauf.
+- **Kein Formulargefühl:** keine Pflichtfelder, keine getrennte Speicherseite; Rechte und Sichtbarkeit prüft weiterhin der Dienst (U2, V4).
 
 ## 13. A8 Gespräche — Detail
 
@@ -937,3 +971,66 @@ Nur lesen und entscheiden: kein Anlegen, Bearbeiten oder Löschen von Meldungen 
 - Nichts nur bei Mausberührung sichtbar; Statusmeldungen auch für Tastatur und Screenreader verständlich angekündigt.
 - Bei 320 Pixeln kein horizontales Rollen; kein `localStorage`, kein `innerHTML`, kein `window.confirm`, keine absolute Adresse; Helfer aus `app.js` (`window.Mys`) benutzen.
 - **M48 Fremdeinbau:** A10 Terminwahl setzt keinen Quelltext des Wirts voraus und keine fremden Speicher voraus.
+
+## 19. A12 „Für dich" — Detail `[VOR]`
+
+Zielbild Stufe 2 (E-MYS-144, Paket 12-04). Die Start-Übersicht folgt einer **festen Reihenfolge** — keine persönliche Auswahl, keine Gewichtung.
+
+### 19.1 Zweck und Zugriff
+
+- **Zweck:** Start-Übersicht „Für dich" — erst neue Nachrichten/Unterhaltungen, dann regionale Neuigkeiten (Heimatort und Nachbarorte).
+- **Zugriff:** Nachbar mit gültiger Sitzung sieht beide Blöcke; **Gäste sehen nur Block 2** (regionale Neuigkeiten). Der Dienst prüft bei jedem Zugriff (V4).
+- **Bindung:** Die Ansicht bindet an die vorhandenen Endpunkte für Beiträge und Gespräche; die Bindung für ungelesene Nachrichten entsteht mit Paket 12-04.
+
+### 19.2 Skizze für schmale Bildschirme (320–430 CSS-Pixel)
+
+1. **Kopf:** „Für dich" · Ort („Orsbeck") · Zustand (mys/RWI) · Hell/Dunkel.
+2. **Block 1 „Nachrichten":** Unterhaltungen mit ungelesenen Nachrichten; je Zeile Name, Vorschau, Zähler, Zeit. Leer: „Noch keine Nachrichten".
+3. **Block 2 „Regionale Neuigkeiten":** Beiträge aus Heimatort und Nachbarorten, chronologisch. Leer: „Noch nichts Neues in deiner Nachbarschaft".
+4. **Schreiben:** gemeinsamer Knopf „Schreiben" öffnet A4 mit passender Vorauswahl.
+
+### 19.3 Unterschiede am Rechner
+
+- Zweispaltig: links Block 1 „Nachrichten", rechts Block 2 „Regionale Neuigkeiten"; die Reihenfolge bleibt in der Lesefolge erhalten.
+- Der Ort im Kopf bleibt sichtbar; der Rückweg zur Nachbarschaft bleibt in einem Griff.
+
+### 19.4 Reihenfolge und Aktionen
+
+| Reihenfolge | Aktion | Wirkung |
+|---|---|---|
+| 1 | Block 1 „Nachrichten" | Unterhaltungen mit ungelesenen Nachrichten, je Zeile Name, Vorschau, Zähler, Zeit; Klick öffnet die Unterhaltung (A8) |
+| 2 | Block 2 „Regionale Neuigkeiten" | Beiträge aus Heimatort und Nachbarorten, chronologisch; Klick öffnet den Beitrag (A3) |
+| 3 | „Schreiben" | öffnet A4 mit passender Vorauswahl |
+
+### 19.5 Datenbindungen
+
+- **Block 1 „Nachrichten":** Unterhaltungen mit ungelesenen Nachrichten; Zähler je Unterhaltung (M24 Ungelesen am Ort passt zum Nachrichten-Zähler). Bindung mit Paket 12-04.
+- **Block 2 „Regionale Neuigkeiten":** Beiträge aus Heimatort und Nachbarorten, chronologisch; vorhandene Endpunkte für Beiträge und Nachbarorte.
+- **Keine Fachlogik im Browser:** Rechte und Sichtbarkeit prüft der Dienst (U2, V4).
+
+### 19.6 Rechte und Sichtbarkeit
+
+- **Gast:** sieht nur Block 2 (regionale Neuigkeiten); Block 1 bleibt ausgeblendet.
+- **Nachbar:** sieht beide Blöcke in der festen Reihenfolge.
+- Sichtbar: Ort im Kopf, Zustand (mys/RWI), leere Zustände benannt.
+- Nicht sichtbar: Lesebestätigung, „schreibt gerade", „zuletzt online" (U8, M19).
+
+### 19.7 Zustände
+
+| Zustand | Anzeige | Verhalten |
+|---|---|---|
+| **Leer** | „Noch keine Nachrichten" (Block 1) / „Noch nichts Neues in deiner Nachbarschaft" (Block 2) | jeweils eigener leerer Zustand |
+| **Lädt** | Ruhiger Platzhalter („Wird geladen …") | kein leerer Bildschirm |
+| **Fehler** | Satz in einfacher Sprache mit Vorschlag; technischer Code klein darunter (M16) | „Erneut versuchen"; bei `401` Weiterleitung zu A1 |
+| **Gefüllt** | Block 1 und Block 2 in fester Reihenfolge | Chronologie, keine Gewichtung |
+
+### 19.8 Tastatur, Fokus, Kontrast, Sichtbarkeit
+
+- Ohne Maus bedienbar; Tab-Reihenfolge: Kopf → Block 1 → Block 2 → „Schreiben".
+- Fokus deutlich sichtbar; Ziele ≥ 44 px; Grundschrift ≥ 16 px; Kontrast WCAG AA.
+- Nichts nur bei Mausberührung sichtbar; Statusmeldungen auch für Tastatur und Screenreader verständlich angekündigt.
+- Bei 320 Pixeln kein horizontales Rollen.
+
+### 19.9 Benachrichtigungen `[VOR]`
+
+Vorgabe für die spätere Mobil-Fassung: Benachrichtigungen folgen derselben Reihenfolge — **persönliche Nachricht zuerst, regionale Neuigkeit danach**. Keine Empfehlung, keine Gewichtung; die Reihenfolge ist fest.

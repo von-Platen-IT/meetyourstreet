@@ -1,14 +1,25 @@
 # Rückmeldung von Zoo Code
 
-Kennung: MYS-12-01
-Status: AUSSTEHEND
+Kennung: MYS-12-02
+Status: IN_ARBEIT
 
 ## Auftrag
 
-WP-12-0: Leitbild Stufe 2 in den mys-Vertrag schreiben (nur Dokumente: README § 1.8, § 7.3, § 7.5,
-§ 5.3/5.4, docs/01 § 10, uistructure.md mit A12 „Für dich", A4-Zielbild, A6-Voreinstellungen,
-Wörterliste; E-MYS-140/141/144/145). Einzelheiten in `AUFTRAG.md` (Kennung MYS-12-01).
+WP-12-02: Konto-Voreinstellungen (Datenstruktur zuerst) mit Doku-Nachbesserung aus MYS-12-01
+(Paketnummerierung 12-01…12-05, README § 1.7/§ 5.3 auf E-MYS-141 fortschreiben, Fassungen erhöhen;
+neue Tabelle `konto_voreinstellung`, `GET/PATCH /api/mys/v1/konto/voreinstellungen`, Tests).
+Einzelheiten in `AUFTRAG.md` (Kennung MYS-12-02).
 
 ## Ergebnis
 
-(noch offen)
+(noch leer)
+
+### Geänderte Dateien und Abschnitte
+
+### Prüfung/Nachweise
+
+### Fehlende Nachweise
+
+### Blockierende Frage
+
+keine

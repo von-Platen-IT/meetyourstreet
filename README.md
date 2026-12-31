@@ -1,6 +1,6 @@
 # MeetYourStreet (mys) — Pflichtenheft
 
-**Fassung:** 0.8 · **Stand:** 21.12.2026 · **Verfasser:** Hermes Agent für Bernd von Platen
+**Fassung:** 0.9 · **Stand:** 31.12.2026 · **Verfasser:** Hermes Agent für Bernd von Platen
 
 **Neu: Veröffentlichungsreihenfolge (E29), RWI-Ausfall, Gruppenleitung, Verfasserzuordnung (E30)** – §§ 3.5, 5.3–5.5, M01, M33, E25, E29, E30. Für Zoo Code: [Arbeitsvertrag](AGENTS.md) → [Auftrag je Durchgang](VORAB-PLAN.md) → [Prüfplan](plans/06-echtzeit-pwa.md). Planungsstand, noch keine Implementierung.
 
@@ -190,11 +190,37 @@ Verhältnisse schafft der RWI-Lauf (WP-11, eigener Ordner). Die mys-Seite des Ve
 | Beitragstext, Antworttext | Verknüpfungen wie Kommentar→Aushang, Kommentar→Kommentar — je als Verhältnis |
 | Konto, Sitzung | Initiative→Ursprung — als Verhältnis |
 | Moderation, Meldung | Termin→Aushang — als Verhältnis |
-| Gruppe/Teilnehmer, Nachricht | (private Verhältnisse werden **nicht** exportiert) |
+| Gruppe/Teilnehmer, Nachricht | **Inhalte** (Texte) bleiben in mys; die **Beziehungen** geschlossener Unterhaltungen (Teilnehmer, Bezug, Verlauf) führt der RWI als anwendungsinterne Knoten (`quelle=mys`, geschlossene Welt) — E-MYS-141, keine personenbezogene Kennung (E30). `[ENT]` |
 | Terminwahl-Stimmen | — |
 
 Die bestehenden Aussagen zu **E1/E2** (zwei Ablagen) und zum **RWI-Ausfall** (§ 3.5) bleiben
 unverändert gültig; dieser Abschnitt schreibt sie fort und hebt sie nicht auf.
+
+### 1.8 Leitbild der Oberfläche (Stufe 2) — leicht, wie ein Chat-Client `[ENT]`
+
+Grundlage ist die Betreiberentscheidung **E-MYS-144** (31.12.2026): mys ist eine leichte
+Kommunikationsplattform mit Chat-Gefühl. Drei Grundsätze tragen die Stufe-2-Oberfläche:
+
+1. **Voreinstellungen je Konto.** Wer schreibt, schreibt Text und sendet. Bezug/Art, Ort, Zeit und
+   Empfängerkreis kommen aus den persönlichen Voreinstellungen des Kontos; sie sind änderbar, aber
+   nie Pflicht. `[VOR]`
+2. **Chat-Gefühl.** Die Eingabezeile steht unten, wächst mit dem Text, Enter sendet, ein Senden-Pfeil
+   löst aus. Der Eintrag erscheint sofort, Antworten stehen inline, Tagestrenner gliedern den
+   Verlauf. Kein Formulargefühl. `[VOR]`
+3. **Erst Menschen, dann Region.** Die Start-Übersicht **„Für dich"** zeigt oben neue Nachrichten und
+   Unterhaltungen, darunter regionale Neuigkeiten (Heimatort und Nachbarorte). Benachrichtigungen
+   folgen derselben Reihenfolge. `[VOR]`
+
+**Wortwahl der Oberfläche:** „Beitrag" (öffentlich), „Nachricht" (geschlossen), „Unterhaltung"
+(Chat), „Nachbarschaft"/„Neuigkeiten" (statt „Pinnwand"). „Aushang" und „Pinnwand" sind
+Stufe-1-Wörter und werden in der Oberfläche abgelöst; Tabellennamen und Schnittstelle bleiben
+unverändert (`beitrag`). `[ENT]`
+
+Die Stufe-2-Pakete sind nach E-MYS-146 verbindlich nummeriert: **12-01** Leitbild-Dokument
+(erledigt), **12-02** Konto-Voreinstellungen, **12-03** Eingabe wie Chat-Client, **12-04** Start
+„Für dich" mit Benachrichtigungs-Reihenfolge, **12-05** RWI-Anbindung Stufe 2. Was noch nicht gebaut
+ist, ist mit `[VOR]` gekennzeichnet. Die Oberfläche regelt das Zielbild in `uistructure.md`
+(A12 „Für dich", A4-Zielbild, A6-Voreinstellungen).
 
 ---
 
@@ -673,7 +699,7 @@ RWI-Kennungen (§ 5.6).
 | ein Thema (Stufe 1) | — | **entfällt** (Betreiberentscheidung 31.12.2026, E-MYS-139) |
 | ein Thema (Stufe 2) | kein zusätzlicher RWI-Schreibweg | Öffentliche Beiträge bleiben einzeln auffindbar. Themen abonnieren und Beiträge bündeln übernimmt mys. |
 | ein Ort | — | **kein RWI-Objekt**: der Ort ist ein Anker und eine Ansicht, kein Aushang |
-| private Nachricht | — | **kein RWI-Objekt** (P1) |
+| private Nachricht | — | kein RWI-Knoten mit **Inhalt**; die Beziehungen der Unterhaltung führt der RWI als anwendungsinterne Knoten in der geschlossenen Welt (E-MYS-141); kein Text, keine personenbezogene Kennung (P1, E30). `[ENT]` |
 
 **Der Permalink ist der wichtigste Punkt in dieser Tabelle.** Weil die Kennung aus der Adresse
 berechnet wird, ist **das Modell an keine Domain gebunden, aber die Kennung eines Objekts an die
@@ -710,6 +736,24 @@ ist. Daraus folgen drei Bedingungen, die in die Betriebsdokumentation gehören:
 **Erfreuliches Ergebnis der Prüfung:** **Stufe 1 kommt mit dem heutigen RWI-Vertrag aus.** Es wird
 nichts am RWI geändert, um anzufangen — und genau deshalb ist mys ein tauglicher erster Verbraucher:
 Er deckt auf, was fehlt, statt es zu umgehen.
+
+#### Fortschreibung auf den RWI-Vertrag 2.4 `[ENT]`
+
+Die Tabelle oben stammt aus `MYS-11-01` (vor `RWI-11-2/11-3`). Der **jetzige RWI-Vertrag 2.4**
+(E-MYS-145) liefert für die Abbildung der Beziehungen (E-MYS-140/141):
+
+- **Anwendungsinterne Knoten:** `quelle` + `schluessel` (UUIDv5 mit Präfix `anwendung:`), Welt
+  `sichtbarkeit = geschlossen`; nur Knoten mit `quelle` + `schluessel` sind bekannt.
+- **Verhältnisse:** `relation_art`-Katalog (`GET /api/v1/relation-arten`), `PUT/DELETE
+  /api/v1/relations/{guid}`, `GET /api/v1/relations/{guid}` mit `ordnung=ab`, `seitPosition`,
+  `gesamt`, `hatMehr`, `GET /api/v1/relations?rwi=…`.
+- **Mitglieder:** **`POST/DELETE /api/v1/relations/{guid}/mitglieder`** — einzelnes Anhängen und
+  Austragen, idempotent, Position `MAX+10`.
+- **Schlüssel:** `X-Rwi-Schluessel` (`Rwi:Dienstschluessel`) weist den Dienst aus.
+
+**Was jetzt noch fehlt** `[OFF]`: ein **Schreibschutz für interne Knoten nur mit Schlüssel** und ein
+**Schlüssel je Anwendung** (heute ein gemeinsamer Dienstschlüssel). Bis dahin gilt die Bedingung aus
+§ 5.4: der RWI bleibt nur für den mys-Dienst erreichbar, kein CORS, kein offenes Netz.
 
 ### 5.5 Zusicherungen (Vorschlag) `[VOR]`
 
@@ -909,6 +953,10 @@ Bei beiden Fällen die an den RWI übermittelten Daten auf private Angaben prüf
 
 ### 7.3 Stufe 2 — Was aktive Nachbarschaften zusätzlich brauchen `[VOR]`
 
+Die Stufe-2-Funktionen folgen dem Leitbild aus § 1.8 (E-MYS-144). Die ersten Pakete sind:
+**Konto-Voreinstellungen**, **Eingabe wie Chat-Client**, **Start „Für dich"**,
+**Benachrichtigungs-Reihenfolge vorbereiten**, **RWI-Anbindung** (Kommentare/Chats). `[VOR]`
+
 | Nr. | Prio | Funktion | Akzeptanzkriterium |
 |---|---|---|---|
 | M22 | S | **Themen verfolgen** | Ein öffentliches Thema hat eine eigene Adresse und lässt sich ortsübergreifend verfolgen und abbestellen. Das verleiht keine Gruppenrechte. |
@@ -930,9 +978,13 @@ Bei beiden Fällen die an den RWI übermittelten Daten auf private Angaben prüf
 ### 7.5 Was mys ausdrücklich **nicht** tut `[VOR]`
 
 - **Keine Landkarte.** Karten sind ein eigenes Vorhaben. Der Ort ist Text und Umkreis.
-- **Keine Empfehlungen, kein Ranking, keine „für dich"-Liste.** Chronologie und Art. Punkt.
+- **Keine Empfehlungen, kein Ranking, keine Auswertung.** Die Übersicht **„Für dich"** folgt einer
+  **festen Reihenfolge** (erst Nachrichten, dann regionale Neuigkeiten, jeweils chronologisch) —
+  keine persönliche Auswahl, keine Gewichtung. `[ENT]`
 - **Keine Werbung, keine Auswertung, keine Weitergabe von Angaben.**
-- **Kein Privatnachrichten-Verkehr über den RWI** und **kein** öffentliches Anzeigen von Privatem.
+- **Inhalte** (Texte, Nachrichten) gehen nie in den RWI. Der RWI führt die **Beziehungen** auch
+  geschlossener Unterhaltungen (Teilnehmer, Verlauf, Bezug) als anwendungsinterne Knoten in der
+  geschlossenen Welt (`quelle=mys`, Dienstschlüssel) — E-MYS-141. `[ENT]`
 - **Keine Anmeldung über fremde Dienste** (kein „Anmelden mit …") — ein fremder Dienst wäre ein
   fremder Server und eine Datenweitergabe an Dritte (P5). `[VOR]`
 - **Keine Bild- oder Videoanhänge in Stufe 1.** Sie bringen Speicher, Moderation, Urheberrecht und

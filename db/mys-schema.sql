@@ -667,4 +667,22 @@ CREATE TABLE weiterleitung (
 -- Suchweg: Weiterleitungen eines Beitrags.
 CREATE INDEX ix_weiterleitung_beitrag ON weiterleitung (beitrag_id);
 
+-- ---------------------------------------------------------------------------
+-- konto_voreinstellung: Konto-Voreinstellungen fuer neue Beitraege
+-- (datastructure.md § 53; Stufe 2, E-MYS-144/146)
+-- ---------------------------------------------------------------------------
+CREATE TABLE konto_voreinstellung (
+    konto_id              uuid PRIMARY KEY REFERENCES konto (konto_id) ON DELETE CASCADE,
+    art                   text NOT NULL DEFAULT 'nicht_bestimmt',
+    ort_id                uuid REFERENCES ort (ort_id),
+    empfaengerkreis       text NOT NULL DEFAULT 'nachbarschaft'
+                          CHECK (empfaengerkreis IN ('heimatort', 'nachbarschaft')),
+    zeit_von              time,
+    zeit_bis              time,
+    CHECK ((zeit_von IS NULL) = (zeit_bis IS NULL)),
+    CHECK (zeit_bis IS NULL OR zeit_bis >= zeit_von),
+    erstellt_am           timestamptz NOT NULL,
+    zuletzt_geaendert_am  timestamptz NOT NULL
+);
+
 COMMIT;
