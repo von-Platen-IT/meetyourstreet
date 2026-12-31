@@ -1183,7 +1183,7 @@ public class OberflaecheTests
         Assert.Contains("nicht_bestimmt", skript);
         var appJs = await app.Client.GetStringAsync("/app.js");
         Assert.Contains("/nachbarn", appJs);
-        Assert.Contains("geolocation", skript);
+        Assert.Contains("geolocation", appJs);
         Assert.DoesNotContain("Aushang veröffentlichen", skript);
         Assert.DoesNotContain("innerHTML", skript, StringComparison.Ordinal);
         Assert.DoesNotContain("localStorage", skript, StringComparison.Ordinal);
