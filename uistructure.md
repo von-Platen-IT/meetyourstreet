@@ -1,6 +1,6 @@
 # MeetYourStreet · uistructure.md
 
-**Fassung:** 0.27 · **Stand:** 31.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
+**Fassung:** 0.28 · **Stand:** 31.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
 
 **Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3, A4, A6, A8, A9, A10 und A11 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
 
@@ -972,9 +972,9 @@ Nur lesen und entscheiden: kein Anlegen, Bearbeiten oder Löschen von Meldungen 
 - Bei 320 Pixeln kein horizontales Rollen; kein `localStorage`, kein `innerHTML`, kein `window.confirm`, keine absolute Adresse; Helfer aus `app.js` (`window.Mys`) benutzen.
 - **M48 Fremdeinbau:** A10 Terminwahl setzt keinen Quelltext des Wirts voraus und keine fremden Speicher voraus.
 
-## 19. A12 „Für dich" — Detail `[VOR]`
+## 19. A12 „Für dich" — Detail `[ENT]`
 
-Zielbild Stufe 2 (E-MYS-144, Paket 12-04). Die Start-Übersicht folgt einer **festen Reihenfolge** — keine persönliche Auswahl, keine Gewichtung.
+Zielbild Stufe 2 (E-MYS-144, Paket 12-04). Die Start-Übersicht folgt einer **festen Reihenfolge** — keine persönliche Auswahl, keine Gewichtung. Umgesetzt in `MYS-12-04`.
 
 ### 19.1 Zweck und Zugriff
 
@@ -1004,8 +1004,8 @@ Zielbild Stufe 2 (E-MYS-144, Paket 12-04). Die Start-Übersicht folgt einer **fe
 
 ### 19.5 Datenbindungen
 
-- **Block 1 „Nachrichten":** Unterhaltungen mit ungelesenen Nachrichten; Zähler je Unterhaltung (M24 Ungelesen am Ort passt zum Nachrichten-Zähler). Bindung mit Paket 12-04.
-- **Block 2 „Regionale Neuigkeiten":** Beiträge aus Heimatort und Nachbarorten, chronologisch; vorhandene Endpunkte für Beiträge und Nachbarorte.
+- **Block 1 „Nachrichten":** liest `GET /api/mys/v1/gespraeche` (Feld `ungelesen`); Zeilen nur mit `ungelesen > 0`; Klick öffnet `./gespraeche.html?gespraech=<id>` und setzt beim Öffnen `POST /api/mys/v1/gespraeche/{id}/gelesen`; Zähler je Unterhaltung (M24 Ungelesen am Ort passt zum Nachrichten-Zähler).
+- **Block 2 „Regionale Neuigkeiten":** Beiträge aus Heimatort und Nachbarorten, chronologisch; nutzt die bestehenden Beitragswege.
 - **Keine Fachlogik im Browser:** Rechte und Sichtbarkeit prüft der Dienst (U2, V4).
 
 ### 19.6 Rechte und Sichtbarkeit

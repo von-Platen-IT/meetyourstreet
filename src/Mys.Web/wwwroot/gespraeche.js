@@ -42,6 +42,25 @@
           await this.metaLaden();
           await this.kontoLaden();
           await this.datenLaden();
+          this.gespraechAusAdresseOeffnen();
+        },
+
+        gespraechAusAdresseOeffnen() {
+          var id = null;
+          try {
+            id = new URLSearchParams(window.location.search).get('gespraech');
+          } catch (e) {
+            id = null;
+          }
+          if (!id) {
+            return;
+          }
+          for (var i = 0; i < this.gespraeche.length; i++) {
+            if (this.gespraeche[i] && this.gespraeche[i].gespraechId === id) {
+              this.gespraechOeffnen(this.gespraeche[i]);
+              return;
+            }
+          }
         },
 
         echtzeitEinrichten() {
@@ -307,7 +326,34 @@
           this.nachrichtSchluessel = null;
           this.meldung = '';
           this.aktionsFehlerLeeren();
+          await this.gelesenMarkieren(g.gespraechId);
+          await this.gespraecheNeuLaden();
           await this.verlaufLaden();
+        },
+
+        async gelesenMarkieren(gespraechId) {
+          try {
+            await fetch(
+              Mys.API_BASIS + '/gespraeche/' + encodeURIComponent(gespraechId) + '/gelesen',
+              { method: 'POST', headers: { 'Accept': 'application/json' } });
+          } catch (e) {
+            /* Lesen ist still; Fehler duerfen die Ansicht nicht stoeren. */
+          }
+        },
+
+        async gespraecheNeuLaden() {
+          try {
+            var antwort = await fetch(Mys.API_BASIS + '/gespraeche', {
+              headers: { 'Accept': 'application/json' }
+            });
+            if (!antwort.ok) {
+              return;
+            }
+            var daten = await antwort.json();
+            this.gespraeche = Array.isArray(daten) ? daten : [];
+          } catch (e) {
+            /* Liste bleibt wie sie ist. */
+          }
         },
 
         async verlaufLaden() {

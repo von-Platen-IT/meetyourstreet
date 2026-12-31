@@ -424,12 +424,13 @@ CREATE UNIQUE INDEX ux_gespraech_initiative
 CREATE INDEX ix_gespraech_initiative ON gespraech (initiative_id);
 
 CREATE TABLE gespraech_teilnehmer (
-    gespraech_id    uuid NOT NULL REFERENCES gespraech (gespraech_id),
-    konto_id        uuid NOT NULL REFERENCES konto (konto_id),
-    rolle           text NOT NULL CHECK (rolle IN ('mitglied', 'leitung')),
-    gueltig_von     timestamptz NOT NULL,
-    gueltig_bis     timestamptz,
-    ausgetreten_am  timestamptz,
+    gespraech_id        uuid NOT NULL REFERENCES gespraech (gespraech_id),
+    konto_id            uuid NOT NULL REFERENCES konto (konto_id),
+    rolle               text NOT NULL CHECK (rolle IN ('mitglied', 'leitung')),
+    gueltig_von         timestamptz NOT NULL,
+    gueltig_bis         timestamptz,
+    ausgetreten_am      timestamptz,
+    zuletzt_gelesen_am  timestamptz,
     PRIMARY KEY (gespraech_id, konto_id, gueltig_von)
 );
 
@@ -461,6 +462,9 @@ CREATE TABLE nachricht (
 -- Eindeutig: (gespraech_id, sequenz) und (absender_konto_id, idempotenz_schluessel).
 CREATE UNIQUE INDEX ux_nachricht_sequenz ON nachricht (gespraech_id, sequenz);
 CREATE UNIQUE INDEX ux_nachricht_idempotenz ON nachricht (absender_konto_id, idempotenz_schluessel);
+
+-- Suchweg: Ungelesen je Gespräch (datastructure.md § 45).
+CREATE INDEX ix_nachricht_gespraech_gesendet ON nachricht (gespraech_id, gesendet_am);
 
 -- ---------------------------------------------------------------------------
 -- meldung: vertrauliche Meldung (datastructure.md Teil 4 § 43; M25, E-MYS-23)

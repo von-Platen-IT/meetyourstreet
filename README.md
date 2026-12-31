@@ -1,6 +1,6 @@
 # MeetYourStreet (mys) — Pflichtenheft
 
-**Fassung:** 0.9 · **Stand:** 31.12.2026 · **Verfasser:** Hermes Agent für Bernd von Platen
+**Fassung:** 0.10 · **Stand:** 31.12.2026 · **Verfasser:** Hermes Agent für Bernd von Platen
 
 **Neu: Veröffentlichungsreihenfolge (E29), RWI-Ausfall, Gruppenleitung, Verfasserzuordnung (E30)** – §§ 3.5, 5.3–5.5, M01, M33, E25, E29, E30. Für Zoo Code: [Arbeitsvertrag](AGENTS.md) → [Auftrag je Durchgang](VORAB-PLAN.md) → [Prüfplan](plans/06-echtzeit-pwa.md). Planungsstand, noch keine Implementierung.
 
@@ -218,9 +218,10 @@ unverändert (`beitrag`). `[ENT]`
 
 Die Stufe-2-Pakete sind nach E-MYS-146 verbindlich nummeriert: **12-01** Leitbild-Dokument
 (erledigt), **12-02** Konto-Voreinstellungen, **12-03** Eingabe wie Chat-Client, **12-04** Start
-„Für dich" mit Benachrichtigungs-Reihenfolge, **12-05** RWI-Anbindung Stufe 2. Was noch nicht gebaut
-ist, ist mit `[VOR]` gekennzeichnet. Die Oberfläche regelt das Zielbild in `uistructure.md`
-(A12 „Für dich", A4-Zielbild, A6-Voreinstellungen).
+„Für dich" mit Benachrichtigungs-Reihenfolge, **12-05** Wortwahl der Oberfläche („Aushang" →
+„Beitrag"), **12-06** RWI-Anbindung Stufe 2, **12-07** Verlauf mit inline-Antworten und
+Tagestrennern. Was noch nicht gebaut ist, ist mit `[VOR]` gekennzeichnet. Die Oberfläche regelt das
+Zielbild in `uistructure.md` (A12 „Für dich", A4-Zielbild, A6-Voreinstellungen).
 
 ---
 

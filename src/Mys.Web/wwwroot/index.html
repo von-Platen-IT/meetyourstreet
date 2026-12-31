@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Meine Nachbarschaft</title>
+  <title>Für dich</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" sizes="192x192">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="theme-color" content="#0d6efd">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Nachbarschaft">
+  <meta name="apple-mobile-web-app-title" content="Für dich">
   <script src="js/pwa.js" defer></script>
   <link rel="stylesheet" href="./lib/bootstrap/bootstrap.min.css">
   <link rel="stylesheet" href="./app.css">
@@ -20,7 +20,7 @@
     <header class="border-bottom">
       <div class="container py-2">
         <div class="d-flex flex-wrap align-items-center gap-2">
-          <h1 class="h4 mb-0">Meine Nachbarschaft</h1>
+          <h1 class="h4 mb-0">Für dich</h1>
           <span class="badge text-bg-secondary" x-text="ort ? ort.name : 'Ort wählen'"></span>
           <span class="badge" :class="meta.mys ? 'text-bg-success' : 'text-bg-danger'"
                 x-text="meta.mys ? 'mys erreichbar' : 'mys nicht erreichbar'"></span>
@@ -42,7 +42,7 @@
     <nav aria-label="Bereiche" class="border-bottom">
       <div class="container">
         <ul class="nav nav-pills flex-nowrap overflow-auto py-2" role="list">
-          <li class="nav-item"><span class="nav-link active" aria-current="page">Meine Nachbarschaft</span></li>
+          <li class="nav-item"><span class="nav-link active" aria-current="page">Für dich</span></li>
           <li class="nav-item"><span class="nav-link disabled" aria-disabled="true">Nachbarschaftshilfe</span></li>
           <li class="nav-item"><span class="nav-link disabled" aria-disabled="true">Gemeinsam aktiv</span></li>
           <li class="nav-item"><a class="nav-link" href="./termine.html">Veranstaltungen</a></li>
@@ -101,9 +101,44 @@
         </div>
       </section>
 
+      <section class="card mb-3" x-show="konto">
+        <div class="card-body">
+          <h2 class="h5">Nachrichten</h2>
+          <p class="text-body-secondary" x-show="nachrichtenZustand === 'laedt'">Nachrichten werden geladen …</p>
+          <div class="alert alert-danger" role="alert" x-show="nachrichtenZustand === 'fehler'">
+            <p class="mb-0">Nachrichten konnten nicht geladen werden.</p>
+          </div>
+          <p class="text-body-secondary" x-show="nachrichtenZustand === 'leer'">Noch keine Nachrichten</p>
+          <ul class="list-group" x-show="nachrichtenZustand === 'gefuellt'">
+            <template x-for="g in nachrichten" :key="g.gespraechId">
+              <li class="list-group-item">
+                <a class="d-flex align-items-center gap-2 text-decoration-none"
+                   :href="'./gespraeche.html?gespraech=' + encodeURIComponent(g.gespraechId)">
+                  <span class="flex-grow-1">
+                    <span class="d-block fw-semibold" x-text="g.titel || 'Unbekannt'"></span>
+                    <span class="d-block small text-body-secondary text-truncate"
+                          x-text="g.letzteNachricht || ''"></span>
+                  </span>
+                  <span class="badge text-bg-primary" x-text="g.ungelesen"></span>
+                  <span class="small text-body-secondary" x-text="zeitText(g.letzteNachrichtAm)"></span>
+                </a>
+              </li>
+            </template>
+          </ul>
+        </div>
+      </section>
+
+      <section class="card mb-3" x-show="!konto">
+        <div class="card-body">
+          <p class="mb-0">Melde dich an, um Nachrichten zu sehen.
+            <a href="./anmelden.html">Anmelden</a></p>
+        </div>
+      </section>
+
       <section class="card mb-3" x-show="ort">
         <div class="card-body">
-          <h2 class="h5">Filter</h2>
+          <h2 class="h5">Regionale Neuigkeiten</h2>
+          <h3 class="h6">Filter</h3>
           <div class="row g-2 align-items-end">
             <div class="col-12 col-md-4">
               <label class="form-label" for="zeitachse">Zeitachse</label>
@@ -228,7 +263,7 @@
     </main>
 
     <footer class="border-top py-3">
-      <div class="container small text-body-secondary">Meine Nachbarschaft</div>
+      <div class="container small text-body-secondary">Für dich</div>
     </footer>
   </div>
 

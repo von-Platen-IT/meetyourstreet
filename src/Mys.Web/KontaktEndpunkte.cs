@@ -30,7 +30,11 @@ public sealed record GespraechAntwort(
     Guid? KontaktanfrageId,
     DateTimeOffset ErstelltAm,
     int LetzteSequenz,
-    string? GegenueberAnzeigename);
+    string? GegenueberAnzeigename,
+    int Ungelesen,
+    string? LetzteNachricht,
+    DateTimeOffset? LetzteNachrichtAm,
+    string? Titel);
 
 public sealed record NachrichtSendenAnfrage(
     [property: JsonPropertyName("text")] string? Text,
@@ -82,6 +86,8 @@ public static class KontaktEndpunkte
         gruppe.MapGet("/kontaktanfragen", EigeneAnfragenAsync)
             .AddEndpointFilter<SitzungFilter>();
         gruppe.MapGet("/gespraeche", EigeneGespraecheAsync)
+            .AddEndpointFilter<SitzungFilter>();
+        gruppe.MapPost("/gespraeche/{id:guid}/gelesen", GelesenMarkierenAsync)
             .AddEndpointFilter<SitzungFilter>();
         gruppe.MapPost("/gespraeche/{id:guid}/nachrichten", NachrichtSendenAsync)
             .AddEndpointFilter<SitzungFilter>();
@@ -327,10 +333,40 @@ public static class KontaktEndpunkte
                 }
 
                 antworten.Add(new GespraechAntwort(
-                    g.GespraechId, g.Art, g.KontaktanfrageId, g.ErstelltAm, g.LetzteSequenz, gegenueber));
+                    g.GespraechId, g.Art, g.KontaktanfrageId, g.ErstelltAm, g.LetzteSequenz, gegenueber,
+                    g.Ungelesen, g.LetzteNachricht, g.LetzteNachrichtAm, g.Titel));
             }
 
             return Results.Ok(antworten);
+        });
+    }
+
+    private static async Task<IResult> GelesenMarkierenAsync(
+        Guid id,
+        HttpContext http,
+        MysDb db,
+        CancellationToken cancellationToken)
+    {
+        return await FuehreAus(http, async () =>
+        {
+            var kontext = SitzungKontextAus(http);
+            if (!KontoRegeln.DarfSchreiben(kontext.Konto.Zustand, kontext.Konto.OrtszugehoerigkeitStatus))
+            {
+                return ProblemHelfer.Fehler(
+                    http, 403, "nicht_bestaetigt", "Nicht bestaetigt",
+                    "Lesestand setzen erfordert eine bestaetigte Ortszugehoerigkeit.");
+            }
+
+            var gesetzt = await new GespraechRepository(db).GelesenMarkierenAsync(
+                id, kontext.Konto.KontoId, DateTimeOffset.UtcNow, cancellationToken);
+            if (!gesetzt)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 404, "gespraech_nicht_gefunden", "Gespraech nicht gefunden",
+                    "Das Gespraech besteht nicht.");
+            }
+
+            return Results.NoContent();
         });
     }
 

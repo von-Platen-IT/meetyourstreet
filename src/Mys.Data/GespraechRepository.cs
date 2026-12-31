@@ -16,7 +16,7 @@ public sealed class GespraechEintrag
     public DateTimeOffset? BeendetAm { get; set; }
 }
 
-/// <summary>Eigenes aktives Gespraech samt letzter Sequenz (datastructure.md § 45).</summary>
+/// <summary>Eigenes aktives Gespraech samt letzter Sequenz und Lesestand (datastructure.md § 45).</summary>
 public sealed class GespraechUebersichtEintrag
 {
     public Guid GespraechId { get; set; }
@@ -24,6 +24,10 @@ public sealed class GespraechUebersichtEintrag
     public Guid? KontaktanfrageId { get; set; }
     public DateTimeOffset ErstelltAm { get; set; }
     public int LetzteSequenz { get; set; }
+    public int Ungelesen { get; set; }
+    public string? LetzteNachricht { get; set; }
+    public DateTimeOffset? LetzteNachrichtAm { get; set; }
+    public string? Titel { get; set; }
 }
 
 /// <summary>Teilnahme an einem Gespraech (datastructure.md Teil 4 § 38).</summary>
@@ -173,24 +177,77 @@ public sealed class GespraechRepository
 
     /// <summary>
     /// Eigene aktive Gespraeche (aktive Teilnahme, gueltig_bis leer) samt letzter Sequenz,
-    /// stabil sortiert (erstellt_am absteigend, dann gespraech_id).
+    /// Lesestand, letzter Nachricht und Titel, stabil sortiert (erstellt_am absteigend, dann gespraech_id).
     /// </summary>
-    public async Task<IReadOnlyList<GespraechUebersichtEintrag>> EigeneAktiveAsync(Guid kontoId)
+    public async Task<IReadOnlyList<GespraechUebersichtEintrag>> EigeneAktiveAsync(
+        Guid kontoId,
+        CancellationToken cancellationToken = default)
     {
         using var connection = _db.Oeffne();
         var liste = await connection.QueryAsync<GespraechUebersichtEintrag>(
-            """
-            SELECT g.gespraech_id, g.art, g.kontaktanfrage_id, g.erstellt_am,
-                   COALESCE((SELECT max(n.sequenz) FROM nachricht n
-                             WHERE n.gespraech_id = g.gespraech_id), 0) AS letzte_sequenz
-            FROM gespraech g
-            JOIN gespraech_teilnehmer t ON t.gespraech_id = g.gespraech_id
-            WHERE g.zustand = 'aktiv'
-              AND t.konto_id = @Konto
-              AND t.gueltig_bis IS NULL
-            ORDER BY g.erstellt_am DESC, g.gespraech_id DESC;
-            """, new { Konto = kontoId });
+            new CommandDefinition(
+                """
+                SELECT g.gespraech_id, g.art, g.kontaktanfrage_id, g.erstellt_am,
+                       COALESCE((SELECT max(n.sequenz) FROM nachricht n
+                                 WHERE n.gespraech_id = g.gespraech_id), 0) AS letzte_sequenz,
+                       (SELECT count(*) FROM nachricht n
+                        WHERE n.gespraech_id = g.gespraech_id
+                          AND n.zustand <> 'geloescht'
+                          AND n.absender_konto_id <> @Konto
+                          AND n.gesendet_am > COALESCE(t.zuletzt_gelesen_am, '-infinity'::timestamptz)) AS ungelesen,
+                       (SELECT CASE WHEN char_length(n.text) > 140
+                                    THEN left(n.text, 140) || '…'
+                                    ELSE n.text END
+                        FROM nachricht n
+                        WHERE n.gespraech_id = g.gespraech_id AND n.zustand <> 'geloescht'
+                        ORDER BY n.sequenz DESC
+                        LIMIT 1) AS letzte_nachricht,
+                       (SELECT n.gesendet_am FROM nachricht n
+                        WHERE n.gespraech_id = g.gespraech_id
+                        ORDER BY n.sequenz DESC
+                        LIMIT 1) AS letzte_nachricht_am,
+                       CASE WHEN g.art = 'gruppe'
+                            THEN (SELECT i.titel FROM initiative i
+                                  WHERE i.initiative_id = g.initiative_id)
+                            ELSE (SELECT k.anzeigename FROM kontaktanfrage ka
+                                  JOIN konto k ON k.konto_id = CASE WHEN ka.von_konto_id = @Konto
+                                                                     THEN ka.an_konto_id
+                                                                     ELSE ka.von_konto_id END
+                                  WHERE ka.kontaktanfrage_id = g.kontaktanfrage_id)
+                       END AS titel
+                FROM gespraech g
+                JOIN gespraech_teilnehmer t ON t.gespraech_id = g.gespraech_id
+                WHERE g.zustand = 'aktiv'
+                  AND t.konto_id = @Konto
+                  AND t.gueltig_bis IS NULL
+                ORDER BY g.erstellt_am DESC, g.gespraech_id DESC;
+                """,
+                new { Konto = kontoId },
+                cancellationToken: cancellationToken));
         return liste.ToList();
+    }
+
+    /// <summary>
+    /// Setzt den Lesestand auf der aktiven Teilnahmezeile; nur vorwaerts, nie zurueck.
+    /// Liefert false, wenn das Konto keine aktive Teilnahme hat (unbekannt und fremd gleich).
+    /// </summary>
+    public async Task<bool> GelesenMarkierenAsync(
+        Guid gespraechId,
+        Guid kontoId,
+        DateTimeOffset jetzt,
+        CancellationToken cancellationToken = default)
+    {
+        using var connection = _db.Oeffne();
+        var geaendert = await connection.ExecuteAsync(
+            new CommandDefinition(
+                """
+                UPDATE gespraech_teilnehmer
+                SET zuletzt_gelesen_am = GREATEST(COALESCE(zuletzt_gelesen_am, @Jetzt), @Jetzt)
+                WHERE gespraech_id = @GespraechId AND konto_id = @KontoId AND gueltig_bis IS NULL;
+                """,
+                new { GespraechId = gespraechId, KontoId = kontoId, Jetzt = jetzt },
+                cancellationToken: cancellationToken));
+        return geaendert > 0;
     }
 
     public async Task<bool> TeilnehmerBeendenAsync(Guid gespraechId, Guid kontoId, DateTimeOffset jetzt)

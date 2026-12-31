@@ -149,7 +149,9 @@ public class OberflaecheTests
         Assert.Equal("text/html", start.Content.Headers.ContentType?.MediaType);
 
         var html = await start.Content.ReadAsStringAsync();
-        Assert.Contains("Meine Nachbarschaft", html);
+        Assert.Contains("Für dich", html);
+        Assert.Contains("Nachrichten", html);
+        Assert.Contains("Regionale Neuigkeiten", html);
         Assert.Contains("Ort wechseln", html);
         Assert.Contains("Filter", html);
         Assert.Contains("Ältere laden", html);
@@ -1208,12 +1210,40 @@ public class OberflaecheTests
     }
 
     [Fact]
-    public async Task SwFassungIstV7()
+    public async Task SwFassungIstV8()
     {
         await using var app = new TestAnwendung(ConnectionString());
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v7';", sw);
+        Assert.Contains("var FASSUNG = 'v8';", sw);
+    }
+
+    [Fact]
+    public async Task StartseiteFuerDichMitNachrichtenblockUndGaesteSatz()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var html = await app.Client.GetStringAsync("/");
+        Assert.Contains("Für dich", html);
+        Assert.Contains("Nachrichten", html);
+        Assert.Contains("Regionale Neuigkeiten", html);
+        Assert.Contains("Melde dich an, um Nachrichten zu sehen.", html);
+        Assert.DoesNotContain("fetch(", html);
+
+        var appJs = await app.Client.GetStringAsync("/app.js");
+        Assert.Contains("if (this.konto)", appJs);
+        Assert.Contains("nachrichtenLaden", appJs);
+        Assert.Contains("/gespraeche", appJs);
+    }
+
+    [Fact]
+    public async Task GespraechsseiteWertetKennungAusUndSetztLesestand()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var skript = await app.Client.GetStringAsync("/gespraeche.js");
+        Assert.Contains("'gespraech'", skript);
+        Assert.Contains("/gelesen", skript);
     }
 
     [Fact]

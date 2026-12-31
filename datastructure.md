@@ -1,6 +1,6 @@
 # MeetYourStreet · datastructure.md
 
-**Fassung:** 0.9 · **Stand:** 31.12.2026 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
+**Fassung:** 0.10 · **Stand:** 31.12.2026 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
 
 **Geltungsbereich:** WP-00b, Teil 1 (Ortskatalog und geografische Zuordnung) und Teil 2 (Konten, Anmeldung, Sitzungen und Ortszuordnung). Weitere Teile (Aushänge, Gespräche und Initiativen) folgen in eigenen Durchgängen. Kein SQL, keine Migration, keine Programmierung.
 
@@ -718,6 +718,7 @@ Dieser Teil definiert Einzelgespräche, Kontaktanfragen, Initiativen, Gruppenrau
 | `gespraech_teilnehmer` | `gueltig_von` | Zeitpunkt | Teil des Primärschlüssels, nicht leer | Beginn der Teilnahme | beim Beitritt gesetzt |
 | `gespraech_teilnehmer` | `gueltig_bis` | Zeitpunkt | leer erlaubt | Ende der Teilnahme; leer = aktiv | bei Austritt gesetzt; Zugriff endet sofort |
 | `gespraech_teilnehmer` | `ausgetreten_am` | Zeitpunkt | leer erlaubt | Zeitpunkt des Austritts | bei Austritt gesetzt |
+| `gespraech_teilnehmer` | `zuletzt_gelesen_am` | Zeitpunkt | leer erlaubt | Zeitpunkt, bis zu dem der Teilnehmer die Nachrichten dieses Gesprächs gelesen hat | leer = noch nichts gelesen; gesetzt beim Öffnen des Gesprächs, nie zurückgesetzt |
 
 **Rechte:** Nur Mitglieder lesen und schreiben im Gruppenraum (M33). Maßgeblich für die Gruppenmitgliedschaft ist `initiative_mitglied`; `gespraech_teilnehmer` allein gewährt kein Recht. Bei Austritt aus der Initiative wird `gespraech_teilnehmer` ebenfalls beendet. Ein bekannter Verweis öffnet kein fremdes Gespräch (M27). Die Rechte werden bei jedem Zugriff und vor jedem SignalR-Hinweis geprüft.
 
@@ -876,6 +877,7 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 | Gespräche eines Kontos | aktive Gespräche | `gespraech_teilnehmer` | `gespraech_teilnehmer(konto_id, gueltig_bis)` |
 | Gruppenraum einer Initiative | Gespräch zur Initiative | `gespraech` | `gespraech(initiative_id)` |
 | Nachrichten eines Gesprächs | lückenloses Nachladen | `nachricht` | `nachricht(gespraech_id, sequenz)` |
+| Ungelesene Nachrichten je Gespräch | Zählung ungelesener Nachrichten | `nachricht` | `nachricht(gespraech_id, gesendet_am)` |
 | Initiativen | aktive/abgeschlossene Initiativen | `initiative` | `initiative(zustand, erstellt_am, initiative_id)` |
 | Initiative zum Ursprungsbeitrag | Bezug | `initiative` | `initiative(ursprung_beitrag_id)` |
 | Mitgliedschaften eines Kontos | eigene Initiativen | `initiative_mitglied` | `initiative_mitglied(konto_id, gueltig_bis)` |

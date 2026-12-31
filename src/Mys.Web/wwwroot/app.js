@@ -349,6 +349,8 @@
         zustand: 'laedt',
         fehlerText: '',
         fehlerCode: '',
+        nachrichten: [],
+        nachrichtenZustand: 'aus',
         beitraege: [],
         vor: null,
         arten: [],
@@ -382,10 +384,41 @@
           this.echtzeitEinrichten();
           await this.metaLaden();
           await this.kontoLaden();
+          if (this.konto) {
+            await this.nachrichtenLaden();
+          }
           if (this.ort) {
             await this.beitraegeLaden(true);
           } else {
             this.zustand = 'ort_waehlen';
+          }
+        },
+
+        async nachrichtenLaden() {
+          if (!this.konto) {
+            this.nachrichten = [];
+            this.nachrichtenZustand = 'aus';
+            return;
+          }
+          this.nachrichtenZustand = 'laedt';
+          try {
+            var antwort = await fetch(Mys.API_BASIS + '/gespraeche', {
+              headers: { 'Accept': 'application/json' }
+            });
+            if (!antwort.ok) {
+              this.nachrichten = [];
+              this.nachrichtenZustand = 'fehler';
+              return;
+            }
+            var daten = await antwort.json();
+            var alle = Array.isArray(daten) ? daten : [];
+            this.nachrichten = alle.filter(function (g) {
+              return g && g.ungelesen > 0;
+            });
+            this.nachrichtenZustand = this.nachrichten.length === 0 ? 'leer' : 'gefuellt';
+          } catch (e) {
+            this.nachrichten = [];
+            this.nachrichtenZustand = 'fehler';
           }
         },
 
@@ -667,6 +700,9 @@
         async erneutVersuchen() {
           await this.metaLaden();
           await this.kontoLaden();
+          if (this.konto) {
+            await this.nachrichtenLaden();
+          }
           await this.beitraegeLaden(true);
         },
 
