@@ -161,7 +161,7 @@ public static class BeitragEndpunkte
                 case BeitragAnlegenFehler.Eingabe:
                     return ProblemHelfer.Fehler(
                         http, 400, "eingabe", "Ungueltige Eingabe",
-                        "Text (10 bis 2000 Zeichen), Art und idempotenz_schluessel sind Pflicht.");
+                        "Text (10 bis 2000 Zeichen) und idempotenz_schluessel sind Pflicht; ort und zeitpunktAm muessen gueltig sein.");
                 case BeitragAnlegenFehler.Konflikt:
                     return ProblemHelfer.Fehler(
                         http, 409, "beitrag_konflikt", "Beitrag besteht bereits",
