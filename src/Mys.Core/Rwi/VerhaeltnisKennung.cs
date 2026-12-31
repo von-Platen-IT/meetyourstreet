@@ -6,17 +6,19 @@ namespace ItKuemmerer.MeetYourStreet.Core.Rwi;
 
 /// <summary>
 /// Rechnet die Kennung eines Kommentarverhältnisses nach Z4:
-/// <c>UUIDv5(Kennung.Namensraum, "anwendung:mys|verhaeltnis:kommentar:<elternbeitrag_id>")</c>.
+/// <c>UUIDv5(Kennung.Namensraum, "anwendung:mys|verhaeltnis:kommentar:elternbeitrag_id")</c>.
 /// <c>Kennung.AusAnwendung</c> fehlt im eingebundenen Paket 0.1.0; deshalb rechnet mys die UUIDv5
 /// selbst, mit derselben Rechnung wie das RWI-Paket.
 /// </summary>
 public static class VerhaeltnisKennung
 {
+    private const string KennungAnwendung = "anwendung:";
+
     /// <summary>Kennung des Kommentarverhältnisses zu einem Elternbeitrag.</summary>
     public static Guid Kommentar(Guid elternbeitragId)
     {
         var schluessel = "verhaeltnis:kommentar:" + elternbeitragId.ToString("D");
-        return UuidV5(Kennung.Namensraum, Kennung.KennungAnwendung + "mys|" + schluessel);
+        return UuidV5(Kennung.Namensraum, KennungAnwendung + "mys|" + schluessel);
     }
 
     private static Guid UuidV5(Guid namensraum, string name)
