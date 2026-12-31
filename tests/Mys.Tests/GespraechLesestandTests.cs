@@ -89,9 +89,7 @@ public class GespraechLesestandTests
 
     private static async Task SchemaAnwendenAsync(NpgsqlConnection connection)
     {
-        await connection.ExecuteAsync(
-            "DROP TABLE IF EXISTS konto_voreinstellung CASCADE; DROP TABLE IF EXISTS weiterleitung, terminwahl_stimme, terminwahl_vorschlag, termin_freigabe, terminwahl, termin, anlege_schutz, moderationsentscheidung, meldung, sperre, nachricht, gespraech_teilnehmer, gespraech, initiative_mitglied, initiative, kontaktanfrage, hilfegesuch, zusage, beitrag, konto_extern, konto_rolle, rolle, sitzung, konto_bestaetigung, konto, ort_quelle, ort_nachbar, ort_plz, ort CASCADE;");
-        await connection.ExecuteAsync("DROP FUNCTION IF EXISTS mys_ort_plz_land_pruefen() CASCADE;");
+        await connection.ExecuteAsync("DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
         await connection.ExecuteAsync(Schema());
     }
 
@@ -355,10 +353,10 @@ public class GespraechLesestandTests
         var nochmal = await app.Client.SendAsync(MitCookie(
             HttpMethod.Post, $"{Basis}/gespraeche/{gespraechId}/gelesen", cookieA));
         Assert.Equal(HttpStatusCode.NoContent, nochmal.StatusCode);
-        var gespeichert = await connection.ExecuteScalarAsync<DateTimeOffset>(
+        var gespeichert = await connection.ExecuteScalarAsync<DateTime>(
             "SELECT zuletzt_gelesen_am FROM gespraech_teilnehmer WHERE gespraech_id = @G AND konto_id = @K AND gueltig_bis IS NULL;",
             new { G = gespraechId, K = a });
-        Assert.True(gespeichert >= zukunft);
+        Assert.True(gespeichert >= zukunft.UtcDateTime);
     }
 
     [Fact]

@@ -149,7 +149,8 @@ public class PrivatTests
             },
             ["gespraech_teilnehmer"] = new[]
             {
-                "gespraech_id", "konto_id", "rolle", "gueltig_von", "gueltig_bis", "ausgetreten_am"
+                "gespraech_id", "konto_id", "rolle", "gueltig_von", "gueltig_bis", "ausgetreten_am",
+                "zuletzt_gelesen_am"
             },
             ["nachricht"] = new[]
             {
