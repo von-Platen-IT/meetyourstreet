@@ -270,7 +270,7 @@ public class OberflaecheTests
         Assert.Contains("Verloren/Gefunden", html);
         Assert.Contains("Öffentlich für alle", html);
         Assert.Contains("Senden", html);
-        Assert.DoesNotContain("Aushang veröffentlichen", html);
+        Assert.DoesNotContain("Aushang", html);
 
         var skript = await app.Client.GetStringAsync("/schreiben.js");
         Assert.Contains("crypto.randomUUID", skript);
@@ -863,7 +863,7 @@ public class OberflaecheTests
         var beitragHtml = await app.Client.GetStringAsync("/beitrag.html");
         Assert.Contains("Initiative gründen", beitragHtml);
         Assert.Contains("beitrag.eigener_beitrag === true && !beitrag.initiative_id", beitragHtml);
-        Assert.Contains("Öffentlich sichtbar wird nur der Aushang; die Gruppe bleibt intern.", beitragHtml);
+        Assert.Contains("Öffentlich sichtbar wird nur der Beitrag; die Gruppe bleibt intern.", beitragHtml);
         Assert.Contains("initiative_titel", beitragHtml);
         Assert.Contains("/initiative.html?id=", beitragHtml);
         Assert.Contains("Danke <span class=\"small\">(folgt)</span>", beitragHtml);
@@ -916,9 +916,9 @@ public class OberflaecheTests
         Assert.Contains("Zurück zur Nachbarschaft", initiativeHtml);
         Assert.Contains("Weiterempfehlen", initiativeHtml);
         Assert.Contains("Erneut versuchen", initiativeHtml);
-        Assert.Contains("Zum Aushang", initiativeHtml);
+        Assert.Contains("Zum Beitrag", initiativeHtml);
         Assert.Contains("Zum Ergebnis", initiativeHtml);
-        Assert.Contains("Öffentlich sichtbar ist nur der Aushang; die Gruppe bleibt intern.", initiativeHtml);
+        Assert.Contains("Öffentlich sichtbar ist nur der Beitrag; die Gruppe bleibt intern.", initiativeHtml);
         Assert.Contains("Diese Initiative nimmt keine neuen Mitglieder auf.", initiativeHtml);
         Assert.Contains("Beitritt", initiativeHtml);
         Assert.Contains("Austritt", initiativeHtml);
@@ -1154,7 +1154,7 @@ public class OberflaecheTests
         Assert.Contains("id=\"stichwort\"", start);
         Assert.Contains("Suchen", start);
         Assert.Contains("Filter zurücksetzen", start);
-        Assert.Contains("Zu diesem Stichwort gibt es in diesem Ort und Zeitraum keinen Aushang.", start);
+        Assert.Contains("Zu diesem Stichwort gibt es in diesem Ort und Zeitraum keinen Beitrag.", start);
 
         // Die Startseitenlogik liegt in app.js (E-MYS-59); sie sendet genau /suche?q= mit encodeURIComponent.
         var skript = await app.Client.GetStringAsync("/app.js");
@@ -1189,7 +1189,7 @@ public class OberflaecheTests
         Assert.Contains("autofocus", html);
         Assert.Contains("<option value=\"nicht_bestimmt\" selected>", html);
         Assert.Contains("Senden", html);
-        Assert.DoesNotContain("Aushang veröffentlichen", html);
+        Assert.DoesNotContain("Aushang", html);
         Assert.DoesNotContain("Thema", html);
         Assert.Contains("Ort (freiwillig)", html);
         Assert.Contains("Zeit (freiwillig)", html);
@@ -1202,7 +1202,7 @@ public class OberflaecheTests
         var appJs = await app.Client.GetStringAsync("/app.js");
         Assert.Contains("/nachbarn", appJs);
         Assert.Contains("geolocation", appJs);
-        Assert.DoesNotContain("Aushang veröffentlichen", skript);
+        Assert.DoesNotContain("Aushang", skript);
         Assert.DoesNotContain("innerHTML", skript, StringComparison.Ordinal);
         Assert.DoesNotContain("localStorage", skript, StringComparison.Ordinal);
         Assert.DoesNotContain("http://", skript, StringComparison.OrdinalIgnoreCase);
@@ -1210,12 +1210,12 @@ public class OberflaecheTests
     }
 
     [Fact]
-    public async Task SwFassungIstV8()
+    public async Task SwFassungIstV9()
     {
         await using var app = new TestAnwendung(ConnectionString());
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v8';", sw);
+        Assert.Contains("var FASSUNG = 'v9';", sw);
     }
 
     [Fact]
@@ -1318,7 +1318,7 @@ public class OberflaecheTests
         Assert.Contains("Spaziergang", html);
         Assert.Contains("Spieleabend", html);
         Assert.Contains("Gemeinsame Fahrt", html);
-        Assert.Contains("Eine private Abholadresse gehört in das Gespräch, nicht in den Aushang.", html);
+        Assert.Contains("Eine private Abholadresse gehört in das Gespräch, nicht in den Beitrag.", html);
 
         var skript = await app.Client.GetStringAsync("/schreiben.js");
         Assert.Contains("vorlageSetzen", skript);

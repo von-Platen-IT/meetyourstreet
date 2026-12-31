@@ -1,6 +1,6 @@
 # MeetYourStreet · Schnittstelle von mys
 
-**Fassung:** 0.22 · **Stand:** 31.12.2026 · **Rolle:** Schnittstellen · **Geltungsbereich:** WP-00d, zweiter Durchgang; Einbau-Abschnitt aus WP-07; RWI-Anbindung (Zielbild) aus WP-11; Konto-Voreinstellungen aus WP-12-02; Start „Für dich" mit Lesestand aus WP-12-04. Kein SQL, keine Änderung am RWI, keine Änderung an `datastructure.md` oder `uistructure.md`.
+**Fassung:** 0.23 · **Stand:** 31.12.2026 · **Rolle:** Schnittstellen · **Geltungsbereich:** WP-00d, zweiter Durchgang; Einbau-Abschnitt aus WP-07; RWI-Anbindung (Zielbild) aus WP-11; Konto-Voreinstellungen aus WP-12-02; Start „Für dich" mit Lesestand aus WP-12-04. Kein SQL, keine Änderung am RWI, keine Änderung an `datastructure.md` oder `uistructure.md`.
 
 **Quellen:** README §§ 3.2–3.9, 5, 7; VORAB-PLAN.md WP-00d; `uistructure.md` A1–A11 (nur für die Zuordnung der Ansichten); `abbildung-rwi.md` (RWI-Zuordnung). **Was nicht belegt ist, bleibt als Vorschlag markiert.** Die Endpunkte sind teils offen (UI-01); die hier genannten Pfade sind Vorschläge, keine erfundenen Zusagen.
 
@@ -22,7 +22,7 @@ Die Spalten folgen dem Auftrag: Aufrufer, Recht, Eingabe, Erfolg, Wiederholung, 
 
 | Vorgang | Vorschlag Endpunkt | Aufrufer | Recht | Eingabe | Erfolg | Wiederholung | Fehler | Sichtbarkeit | Hinweisbereich |
 |---|---|---|---|---|---|---|---|---|---|
-| **Anlegen (Aushang)** | `POST /api/mys/v1/beitraege` | Nachbar | Konto mit bestätigter Ortszugehörigkeit | Text 10–2.000 Zeichen, `idempotenz_schluessel`; optional `art` (Standard `nicht_bestimmt`), optional `ort` (`{name, lat, lon}`), optional `zeitpunktAm` (E-MYS-139) | `201` mit `beitrag_id`; zuerst lokal gesichert, dann indexiert, dann veröffentlicht (E29) | Schlüssel global eindeutig für `anlegen`; gleicher Schlüssel + gleicher Inhalt → derselbe Beitrag; abweichender Inhalt → `409`; anderem Konto nie fremder Beitrag | `400` Eingabe, `401` nicht angemeldet, `403` nicht bestätigt, `409` Konflikt, `503` RWI-Ausfall (lokal gesichert) | öffentlich nach Veröffentlichung; vorher unsichtbar | `board` nach Veröffentlichung |
+| **Anlegen (Beitrag)** | `POST /api/mys/v1/beitraege` | Nachbar | Konto mit bestätigter Ortszugehörigkeit | Text 10–2.000 Zeichen, `idempotenz_schluessel`; optional `art` (Standard `nicht_bestimmt`), optional `ort` (`{name, lat, lon}`), optional `zeitpunktAm` (E-MYS-139) | `201` mit `beitrag_id`; zuerst lokal gesichert, dann indexiert, dann veröffentlicht (E29) | Schlüssel global eindeutig für `anlegen`; gleicher Schlüssel + gleicher Inhalt → derselbe Beitrag; abweichender Inhalt → `409`; anderem Konto nie fremder Beitrag | `400` Eingabe, `401` nicht angemeldet, `403` nicht bestätigt, `409` Konflikt, `503` RWI-Ausfall (lokal gesichert) | öffentlich nach Veröffentlichung; vorher unsichtbar | `board` nach Veröffentlichung |
 | **Pinnwand lesen** | `GET /api/mys/v1/beitraege?ort_id=&limit=&vor_veroeffentlicht_am=&vor_beitrag_id=&art=&von=&bis=` (bestätigt, E-MYS-51, E-MYS-52) | Gast/Nachbar | keine | `ort_id`, `limit` (1–50), Keyset des letzten Eintrags, `art` (mehrfach), `von` und `bis` (halboffen) | `200`; `{beitraege, vor}`, veröffentlichte Beiträge des Ortes, neueste zuerst | wiederholbar, Keyset ohne Doppeleinträge | `400` | öffentlich | `board` |
 | **Beitrag lesen (Permalink)** | `GET /api/mys/v1/beitraege/{beitrag_id}` (bestätigt, E-MYS-55) | Gast/Nachbar | keine | `beitrag_id` (Kopf oder Antwort) | `200`; `{ beitrag, antworten }`, Antworten chronologisch aufsteigend; der Kopf trägt zusätzlich `initiative_id`, `initiative_titel` (nur beim Ursprungsbeitrag einer Initiative) und `initiative_mitglied` (nur für den Anrufer; Gast `false`) (E-MYS-78) | wiederholbar | `404` bei unbekannt/nicht veröffentlicht | öffentlich | `board` |
 | **Bearbeiten** | `PATCH /api/mys/v1/beitraege/{beitrag_id}` (bestätigt, E-MYS-40, E-MYS-139) | Verfasser | nur eigener Beitrag | Text; optional `art`, `ort`, `zeitpunktAm` (Feld fehlt = unverändert, `null`/leer = leeren; `art` leer → `nicht_bestimmt`) | `200`; `bearbeitet_am` gesetzt; `beitrag_id` und `rwi_kennung` bleiben | über `beitrag_id`; gleicher Inhalt → dasselbe Ergebnis | `400`, `401`, `403`, `404`, `409` | öffentlich; Bearbeitung gekennzeichnet | `board` |
@@ -92,7 +92,7 @@ Die drei Zeilen „Terminwahl: Vorschläge", „Terminwahl: verwerfen" und „Te
 
 **Zeitpunkte in Anfragen (`[ENT]`, E-MYS-136):** ISO 8601 mit oder ohne Zeitzonen-Offset; ein mitgegebener Offset wird auf UTC normalisiert. Gespeichert und zurückgegeben wird derselbe Zeitpunkt (`Z`) – ein Offset ist kein Fehlerfall und erzeugt nie `500`. Gilt für `terminwahl/vorschlaege`, `POST /termine`, `PATCH /termine/{id}` sowie `zeitpunktAm` in `POST /beitraege` und `PATCH /beitraege/{id}` (E-MYS-139).
 
-**Beispiele Aushang (`[ENT]`, E-MYS-139):**
+**Beispiele Beitrag (`[ENT]`, E-MYS-139):**
 - Ohne Art: `{ "text": "…", "idempotenz_schluessel": "…" }` → `art` ist `nicht_bestimmt`.
 - Mit Ort und Zeit: `{ "text": "…", "idempotenz_schluessel": "…", "ort": { "name": "Marktplatz", "lat": 51.1, "lon": 6.15 }, "zeitpunktAm": "2026-12-31T18:00:00+01:00" }` → Antwort `zeitpunktAm` mit `Z` (`2026-12-31T17:00:00Z`).
 - Nur `lat` ohne `lon` → `400` `eingabe`.
@@ -113,7 +113,7 @@ Die drei Zeilen „Terminwahl: Vorschläge", „Terminwahl: verwerfen" und „Te
 | M03 | M | Vorgang „Ort bestätigen“ (A1/A6) | nein |
 | M04 | M | Vorgänge „Anmelden“, „Abmelden“, „angemeldet bleiben“ (A1/A6) | nein |
 | M05 | M | reine Ansicht A2 (Pinnwand, „Ältere laden“) | nein |
-| M06 | M | Vorgang „Anlegen (Aushang)“ (A4) | nein |
+| M06 | M | Vorgang „Anlegen (Beitrag)“ (A4) | nein |
 | M07 | M | reine Ansicht A3 (Permalink) | nein |
 | M08 | M | Vorgang „Antworten“ (A3) | nein |
 | M09 | M | Vorgang „Löschen/Widerrufen“ (A3) | nein |

@@ -201,7 +201,7 @@
             <p class="small mb-0" x-text="sucheFehlerCode ? 'Technischer Code: ' + sucheFehlerCode : ''"></p>
           </div>
           <p class="text-body-secondary mt-2 mb-0" role="status" x-show="sucheZustand === 'leer'">
-            Zu diesem Stichwort gibt es in diesem Ort und Zeitraum keinen Aushang.
+            Zu diesem Stichwort gibt es in diesem Ort und Zeitraum keinen Beitrag.
           </p>
           <ul class="list-group mt-2" x-show="sucheZustand === 'gefuellt'">
             <template x-for="t in sucheTreffer" :key="t.beitrag_id">
@@ -233,7 +233,7 @@
         </div>
 
         <div class="alert alert-secondary" role="status" x-show="zustand === 'leer'">
-          <p class="mb-2">Hier ist noch nichts. Schreib den ersten Aushang.</p>
+          <p class="mb-2">Hier ist noch nichts. Schreib den ersten Beitrag.</p>
           <button type="button" class="btn btn-outline-secondary" @click="filterZuruecksetzen()">Filter zurücksetzen</button>
         </div>
 

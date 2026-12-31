@@ -1,4 +1,4 @@
-/* MeetYourStreet · A4 Aushang schreiben (U2, U3, E-MYS-36, E-MYS-60, E-MYS-61, E-MYS-139, E-MYS-144).
+/* MeetYourStreet · A4 Beitrag schreiben (U2, U3, E-MYS-36, E-MYS-60, E-MYS-61, E-MYS-139, E-MYS-144).
    Der Browser zeigt und schickt nur; Regeln und Rechte prueft der Dienst.
    Kein Einfuegen von Fremdtext als Auszeichnung, keine absoluten Adressen. */
 (function () {
@@ -365,7 +365,7 @@
           if (text.length < 10 || text.length > 2000) {
             this.erfolg = false;
             this.ausfall = false;
-            this.fehlerText = 'Dein Aushang muss zwischen 10 und 2.000 Zeichen lang sein.';
+            this.fehlerText = 'Dein Beitrag muss zwischen 10 und 2.000 Zeichen lang sein.';
             this.fehlerCode = '400';
             return;
           }
@@ -447,7 +447,7 @@
           } catch (e) {
             this.vorlaeufig = null;
             this.text = text;
-            this.fehlerText = 'Der Aushang konnte nicht gesendet werden. Bitte prüfe deine Verbindung und versuche es noch einmal.';
+            this.fehlerText = 'Der Beitrag konnte nicht gesendet werden. Bitte prüfe deine Verbindung und versuche es noch einmal.';
             this.fehlerCode = 'netz';
           } finally {
             this.laeuft = false;

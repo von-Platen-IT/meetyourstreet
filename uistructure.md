@@ -1,6 +1,6 @@
 # MeetYourStreet · uistructure.md
 
-**Fassung:** 0.28 · **Stand:** 31.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
+**Fassung:** 0.29 · **Stand:** 31.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
 
 **Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3, A4, A6, A8, A9, A10 und A11 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
 
@@ -31,6 +31,7 @@
 | **Nachbarschaft** / **Neuigkeiten** | Ortsübersicht | „Pinnwand" |
 
 Tabellennamen und Schnittstelle bleiben unverändert (`beitrag`). Die Wörterliste gilt für die Oberfläche; sie ändert keine Endpunkte oder Feldnamen.
+Umgesetzt in der Oberfläche mit `MYS-12-05` (31.12.2026); geprüft durch `WortwahlTests`.
 
 ## 2. Gemeinsamer Aufbau
 

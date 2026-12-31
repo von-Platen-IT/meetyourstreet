@@ -444,7 +444,7 @@
               return;
             }
             if (antwort.status === 403) {
-              this.initiativeFehlerText = 'Eine Initiative entsteht nur aus deinem eigenen, veröffentlichten Aushang; Titel und Ziel dürfen nicht leer sein.';
+              this.initiativeFehlerText = 'Eine Initiative entsteht nur aus deinem eigenen, veröffentlichten Beitrag; Titel und Ziel dürfen nicht leer sein.';
               this.initiativeFehlerCode = '403';
               return;
             }
@@ -863,7 +863,7 @@
               return;
             }
             if (antwort.status === 400) {
-              this.blockierenFehlerText = 'Den eigenen Aushang kannst du nicht blockieren.';
+              this.blockierenFehlerText = 'Den eigenen Beitrag kannst du nicht blockieren.';
               this.blockierenFehlerCode = '400';
               return;
             }

@@ -139,7 +139,7 @@ public static class KontaktEndpunkte
                 {
                     return ProblemHelfer.Fehler(
                         http, 400, "eingabe", "Ungueltige Eingabe",
-                        "Zu einem eigenen Aushang ist keine Kontaktanfrage noetig.");
+                        "Zu einem eigenen Beitrag ist keine Kontaktanfrage noetig.");
                 }
 
                 anKontoId = beitrag.VerfasserKontoId.Value;

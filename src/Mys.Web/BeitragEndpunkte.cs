@@ -119,7 +119,7 @@ public static class BeitragEndpunkte
             {
                 return ProblemHelfer.Fehler(
                     http, 403, "nicht_bestaetigt", "Nicht bestaetigt",
-                    "Ein Aushang erfordert eine bestaetigte Ortszugehoerigkeit.");
+                    "Ein Beitrag erfordert eine bestaetigte Ortszugehoerigkeit.");
             }
 
             if (kontext.Konto.OrtId is null || kontext.Konto.OrtId == Guid.Empty)
