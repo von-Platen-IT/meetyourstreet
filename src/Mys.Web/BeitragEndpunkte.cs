@@ -39,9 +39,9 @@ public sealed record BeitragAntwortAntwort(
 
 public sealed record BeitragBearbeitenAnfrage(
     [property: JsonPropertyName("text")] string? Text,
-    [property: JsonPropertyName("art")] System.Text.Json.JsonElement? Art,
-    [property: JsonPropertyName("ort")] System.Text.Json.JsonElement? Ort,
-    [property: JsonPropertyName("zeitpunktAm")] System.Text.Json.JsonElement? ZeitpunktAm);
+    [property: JsonPropertyName("art")] JsonElement Art,
+    [property: JsonPropertyName("ort")] JsonElement Ort,
+    [property: JsonPropertyName("zeitpunktAm")] JsonElement ZeitpunktAm);
 
 public sealed record BeitragBearbeitenAntwort(
     [property: JsonPropertyName("beitrag_id")] Guid BeitragId,
@@ -327,11 +327,11 @@ public static class BeitragEndpunkte
             // Text berichtigen, auch wenn die Ortszugehoerigkeit entzogen wurde.
             // E-MYS-139: art, ort und zeitpunktAm sind optional; Feld fehlt = unveraendert,
             // ausdruecklich null/leer = leeren.
-            var artGesetzt = anfrage?.Art is not null;
+            var artGesetzt = anfrage is not null && anfrage.Art.ValueKind != JsonValueKind.Undefined;
             string? art = null;
             if (artGesetzt)
             {
-                var element = anfrage!.Art!.Value;
+                var element = anfrage!.Art;
                 if (element.ValueKind == JsonValueKind.Null)
                 {
                     art = null;
@@ -348,13 +348,13 @@ public static class BeitragEndpunkte
                 }
             }
 
-            var ortGesetzt = anfrage?.Ort is not null;
+            var ortGesetzt = anfrage is not null && anfrage.Ort.ValueKind != JsonValueKind.Undefined;
             string? ortNennung = null;
             double? geoLat = null;
             double? geoLon = null;
             if (ortGesetzt)
             {
-                var element = anfrage!.Ort!.Value;
+                var element = anfrage!.Ort;
                 if (element.ValueKind == JsonValueKind.Null)
                 {
                     // Leeren.
@@ -408,11 +408,12 @@ public static class BeitragEndpunkte
                 }
             }
 
-            var zeitpunktGesetzt = anfrage?.ZeitpunktAm is not null;
+            var zeitpunktGesetzt = anfrage is not null
+                && anfrage.ZeitpunktAm.ValueKind != JsonValueKind.Undefined;
             DateTimeOffset? zeitpunktAm = null;
             if (zeitpunktGesetzt)
             {
-                var element = anfrage!.ZeitpunktAm!.Value;
+                var element = anfrage!.ZeitpunktAm;
                 if (element.ValueKind == JsonValueKind.Null)
                 {
                     // Leeren.
@@ -698,7 +699,7 @@ public static class BeitragEndpunkte
                     eintrag.OrtNennung,
                     eintrag.GeoLat,
                     eintrag.GeoLon,
-                    eintrag.ZeitpunktAm));
+                    Zeitpunkt.AlsUtcText(eintrag.ZeitpunktAm)));
             }
 
             return Results.Json(
