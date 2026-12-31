@@ -1,6 +1,6 @@
 # MeetYourStreet · Schnittstelle von mys
 
-**Fassung:** 0.19 · **Stand:** 29.12.2026 · **Rolle:** Schnittstellen · **Geltungsbereich:** WP-00d, zweiter Durchgang; Einbau-Abschnitt aus WP-07. Kein SQL, keine Änderung am RWI, keine Änderung an `datastructure.md` oder `uistructure.md`.
+**Fassung:** 0.20 · **Stand:** 31.12.2026 · **Rolle:** Schnittstellen · **Geltungsbereich:** WP-00d, zweiter Durchgang; Einbau-Abschnitt aus WP-07; RWI-Anbindung (Zielbild) aus WP-11. Kein SQL, keine Änderung am RWI, keine Änderung an `datastructure.md` oder `uistructure.md`.
 
 **Quellen:** README §§ 3.2–3.9, 5, 7; VORAB-PLAN.md WP-00d; `uistructure.md` A1–A11 (nur für die Zuordnung der Ansichten); `abbildung-rwi.md` (RWI-Zuordnung). **Was nicht belegt ist, bleibt als Vorschlag markiert.** Die Endpunkte sind teils offen (UI-01); die hier genannten Pfade sind Vorschläge, keine erfundenen Zusagen.
 
@@ -249,3 +249,21 @@ app.MapMeetYourStreet();   // mys-Endpunkte und Echtzeit-Hub
 | `Betreiber:Name`, `:Anschrift`, `:Impressum`, `:Kontakt` | nein | Betreiberangaben (O1) |
 
 **Datenbank:** eigene mys-Datenbank, Verbindungszeichenfolge `ConnectionStrings:Mys`; Schema aus `db/mys-schema.sql`. Keine Migration beim Start, keine gemeinsame Datenbank mit dem Wirt (V1, V3).
+
+## 10. RWI-Anbindung (Zielbild, geplant)
+
+**Grundlage:** E-MYS-140, E-MYS-141; Zielbild, noch nicht gebaut. Den Schreibweg für Verhältnisse schafft der RWI-Lauf (WP-11, eigener Ordner). Die mys-Seite des Vertrags steht in `datastructure.md` § 52.
+
+**Heutiger Stand:** `IRwiZugriff.KarteAnlegenAsync` sendet nur `url`, `time`, `location` (Indexkarte eines öffentlichen Beitrags). Verhältnisse und anwendungsinterne Knoten kennt der heutige Vertrag nicht.
+
+**Geplante Erweiterung als Vertrag** (Feldnamen, die erst mit dem RWI-Lauf entstehen, sind **Vorschlag** `[VOR]`, keine erfundene Zusage):
+
+- `VerhaeltnisAnlegenAsync(art, bezeichnung, bezug)` — legt ein Verhältnis (Kante) zwischen Knoten an; `art` und `bezeichnung` sind Vorschlag.
+- `MitgliedEintragenAsync(verhaeltnisGuid, knotenGuid, position, elternGuid, rolle)` — trägt einen Knoten als Mitglied eines Verhältnisses ein; `position` in Zehnerschritten, `elternGuid` für Bäume, `rolle` als Vorschlag.
+- `MitgliedAustragenAsync(...)` — trägt einen Knoten aus einem Verhältnis aus (Widerruf).
+
+**Kennungen:** deterministisch nach `datastructure.md` § 52 — `quelle = 'mys'`, `schluessel = '<art>:<id>'`, `guid = UUIDv5` über `mys|<art>:<id>`; öffentliche Beiträge behalten zusätzlich ihre URL-Kennung. Die Welt ist eine **geschlossene Welt**: nur Knoten mit `quelle` + `schluessel` sind bekannt.
+
+**Idempotenz:** Gleicher Aufruf zweimal = ein Verhältnis, ein Mitglied — kein `409`-Fehler im Normalfall.
+
+**Verhalten bei RWI-Ausfall:** Speichern in mys gelingt weiter; der Export wird vorgemerkt und nachgeholt; der Nutzer sieht keinen Fehler. **Widerruf** trägt aus allen Verhältnissen aus (Nachhol-Liste bei RWI-Ausfall). Die bestehenden Aussagen zu E1/E2 (zwei Ablagen), zum RWI-Ausfall (§ 6) und zu E30 (keine personenbezogene Kennung im RWI) bleiben unverändert gültig.

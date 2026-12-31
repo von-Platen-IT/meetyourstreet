@@ -169,6 +169,33 @@ Rückmeldungen und veröffentlichte Ergebnisse. Eine Zusage belegt keine Teilnah
 Termin keine Begegnung. Keine Auswertung privater Gespräche, keine Personenranglisten, keine
 zusätzliche Nutzerverfolgung. Ein Gespräch mit den Beteiligten reicht für den ersten Probelauf.
 
+### 1.7 Zusammenarbeit mit dem RWI — mys führt die Inhalte, der RWI die Beziehungen `[ENT]`
+
+Grundlage sind die Betreiberentscheidungen vom 31.12.2026 (E-MYS-140, E-MYS-141). Der **RWI** ist
+**Register und Graph**: **Knoten** sind Verweise auf Datensätze der Anwendungen, **Verhältnisse** sind
+Kanten zwischen Knoten. **mys** führt die **Inhalte**: Texte, Konten, Rechte, Moderation, Gruppen und
+private Nachrichten. Jede Verknüpfung öffentlicher Inhalte wird als RWI-Verhältnis abgebildet
+(E-MYS-140); der RWI bildet nur Beziehungen ab, keine Inhalte (E-MYS-141). Die **anwendungsinternen
+Knoten** werden über `quelle` + `schluessel` gebildet und bleiben eine **geschlossene Welt** (E-MYS-141).
+
+Das ist das **Zielbild**; was noch nicht gebaut ist, steht ausdrücklich als geplant. Den Schreibweg für
+Verhältnisse schafft der RWI-Lauf (WP-11, eigener Ordner). Die mys-Seite des Vertrags steht in
+`datastructure.md` § 52 („RWI-Bezug (Zielbild, geplant)") und in `docs/01-mys-schnittstelle.md` § 10
+(„RWI-Anbindung (Zielbild, geplant)").
+
+#### Was in mys bleibt und was der RWI führt
+
+| Bleibt in mys (Inhalt) | Führt der RWI (Bezug) |
+|---|---|
+| Beitragstext, Antworttext | Verknüpfungen wie Kommentar→Aushang, Kommentar→Kommentar — je als Verhältnis |
+| Konto, Sitzung | Initiative→Ursprung — als Verhältnis |
+| Moderation, Meldung | Termin→Aushang — als Verhältnis |
+| Gruppe/Teilnehmer, Nachricht | (private Verhältnisse werden **nicht** exportiert) |
+| Terminwahl-Stimmen | — |
+
+Die bestehenden Aussagen zu **E1/E2** (zwei Ablagen) und zum **RWI-Ausfall** (§ 3.5) bleiben
+unverändert gültig; dieser Abschnitt schreibt sie fort und hebt sie nicht auf.
+
 ---
 
 ## 2. Die Grundsätze und ihre Prüffragen

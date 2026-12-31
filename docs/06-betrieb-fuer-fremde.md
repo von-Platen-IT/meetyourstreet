@@ -130,6 +130,21 @@ Zahl der angemeldeten Personen.
 Die Datei `.env.example` zeigt die Namen der Variablen mit **leeren** Platzhaltern. Dort stehen keine
 Zugangsdaten und keine echten Betreiberangaben.
 
+### RWI-Anbindung (geplant)
+
+Die Zusammenarbeit mit dem RWI (Register und Graph: Knoten = Verweise, Verhältnisse = Kanten) ist ein
+**Zielbild**; den Schreibweg für Verhältnisse schafft der RWI-Lauf (WP-11). Was der Betreiber dann
+einstellen muss:
+
+- **Adresse des RWI** — `MeetYourStreet:RwiAdresse` (heute schon vorhanden, siehe Tabelle oben).
+- **Dienstschlüssel** für geschlossene Knoten und Verhältnisse (geschlossene Welt) — Schlüsselname und
+  Form entstehen mit dem RWI-Lauf (Vorschlag, noch nicht festgelegt).
+
+mys bleibt auch **ohne** RWI vollständig bedienbar (Ausfallzustand: Speichern gelingt weiter, der
+Export wird vorgemerkt und nachgeholt). Ohne Dienstschlüssel können **keine anwendungsinternen Knoten**
+gelesen werden. Die vorhandenen Aussagen zur Heimatadresse und zu den Betreiberangaben bleiben
+unverändert.
+
 ## 7. Starten
 
 Nachdem Datenbank, Ortskatalog, Heimatadresse und Betreiberangaben gesetzt sind:

@@ -971,3 +971,23 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 - Jede Spalte der Tabelle `weiterleitung` ist einzeln beschrieben.
 - Gegenprobe in beide Richtungen: keine Spalte im SQL, die hier fehlt, und keine Spalte hier, die im SQL fehlt.
 - Der Umzugslauf ändert nur öffentliche Objekte; Konten und private Nachrichten bleiben unberührt (README § 5.6).
+
+## 52. RWI-Bezug (Zielbild, geplant)
+
+**Grundlage:** Betreiberentscheidungen 31.12.2026, E-MYS-140 (jede Verknüpfung öffentlicher Inhalte wird RWI-Verhältnis) und E-MYS-141 (RWI bildet nur Beziehungen ab, keine Inhalte; Knoten sind Verweise auf Datensätze, anwendungsintern über `quelle` + `schluessel`, geschlossene Welt). **Zielbild, noch nicht gebaut**; den Schreibweg für Verhältnisse schafft der RWI-Lauf (WP-11, eigener Ordner). Kein SQL, keine Migration, keine Programmierung.
+
+**Anwendungsinterne Knoten:** Ein **anwendungsinterner Knoten** ist nur über `quelle` + `schluessel` bekannt. Regel: `quelle = 'mys'`, `schluessel = '<art>:<id>'` (Beispiele: `beitrag:4711`, `gespraech:12`, `nachricht:987`, `initiative:3`, `termin:5`). Die `guid` ist **UUIDv5** über die Zeichenkette `mys|<art>:<id>` (ohne URL, ohne Heimatadresse) — deterministisch, doppelfrei, unabhängig vom Umzug. Öffentliche Beiträge behalten zusätzlich ihre URL-Kennung wie heute (`rwi_kennung`, `rwi_adresse`). Die Welt ist eine **geschlossene Welt**: nur Knoten mit `quelle` + `schluessel` sind bekannt.
+
+**Bestand in mys → Zielbild RWI** (je Tabelle: was lokal bleibt und was zum Verhältnis wird):
+
+| Tabelle / Bezug | bleibt lokal (Inhalt) | wird Verhältnis (Bezug) |
+|---|---|---|
+| `beitrag.elternbeitrag_id` | Antworttext, Verfasser, Zustand | `baum`/`kommentar` (`eltern_guid`, `position` in Zehnerschritten) |
+| `gespraech` / `gespraech_teilnehmer` / `nachricht` | Gesprächsverlauf, Nachrichtentext, Teilnehmer | `graph`/`chat_teilnehmer` bzw. `baum`/`chat_nachricht` |
+| `initiative` / `initiative_mitglied` | Titel, Ziel, Zustand, Mitgliedschaft | Initiative→Ursprung, Mitglieder als Verhältnis |
+| `termin` / `terminwahl` | Termin, Vorschläge, Stimmen | Termin→Aushang, Terminwahl→Initiative |
+| `hilfegesuch` / `zusage` | Stand, Hinweis, Zusage | Hilfegesuch→Aushang, Zusage→Aushang |
+
+**Wahrheit und Rechte:** mys behält die Wahrheit über Inhalte und Rechte; der RWI führt nur Verweise und Verhältnisse. **Private Verhältnisse** (Gruppen, Gespräche, Moderation) werden **nicht** exportiert (P1, ZM4, E30).
+
+**Widerruf:** Löschen eines Beitrags trägt ihn aus allen Verhältnissen aus (Zielbild; Nachhol-Liste bei RWI-Ausfall). Die bestehenden Aussagen zu E1/E2 (zwei Ablagen), zum RWI-Ausfall (§ 32) und zu E30 (keine personenbezogene Kennung im RWI) bleiben unverändert gültig.
