@@ -145,12 +145,12 @@ public class VerlaufOberflaecheTests
     }
 
     [Fact]
-    public async Task ServiceWorkerTraegtFassungV10()
+    public async Task ServiceWorkerTraegtFassungV11()
     {
         await using var app = new TestAnwendung(ConnectionString());
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("'v10'", sw);
+        Assert.Contains("'v11'", sw);
     }
 
     [Fact]
