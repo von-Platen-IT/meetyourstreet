@@ -35,10 +35,14 @@ public static class DependencyInjection
         // Die Naht wird nur verdrahtet, wenn eine taugliche RWI-Adresse gesetzt ist (E-MYS-09).
         // Fehlt sie, startet mys trotzdem; erst WP-05 braucht die Naht.
         var rwiAdresse = configuration["MeetYourStreet:RwiAdresse"];
+        var rwiDienstschluessel = configuration["MeetYourStreet:RwiDienstschluessel"];
         if (Uri.TryCreate(rwiAdresse, UriKind.Absolute, out var basis)
             && (basis.Scheme == Uri.UriSchemeHttp || basis.Scheme == Uri.UriSchemeHttps))
         {
-            services.AddSingleton<IRwiZugriff>(_ => new HttpRwiZugriff(new HttpClient { BaseAddress = basis }));
+            services.AddSingleton<IRwiZugriff>(_ => new HttpRwiZugriff(
+                new HttpClient { BaseAddress = basis }, rwiDienstschluessel));
+            services.AddSingleton<IRwiVerhaeltnisse>(_ => new HttpRwiVerhaeltnisse(
+                new HttpClient { BaseAddress = basis }, rwiDienstschluessel));
             services.AddSingleton<IRwiErreichbarkeit>(_ => new HttpRwiErreichbarkeit(
                 new HttpClient { BaseAddress = basis, Timeout = TimeSpan.FromSeconds(2) }));
         }

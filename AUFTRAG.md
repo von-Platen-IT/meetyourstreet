@@ -1,111 +1,171 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-12-05
+Kennung: MYS-12-06A
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-12-05 · Wortwahl der Oberfläche („Aushang" → „Beitrag", rein textlich)
+## WP-12-06A · RWI-Verhältnisse schreiben: Naht, Dienstschlüssel, Kommentar-Thread (ohne Oberfläche)
 
-Rolle: **Doku, Oberflächentexte, Oberflächentests.** Grundlage: **E-MYS-144** (Wortwahl der Stufe 2),
-**E-MYS-148** (Zuschnitt: 12-05 = reine Textarbeit), **E-MYS-149** (Abnahme 12-04, Umfang dieses
-Pakets), `uistructure.md` § 1.1 (Wörterliste), `README.md` § 1.8.
+Rolle: **Doku, Kern, Daten, Web-Verdrahtung, Prüfungen.** Grundlage: **E-MYS-140** (jede Verknüpfung
+öffentlicher Inhalte wird RWI-Verhältnis), **E-MYS-141** (RWI bildet nur Beziehungen ab, keine
+Inhalte), **E-MYS-145** (RWI-Vertrag 2.4), **E-MYS-150** (Zuschnitt dieses Pakets),
+`datastructure.md` § 52, `docs/01-mys-schnittstelle.md` § 10, `README.md` § 1.7.
 
-**Dieses Paket ändert ausschließlich sichtbare Texte und die Prüfungen darauf.** Kein Eingriff in
-`db/mys-schema.sql`, `datastructure.md`, `src/Mys.Data/**`, `src/Mys.Core/**`, keine neuen Endpunkte,
-keine neuen Felder, keine neue Tabelle. Beleg: `grep -l "DROP[[:space:]]*TABLE IF EXISTS"
-tests/Mys.Tests/*.cs | wc -l` bleibt **47**. Tabellen- und Schnittstellennamen bleiben unverändert
-(`beitrag`, `/api/mys/v1/beitraege`, Feld `beitrag_id`). Keine Rückfrage an den Betreiber;
-fachliche Zweifel selbst entscheiden und im Bericht mit `[ENT]` begründen.
+**Neu gebaut wird in diesem Paket genau eines:** mys schreibt beim Veröffentlichen einer **Antwort**
+ein RWI-Verhältnis `baum` / `kommentar` und trägt die Antwort als Mitglied ein; beim Widerruf/Löschen
+trägt mys sie wieder aus. Kein Text, keine Kennung und kein Inhalt des Beitrags geht an den RWI —
+nur Knoten-Kennungen und Reihenfolge.
 
-**Nicht in diesem Paket:** RWI-Anbindung Stufe 2 (12-06), Verlauf mit inline-Antworten und
-Tagestrennern (12-07), jede funktionale Änderung, jede Umformulierung, die über den Wortersatz
-hinausgeht (Satzbau bleibt, nur das Wort wechselt).
+**Nicht in diesem Paket:** geschlossene Unterhaltungen (Chats, `12-06B`), Oberfläche (keine Datei
+unter `src/Mys.Web/wwwroot/`, `sw.js` bleibt `'v9'`), Verlauf mit inline-Antworten (`12-07`),
+Initiative/Termin/Hilfe-Verhältnisse, jede Änderung am RWI-Original (`~/webprojects/rwi`) und jede
+Änderung an `IRwiZugriff` (siehe Punkt 1.1).
 
 ### 0. Doku zuerst
 
-1. **`uistructure.md` § 1.1 Wörterliste (Z. 24–31):** Tabelle bleibt; darunter den Satz ergänzen:
-   „Umgesetzt in der Oberfläche mit `MYS-12-05` (31.12.2026); geprüft durch `WortwahlTests`."
-   Fassung **0.28 → 0.29**, Stand `31.12.2026`.
-2. **`README.md` § 1.8, Wortwahl-Absatz (Z. 214–217):** bestehenden `[ENT]`-Absatz um den Halbsatz
-   „— umgesetzt mit `MYS-12-05` (nur Oberflächentexte; Tabellen und Schnittstelle unverändert)"
-   ergänzen. Die Nummerierungszeile (Z. 219–223) bleibt **unverändert** (12-05 steht dort schon).
-   Fassung **0.10 → 0.11**.
-3. **`docs/01-mys-schnittstelle.md`:** nur die **Bezeichnung des Vorgangs**, nicht Pfade, Felder oder
-   Zusicherungen: Z. 25 `Anlegen (Aushang)` → `Anlegen (Beitrag)`, Z. 95 `Beispiele Aushang` →
-   `Beispiele Beitrag`, Z. 116 `Anlegen (Aushang)` → `Anlegen (Beitrag)`. Alle Pfade, Codes und
-   Feldnamen bleiben Zeichen für Zeichen gleich. Fassung **0.22 → 0.23**.
-4. **Nicht anfassen:** `docs/07-abnahme-durch-bernd.md`, `docs/08-abnahmeprotokoll.md`,
-   `docs/wp-*.md`, `docs/beitrag-*.md`, `abbildung-rwi.md` (Prüfgeschichte, bleibt wie sie ist).
+1. **`datastructure.md` § 52** (Z. 978–996): Zielbild-Absätze durch den gebauten Stand ersetzen —
+   Tabelle `rwi_nachhol` mit Spalten und Index, Rechenweg der Verhältnis-Kennung
+   (`quelle = 'mys'`, `schluessel = 'verhaeltnis:kommentar:<elternbeitrag_id>'`, UUIDv5 nach Z4),
+   Träger = öffentlicher Knoten des Elternbeitrags, Mitglied = `rwi_kennung` der Antwort, Position
+   vergibt der RWI (`MAX+10`), Eintragung **erst nach Veröffentlichung**. Fassung **0.10 → 0.11**.
+2. **`db/mys-schema.sql`:** Tabelle `rwi_nachhol` anlegen (Vorbild: die Stilregeln der Datei,
+   `CREATE TABLE IF NOT EXISTS`, Zeitpunkte `timestamptz`). Spalten:
+   `id bigserial PRIMARY KEY`, `richtung text NOT NULL CHECK (richtung IN ('an','ab'))`,
+   `verhaeltnis_guid uuid NOT NULL`, `knoten_guid uuid NOT NULL`, `rolle text`,
+   `verhaeltnis_art text NOT NULL CHECK (verhaeltnis_art IN ('kette','baum','graph','geometrie'))`,
+   `bezug text NOT NULL`, `bezeichnung text`, `traeger_guid uuid`, `eltern_guid uuid`,
+   `versuche integer NOT NULL DEFAULT 0`, `angelegt_am timestamptz NOT NULL`,
+   `zuletzt_versucht_am timestamptz`, `erledigt_am timestamptz`, dazu
+   `CREATE INDEX IF NOT EXISTS ix_rwi_nachhol_offen ON rwi_nachhol (angelegt_am) WHERE erledigt_am IS NULL;`
+   und ein eindeutiger Index, der dieselbe offene Handlung nicht doppelt zulässt:
+   `CREATE UNIQUE INDEX IF NOT EXISTS ux_rwi_nachhol_offen ON rwi_nachhol (richtung, verhaeltnis_guid, knoten_guid) WHERE erledigt_am IS NULL;`
+3. **`docs/01-mys-schnittstelle.md` § 10:** „Heutiger Stand" und „Geplante mys-Erweiterung" auf den
+   gebauten Stand ziehen (Naht `IRwiVerhaeltnisse`, Nachhol-Liste, Eintragung nach Veröffentlichung,
+   `[ENT] E-MYS-150`). Dabei die zwei Stufe-1-Reste aus `MYS-12-05` mitnehmen: Z. 27
+   **„Pinnwand lesen" → „Beiträge lesen"**, Z. 95 (Zuordnungstabelle) **„reine Ansicht A2 (Pinnwand,
+   ‚Ältere laden')" → „reine Ansicht A2 (Beiträge, ‚Ältere laden')"**. Pfade, Codes, Feldnamen
+   bleiben Zeichen für Zeichen gleich. Fassung **0.23 → 0.24**.
+4. **`README.md` § 1.7** (RWI-Absatz) um einen Satz ergänzen: Kommentarverhältnisse werden seit
+   `MYS-12-06A` geschrieben (Naht `IRwiVerhaeltnisse`, Nachhol-Liste `rwi_nachhol`); Unterhaltungen
+   folgen mit `12-06B`. **`README.md` § 1.8** Nummerierung: `12-06` in **`12-06A`** und **`12-06B`**
+   aufteilen. Fassung **0.11 → 0.12**.
+5. **`docs/06-betrieb-fuer-fremde.md`:** in der Einstellungstabelle (Z. 109) unter `RwiAdresse` eine
+   Zeile **`MeetYourStreet:RwiDienstschluessel`** / `MeetYourStreet__RwiDienstschluessel` ergänzen:
+   „Schlüssel für die geschlossene Welt des RWI (`X-Rwi-Schluessel`). Leer = kein Schlüssel wird
+   gesendet; öffentliche Verhältnisse funktionieren auch ohne." Fassung erhöhen (Stand prüfen, +0.0.1).
+6. **`docs/entscheidungen.md`:** nichts ändern (E-MYS-150 steht schon).
 
-### 1. Oberfläche — genau diese Stellen, nur das Wort
+### 1. Naht (Kern + Web)
 
-Ersetzung ist **Aushang → Beitrag** (Einzahl und Mehrzahl), `Pinnwand → Nachbarschaft` bzw.
-`Neuigkeiten` nach § 1.1. Satzbau, Zeilenumbrüche und Attribute bleiben sonst unverändert.
+1.1 **Neue Datei `src/Mys.Core/Rwi/IRwiVerhaeltnisse.cs`** — `IRwiZugriff` bleibt **unverändert**
+     (es kommt in 92 Stellen in 15 Prüfdateien vor; neue Methoden dort würden 15 Attrappen
+     nachziehen). Inhalt:
+     - `enum RwiVerhaeltnisErgebnis { Neu, Vorhanden, Unbrauchbar, NichtGefunden, Ausfall }`
+     - `record RwiVerhaeltnis(Guid VerhaeltnisGuid, string Art, string Bezug, string? Bezeichnung, Guid? TraegerGuid)`
+     - `record RwiMitglied(Guid VerhaeltnisGuid, Guid KnotenGuid, Guid? ElternGuid, string? Rolle)`
+     - Methoden:
+       `Task<RwiVerhaeltnisErgebnis> VerhaeltnisAnlegenAsync(RwiVerhaeltnis verhaeltnis, CancellationToken cancellationToken = default)` → `PUT api/v1/relations/{guid}` mit **leerer** Mitgliederliste (`201` → `Neu`, `200` → `Vorhanden`, `400` → `Unbrauchbar`, `404` → `NichtGefunden`, sonst/Netz → `Ausfall`).
+       `Task<RwiVerhaeltnisErgebnis> MitgliedAnhaengenAsync(RwiMitglied mitglied, CancellationToken cancellationToken = default)` → `POST api/v1/relations/{guid}/mitglieder` (`201` → `Neu`, `200` → `Vorhanden`, `400` → `Unbrauchbar`, `404` → `NichtGefunden`, sonst → `Ausfall`).
+       `Task<RwiVerhaeltnisErgebnis> MitgliedAustragenAsync(RwiMitglied mitglied, CancellationToken cancellationToken = default)` → `DELETE api/v1/relations/{guid}/mitglieder/{knotenGuid}` (`204`/`404` → `Vorhanden` = erledigt, `400` → `Unbrauchbar`, sonst → `Ausfall`).
+     Kein Feld, das Inhalt überträgt: nur Kennungen, `rolle`, `elternGuid`.
+1.2 **Neue Datei `src/Mys.Web/Rwi/HttpRwiVerhaeltnisse.cs`** (Muster `HttpRwiZugriff.cs`, gleiche
+     Fehlerbehandlung: `OperationCanceledException` weiterwerfen, sonst `Ausfall`; `JsonOptionen`
+     wie dort, camelCase im Rumpf). Sie setzt **bei jedem Aufruf** die Kopfzeile `X-Rwi-Schluessel`,
+     wenn ein Schlüssel konfiguriert ist; ohne Schlüssel wird die Kopfzeile weggelassen.
+1.3 **Verdrahtung `src/Mys.Web/DependencyInjection.cs`:** `HttpRwiZugriff` zusätzlich als
+     `IRwiVerhaeltnisse` bereitstellen (dieselbe `BaseAddress`, gleicher Zweig „Adresse fehlt →
+     keine Naht"). Ohne `RwiAdresse` bleibt `IRwiVerhaeltnisse` **nicht** im Behälter (RWI-Ausfall).
+     Der Schlüssel kommt aus `configuration["MeetYourStreet:RwiDienstschluessel"]` (leer = keiner).
+1.4 **`src/Mys.Web/Rwi/HttpRwiZugriff.cs`:** nur die Kopfzeile `X-Rwi-Schluessel` ergänzen, wenn ein
+     Schlüssel gesetzt ist (gleiche Bedienung wie 1.2). Sonst keine Änderung.
 
-| Datei | Zeile | bisher | neu |
-|---|---|---|---|
-| `schreiben.html` | 6 | `<title>Aushang schreiben</title>` | `<title>Beitrag schreiben</title>` |
-| `schreiben.html` | 24 | `Aushang schreiben` (h1) | `Beitrag schreiben` |
-| `schreiben.html` | 45 | `Neuer Aushang` | `Neuer Beitrag` |
-| `schreiben.html` | 64 | `… nicht in den Aushang.` | `… nicht in den Beitrag.` |
-| `schreiben.html` | 79 | `Dein Aushang steht jetzt in der Nachbarschaft.` | `Dein Beitrag steht jetzt in der Nachbarschaft.` |
-| `schreiben.html` | 88 | `Dein Aushang ist gespeichert …` | `Dein Beitrag ist gespeichert …` |
-| `schreiben.html` | 145 | `aria-label="Dein Aushang"` | `aria-label="Dein Beitrag"` |
-| `schreiben.html` | 244 | Fußzeile `Aushang schreiben` | `Beitrag schreiben` |
-| `beitrag.html` | 211 | `… nur der Aushang; die Gruppe bleibt intern.` | `… nur der Beitrag; die Gruppe bleibt intern.` |
-| `termine.html` | 125 | `Aushang öffnen` | `Beitrag öffnen` |
-| `index.html` | 204 | `… keinen Aushang.` | `… keinen Beitrag.` |
-| `index.html` | 236 | `Schreib den ersten Aushang.` | `Schreib den ersten Beitrag.` |
-| `initiative.html` | 79 | `Zum Aushang` | `Zum Beitrag` |
-| `initiative.html` | 93 | `… nur der Aushang; …` | `… nur der Beitrag; …` |
-| `gespraeche.html` | 80 | `Zum Aushang` | `Zum Beitrag` |
-| `gespraeche.html` | 103 | `Zum Aushang` | `Zum Beitrag` |
-| `schreiben.js` | 1 | Kopfkommentar `A4 Aushang schreiben` | `A4 Beitrag schreiben` |
-| `schreiben.js` | 368 | `Dein Aushang muss zwischen 10 und 2.000 Zeichen lang sein.` | `Dein Beitrag muss …` |
-| `schreiben.js` | 450 | `Der Aushang konnte nicht gesendet werden. …` | `Der Beitrag konnte nicht gesendet werden. …` |
-| `beitrag.js` | 447 | `… veröffentlichten Aushang; …` | `… veröffentlichten Beitrag; …` |
-| `beitrag.js` | 866 | `Den eigenen Aushang kannst du nicht blockieren.` | `Den eigenen Beitrag kannst du nicht blockieren.` |
+### 2. Kennung der Verhältnisse (Kern)
 
-Zusätzlich: `grep -rn "Aushang\|Pinnwand" src/Mys.Web/wwwroot --include=*.html --include=*.js`
-muss danach **leer** sein (auch `lib/` bleibt unberührt). Stehen irgendwo noch „Pinnwand"-Reste
-(Überschriften, Navigation, Fußzeilen), werden sie nach § 1.1 zu **Nachbarschaft** (Ortsübersicht)
-bzw. **Neuigkeiten**; gibt es keine, im Bericht „keine Treffer" schreiben. Texte, die der **Dienst**
-ausliefert (`src/Mys.Web/*Endpunkte.cs`), sind **nicht** Teil dieses Pakets — nur wenn dort ein
-sichtbarer Satz „Aushang" enthält, nimm ihn mit und nenne die Zeile.
+**Neue Datei `src/Mys.Core/Rwi/VerhaeltnisKennung.cs`** oder zwei Methoden in
+`Kennungsrechner.cs` (deine Wahl, im Bericht nennen). Rechnung nach Z4 **wortgleich**:
+`UUIDv5(Kennung.Namensraum, "anwendung:" + quelle + "|" + schluessel)` mit `quelle = "mys"` und
+`schluessel = "verhaeltnis:kommentar:" + elternbeitragId.ToString("D")`. `Kennung.Namensraum` ist
+öffentlich; `Kennung.AusAnwendung` **fehlt im eingebundenen Paket 0.1.0** — deshalb rechnet mys die
+UUIDv5 selbst (15 Zeilen, SHA-1, Version 5, Variante RFC 4122, `TryWriteBytes(bigEndian: true)` wie
+im RWI-Paket). Prüffall: gleiche Eingabe zweimal → gleiche Kennung; andere `elternbeitrag_id` →
+andere Kennung; eine fest eingetragene Beispielkennung im Test hält den Rechenweg fest.
 
-**Nicht umbenennen:** Testdaten und Kommentare in `tests/Mys.Tests/*.cs` (z. B.
-`"Ein gueltiger Aushang fuer den Ort."`) sind keine Oberflächentexte und bleiben stehen; ebenso
-`MYS-*`-Kennungen, Protokolldateien und der Begriff im RWI.
+### 3. Daten und Ablauf
 
-### 2. Ablagefassung
+3.1 **Neue Datei `src/Mys.Data/RwiNachholRepository.cs`** (Muster `BeitragRepository.cs`,
+     `MysDb`-Verbindung): `EintragenAsync` (idempotent gegen den eindeutigen Index: bei Konflikt
+     nichts tun), `OffeneLesenAsync(int hoechstens)`, `VersuchenAsync(long id, bool erledigt, bool fehler)`
+     (setzt `versuche + 1`, `zuletzt_versucht_am`, bei Erfolg `erledigt_am`).
+3.2 **Neue Datei `src/Mys.Data/RwiVerhaeltnisAblaeufe.cs`:**
+     - `EinreihenAntwortAsync(BeitragEintrag antwort, BeitragEintrag eltern, CancellationToken)` —
+       nur wenn `antwort.ElternbeitragId` gesetzt, `antwort.RwiKennung` und `eltern.RwiKennung`
+       vorhanden sind. Richtung `an`, `verhaeltnis_art = 'baum'`, `bezug = 'kommentar'`,
+       `bezeichnung = 'Kommentar-Thread'`, `traeger_guid` = Elternkennung, `knoten_guid` =
+       Antwortkennung, `eltern_guid` = Elternkennung, `rolle = 'kommentar'`, `verhaeltnis_guid` nach
+       Abschnitt 2. Danach sofort `NachholenAsync`.
+     - `EinreihenWiderrufAsync(BeitragEintrag antwort, ...)` — Richtung `ab` mit derselben
+       Verhältnis- und Knotenkennung; danach `NachholenAsync`.
+     - `NachholenAsync(int hoechstens = 25, CancellationToken)` — offene Einträge der Reihe nach:
+       bei `ab` `MitgliedAustragenAsync`; bei `an` zuerst `MitgliedAnhaengenAsync`, bei
+       `NichtGefunden` **einmal** `VerhaeltnisAnlegenAsync` und dann erneut anhängen.
+       `Neu`/`Vorhanden` → erledigt; `Ausfall`/`Unbrauchbar` → `versuche + 1`, offen lassen.
+       Keinen Fehler nach außen werfen (die Veröffentlichung darf nicht scheitern).
+3.3 **`src/Mys.Data/BeitragAblaeufe.cs`:** Konstruktor um **optionalen letzten** Parameter
+     `RwiVerhaeltnisAblaeufe? verhaeltnisse = null` erweitern (die 9 direkten `new BeitragAblaeufe(…)`
+     in 7 Prüfdateien bleiben damit unverändert übersetzbar). Aufrufe:
+     - in `VeroeffentlichenAsync` **nach** erfolgreicher Veröffentlichung, wenn
+       `beitrag.ElternbeitragId` gesetzt ist: `EinreihenAntwortAsync` (Elternteil über
+       `_beitraege.LesenAsync`) — Fehler dort abfangen, Ergebnis der Veröffentlichung bleibt `true`.
+     - in `WiderrufenAsync` und `LoeschenAsync` nach dem lokalen Löschen/Widerruf:
+       `EinreihenWiderrufAsync`, ebenfalls fehlertolerant.
+3.4 **`src/Mys.Data/DependencyInjection.cs`:** `RwiNachholRepository` und
+     `RwiVerhaeltnisAblaeufe` als `AddSingleton`, `sp.GetService<IRwiVerhaeltnisse>()` in
+     `BeitragAblaeufe` hineinreichen.
+3.5 **Aufräum-Blöcke:** die neue Tabelle `rwi_nachhol` in **jede** Datei unter `tests/Mys.Tests/`
+     aufnehmen, die schon einen `DROP … TABLE IF EXISTS`-Block hat. Beleg danach:
+     `grep -l "DROP[[:space:]]*TABLE IF EXISTS" tests/Mys.Tests/*.cs | wc -l` = **47** (Dateizahl
+     bleibt) und `grep -l "DROP[[:space:]]*TABLE IF EXISTS.*rwi_nachhol" tests/Mys.Tests/*.cs | wc -l`
+     = **47**. Reihenfolge beachten: `rwi_nachhol` vor `beitrag` löschen ist nicht nötig (keine
+     Fremdschlüssel), aber die Liste je Datei alphabetisch halten, wie sie ist.
 
-`src/Mys.Web/wwwroot/sw.js` Z. 9: `var FASSUNG = 'v8';` → **`'v9'`** (geänderte Texte müssen den
-Nutzer erreichen, sonst liefert die Ablage die alten Dateien).
+### 4. Prüfungen (neue Datei `tests/Mys.Tests/RwiVerhaeltnisTests.cs`)
 
-### 3. Prüfungen
+Muster `BeitragIndexierungTests.cs` (dort steht die Attrappe `TestRwiZugriff`; hier eine **eigene**
+Attrappe `TestRwiVerhaeltnisse`, die Aufrufe mitschreibt und je Aufruf ein vorgegebenes Ergebnis
+liefert):
+1. **Antwort veröffentlicht → Mitglied eingetragen:** Verhältnis-Kennung = erwarteter UUIDv5,
+   `rolle = 'kommentar'`, `eltern_guid` = Elternkennung, `bezug = 'kommentar'`, `art = 'baum'`.
+2. **Wiederholung:** zweite Veröffentlichung derselben Antwort erzeugt keinen zweiten Aufruf und
+   keinen zweiten offenen Eintrag.
+3. **Ausfall:** Naht meldet `Ausfall` → Eintrag bleibt offen (`erledigt_am` leer, `versuche = 1`),
+   Veröffentlichung war trotzdem erfolgreich; nächster `NachholenAsync` mit Erfolg schließt ab.
+4. **Verhältnis fehlt (`NichtGefunden`):** erst `VerhaeltnisAnlegenAsync`, dann erneutes Anhängen,
+   Eintrag erledigt.
+5. **Widerruf/Löschen einer Antwort** → Richtung `ab`, `MitgliedAustragenAsync` wird gerufen, Eintrag
+   erledigt.
+6. **Ohne RWI-Naht** (`IRwiVerhaeltnisse` nicht im Behälter): Veröffentlichen und Löschen gelingen,
+   keine Ausnahme, kein Eintrag in `rwi_nachhol`.
+7. **Keine Inhalte:** die Attrappe prüft, dass im Rumpf weder Beitragstext noch Anzeigename noch
+   Konto-Kennung vorkommt (nur Kennungen, `rolle`, `elternGuid`).
+8. **Kennungsrechnung:** fester Vektor (siehe Abschnitt 2) und Gegenprobe mit anderer Kennung.
+9. **Ohne Dienstschlüssel** bleibt die Kopfzeile `X-Rwi-Schluessel` weg, mit Schlüssel ist sie
+   gesetzt (Muster `RwiZugriffTests.cs`, das die Verdrahtung über `configuration` prüft).
 
-- Neue Datei `tests/Mys.Tests/WortwahlTests.cs`, Muster `tests/Mys.Tests/OberflaecheTests.cs`
-  (gleiche `Factory`/`MitCookie`-Helfer, gleicher Aufräum-Block `DROP[[:space:]]*TABLE IF EXISTS`;
-  die Datei darf die Zählung 47 **nicht** verändern, weil sie keine Tabelle anlegt):
-  1. **Kein Stufe-1-Wort in den Seiten:** für `/` (`index.html`), `/schreiben.html`, `/beitrag.html`,
-     `/initiative.html`, `/termine.html`, `/gespraeche.html` gilt `Assert.DoesNotContain("Aushang")`
-     und `Assert.DoesNotContain("Pinnwand")` im ausgelieferten HTML.
-  2. **Kein Stufe-1-Wort in den Skripten:** `app.js`, `schreiben.js`, `beitrag.js`, `initiative.js`,
-     `termine.js`, `gespraeche.js` — dasselbe `DoesNotContain`, ausgeliefert über `wwwroot`.
-  3. **Gegenprobe (das neue Wort ist da):** `schreiben.html` enthält `Beitrag schreiben`,
-     `Neuer Beitrag` und `aria-label="Dein Beitrag"`; `initiative.html` enthält `Zum Beitrag`;
-     `index.html` enthält `Schreib den ersten Beitrag.`.
-- `tests/Mys.Tests/OberflaecheTests.cs`: die Prüfungen, die alte Texte festhalten, auf die neuen
-  Texte ziehen — Z. 866, 919, 921, 1157, 1321 (`Assert.Contains`) sowie die drei
-  `Assert.DoesNotContain("Aushang veröffentlichen", …)` (Z. 273, 1192, 1205), die künftig
-  `Assert.DoesNotContain("Aushang", …)` prüfen. Die Prüfung der Ablagefassung
-  (`SwFassungIstV8`) auf **`'v9'`** umstellen (Datei und Testnamen mitziehen, z. B.
-  `SwFassungIstV9`).
-- `dotnet build Mys.slnx` ohne Warnung und Fehler; voller Lauf mit eigener Prüfdatenbank
-  (`MYS_TEST_CONNECTION=…Port=5435…`), Zahl **> 424** und 0 fehlgeschlagen.
+Danach: `dotnet build Mys.slnx` **ohne Warnung und Fehler**; voller Lauf mit eigener Prüfdatenbank
+(`MYS_TEST_CONNECTION=…Port=5435…`) — Zahl **> 427**, 0 fehlgeschlagen. Scheitert
+`dotnet test --solution` mit „Handshake failures / gesamt: 0", die Einheit direkt fahren
+(`dotnet tests/Mys.Tests/bin/Debug/net10.0/Mys.Tests.dll` mit derselben Verbindung).
 
-### 4. Bericht
+### 5. Grenzen
 
-Je Änderung **Datei und Zeile** nennen, die drei `grep`-Belege (leere Trefferliste in `wwwroot`,
-`FASSUNG = 'v9'`, Aufräum-Blöcke 47 = 47), Testergebnis mit Gesamtzahl, und `[ENT]` für jede eigene
-Entscheidung (z. B. gewählte Übersetzung eines Randtextes). Zahl der geänderten Dateien nennen.
+- Keine Datei unter `src/Mys.Web/wwwroot/` anfassen, `sw.js` bleibt `'v9'`.
+- Keine Änderung an `src/Mys.Core/Rwi/IRwiZugriff.cs`, an `Kennungsrechner.Versuche` (nur ergänzen).
+- Keine Änderung an `~/webprojects/rwi` (fremdes Projekt) und keine Veröffentlichung eines Pakets.
+- Keine neuen Endpunkte, keine Änderung an `beitrag`-Spalten, keine Migration bestehender Daten.
+- Keine Zugangsdaten, keine Schlüsselwerte in Dateien oder im Bericht (nur der Konfigurationsname).
+
+### 6. Bericht
+
+Je Änderung **Datei und Zeile**, die Belege (`rwi_nachhol` in 47 Aufräum-Blöcken, Build 0/0,
+Testzahl), die gewählte UUIDv5-Umsetzung, jede eigene Entscheidung als `[ENT]` und die Zahl der
+geänderten Dateien. Offene Punkte für `12-06B` am Ende kurz auflisten.

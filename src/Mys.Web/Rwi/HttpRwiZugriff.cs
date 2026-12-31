@@ -18,9 +18,13 @@ internal sealed class HttpRwiZugriff : IRwiZugriff
 
     private readonly HttpClient _client;
 
-    public HttpRwiZugriff(HttpClient client)
+    public HttpRwiZugriff(HttpClient client, string? dienstschluessel = null)
     {
         _client = client;
+        if (!string.IsNullOrWhiteSpace(dienstschluessel))
+        {
+            _client.DefaultRequestHeaders.Add("X-Rwi-Schluessel", dienstschluessel);
+        }
     }
 
     public async Task<RwiKartenAnlage> KarteAnlegenAsync(RwiKarte karte, CancellationToken cancellationToken = default)

@@ -51,17 +51,20 @@ public sealed class BeitragAblaeufe
     private readonly OrtRepository _orte;
     private readonly IRwiZugriff? _rwi;
     private readonly string? _heimatadresse;
+    private readonly RwiVerhaeltnisAblaeufe? _verhaeltnisse;
 
     public BeitragAblaeufe(
         BeitragRepository beitraege,
         OrtRepository orte,
         IRwiZugriff? rwi,
-        string? heimatadresse)
+        string? heimatadresse,
+        RwiVerhaeltnisAblaeufe? verhaeltnisse = null)
     {
         _beitraege = beitraege;
         _orte = orte;
         _rwi = rwi;
         _heimatadresse = heimatadresse;
+        _verhaeltnisse = verhaeltnisse;
     }
 
     /// <summary>
@@ -343,7 +346,24 @@ public sealed class BeitragAblaeufe
 
         var jetzt = DateTimeOffset.UtcNow;
         var veroeffentlichtAm = beitrag.RwiVeroeffentlichtAm ?? jetzt;
-        return await _beitraege.VeroeffentlichenAsync(beitragId, veroeffentlichtAm, jetzt);
+        var veroeffentlicht = await _beitraege.VeroeffentlichenAsync(beitragId, veroeffentlichtAm, jetzt);
+        if (veroeffentlicht && beitrag.ElternbeitragId is not null && _verhaeltnisse is not null)
+        {
+            try
+            {
+                var eltern = await _beitraege.LesenAsync(beitrag.ElternbeitragId.Value);
+                if (eltern is not null)
+                {
+                    await _verhaeltnisse.EinreihenAntwortAsync(beitrag, eltern);
+                }
+            }
+            catch (Exception)
+            {
+                // Die Veröffentlichung bleibt erfolgreich.
+            }
+        }
+
+        return veroeffentlicht;
     }
 
     /// <summary>
@@ -363,27 +383,36 @@ public sealed class BeitragAblaeufe
         }
 
         var jetzt = DateTimeOffset.UtcNow;
+        bool ergebnis;
 
         if (string.IsNullOrWhiteSpace(beitrag.RwiKennung))
         {
-            return await _beitraege.WiderrufFortschreibenAsync(
+            ergebnis = await _beitraege.WiderrufFortschreibenAsync(
                 beitragId, BeitragRegeln.WiderrufStatusNichtErforderlich, jetzt);
         }
-
-        if (_rwi is null)
+        else if (_rwi is null)
         {
-            return false;
+            ergebnis = false;
+        }
+        else
+        {
+            var rwiErgebnis = await _rwi.KarteWiderrufenAsync(beitrag.RwiKennung, cancellationToken);
+            ergebnis = rwiErgebnis switch
+            {
+                RwiWiderrufErgebnis.Bestaetigt => await _beitraege.WiderrufFortschreibenAsync(
+                    beitragId, BeitragRegeln.WiderrufStatusBestaetigt, jetzt),
+                RwiWiderrufErgebnis.Unbrauchbar => await _beitraege.WiderrufFortschreibenAsync(
+                    beitragId, BeitragRegeln.WiderrufStatusFehlgeschlagen, jetzt),
+                _ => false
+            };
         }
 
-        var ergebnis = await _rwi.KarteWiderrufenAsync(beitrag.RwiKennung, cancellationToken);
-        return ergebnis switch
+        if (ergebnis)
         {
-            RwiWiderrufErgebnis.Bestaetigt => await _beitraege.WiderrufFortschreibenAsync(
-                beitragId, BeitragRegeln.WiderrufStatusBestaetigt, jetzt),
-            RwiWiderrufErgebnis.Unbrauchbar => await _beitraege.WiderrufFortschreibenAsync(
-                beitragId, BeitragRegeln.WiderrufStatusFehlgeschlagen, jetzt),
-            _ => false
-        };
+            await VerhaeltnisWiderrufenAsync(beitrag, cancellationToken);
+        }
+
+        return ergebnis;
     }
 
     /// <summary>
@@ -513,5 +542,22 @@ public sealed class BeitragAblaeufe
         }
 
         return new BeitragBearbeitenErgebnis(true, beitrag.Zustand, jetzt, BeitragAnlegenFehler.Keiner);
+    }
+
+    private async Task VerhaeltnisWiderrufenAsync(BeitragEintrag beitrag, CancellationToken cancellationToken)
+    {
+        if (_verhaeltnisse is null || beitrag.ElternbeitragId is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _verhaeltnisse.EinreihenWiderrufAsync(beitrag, cancellationToken);
+        }
+        catch (Exception)
+        {
+            // Der Widerruf bleibt erfolgreich.
+        }
     }
 }

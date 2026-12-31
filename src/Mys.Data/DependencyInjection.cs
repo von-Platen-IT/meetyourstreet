@@ -28,11 +28,16 @@ public static class DependencyInjection
         services.AddSingleton<BeitragVerlaufAblaeufe>();
         services.AddSingleton<IVersandNaht, KeinVersandNaht>();
         services.AddSingleton<IKontoAblaeufe, KontoAblaeufe>();
+        services.AddSingleton<RwiNachholRepository>();
+        services.AddSingleton(sp => new RwiVerhaeltnisAblaeufe(
+            sp.GetRequiredService<RwiNachholRepository>(),
+            sp.GetService<IRwiVerhaeltnisse>()));
         services.AddSingleton(sp => new BeitragAblaeufe(
             sp.GetRequiredService<BeitragRepository>(),
             sp.GetRequiredService<OrtRepository>(),
             sp.GetService<IRwiZugriff>(),
-            configuration["MeetYourStreet:Heimatadresse"]));
+            configuration["MeetYourStreet:Heimatadresse"],
+            sp.GetService<RwiVerhaeltnisAblaeufe>()));
         return services;
     }
 }

@@ -1,5 +1,7 @@
 # MeetYourStreet · Betriebsanleitung für fremde Betreiber
 
+**Fassung:** 0.0.1 · **Stand:** 31.12.2026
+
 Diese Anleitung richtet sich an Menschen, die MeetYourStreet auf einem eigenen Server für ihre
 Nachbarschaft betreiben wollen und uns nicht fragen können. Sie führt in fünf Schritten durch die
 Einrichtung: **installieren, Ortskatalog einlesen, Heimatadresse setzen, Betreiberangaben eintragen,
@@ -107,6 +109,7 @@ Betreiber.
 | Schlüssel | Umgebungsvariable | Bedeutung |
 |---|---|---|
 | `MeetYourStreet:RwiAdresse` | `MeetYourStreet__RwiAdresse` | Adresse der RWI-Webschnittstelle. Fehlt sie, startet mys trotzdem; die RWI-Anbindung bleibt dann unerreichbar. |
+| `MeetYourStreet:RwiDienstschluessel` | `MeetYourStreet__RwiDienstschluessel` | Schlüssel für die geschlossene Welt des RWI (`X-Rwi-Schluessel`). Leer = kein Schlüssel wird gesendet; öffentliche Verhältnisse funktionieren auch ohne. |
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true`, wenn ein Stellvertreter TLS beendet; sonst erkennt der Dienst den Übertragungsweg nicht als `https` und das Sitzungscookie trägt kein `Secure`. |
 | `ConnectionStrings:Mys` | `ConnectionStrings__Mys` | Verbindungszeichenfolge zur eigenen Datenbank. Fehlt sie, bricht der Start ab. |
 | `MeetYourStreet:Pfadbasis` | `MeetYourStreet__Pfadbasis` | optionaler Unterpfad beim Einbau in einen fremden Wirt, z. B. `/verein/mys/`. Ohne Angabe bleibt mys an der Wurzel. |

@@ -1,6 +1,6 @@
 # MeetYourStreet · datastructure.md
 
-**Fassung:** 0.10 · **Stand:** 31.12.2026 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
+**Fassung:** 0.11 · **Stand:** 31.12.2026 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
 
 **Geltungsbereich:** WP-00b, Teil 1 (Ortskatalog und geografische Zuordnung) und Teil 2 (Konten, Anmeldung, Sitzungen und Ortszuordnung). Weitere Teile (Aushänge, Gespräche und Initiativen) folgen in eigenen Durchgängen. Kein SQL, keine Migration, keine Programmierung.
 
@@ -975,17 +975,40 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 - Gegenprobe in beide Richtungen: keine Spalte im SQL, die hier fehlt, und keine Spalte hier, die im SQL fehlt.
 - Der Umzugslauf ändert nur öffentliche Objekte; Konten und private Nachrichten bleiben unberührt (README § 5.6).
 
-## 52. RWI-Bezug (Zielbild, geplant)
+## 52. RWI-Bezug (gebaut: Kommentarverhältnisse; übrige Verhältnisse geplant)
 
-**Grundlage:** Betreiberentscheidungen 31.12.2026, E-MYS-140 (jede Verknüpfung öffentlicher Inhalte wird RWI-Verhältnis) und E-MYS-141 (RWI bildet nur Beziehungen ab, keine Inhalte; Knoten sind Verweise auf Datensätze, anwendungsintern über `quelle` + `schluessel`, geschlossene Welt). **Zielbild, noch nicht gebaut**; den Schreibweg für Verhältnisse schafft der RWI-Lauf (WP-11, eigener Ordner). Kein SQL, keine Migration, keine Programmierung.
+**Grundlage:** Betreiberentscheidungen 31.12.2026, E-MYS-140 (jede Verknüpfung öffentlicher Inhalte wird RWI-Verhältnis) und E-MYS-141 (RWI bildet nur Beziehungen ab, keine Inhalte; Knoten sind Verweise auf Datensätze, anwendungsintern über `quelle` + `schluessel`, geschlossene Welt). **Gebaut seit `MYS-12-06A`:** Kommentarverhältnisse (`baum`/`kommentar`) für Antworten auf öffentliche Beiträge. Die übrigen Verhältnisse (Gespräche, Initiative, Termin, Hilfe) folgen mit `12-06B` und späteren Paketen.
 
-**Anwendungsinterne Knoten:** Ein **anwendungsinterner Knoten** ist nur über `quelle` + `schluessel` bekannt. Regel: `quelle = 'mys'`, `schluessel = '<art>:<id>'` (Beispiele: `beitrag:4711`, `gespraech:12`, `nachricht:987`, `initiative:3`, `termin:5`). Die `guid` ist **UUIDv5** über die Zeichenkette `mys|<art>:<id>` (ohne URL, ohne Heimatadresse) — deterministisch, doppelfrei, unabhängig vom Umzug. Öffentliche Beiträge behalten zusätzlich ihre URL-Kennung wie heute (`rwi_kennung`, `rwi_adresse`). Die Welt ist eine **geschlossene Welt**: nur Knoten mit `quelle` + `schluessel` sind bekannt.
+**Tabelle `rwi_nachhol`:** Nachhol-Liste für RWI-Verhältnisse bei Ausfall. Spalten:
+
+| Spalte | Fachlicher Typ | Schlüssel / Null | Bedeutung | Regel / Ableitung |
+|---|---|---|---|---|
+| `id` | bigserial | Primärschlüssel, nicht leer | laufende Nummer des Eintrags | fortlaufend |
+| `richtung` | Text | nicht leer | `an` = Mitglied eintragen, `ab` = Mitglied austragen | nur `an` oder `ab` |
+| `verhaeltnis_guid` | UUID | nicht leer | Kennung des RWI-Verhältnisses | nach Abschnitt „Rechenweg der Verhältnis-Kennung" |
+| `knoten_guid` | UUID | nicht leer | Kennung des Mitglieds-Knotens | `rwi_kennung` der Antwort |
+| `rolle` | Text | leer erlaubt | Rolle des Mitglieds | `kommentar` |
+| `verhaeltnis_art` | Text | nicht leer | Art des Verhältnisses | `kette`, `baum`, `graph` oder `geometrie` |
+| `bezug` | Text | nicht leer | Bezug des Verhältnisses | `kommentar` |
+| `bezeichnung` | Text | leer erlaubt | Anzeigename des Verhältnisses | `Kommentar-Thread` |
+| `traeger_guid` | UUID | leer erlaubt | Träger-Knoten des Verhältnisses | `rwi_kennung` des Elternbeitrags |
+| `eltern_guid` | UUID | leer erlaubt | Eltern-Knoten des Mitglieds | `rwi_kennung` des Elternbeitrags |
+| `versuche` | integer | nicht leer, Standard 0 | Zahl der Fehlversuche | bei jedem Fehlversuch +1 |
+| `angelegt_am` | Zeitpunkt | nicht leer | Zeitpunkt des Eintrags | in UTC |
+| `zuletzt_versucht_am` | Zeitpunkt | leer erlaubt | Zeitpunkt des letzten Versuchs | in UTC |
+| `erledigt_am` | Zeitpunkt | leer erlaubt | Zeitpunkt der Erledigung | leer = offen |
+
+**Schlüssel und Eindeutigkeit:** `id` ist Primärschlüssel. Der Teilindex `ix_rwi_nachhol_offen` auf `angelegt_am` (nur offene Einträge) beschleunigt das Nachholen. Der eindeutige Teilindex `ux_rwi_nachhol_offen` auf `(richtung, verhaeltnis_guid, knoten_guid)` (nur offene Einträge) lässt dieselbe offene Handlung nicht doppelt zu; ein erneutes Einreihen tut nichts.
+
+**Rechenweg der Verhältnis-Kennung:** `quelle = 'mys'`, `schluessel = 'verhaeltnis:kommentar:<elternbeitrag_id>'` (mit `elternbeitrag_id` in der Form `D`). Die `guid` ist **UUIDv5** über die Zeichenkette `anwendung:mys|verhaeltnis:kommentar:<elternbeitrag_id>` mit dem Namensraum `Kennung.Namensraum` (Z4) — deterministisch, doppelfrei, unabhängig vom Umzug. Öffentliche Beiträge behalten zusätzlich ihre URL-Kennung wie heute (`rwi_kennung`, `rwi_adresse`). Die Welt ist eine **geschlossene Welt**: nur Knoten mit `quelle` + `schluessel` sind bekannt.
+
+**Träger und Mitglied:** Träger des Verhältnisses ist der öffentliche Knoten des Elternbeitrags (`traeger_guid` = `rwi_kennung` des Elternbeitrags), Mitglied ist die Antwort (`knoten_guid` = `rwi_kennung` der Antwort, `eltern_guid` = `rwi_kennung` des Elternbeitrags, `rolle = 'kommentar'`). Die Position vergibt der RWI (`MAX+10`). Die Eintragung erfolgt **erst nach der Veröffentlichung** der Antwort; beim Widerruf/Löschen wird die Antwort wieder ausgetragen.
 
 **Bestand in mys → Zielbild RWI** (je Tabelle: was lokal bleibt und was zum Verhältnis wird):
 
 | Tabelle / Bezug | bleibt lokal (Inhalt) | wird Verhältnis (Bezug) |
 |---|---|---|
-| `beitrag.elternbeitrag_id` | Antworttext, Verfasser, Zustand | `baum`/`kommentar` (`eltern_guid`, `position` in Zehnerschritten) |
+| `beitrag.elternbeitrag_id` | Antworttext, Verfasser, Zustand | `baum`/`kommentar` (`eltern_guid`, `position` in Zehnerschritten) — **gebaut** |
 | `gespraech` / `gespraech_teilnehmer` / `nachricht` | Gesprächsverlauf, Nachrichtentext, Teilnehmer | `graph`/`chat_teilnehmer` bzw. `baum`/`chat_nachricht` |
 | `initiative` / `initiative_mitglied` | Titel, Ziel, Zustand, Mitgliedschaft | Initiative→Ursprung, Mitglieder als Verhältnis |
 | `termin` / `terminwahl` | Termin, Vorschläge, Stimmen | Termin→Aushang, Terminwahl→Initiative |

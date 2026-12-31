@@ -1,6 +1,6 @@
 # MeetYourStreet · Schnittstelle von mys
 
-**Fassung:** 0.23 · **Stand:** 31.12.2026 · **Rolle:** Schnittstellen · **Geltungsbereich:** WP-00d, zweiter Durchgang; Einbau-Abschnitt aus WP-07; RWI-Anbindung (Zielbild) aus WP-11; Konto-Voreinstellungen aus WP-12-02; Start „Für dich" mit Lesestand aus WP-12-04. Kein SQL, keine Änderung am RWI, keine Änderung an `datastructure.md` oder `uistructure.md`.
+**Fassung:** 0.24 · **Stand:** 31.12.2026 · **Rolle:** Schnittstellen · **Geltungsbereich:** WP-00d, zweiter Durchgang; Einbau-Abschnitt aus WP-07; RWI-Anbindung (Zielbild) aus WP-11; Konto-Voreinstellungen aus WP-12-02; Start „Für dich" mit Lesestand aus WP-12-04; Kommentarverhältnisse aus WP-12-06A. Kein SQL, keine Änderung am RWI, keine Änderung an `datastructure.md` oder `uistructure.md`.
 
 **Quellen:** README §§ 3.2–3.9, 5, 7; VORAB-PLAN.md WP-00d; `uistructure.md` A1–A11 (nur für die Zuordnung der Ansichten); `abbildung-rwi.md` (RWI-Zuordnung). **Was nicht belegt ist, bleibt als Vorschlag markiert.** Die Endpunkte sind teils offen (UI-01); die hier genannten Pfade sind Vorschläge, keine erfundenen Zusagen.
 
@@ -23,7 +23,7 @@ Die Spalten folgen dem Auftrag: Aufrufer, Recht, Eingabe, Erfolg, Wiederholung, 
 | Vorgang | Vorschlag Endpunkt | Aufrufer | Recht | Eingabe | Erfolg | Wiederholung | Fehler | Sichtbarkeit | Hinweisbereich |
 |---|---|---|---|---|---|---|---|---|---|
 | **Anlegen (Beitrag)** | `POST /api/mys/v1/beitraege` | Nachbar | Konto mit bestätigter Ortszugehörigkeit | Text 10–2.000 Zeichen, `idempotenz_schluessel`; optional `art` (Standard `nicht_bestimmt`), optional `ort` (`{name, lat, lon}`), optional `zeitpunktAm` (E-MYS-139) | `201` mit `beitrag_id`; zuerst lokal gesichert, dann indexiert, dann veröffentlicht (E29) | Schlüssel global eindeutig für `anlegen`; gleicher Schlüssel + gleicher Inhalt → derselbe Beitrag; abweichender Inhalt → `409`; anderem Konto nie fremder Beitrag | `400` Eingabe, `401` nicht angemeldet, `403` nicht bestätigt, `409` Konflikt, `503` RWI-Ausfall (lokal gesichert) | öffentlich nach Veröffentlichung; vorher unsichtbar | `board` nach Veröffentlichung |
-| **Pinnwand lesen** | `GET /api/mys/v1/beitraege?ort_id=&limit=&vor_veroeffentlicht_am=&vor_beitrag_id=&art=&von=&bis=` (bestätigt, E-MYS-51, E-MYS-52) | Gast/Nachbar | keine | `ort_id`, `limit` (1–50), Keyset des letzten Eintrags, `art` (mehrfach), `von` und `bis` (halboffen) | `200`; `{beitraege, vor}`, veröffentlichte Beiträge des Ortes, neueste zuerst | wiederholbar, Keyset ohne Doppeleinträge | `400` | öffentlich | `board` |
+| **Beiträge lesen** | `GET /api/mys/v1/beitraege?ort_id=&limit=&vor_veroeffentlicht_am=&vor_beitrag_id=&art=&von=&bis=` (bestätigt, E-MYS-51, E-MYS-52) | Gast/Nachbar | keine | `ort_id`, `limit` (1–50), Keyset des letzten Eintrags, `art` (mehrfach), `von` und `bis` (halboffen) | `200`; `{beitraege, vor}`, veröffentlichte Beiträge des Ortes, neueste zuerst | wiederholbar, Keyset ohne Doppeleinträge | `400` | öffentlich | `board` |
 | **Beitrag lesen (Permalink)** | `GET /api/mys/v1/beitraege/{beitrag_id}` (bestätigt, E-MYS-55) | Gast/Nachbar | keine | `beitrag_id` (Kopf oder Antwort) | `200`; `{ beitrag, antworten }`, Antworten chronologisch aufsteigend; der Kopf trägt zusätzlich `initiative_id`, `initiative_titel` (nur beim Ursprungsbeitrag einer Initiative) und `initiative_mitglied` (nur für den Anrufer; Gast `false`) (E-MYS-78) | wiederholbar | `404` bei unbekannt/nicht veröffentlicht | öffentlich | `board` |
 | **Bearbeiten** | `PATCH /api/mys/v1/beitraege/{beitrag_id}` (bestätigt, E-MYS-40, E-MYS-139) | Verfasser | nur eigener Beitrag | Text; optional `art`, `ort`, `zeitpunktAm` (Feld fehlt = unverändert, `null`/leer = leeren; `art` leer → `nicht_bestimmt`) | `200`; `bearbeitet_am` gesetzt; `beitrag_id` und `rwi_kennung` bleiben | über `beitrag_id`; gleicher Inhalt → dasselbe Ergebnis | `400`, `401`, `403`, `404`, `409` | öffentlich; Bearbeitung gekennzeichnet | `board` |
 | **Löschen/Widerrufen** | `DELETE /api/mys/v1/beitraege/{beitrag_id}` (bestätigt, E-MYS-38) | Verfasser | nur eigener Beitrag | Bestätigung | `204`; Text und Verfasserzuordnung entfernt; RWI widerrufen; `widerruf_status` | über `beitrag_id`; wiederholtes Löschen ist idempotent | `401`, `403`, `404`; bei RWI-Ausfall lokal sofort ausgeblendet, Widerruf nachgeholt | sofort aus der Pinnwand; RWI-Karte widerrufen | `board` |
@@ -112,7 +112,7 @@ Die drei Zeilen „Terminwahl: Vorschläge", „Terminwahl: verwerfen" und „Te
 | M02 | M | Vorgang „Konto anlegen“ (A1) | nein |
 | M03 | M | Vorgang „Ort bestätigen“ (A1/A6) | nein |
 | M04 | M | Vorgänge „Anmelden“, „Abmelden“, „angemeldet bleiben“ (A1/A6) | nein |
-| M05 | M | reine Ansicht A2 (Pinnwand, „Ältere laden“) | nein |
+| M05 | M | reine Ansicht A2 (Beiträge, „Ältere laden“) | nein |
 | M06 | M | Vorgang „Anlegen (Beitrag)“ (A4) | nein |
 | M07 | M | reine Ansicht A3 (Permalink) | nein |
 | M08 | M | Vorgang „Antworten“ (A3) | nein |
@@ -253,11 +253,11 @@ app.MapMeetYourStreet();   // mys-Endpunkte und Echtzeit-Hub
 
 **Datenbank:** eigene mys-Datenbank, Verbindungszeichenfolge `ConnectionStrings:Mys`; Schema aus `db/mys-schema.sql`. Keine Migration beim Start, keine gemeinsame Datenbank mit dem Wirt (V1, V3).
 
-## 10. RWI-Anbindung (Zielbild, geplant)
+## 10. RWI-Anbindung (Kommentarverhältnisse gebaut; übrige Verhältnisse geplant)
 
-**Grundlage:** E-MYS-140, E-MYS-141; Zielbild, noch nicht gebaut. Den Schreibweg für Verhältnisse schafft der RWI-Lauf (WP-11, eigener Ordner). Die mys-Seite des Vertrags steht in `datastructure.md` § 52.
+**Grundlage:** E-MYS-140, E-MYS-141; die mys-Seite des Vertrags steht in `datastructure.md` § 52. **Gebaut seit `MYS-12-06A`:** Kommentarverhältnisse (`baum`/`kommentar`) für Antworten auf öffentliche Beiträge. Die übrigen Verhältnisse (Gespräche, Initiative, Termin, Hilfe) folgen mit `12-06B` und späteren Paketen.
 
-**Heutiger Stand:** `IRwiZugriff.KarteAnlegenAsync` sendet nur `url`, `time`, `location` (Indexkarte eines öffentlichen Beitrags). Verhältnisse und anwendungsinterne Knoten kennt der heutige mys-Code noch nicht; der **RWI-Vertrag 2.4** (E-MYS-145) liefert sie aber bereits.
+**Heutiger Stand:** `IRwiZugriff.KarteAnlegenAsync` sendet nur `url`, `time`, `location` (Indexkarte eines öffentlichen Beitrags). Seit `MYS-12-06A` schreibt mys zusätzlich Kommentarverhältnisse über die Naht `IRwiVerhaeltnisse` (`VerhaeltnisAnlegenAsync`, `MitgliedAnhaengenAsync`, `MitgliedAustragenAsync`): beim Veröffentlichen einer Antwort ein Verhältnis `baum`/`kommentar` mit der Antwort als Mitglied, beim Widerruf/Löschen wird sie wieder ausgetragen. Die Eintragung erfolgt **erst nach der Veröffentlichung**; bei RWI-Ausfall merkt die Nachhol-Liste `rwi_nachhol` den Vorgang vor und `NachholenAsync` holt ihn nach. Der **RWI-Vertrag 2.4** (E-MYS-145) liefert die Wege.
 
 **RWI-Vertrag 2.4** (E-MYS-140/141/145) — vorhanden:
 
@@ -266,15 +266,16 @@ app.MapMeetYourStreet();   // mys-Endpunkte und Echtzeit-Hub
 - **Mitglieder:** **`POST/DELETE /api/v1/relations/{guid}/mitglieder`** — einzelnes Anhängen und Austragen, idempotent, Position `MAX+10`.
 - **Schlüssel:** `X-Rwi-Schluessel` (`Rwi:Dienstschluessel`) weist den Dienst aus.
 
-**Geplante mys-Erweiterung als Vertrag** (Feldnamen, die erst mit dem mys-Lauf entstehen, sind **Vorschlag** `[VOR]`, keine erfundene Zusage):
+**Gebaute mys-Erweiterung** (`[ENT] E-MYS-150`):
 
-- `VerhaeltnisAnlegenAsync(art, bezeichnung, bezug)` — legt ein Verhältnis (Kante) zwischen Knoten an; `art` und `bezeichnung` sind Vorschlag.
-- `MitgliedEintragenAsync(verhaeltnisGuid, knotenGuid, position, elternGuid, rolle)` — trägt einen Knoten als Mitglied eines Verhältnisses ein; `position` in Zehnerschritten, `elternGuid` für Bäume, `rolle` als Vorschlag.
-- `MitgliedAustragenAsync(...)` — trägt einen Knoten aus einem Verhältnis aus (Widerruf).
+- `VerhaeltnisAnlegenAsync(RwiVerhaeltnis verhaeltnis)` — `PUT api/v1/relations/{guid}` mit leerer Mitgliederliste; `201` → `Neu`, `200` → `Vorhanden`, `400` → `Unbrauchbar`, `404` → `NichtGefunden`, sonst/Netz → `Ausfall`.
+- `MitgliedAnhaengenAsync(RwiMitglied mitglied)` — `POST api/v1/relations/{guid}/mitglieder`; `201` → `Neu`, `200` → `Vorhanden`, `400` → `Unbrauchbar`, `404` → `NichtGefunden`, sonst → `Ausfall`.
+- `MitgliedAustragenAsync(RwiMitglied mitglied)` — `DELETE api/v1/relations/{guid}/mitglieder/{knotenGuid}`; `204`/`404` → `Vorhanden` (erledigt), `400` → `Unbrauchbar`, sonst → `Ausfall`.
+- Die Kopfzeile `X-Rwi-Schluessel` wird bei jedem Aufruf gesetzt, wenn `MeetYourStreet:RwiDienstschluessel` konfiguriert ist; ohne Schlüssel bleibt sie weg.
 
 **Was jetzt noch fehlt** `[OFF]`: ein **Schreibschutz für interne Knoten nur mit Schlüssel** und ein **Schlüssel je Anwendung** (heute ein gemeinsamer Dienstschlüssel).
 
-**Kennungen:** deterministisch nach `datastructure.md` § 52 — `quelle = 'mys'`, `schluessel = '<art>:<id>'`, `guid = UUIDv5` über `mys|<art>:<id>`; öffentliche Beiträge behalten zusätzlich ihre URL-Kennung. Die Welt ist eine **geschlossene Welt**: nur Knoten mit `quelle` + `schluessel` sind bekannt.
+**Kennungen:** deterministisch nach `datastructure.md` § 52 — `quelle = 'mys'`, `schluessel = 'verhaeltnis:kommentar:<elternbeitrag_id>'`, `guid = UUIDv5` über `anwendung:mys|verhaeltnis:kommentar:<elternbeitrag_id>` (Z4); öffentliche Beiträge behalten zusätzlich ihre URL-Kennung. Die Welt ist eine **geschlossene Welt**: nur Knoten mit `quelle` + `schluessel` sind bekannt.
 
 **Idempotenz:** Gleicher Aufruf zweimal = ein Verhältnis, ein Mitglied — kein `409`-Fehler im Normalfall.
 

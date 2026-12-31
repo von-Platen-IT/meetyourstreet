@@ -1,0 +1,152 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using ItKuemmerer.MeetYourStreet.Core.Rwi;
+
+namespace ItKuemmerer.MeetYourStreet.Web.Rwi;
+
+/// <summary>
+/// HTTP-Umsetzung der Schreibnaht für RWI-Verhältnisse (E-MYS-150). Setzt bei jedem Aufruf die
+/// Kopfzeile <c>X-Rwi-Schluessel</c>, wenn ein Dienstschlüssel konfiguriert ist.
+/// </summary>
+internal sealed class HttpRwiVerhaeltnisse : IRwiVerhaeltnisse
+{
+    private const string SchluesselKopfzeile = "X-Rwi-Schluessel";
+
+    private readonly HttpClient _client;
+    private readonly string? _dienstschluessel;
+
+    public HttpRwiVerhaeltnisse(HttpClient client, string? dienstschluessel)
+    {
+        _client = client;
+        _dienstschluessel = string.IsNullOrWhiteSpace(dienstschluessel) ? null : dienstschluessel;
+    }
+
+    public async Task<RwiVerhaeltnisErgebnis> VerhaeltnisAnlegenAsync(
+        RwiVerhaeltnis verhaeltnis,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var rumpf = new
+            {
+                art = verhaeltnis.Art,
+                bezug = verhaeltnis.Bezug,
+                bezeichnung = verhaeltnis.Bezeichnung,
+                rwiGuid = verhaeltnis.TraegerGuid,
+                sichtbarkeit = "oeffentlich",
+                mitglieder = Array.Empty<object>()
+            };
+            var json = JsonSerializer.Serialize(rumpf);
+            using var inhalt = new StringContent(json, Encoding.UTF8, "application/json");
+            using var antwort = await SendeAsync(
+                HttpMethod.Put,
+                "api/v1/relations/" + verhaeltnis.VerhaeltnisGuid.ToString("D"),
+                inhalt,
+                cancellationToken);
+
+            return antwort.StatusCode switch
+            {
+                HttpStatusCode.Created => RwiVerhaeltnisErgebnis.Neu,
+                HttpStatusCode.OK => RwiVerhaeltnisErgebnis.Vorhanden,
+                HttpStatusCode.BadRequest => RwiVerhaeltnisErgebnis.Unbrauchbar,
+                HttpStatusCode.NotFound => RwiVerhaeltnisErgebnis.NichtGefunden,
+                _ => RwiVerhaeltnisErgebnis.Ausfall
+            };
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            // Kein Netz, Zeitüberschreitung, unlesbare Antwort: keine internen Angaben weiterreichen.
+            return RwiVerhaeltnisErgebnis.Ausfall;
+        }
+    }
+
+    public async Task<RwiVerhaeltnisErgebnis> MitgliedAnhaengenAsync(
+        RwiMitglied mitglied,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var rumpf = new
+            {
+                rwiGuid = mitglied.KnotenGuid,
+                elternGuid = mitglied.ElternGuid,
+                rolle = mitglied.Rolle
+            };
+            var json = JsonSerializer.Serialize(rumpf);
+            using var inhalt = new StringContent(json, Encoding.UTF8, "application/json");
+            using var antwort = await SendeAsync(
+                HttpMethod.Post,
+                "api/v1/relations/" + mitglied.VerhaeltnisGuid.ToString("D") + "/mitglieder",
+                inhalt,
+                cancellationToken);
+
+            return antwort.StatusCode switch
+            {
+                HttpStatusCode.Created => RwiVerhaeltnisErgebnis.Neu,
+                HttpStatusCode.OK => RwiVerhaeltnisErgebnis.Vorhanden,
+                HttpStatusCode.BadRequest => RwiVerhaeltnisErgebnis.Unbrauchbar,
+                HttpStatusCode.NotFound => RwiVerhaeltnisErgebnis.NichtGefunden,
+                _ => RwiVerhaeltnisErgebnis.Ausfall
+            };
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            return RwiVerhaeltnisErgebnis.Ausfall;
+        }
+    }
+
+    public async Task<RwiVerhaeltnisErgebnis> MitgliedAustragenAsync(
+        RwiMitglied mitglied,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            using var antwort = await SendeAsync(
+                HttpMethod.Delete,
+                "api/v1/relations/" + mitglied.VerhaeltnisGuid.ToString("D")
+                    + "/mitglieder/" + mitglied.KnotenGuid.ToString("D"),
+                null,
+                cancellationToken);
+
+            return antwort.StatusCode switch
+            {
+                HttpStatusCode.NoContent => RwiVerhaeltnisErgebnis.Vorhanden,
+                HttpStatusCode.NotFound => RwiVerhaeltnisErgebnis.Vorhanden,
+                HttpStatusCode.BadRequest => RwiVerhaeltnisErgebnis.Unbrauchbar,
+                _ => RwiVerhaeltnisErgebnis.Ausfall
+            };
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            return RwiVerhaeltnisErgebnis.Ausfall;
+        }
+    }
+
+    private async Task<HttpResponseMessage> SendeAsync(
+        HttpMethod methode,
+        string pfad,
+        HttpContent? inhalt,
+        CancellationToken cancellationToken)
+    {
+        using var anfrage = new HttpRequestMessage(methode, pfad) { Content = inhalt };
+        if (_dienstschluessel is not null)
+        {
+            anfrage.Headers.Add(SchluesselKopfzeile, _dienstschluessel);
+        }
+
+        return await _client.SendAsync(anfrage, cancellationToken);
+    }
+}

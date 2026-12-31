@@ -689,4 +689,30 @@ CREATE TABLE konto_voreinstellung (
     zuletzt_geaendert_am  timestamptz NOT NULL
 );
 
+-- ---------------------------------------------------------------------------
+-- rwi_nachhol: Nachhol-Liste fuer RWI-Verhaeltnisse bei Ausfall
+-- (datastructure.md § 52; MYS-12-06A)
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS rwi_nachhol (
+    id                   bigserial PRIMARY KEY,
+    richtung             text NOT NULL CHECK (richtung IN ('an', 'ab')),
+    verhaeltnis_guid     uuid NOT NULL,
+    knoten_guid          uuid NOT NULL,
+    rolle                text,
+    verhaeltnis_art      text NOT NULL CHECK (verhaeltnis_art IN ('kette', 'baum', 'graph', 'geometrie')),
+    bezug                text NOT NULL,
+    bezeichnung          text,
+    traeger_guid         uuid,
+    eltern_guid          uuid,
+    versuche             integer NOT NULL DEFAULT 0,
+    angelegt_am          timestamptz NOT NULL,
+    zuletzt_versucht_am  timestamptz,
+    erledigt_am          timestamptz
+);
+
+-- Suchweg: offene Eintraege in Anlagereihenfolge.
+CREATE INDEX IF NOT EXISTS ix_rwi_nachhol_offen ON rwi_nachhol (angelegt_am) WHERE erledigt_am IS NULL;
+-- Dieselbe offene Handlung nicht doppelt zulassen.
+CREATE UNIQUE INDEX IF NOT EXISTS ux_rwi_nachhol_offen ON rwi_nachhol (richtung, verhaeltnis_guid, knoten_guid) WHERE erledigt_am IS NULL;
+
 COMMIT;
