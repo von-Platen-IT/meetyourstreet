@@ -18,8 +18,6 @@ public sealed record BeitragVerlaufKopf(
     [property: JsonPropertyName("ort")] string? Ort,
     [property: JsonPropertyName("elternbeitrag_id")] Guid? ElternbeitragId,
     [property: JsonPropertyName("eigener_beitrag")] bool EigenerBeitrag,
-    [property: JsonPropertyName("thema_id")] Guid? ThemaId,
-    [property: JsonPropertyName("thema_name")] string? ThemaName,
     [property: JsonPropertyName("initiative_id")] Guid? InitiativeId,
     [property: JsonPropertyName("initiative_titel")] string? InitiativeTitel,
     [property: JsonPropertyName("initiative_mitglied")] bool InitiativeMitglied);
@@ -55,20 +53,17 @@ public sealed class BeitragVerlaufAblaeufe
     private readonly BeitragRepository _beitraege;
     private readonly KontoRepository _konten;
     private readonly OrtRepository _orte;
-    private readonly ThemaRepository _themen;
     private readonly InitiativeRepository _initiativen;
 
     public BeitragVerlaufAblaeufe(
         BeitragRepository beitraege,
         KontoRepository konten,
         OrtRepository orte,
-        ThemaRepository themen,
         InitiativeRepository initiativen)
     {
         _beitraege = beitraege;
         _konten = konten;
         _orte = orte;
-        _themen = themen;
         _initiativen = initiativen;
     }
 
@@ -92,7 +87,6 @@ public sealed class BeitragVerlaufAblaeufe
         var kopf = verlauf.Kopf;
         var kopfAnzeigename = await AnzeigenameAsync(kopf.VerfasserKontoId);
         var ortName = await OrtsnameAsync(kopf.OrtId);
-        var themaName = await ThemennameAsync(kopf.ThemaId);
 
         var initiative = await _initiativen.ZuUrsprungsbeitragAsync(kopf.BeitragId);
         var initiativeId = initiative?.InitiativeId;
@@ -121,8 +115,6 @@ public sealed class BeitragVerlaufAblaeufe
             ortName,
             kopf.ElternbeitragId,
             eigenerBeitrag,
-            kopf.ThemaId,
-            themaName,
             initiativeId,
             initiativeTitel,
             initiativeMitglied);
@@ -165,14 +157,4 @@ public sealed class BeitragVerlaufAblaeufe
         return ort?.Name;
     }
 
-    private async Task<string?> ThemennameAsync(Guid? themaId)
-    {
-        if (themaId is not Guid id || id == Guid.Empty)
-        {
-            return null;
-        }
-
-        var thema = await _themen.LesenAsync(id);
-        return thema?.Name;
-    }
 }

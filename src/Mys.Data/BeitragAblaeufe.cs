@@ -11,8 +11,7 @@ public enum BeitragAnlegenFehler
     Konflikt,
     Ausfall,
     NichtGefunden,
-    NichtErlaubt,
-    ThemaUngueltig
+    NichtErlaubt
 }
 
 /// <summary>
@@ -52,20 +51,17 @@ public sealed class BeitragAblaeufe
     private readonly OrtRepository _orte;
     private readonly IRwiZugriff? _rwi;
     private readonly string? _heimatadresse;
-    private readonly ThemaAblaeufe? _themen;
 
     public BeitragAblaeufe(
         BeitragRepository beitraege,
         OrtRepository orte,
         IRwiZugriff? rwi,
-        string? heimatadresse,
-        ThemaAblaeufe? themen = null)
+        string? heimatadresse)
     {
         _beitraege = beitraege;
         _orte = orte;
         _rwi = rwi;
         _heimatadresse = heimatadresse;
-        _themen = themen;
     }
 
     /// <summary>
@@ -81,8 +77,7 @@ public sealed class BeitragAblaeufe
         string? art,
         string? text,
         string? idempotenzSchluessel,
-        CancellationToken cancellationToken = default,
-        string? themaName = null)
+        CancellationToken cancellationToken = default)
     {
         if (verfasserKontoId == Guid.Empty || ortId == Guid.Empty)
         {
@@ -104,17 +99,6 @@ public sealed class BeitragAblaeufe
             return new BeitragAnlegenErgebnis(null, false, false, BeitragAnlegenFehler.Eingabe);
         }
 
-        Guid? themaId = null;
-        if (!string.IsNullOrWhiteSpace(themaName))
-        {
-            if (!ThemaRegeln.IstGueltig(themaName) || _themen is null)
-            {
-                return new BeitragAnlegenErgebnis(null, false, false, BeitragAnlegenFehler.ThemaUngueltig);
-            }
-
-            themaId = await _themen.ZuordnenAsync(themaName, verfasserKontoId);
-        }
-
         var jetzt = DateTimeOffset.UtcNow;
         var eintrag = new BeitragEintrag
         {
@@ -122,7 +106,6 @@ public sealed class BeitragAblaeufe
             OrtId = ortId,
             Art = art,
             Text = text,
-            ThemaId = themaId,
             Zustand = BeitragRegeln.ZustandUnveroeffentlicht,
             VeroeffentlichungsStatus = BeitragRegeln.VeroeffentlichungsStatusNichtIndexiert,
             IdempotenzSchluessel = idempotenzSchluessel,
@@ -435,8 +418,7 @@ public sealed class BeitragAblaeufe
         Guid beitragId,
         Guid verfasserKontoId,
         string? text,
-        CancellationToken cancellationToken = default,
-        string? themaName = null)
+        CancellationToken cancellationToken = default)
     {
         if (beitragId == Guid.Empty || verfasserKontoId == Guid.Empty)
         {
@@ -464,26 +446,14 @@ public sealed class BeitragAblaeufe
             return new BeitragBearbeitenErgebnis(false, null, null, BeitragAnlegenFehler.NichtErlaubt);
         }
 
-        Guid? themaId = null;
-        if (!string.IsNullOrWhiteSpace(themaName))
-        {
-            if (!ThemaRegeln.IstGueltig(themaName) || _themen is null)
-            {
-                return new BeitragBearbeitenErgebnis(false, null, null, BeitragAnlegenFehler.ThemaUngueltig);
-            }
-
-            themaId = await _themen.ZuordnenAsync(themaName, verfasserKontoId);
-        }
-
-        var themaAendert = themaId is Guid neuThema && beitrag.ThemaId != neuThema;
-        if (beitrag.Text == text && !themaAendert)
+        if (beitrag.Text == text)
         {
             return new BeitragBearbeitenErgebnis(
                 false, beitrag.Zustand, beitrag.BearbeitetAm, BeitragAnlegenFehler.Keiner);
         }
 
         var jetzt = DateTimeOffset.UtcNow;
-        var geaendert = await _beitraege.BearbeitenAsync(beitragId, verfasserKontoId, text!, jetzt, themaId);
+        var geaendert = await _beitraege.BearbeitenAsync(beitragId, verfasserKontoId, text!, jetzt);
         if (!geaendert)
         {
             return new BeitragBearbeitenErgebnis(false, null, null, BeitragAnlegenFehler.NichtGefunden);

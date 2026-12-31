@@ -12,7 +12,6 @@
         ort: null,
         art: '',
         text: '',
-        thema: '',
         laeuft: false,
         erfolg: false,
         erfolgId: '',
@@ -103,7 +102,6 @@
             return;
           }
           var text = (this.text || '').trim();
-          var thema = (this.thema || '').trim();
           if (!this.art) {
             this.erfolg = false;
             this.ausfall = false;
@@ -132,9 +130,6 @@
               art: this.art,
               idempotenz_schluessel: this.schluessel
             };
-            if (thema) {
-              koerper.thema = thema;
-            }
             var antwort = await fetch(Mys.API_BASIS + '/beitraege', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
@@ -144,7 +139,6 @@
               var daten = await antwort.json();
               this.schluessel = null;
               this.text = '';
-              this.thema = '';
               if (daten && daten.zustand === 'veroeffentlicht') {
                 this.erfolgId = daten.beitrag_id || '';
                 this.erfolg = true;
@@ -156,7 +150,6 @@
             if (antwort.status === 503) {
               this.schluessel = null;
               this.text = '';
-              this.thema = '';
               this.ausfall = true;
               return;
             }

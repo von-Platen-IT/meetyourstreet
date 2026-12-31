@@ -1,94 +1,40 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-09-09
-Freigabe: ABGESCHLOSSEN (veröffentlicht am 29.12.2026; kein Folgeauftrag)
-Auto-Weiter: NEIN
+Kennung: MYS-10-01
+Freigabe: BEREIT
+Auto-Weiter: JA
 
-## WP-09m · Zwei Befunde aus dem Stufe-1-Durchlauf beheben: Zeitpunkte mit Offset, Hilfegesuch-Antwort
+## WP-10a · Thema (M14) aus Stufe 1 entfernen — Vertrag, Schema, Code, Oberfläche, Tests
 
-Rolle: **Programmänderung, klein und gezielt.** Grundlage ist `MYS-09-08` (`docs/wp-09l-durchlauf.md`),
-von Hermes geprüft und **bestanden** (eigene Prüfung: Kopfzeilen deckungsgleich, nur die erlaubten
-Dateien geändert, `dotnet build Mys.slnx` 0 Warnungen/0 Fehler, `dotnet test --solution Mys.slnx`
-**404/404 grün**, 46 Aufräum-Blöcke unverändert, `FASSUNG` in `sw.js` `'v4'` unverändert).
+Rolle: **Bereinigung, querschnittlich, aber rein entfernend.** Grundlage ist die Betreiberentscheidung
+von Bernd (31.12.2026, Chat): „In Thema sehe ich keinen Sinn. Lösche das erst einmal bitte." Die
+Entscheidung steht vollständig in `docs/entscheidungen.md` **E-MYS-139** (führt Hermes, nicht ändern).
 
-Aus dem Durchlauf bleiben zwei Programmfehler (B1, B3). **B2 ist entschieden und wird nicht geändert**
-(siehe `docs/entscheidungen.md`, E-MYS-136): Nach einer Ablehnung bleibt eine erneute Kontaktanfrage an
-dasselbe Konto gesperrt, auch zu einem anderen Beitrag — das ist gewollt (Schutz vor Bedrängen,
-`datastructure.md` § 715/912), die Auftragserwartung von MYS-09-08 war falsch.
+**Kurz:** Das freie „Thema" am Aushang (M14, Ansicht A7, Tabelle `thema`, `beitrag.thema_id`, Endpunkt
+`/api/mys/v1/themen/{id}`, Seite `thema.html`/`thema.js`) wird ersatzlos aus Stufe 1 entfernt. Es kommt
+nichts Neues dazu — „Art", „Ort", „Zeit" kommen in `MYS-10-02`/`MYS-10-03`.
 
-### Ziel
+### Ziel (in dieser Reihenfolge: Vertrag zuerst, dann Schema, Code, Oberfläche, Tests)
 
-1. **B1 — Zeitpunkte mit Zeitzonen-Offset dürfen keinen 500 erzeugen.** `POST
-   /api/mys/v1/initiativen/{id}/terminwahl/vorschlaege` mit `beginn_am`/`ende_am` als
-   `2027-01-10T09:00:00+01:00` antwortet heute **500** (`System.InvalidCastException`, Npgsql schreibt
-   nur UTC in `timestamp with time zone`). Derselbe Fehler steckt in den Schreibwegen des Ortskalenders
-   (`POST /api/mys/v1/termine`, `PATCH /api/mys/v1/termine/{id}`), weil dort dieselben
-   `DateTimeOffset`-Werte aus der Anfrage unverändert in `beginn_am`/`ende_am`/`abgesagt_am` gehen.
-   Erwartet: **derselbe Zeitpunkt, auf UTC normalisiert**, gespeichert und zurückgegeben (`Z`); kein
-   500, kein stiller Versatz.
-2. **B3 — die Antwort auf `POST /api/mys/v1/beitraege/{id}/hilfegesuch` trägt echte Zeitpunkte.**
-   Heute liefert sie `eroeffnetAm` und `standGeaendertAm` als `0001-01-01T00:00:00+00:00`, obwohl das
-   Hilfegesuch angelegt wurde (`src/Mys.Web/HilfeEndpunkte.cs`, `EroeffnenAsync`, zwei `default` im
-   Antwortdatensatz).
+1. **README.md (Umfang/Pflichtenheft):** M14 in der Zuordnungstabelle als **„entfällt (Betreiberentscheidung 31.12.2026, E-MYS-139)"** kennzeichnen (nicht spurlos streichen — die Entscheidung bleibt nachlesbar); § 1.4 „Drei Achsen: Ort, Zeit, Thema" auf **zwei Achsen Ort und Zeit** umschreiben (Thema/„Bündel" als spätere Möglichkeit nennen, nicht als Stufe-1-Umfang); alle übrigen Stellen, die ein Thema/eine Themenseite in Stufe 1 versprechen (z. B. E19, WP-06, Oberflächen-Übersicht), als entfallen kennzeichnen.
+2. **datastructure.md:** Tabelle `thema` (§ 27) entfernen; in `beitrag` die Spalte `thema_id` und die Regel dazu entfernen; Bezüge auf `thema` in Schlüsseln/Indizes/Löschfolge (Thema ohne Beiträge), in den Beispielen und im offenen Punkt BEITRAG-06 bereinigen („erledigt durch E-MYS-139" genügt).
+3. **uistructure.md:** Ansicht **A7 Thema** (§ 16) und ihren Eintrag in der Übersicht entfernen; in A4 das Feld „Thema" und die Stelle in der Tastatur-Reihenfolge; in A3 den Themenverweis; in den Kartenbeschreibungen (A2) den Themen-Verweis; in UI-Listen/Abnahmepunkten A7/M14 nennen, wo sie Stufe-1-Zusage sind.
+4. **docs/01-mys-schnittstelle.md:** Endpunkt `GET /api/mys/v1/themen/{thema_id}` und die Antwortfelder `thema_id`/`thema_name` (Einzelbeitrag, Liste, Suche) entfernen; M14 aus der Zuordnungstabelle.
+5. **db/mys-schema.sql:** `thema`-Tabelle, `beitrag.thema_id` (samt Fremdverweis) und ein themenbezogener Index entfernen. **Testinstanz `mys_demo`:** die Änderung per `ALTER TABLE beitrag DROP COLUMN thema_id; DROP TABLE thema;` (o. ä.) nachziehen und im Bericht belegen; Ortskatalog bleibt unberührt.
+6. **Code:** `src/Mys.Data/ThemaRepository.cs`, `ThemaAblaeufe.cs`, `src/Mys.Core/ThemaRegeln.cs`, `src/Mys.Web/ThemaEndpunkte.cs` löschen; Registrierungen in `DependencyInjection.cs` (Data/Web) entfernen; in `BeitragRepository`, `BeitragAblaeufe`, `BeitragVerlaufAblaeufe`, `BeitragEintrag`, `BeitragEndpunkte` alle `thema`-Spalten/-Felder/-Parameter (INSERT, SELECT, Mapping, Antwortfelder) entfernen. Werden `thema`-Werte in der Anfrage noch angenommen, ist das ein `400` oder wird ignoriert — **nicht** still weiterverarbeitet; im Bericht nennen, was gilt, und in `docs/01` vermerken.
+7. **Oberfläche (`wwwroot`):** `thema.html` und `thema.js` löschen; `sw.js` Positivliste (die beiden Dateien) bereinigen **und `FASSUNG` auf `'v5'` erhöhen** (Regel E-MYS-127); alle Verweise auf Themen aus `app.js`, `beitrag.js`, `schreiben.js`, `konto.js`, `moderation.js`, `gespraeche.js`, `termine.js`, `initiative.js`, `terminwahl.js`, `anmelden.js` sowie aus den HTML-Seiten entfernen (Karten-Link, Formularfeld, Filter).
+8. **Tests:** `tests/Mys.Tests/ThemaEndpunktTests.cs` und alle themenbezogenen Prüffälle in anderen Dateien entfernen; Prüffälle, die beim Anlegen noch `thema` mitsenden oder `thema_id`/`thema_name` erwarten, anpassen. Es dürfen **keine** Tests „übrig bleiben, die etwas nicht mehr Vorhandenes prüfen"; die Gesamtzahl sinkt entsprechend und steht im Bericht.
+9. **Sonstige Doku:** in `docs/06-betrieb-fuer-fremde.md`, `docs/08-abnahmeprotokoll.md`, `docs/wp-09-pruefprotokoll.md` u. a. Stellen, die A7/M14/Thema als Bestandteil beschreiben, entfernen oder mit einem Halbsatz als entfallen kennzeichnen (keine Geschichtsklitterung: die Protokolle dürfen als datierte Stände stehen bleiben, wenn ein Hinweis genügt).
 
-### Erlaubte Änderungen
+### Erlaubt / Ausgeschlossen
 
-- `src/Mys.Data/Zeitpunkt.cs` (**neu**, klein): eine Stelle für die Umrechnung, z. B.
-  `public static class Zeitpunkt { public static DateTimeOffset NachUtc(DateTimeOffset wert) => wert.ToUniversalTime(); public static DateTimeOffset? NachUtc(DateTimeOffset? wert) => wert?.ToUniversalTime(); }`
-- `src/Mys.Data/TerminRepository.cs`: an **allen** Schreibstellen die Zeitpunkte aus dem Eintrag über
-  `Zeitpunkt.NachUtc` führen — `AnlegenAsync`, `AnlegenMitTransaktionAsync` (`BeginnAm`, `EndeAm`,
-  `AbgesagtAm`), `BearbeitenAsync` (`beginnAm`, `endeAm`), `ZustandSetzenAsync` (`abgesagtAm`).
-  Lesezugriffe unverändert.
-- `src/Mys.Data/TerminwahlRepository.cs`: in `VorschlagAnlegenAsync` `BeginnAm`/`EndeAm` über
-  `Zeitpunkt.NachUtc` führen. Andere Schreibstellen (`erstellt_am`, `gestimmt_am`, `freigegeben_am`)
-  nutzen bereits `DateTimeOffset.UtcNow` und bleiben.
-- `src/Mys.Web/HilfeEndpunkte.cs`: in `EroeffnenAsync` den angelegten Datensatz per
-  `HilfegesuchRepository.LesenAsync(ergebnis.HilfegesuchId!.Value)` lesen und über die vorhandene
-  `Mappe(...)` zurückgeben; die Unterscheidung `201` neu / `200` schon vorhanden bleibt (`ergebnis.Neu`).
-  Das Antwortformat (`HilfegesuchAntwort`) bleibt gleich.
-- `tests/Mys.Tests/TerminwahlEndpunktTests.cs`, `tests/Mys.Tests/TerminEndpunktTests.cs`,
-  `tests/Mys.Tests/HilfeEndpunktTests.cs`: **je ein bis zwei Prüffälle** (siehe Abnahme).
-- `BERICHT.md`.
+- Erlaubt: alle oben genannten Dateien, `BERICHT.md`, `db/mys-schema.sql`, Testinstanz-Änderung (nur Schema/Daten der Testinstanz `mys_demo`), `testpersonen_anlegen.py` ist unberührt.
+- **Ausgeschlossen:** neue Felder oder Funktionen (Art-Standard/Ort/Zeit = `MYS-10-02`/`MYS-10-03`), Änderungen an `docs/entscheidungen.md` (führt Hermes), RWI, Bürgerlobby, `~/mys-demo/demo.env`, Zugangsdaten.
+- Bestehende Daten in `mys_demo` (Testkonten, Beiträge): Schema-Teil entfernen ist erlaubt; Beiträge/Testkonten nicht löschen.
 
-### Ausgeschlossen
+### Abnahme (Nachweise im Bericht)
 
-`db/`, jede Schema- oder Migrationsänderung, neue Tabellen, `src/Mys.Web/wwwroot/` (keine Oberflächen-
-datei, also **kein** `sw.js`/`FASSUNG`), `docs/` (außer `BERICHT.md`), `scripts/`, `demo.env`, RWI,
-Bürgerlobby, `docs/entscheidungen.md` (führt Hermes), Änderungen an bestehenden Prüffällen außer der
-notwendigen Anpassung, falls ein Fall die alten Default-Zeitpunkte festgeschrieben hat (dann im Bericht
-nennen).
-
-### Schritte
-
-1. `Zeitpunkt.cs` anlegen; die genannten Schreibwege umstellen. **Keine** zweite Umrechnungsstelle,
-   keine Prüfung im Endpunkt duplizieren.
-2. `HilfegesuchAntwort` aus dem gelesenen Datensatz bauen (nicht aus `default`).
-3. Prüffälle schreiben (nächster Abschnitt), dann bauen und testen.
-
-### Abnahme (Prüffälle, je Beispiel und Gegenbeispiel)
-
-- **Terminwahl mit Offset:** `POST /api/mys/v1/initiativen/{id}/terminwahl/vorschlaege` mit zwei
-  Vorschlägen in `+01:00` → **200** (nicht 500), und der anschließende `GET
-  /api/mys/v1/terminwahl/{id}` nennt denselben Zeitpunkt in UTC (`09:00+01:00` = `08:00Z`).
-  Gegenbeispiel: Vorschlag mit `Z` → 200, unveränderter Zeitpunkt.
-- **Termin mit Offset:** `POST /api/mys/v1/termine` mit `beginn_am`/`ende_am` in `+01:00` → **201**,
-  `GET` desselben Termins (Tagesliste oder `LesenAsync`) zeigt denselben Zeitpunkt als UTC.
-  Gegenbeispiel: `PATCH /api/mys/v1/termine/{id}` mit Offset → **200**, gleicher Zeitpunkt.
-- **Hilfegesuch:** `POST .../hilfegesuch` → **201**, `eroeffnetAm` und `standGeaendertAm` sind **nicht**
-  `0001-01-01` und stimmen mit der Zeile in `hilfegesuch` überein; zweiter Aufruf → **200** mit
-  demselben `hilfegesuchId` und denselben Zeitpunkten. Gegenbeispiel: fremder Beitrag → **403**
-  `kein_recht` (unverändert).
-- **Bestand:** `dotnet build Mys.slnx` 0 Warnungen/0 Fehler; `dotnet test --solution Mys.slnx` mit
-  eigener Prüfdatenbank (`mys-mys-db-1`, Port 5435, Passwort vorher per
-  `docker exec … psql -U mys -d postgres -c "ALTER USER mys PASSWORD …"` setzen). Stand vorher:
-  **404 gesamt, alle grün**; die Zahl muss um die neuen Fälle steigen und darf nicht fallen.
-- Neue Tabellen: keine. `grep -l "DROP[[:space:]]*TABLE IF EXISTS" tests/Mys.Tests/*.cs | wc -l`
-  muss **46** bleiben.
-- `FASSUNG` in `src/Mys.Web/wwwroot/sw.js` unverändert `'v4'`, keine Positivlisten-Datei geändert —
-  ausdrücklich im Bericht feststellen.
-
-### Bericht
-
-Kurzbericht mit Testzahl, den geänderten Dateien, je Befund die Fundstelle alt/neu und je Prüffall
-Beispiel/Gegenbeispiel mit Status; Abweichungen einzeln; keine Passwörter, Token oder Cookie-Werte.
-Bericht in `BERICHT.md`, danach Stopp.
+- `dotnet build -c Release Mys.slnx` ohne Fehler/Warnungen; `dotnet test --solution Mys.slnx` **alle grün** (neue Zahl nennen).
+- Nachweis „nichts mehr da": `grep -rn -i "thema" src db tests | grep -vi "bericht\|entscheidung"` ist leer (was übrig bleibt, begründen). `curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:5088/thema.html` → `404`; `GET /api/mys/v1/themen/<id>` → `404`.
+- Testinstanz mit dem neuen Stand gebaut und neu gestartet; `curl -s http://127.0.0.1:5088/api/mys/v1/meta` → `{"mys":true,"rwi":true}`; `sw.js` `FASSUNG = 'v5'`; Startseite und `/beitrag.html` laden ohne Konsolenfehler (Stichprobe).
+- Kurzbericht mit Testzahl, Fassung, geänderten Dateien. Keine Folgeaufträge schreiben — Hermes stellt `MYS-10-02` aus der Warteschlange.

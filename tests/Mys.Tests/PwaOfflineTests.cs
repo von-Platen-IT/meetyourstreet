@@ -94,8 +94,7 @@ public class PwaOfflineTests
         "/moderation.html",
         "/schreiben.html",
         "/termine.html",
-        "/terminwahl.html",
-        "/thema.html"
+        "/terminwahl.html"
     };
 
     [Fact]

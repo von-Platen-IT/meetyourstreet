@@ -92,8 +92,7 @@ public class PwaTests
         "/moderation.html",
         "/schreiben.html",
         "/termine.html",
-        "/terminwahl.html",
-        "/thema.html"
+        "/terminwahl.html"
     };
 
     private static int Zaehle(string text, string muster)

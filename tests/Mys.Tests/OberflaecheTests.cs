@@ -109,8 +109,6 @@ public class OberflaecheTests
         "/initiative.js",
         "/schreiben.html",
         "/schreiben.js",
-        "/thema.html",
-        "/thema.js",
         "/anmelden.html",
         "/anmelden.js",
         "/konto.html",
@@ -464,7 +462,7 @@ public class OberflaecheTests
     private static async Task SchemaAnwendenAsync(NpgsqlConnection connection)
     {
         await connection.ExecuteAsync(
-            "DROP TABLE IF EXISTS weiterleitung, terminwahl_stimme, terminwahl_vorschlag, termin_freigabe, terminwahl, termin, anlege_schutz, moderationsentscheidung, meldung, sperre, nachricht, gespraech_teilnehmer, gespraech, initiative_mitglied, initiative, kontaktanfrage, hilfegesuch, zusage, thema, beitrag, konto_extern, konto_rolle, rolle, sitzung, konto_bestaetigung, konto, ort_quelle, ort_nachbar, ort_plz, ort CASCADE;");
+            "DROP TABLE IF EXISTS weiterleitung, terminwahl_stimme, terminwahl_vorschlag, termin_freigabe, terminwahl, termin, anlege_schutz, moderationsentscheidung, meldung, sperre, nachricht, gespraech_teilnehmer, gespraech, initiative_mitglied, initiative, kontaktanfrage, hilfegesuch, zusage, beitrag, konto_extern, konto_rolle, rolle, sitzung, konto_bestaetigung, konto, ort_quelle, ort_nachbar, ort_plz, ort CASCADE;");
         await connection.ExecuteAsync("DROP FUNCTION IF EXISTS mys_ort_plz_land_pruefen() CASCADE;");
         await connection.ExecuteAsync(Schema());
     }
@@ -836,48 +834,6 @@ public class OberflaecheTests
         var direkt = await app.Client.SendAsync(MitCookie(
             HttpMethod.Post, $"{Basis}/sperren", cookieNachbar, new { blockiertesKontoId = verfasser }));
         Assert.Equal(HttpStatusCode.Conflict, direkt.StatusCode);
-    }
-
-    [Fact]
-    public async Task ThemaOberflaeche_A4_A3_A7()
-    {
-        await using var connection = new NpgsqlConnection(ConnectionString());
-        await connection.OpenAsync();
-        await SchemaAnwendenAsync(connection);
-
-        await using var app = new TestAnwendung(ConnectionString());
-
-        var schreibenHtml = await app.Client.GetStringAsync("/schreiben.html");
-        Assert.Contains("Thema (freiwillig)", schreibenHtml);
-        Assert.Contains("maxlength=\"60\"", schreibenHtml);
-        Assert.Contains("minlength=\"2\"", schreibenHtml);
-
-        var schreibenJs = await app.Client.GetStringAsync("/schreiben.js");
-        Assert.Contains("thema", schreibenJs);
-
-        var beitragHtml = await app.Client.GetStringAsync("/beitrag.html");
-        Assert.Contains("/thema.html?id=", beitragHtml);
-        Assert.Contains("Thema (freiwillig)", beitragHtml);
-
-        var beitragJs = await app.Client.GetStringAsync("/beitrag.js");
-        Assert.Contains("thema", beitragJs);
-
-        var themaHtml = await app.Client.GetStringAsync("/thema.html");
-        Assert.Contains("Thema", themaHtml);
-        Assert.Contains("Zurück zur Nachbarschaft", themaHtml);
-        Assert.Contains("Erneut versuchen", themaHtml);
-
-        var themaJs = await app.Client.GetStringAsync("/thema.js");
-        Assert.Contains("/themen/", themaJs);
-        Assert.DoesNotContain("localStorage", themaJs, StringComparison.Ordinal);
-        Assert.DoesNotContain("innerHTML", themaJs, StringComparison.Ordinal);
-        Assert.DoesNotContain("window.confirm", themaJs, StringComparison.Ordinal);
-        Assert.DoesNotContain("http://", themaJs, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("https://", themaJs, StringComparison.OrdinalIgnoreCase);
-
-        // Gast liest A7 ohne Konto: unbekanntes Thema ist 404, nicht 401.
-        var gast = await app.Client.GetAsync($"{Basis}/themen/{Guid.NewGuid()}");
-        Assert.Equal(HttpStatusCode.NotFound, gast.StatusCode);
     }
 
     [Fact]

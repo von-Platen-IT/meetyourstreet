@@ -135,12 +135,12 @@ public sealed class BeitragRepository
 
         return await connection.ExecuteScalarAsync<Guid>(
             """
-            INSERT INTO beitrag (verfasser_konto_id, ort_id, art, text, elternbeitrag_id, thema_id,
+            INSERT INTO beitrag (verfasser_konto_id, ort_id, art, text, elternbeitrag_id,
                                  zustand, veroeffentlichungs_status, veroeffentlicht_am, bearbeitet_am,
                                  widerrufen_am, geloescht_am, rwi_kennung, rwi_adresse,
                                  rwi_veroeffentlicht_am, rwi_widerrufen_am, widerruf_status,
                                  idempotenz_schluessel, erstellt_am, zuletzt_geaendert_am)
-            VALUES (@VerfasserKontoId, @OrtId, @Art, @Text, @ElternbeitragId, @ThemaId,
+            VALUES (@VerfasserKontoId, @OrtId, @Art, @Text, @ElternbeitragId,
                     @Zustand, @VeroeffentlichungsStatus, @VeroeffentlichtAm, @BearbeitetAm,
                     @WiderrufenAm, @GeloeschtAm, @RwiKennung, @RwiAdresse,
                     @RwiVeroeffentlichtAm, @RwiWiderrufenAm, @WiderrufStatus,
@@ -742,24 +742,21 @@ public sealed class BeitragRepository
     }
 
     /// <summary>
-    /// Aendert den Text eines eigenen, nicht widerrufenen/geloeschten Beitrags (E-MYS-40) und
-    /// optional die Themenzuordnung (E-MYS-73). Ist <paramref name="themaId"/> leer, bleibt die
-    /// bisherige Zuordnung unveraendert. Setzt bearbeitet_am und zuletzt_geaendert_am.
+    /// Aendert den Text eines eigenen, nicht widerrufenen/geloeschten Beitrags (E-MYS-40).
+    /// Setzt bearbeitet_am und zuletzt_geaendert_am.
     /// Rueckgabe true, wenn eine Zeile geaendert wurde.
     /// </summary>
     public async Task<bool> BearbeitenAsync(
         Guid beitragId,
         Guid verfasserKontoId,
         string text,
-        DateTimeOffset jetzt,
-        Guid? themaId = null)
+        DateTimeOffset jetzt)
     {
         using var connection = _db.Oeffne();
         var geaendert = await connection.ExecuteAsync(
             """
             UPDATE beitrag
             SET text = @Text,
-                thema_id = COALESCE(@ThemaId, thema_id),
                 bearbeitet_am = @Jetzt,
                 zuletzt_geaendert_am = @Jetzt
             WHERE beitrag_id = @BeitragId
@@ -770,8 +767,7 @@ public sealed class BeitragRepository
             BeitragId = beitragId,
             VerfasserKontoId = verfasserKontoId,
             Text = text,
-            Jetzt = jetzt,
-            ThemaId = themaId
+            Jetzt = jetzt
         });
         return geaendert > 0;
     }

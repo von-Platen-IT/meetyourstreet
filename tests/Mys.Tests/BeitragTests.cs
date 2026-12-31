@@ -30,7 +30,7 @@ public class BeitragTests
     private static async Task SchemaAnwendenAsync(NpgsqlConnection connection)
     {
         await connection.ExecuteAsync(
-            "DROP TABLE IF EXISTS weiterleitung, terminwahl_stimme, terminwahl_vorschlag, termin_freigabe, terminwahl, termin, anlege_schutz, moderationsentscheidung, meldung, sperre, nachricht, gespraech_teilnehmer, gespraech, initiative_mitglied, initiative, kontaktanfrage, hilfegesuch, zusage, thema, beitrag, konto_extern, konto_rolle, rolle, sitzung, konto_bestaetigung, konto, ort_quelle, ort_nachbar, ort_plz, ort CASCADE;");
+            "DROP TABLE IF EXISTS weiterleitung, terminwahl_stimme, terminwahl_vorschlag, termin_freigabe, terminwahl, termin, anlege_schutz, moderationsentscheidung, meldung, sperre, nachricht, gespraech_teilnehmer, gespraech, initiative_mitglied, initiative, kontaktanfrage, hilfegesuch, zusage, beitrag, konto_extern, konto_rolle, rolle, sitzung, konto_bestaetigung, konto, ort_quelle, ort_nachbar, ort_plz, ort CASCADE;");
         await connection.ExecuteAsync("DROP FUNCTION IF EXISTS mys_ort_plz_land_pruefen() CASCADE;");
         await connection.ExecuteAsync(Schema());
     }
@@ -112,7 +112,7 @@ public class BeitragTests
         var erwartet = new[]
         {
             "beitrag_id", "verfasser_konto_id", "ort_id", "art", "text", "elternbeitrag_id",
-            "thema_id", "zustand", "veroeffentlichungs_status", "veroeffentlicht_am",
+            "zustand", "veroeffentlichungs_status", "veroeffentlicht_am",
             "bearbeitet_am", "widerrufen_am", "geloescht_am", "rwi_kennung", "rwi_adresse",
             "rwi_veroeffentlicht_am", "rwi_widerrufen_am", "widerruf_status",
             "idempotenz_schluessel", "erstellt_am", "zuletzt_geaendert_am"

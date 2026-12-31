@@ -21,10 +21,8 @@ public static class DependencyInjection
         services.AddSingleton<RolleRepository>();
         services.AddSingleton<KontoExternRepository>();
         services.AddSingleton<BeitragRepository>();
-        services.AddSingleton<ThemaRepository>();
         services.AddSingleton<GespraechRepository>();
         services.AddSingleton<InitiativeRepository>();
-        services.AddSingleton<ThemaAblaeufe>();
         services.AddSingleton<PinnwandAblaeufe>();
         services.AddSingleton<BeitragVerlaufAblaeufe>();
         services.AddSingleton<IVersandNaht, KeinVersandNaht>();
@@ -33,8 +31,7 @@ public static class DependencyInjection
             sp.GetRequiredService<BeitragRepository>(),
             sp.GetRequiredService<OrtRepository>(),
             sp.GetService<IRwiZugriff>(),
-            configuration["MeetYourStreet:Heimatadresse"],
-            sp.GetRequiredService<ThemaAblaeufe>()));
+            configuration["MeetYourStreet:Heimatadresse"]));
         return services;
     }
 }

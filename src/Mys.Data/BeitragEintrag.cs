@@ -10,7 +10,6 @@ public sealed class BeitragEintrag
     public string Art { get; set; } = string.Empty;
     public string? Text { get; set; }
     public Guid? ElternbeitragId { get; set; }
-    public Guid? ThemaId { get; set; }
     public string Zustand { get; set; } = BeitragRegeln.ZustandUnveroeffentlicht;
     public string VeroeffentlichungsStatus { get; set; } = BeitragRegeln.VeroeffentlichungsStatusNichtIndexiert;
     public DateTimeOffset? VeroeffentlichtAm { get; set; }

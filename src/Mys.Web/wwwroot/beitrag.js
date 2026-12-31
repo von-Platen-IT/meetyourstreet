@@ -70,7 +70,6 @@
         zusagelisteSichtbar: false,
         bearbeitenOffen: false,
         bearbeitenText: '',
-        bearbeitenThema: '',
         bearbeitenLaeuft: false,
         bearbeitenErfolg: false,
         bearbeitenFehlerText: '',
@@ -660,7 +659,6 @@
 
         bearbeitenOeffnen() {
           this.bearbeitenText = (this.beitrag && this.beitrag.text) || '';
-          this.bearbeitenThema = (this.beitrag && this.beitrag.thema_name) || '';
           this.bearbeitenErfolg = false;
           this.bearbeitenFehlerText = '';
           this.bearbeitenFehlerCode = '';
@@ -678,7 +676,6 @@
             return;
           }
           var text = (this.bearbeitenText || '').trim();
-          var thema = (this.bearbeitenThema || '').trim();
           if (text.length < 10 || text.length > 2000) {
             this.bearbeitenErfolg = false;
             this.bearbeitenFehlerText = 'Der Text muss zwischen 10 und 2000 Zeichen lang sein.';
@@ -691,9 +688,6 @@
           this.bearbeitenFehlerCode = '';
           try {
             var koerper = { text: text };
-            if (thema) {
-              koerper.thema = thema;
-            }
             var antwort = await fetch(
               Mys.API_BASIS + '/beitraege/' + encodeURIComponent(this.beitragId),
               {
@@ -712,7 +706,7 @@
               return;
             }
             if (antwort.status === 400) {
-              this.bearbeitenFehlerText = 'Das Thema muss 2 bis 60 Zeichen haben.';
+              this.bearbeitenFehlerText = 'Der Text muss zwischen 10 und 2000 Zeichen lang sein.';
               this.bearbeitenFehlerCode = '400';
               return;
             }
