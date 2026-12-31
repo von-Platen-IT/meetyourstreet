@@ -53,6 +53,7 @@ public static class DependencyInjection
     public static IEndpointRouteBuilder MapMysApi(this IEndpointRouteBuilder endpoints)
     {
         KontoEndpunkte.Map(endpoints);
+        VoreinstellungEndpunkte.Map(endpoints);
         MeldeEndpunkte.Map(endpoints);
         KontaktEndpunkte.Map(endpoints);
         HilfeEndpunkte.Map(endpoints);

@@ -16,6 +16,7 @@ public static class DependencyInjection
         services.AddSingleton(new MysDb(connectionString));
         services.AddSingleton<OrtRepository>();
         services.AddSingleton<KontoRepository>();
+        services.AddSingleton<VoreinstellungRepository>();
         services.AddSingleton<SitzungRepository>();
         services.AddSingleton<BestaetigungRepository>();
         services.AddSingleton<RolleRepository>();

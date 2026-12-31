@@ -251,6 +251,8 @@ public sealed class KontoRepository
             "DELETE FROM konto_rolle WHERE konto_id = @KontoId;", new { KontoId = kontoId }, tx);
         await connection.ExecuteAsync(
             "DELETE FROM konto_extern WHERE konto_id = @KontoId;", new { KontoId = kontoId }, tx);
+        await connection.ExecuteAsync(
+            "DELETE FROM konto_voreinstellung WHERE konto_id = @KontoId;", new { KontoId = kontoId }, tx);
 
         tx.Commit();
         return betroffen > 0;
