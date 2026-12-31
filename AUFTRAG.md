@@ -1,84 +1,99 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-11-01
+Kennung: MYS-12-01
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-11-0 · mys-Vertrag der RWI-Zusammenarbeit fortschreiben (nur Dokumente)
+## WP-12-0 · Leitbild Stufe 2 in den mys-Vertrag schreiben (nur Dokumente)
 
-Rolle: **Dokumentation, kein Programmcode.** Grundlage: Betreiberentscheidungen 31.12.2026
-`docs/entscheidungen.md` **E-MYS-140** (jede Verknüpfung öffentlicher Inhalte wird RWI-Verhältnis),
-**E-MYS-141** (RWI bildet nur Beziehungen ab, keine Inhalte; Knoten sind Verweise auf Datensätze,
-anwendungsintern über `quelle` + `schluessel`, geschlossene Welt) und **E-MYS-142** (Doku-Pflicht:
-WP-11 beginnt mit der Vertragsdoku; Begriffe einheitlich). WP-10 (`MYS-10-01..03`) ist abgeschlossen
-(E-MYS-143: 407/407 Tests grün, `sw.js` `'v6'`).
+Rolle: **Dokumentation, kein Programmcode.** Keine Änderung an `src/`, `wwwroot/`, `db/`, `tests/`.
+Grundlage: Betreiberentscheidung **E-MYS-144** (MYS ist eine leichte Kommunikationsplattform mit
+Chat-Gefühl; Voreinstellungen je Konto; Start „Für dich" mit Nachrichten vor regionalen Neuigkeiten,
+dieselbe Reihenfolge für Benachrichtigungen; Wörter Beitrag/Nachricht/Unterhaltung), außerdem
+**E-MYS-140/141** (RWI bildet Beziehungen ab, keine Inhalte; anwendungsinterne Knoten) und
+**E-MYS-145** (RWI-Stand 2.4: `POST/DELETE …/mitglieder`, `ordnung=ab`, `seitPosition`, `gesamt`,
+`hatMehr`, `X-Rwi-Schluessel`). Planungsnotiz: http://100.123.74.18:8080/mys-stufe2-leitbild.html.
+Reihenfolge: `README.md`, dann `uistructure.md`; `datastructure.md` und
+`docs/01-mys-schnittstelle.md` nur, soweit Aussagen zur RWI-Abbildung veraltet sind (siehe 4).
 
-### Ziel
+### 1. `README.md` § 1 — neuer Abschnitt 1.8 `[ENT]`
 
-Den **mys-Anteil** des künftigen Vertrags schriftlich festlegen, damit der RWI-Lauf (eigener Ordner
-`~/webprojects/rwi`, nicht Teil dieses Auftrags) und danach `MYS Stufe 2` gegen einen prüfbaren Text
-arbeiten können. Reine Beschreibung des **Zielbilds**; was noch nicht gebaut ist, wird ausdrücklich als
-geplant (`[VOR]` bzw. „geplant") gekennzeichnet.
+„Leitbild der Oberfläche (Stufe 2) — leicht, wie ein Chat-Client" mit den drei Grundsätzen aus
+E-MYS-144 in klaren Worten: (1) **Voreinstellungen je Konto** — wer schreibt, schreibt Text und
+sendet; Bezug/Art, Ort, Zeit, Empfängerkreis kommen aus den persönlichen Voreinstellungen; ändern
+möglich, nie Pflicht. (2) **Chat-Gefühl** — Eingabezeile unten, wächst mit dem Text, Enter sendet,
+Senden-Pfeil; Eintrag erscheint sofort; Antworten inline; Tagestrenner; kein Formulargefühl.
+(3) **Erst Menschen, dann Region** — Start-Übersicht „Für dich": neue Nachrichten/Unterhaltungen
+oben, regionale Neuigkeiten (Heimatort + Nachbarorte) darunter; Benachrichtigungen in derselben
+Reihenfolge. Dazu: **Wortwahl der Oberfläche** — „Beitrag" (öffentlich), „Nachricht" (geschlossen),
+„Unterhaltung" (Chat), „Nachbarschaft"/„Neuigkeiten"; „Aushang" und „Pinnwand" sind Stufe-1-Wörter.
+Verweis auf E-MYS-144 und auf die Stufe-2-Pakete (12-01 … 12-05). Was noch nicht gebaut ist, als
+`[VOR]` kennzeichnen.
 
-1. **`README.md`:** In § 1 (Leitbild/Grundsätze) einen Abschnitt **„Zusammenarbeit mit dem RWI — mys
-   führt die Inhalte, der RWI die Beziehungen"** einfügen: RWI = Graph und Register (Knoten = Verweise,
-   Verhältnisse = Kanten), mys = Texte, Konten, Rechte, Moderation, Gruppen, private Nachrichten.
-   Dazu ein kurzer Abschnitt **„Was in mys bleibt und was der RWI führt"** mit zwei Listen (bleibt:
-   Beitragstext, Antworttext, Konto, Sitzung, Moderation, Meldung, Gruppe/Teilnehmer, Nachricht,
-   Terminwahl-Stimmen; führt der RWI: Verknüpfungen wie Kommentar→Aushang, Kommentar→Kommentar,
-   Initiative→Ursprung, Termin→Aushang — je als Verhältnis). Verweis auf E-MYS-140/141 und auf den
-   RWI-Lauf (WP-11) sowie auf `datastructure.md` und `docs/01-mys-schnittstelle.md`. `[ENT]` setzen.
-   Die bestehenden Aussagen zu E1/E2 (zwei Ablagen) und zum RWI-Ausfall nicht widersprechen, sondern
-   fortschreiben.
-2. **`datastructure.md`:** Neuer Abschnitt **„RWI-Bezug (Zielbild, geplant)"** mit
-   - der Regel für **anwendungsinterne Knoten**: `quelle = 'mys'`, `schluessel = '<art>:<id>'`
-     (Beispiele: `beitrag:4711`, `gespraech:12`, `nachricht:987`, `initiative:3`, `termin:5`),
-     `guid = UUIDv5` über die Zeichenkette `mys|<art>:<id>` (ohne URL, ohne Heimatadresse) —
-     deterministisch, doppelfrei, unabhängig vom Umzug; öffentliche Beiträge behalten zusätzlich ihre
-     URL-Kennung wie heute;
-   - einer Tabelle **„Bestand in mys → Zielbild RWI"** je Tabelle: `beitrag.elternbeitrag_id` →
-     `baum`/`kommentar` (`eltern_guid`, `position` in Zehnerschritten), `gespraech`/
-     `gespraech_teilnehmer`/`nachricht` → `graph`/`chat_teilnehmer` bzw. `baum`/`chat_nachricht`,
-     `initiative`/`initiative_mitglied`, `termin`/`terminwahl`, `hilfegesuch`/`zusage` — jeweils mit
-     Spalte „bleibt lokal (Inhalt)" und „wird Verhältnis (Bezug)";
-   - dem Satz, dass **mys die Wahrheit über Inhalte und Rechte** behält und der RWI nur Verweise und
-     Verhältnisse führt, sowie dass private Verhältnisse (Gruppen, Gespräche, Moderation) **nicht**
-     exportiert werden;
-   - einem Hinweis auf den **Widerruf**: Löschen eines Beitrags trägt ihn aus allen Verhältnissen aus
-     (Zielbild, Nachhol-Liste bei RWI-Ausfall).
-3. **`docs/01-mys-schnittstelle.md`:** Neuer Abschnitt **„RWI-Anbindung (Zielbild, geplant)"**:
-   heutiger Stand (`IRwiZugriff.KarteAnlegenAsync` sendet nur `url`, `time`, `location`) und die
-   geplante Erweiterung als Vertrag — `VerhaeltnisAnlegenAsync(art, bezeichnung, bezug)`,
-   `MitgliedEintragenAsync(verhaeltnisGuid, knotenGuid, position, elternGuid, rolle)`,
-   `MitgliedAustragenAsync(...)`; Kennungen deterministisch nach `datastructure.md`; Idempotenz
-   (gleicher Aufruf zweimal = ein Verhältnis, ein Mitglied — kein 409-Fehler im Normalfall);
-   **Verhalten bei RWI-Ausfall**: Speichern in mys gelingt weiter, der Export wird vorgemerkt und
-   nachgeholt, der Nutzer sieht keinen Fehler; **Widerruf** trägt aus. Alle Feldnamen, die erst mit dem
-   RWI-Lauf entstehen, als **Vorschlag** markieren (keine erfundene Zusage); Fassungszeile der Datei
-   erhöhen und Stand-Datum fortschreiben.
-4. **`docs/06-betrieb-fuer-fremde.md`:** Kurzer Abschnitt **„RWI-Anbindung"** (geplant): was der
-   Betreiber einstellen muss (Adresse des RWI, Dienstschlüssel für geschlossene Knoten und
-   Verhältnisse), dass mys auch **ohne** RWI vollständig bedienbar bleibt (Ausfallzustand), und dass
-   ohne Dienstschlüssel keine anwendungsinternen Knoten gelesen werden können. Vorhandene Aussagen zur
-   Heimatadresse/Betreiberangaben nicht ändern.
+### 2. `README.md` § 7.5 — Widersprüche fortschreiben (wichtig!)
 
-### Erlaubt / Ausgeschlossen
+- **„Keine Empfehlungen, kein Ranking, keine ‚für dich'-Liste"** widerspricht E-MYS-144. Fortschreiben:
+  „Keine Empfehlungen, kein Ranking, keine Auswertung. Die Übersicht **‚Für dich'** folgt einer
+  **festen Reihenfolge** (erst Nachrichten, dann regionale Neuigkeiten, jeweils chronologisch) —
+  keine persönliche Auswahl, keine Gewichtung." `[ENT]`
+- **„Kein Privatnachrichten-Verkehr über den RWI"** fortSchreiben: „**Inhalte** (Texte, Nachrichten)
+  gehen nie in den RWI. Der RWI führt die **Beziehungen** auch geschlossener Unterhaltungen
+  (Teilnehmer, Verlauf, Bezug) als anwendungsinterne Knoten in der geschlossenen Welt
+  (`quelle=mys`, Dienstschlüssel) — E-MYS-141." `[ENT]`
 
-- Erlaubt: `README.md`, `datastructure.md`, `docs/01-mys-schnittstelle.md`,
-  `docs/06-betrieb-fuer-fremde.md`, `BERICHT.md`.
-- **Ausgeschlossen:** jeglicher Programmcode (`src/`, `wwwroot/`, `db/`, `tests/`), `uistructure.md`,
-  `docs/entscheidungen.md`, Änderungen an `~/webprojects/rwi` (eigener Lauf), `demo.env`, Neustart oder
-  Neuaufbau der Testinstanz (keine Codeänderung → nicht nötig).
+### 3. `README.md` § 7.3 (Stufe 2) — Leitbild-Zeile ergänzen
 
-### Abnahme (Nachweise im Bericht)
+Kurzer Vorspann zu § 7.3: Die Stufe-2-Funktionen folgen dem Leitbild aus § 1.8; die ersten Pakete
+sind: **Konto-Voreinstellungen**, **Eingabe wie Chat-Client**, **Start „Für dich"**,
+**Benachrichtigungs-Reihenfolge vorbereiten**, **RWI-Anbindung** (Kommentare/Chats). `[VOR]`
 
-- Je Datei die eingefügten Abschnitte mit Überschrift und Zeilenzahl; `git diff --stat` der vier Dateien.
-- Begriffe einheitlich verwendet (**Knoten**, **Verhältnis**, **Bezug**, **anwendungsinterner Knoten**,
-  **geschlossene Welt**): `grep -c` je Begriff in den vier Dateien nennen.
-- Widerspruchsfreiheit belegen: `grep -n "RWI" README.md | head -20` und die betroffenen Stellen in
-  `datastructure.md` zeigen, dass die alten Aussagen (E1 zwei Ablagen, RWI-Ausfall, keine
-  personenbezogene Kennung im RWI E30) weiter gelten und der neue Text sie nicht übersteuert.
-- Nachweis, dass **nichts außerhalb der vier Dateien** geändert wurde:
-  `find . -newermt '-3 hours' -type f -not -path '*/bin/*' -not -path '*/obj/*' -not -path './.git/*' -printf '%TH:%TM %p\n' | sort`
-  (Hermes-eigene Dateien `AUFTRAG.md`, `BERICHT.md`, `docs/entscheidungen.md` abziehen).
-- Kurzbericht, keine Folgeaufträge — Hermes prüft und führt weiter.
+### 4. `README.md` § 5.3/§ 5.4 und `docs/01-mys-schnittstelle.md` § 10 — RWI-Abbildung auf Stand 2.4
+
+Die Stellen „Was mys vom RWI braucht — und was der Vertrag heute nicht hergibt" sind auf dem Stand
+von `MYS-11-01` (vor `RWI-11-2/11-3`). Fortschreiben auf den **jetzigen RWI-Vertrag 2.4**:
+`quelle` + `schluessel` (UUIDv5 mit Präfix `anwendung:`), `sichtbarkeit` `geschlossen`,
+`relation_art`-Katalog, `PUT/DELETE /api/v1/relations/{guid}`, **`POST/DELETE
+/api/v1/relations/{guid}/mitglieder`** (einzelnes Anhängen/Austragen, idempotent, Position
+`MAX+10`), `GET /api/v1/relations/{guid}` mit `ordnung=ab`, `seitPosition`, `gesamt`, `hatMehr`,
+`GET /api/v1/relations?rwi=…`, `GET /api/v1/relation-arten`, `X-Rwi-Schluessel`
+(`Rwi:Dienstschluessel`). Was jetzt noch fehlt, ehrlich benennen (z. B. Schreibschutz für interne
+Knoten nur mit Schlüssel, Schlüssel je Anwendung). Verweise auf E-MYS-140/141/145.
+
+### 5. `uistructure.md`
+
+1. **Kopf/Geltungsbereich:** Hinweis auf das Leitbild Stufe 2 (E-MYS-144) und dass die Stufe-1-Abschnitte
+   bis zur Umsetzung der Stufe-2-Pakete weiter gelten; Zielbild-Abschnitte sind mit `[VOR]`/`[ENT]`
+   markiert.
+2. **Neue Ansicht `A12 „Für dich"`** in der Übersicht (§ 3) und als neuer Detailabschnitt (Reihenfolge
+   wie bei A1–A11: Zweck und Zugriff, Skizze für schmale Bildschirme, Unterschiede am Rechner,
+   Reihenfolge und Aktionen, Datenbindungen, Rechte und Sichtbarkeit, Zustände, Tastatur/Fokus).
+   Inhalt: **Block 1 „Nachrichten"** (Unterhaltungen mit ungelesenen Nachrichten, je Zeile Name,
+   Vorschau, Zähler, Zeit), **Block 2 „Regionale Neuigkeiten"** (Beiträge aus Heimatort und
+   Nachbarorten, chronologisch). Beide Blöcke in genau dieser Reihenfolge; leere Zustände benennen
+   („Noch keine Nachrichten", „Noch nichts Neues in deiner Nachbarschaft"); Gäste sehen nur Block 2.
+   **Benachrichtigungen** (Reihenfolge: persönliche Nachricht zuerst, regionale Neuigkeit danach)
+   als eigener Unterpunkt, sichtbar als Vorgabe für die spätere Mobil-Fassung.
+3. **A4 (§ 12) — Zielbild „Eingabe wie ein Chat-Client"** als neuer Unterabschnitt am Ende des
+   Abschnitts: Eingabezeile unten, ein Feld mit wachsendem Text, Enter sendet (Umschalt+Enter =
+   Zeilenumbruch), Senden-Pfeil; Angaben (Bezug/Art, Ort, Zeit, Empfängerkreis) kommen aus den
+   **Konto-Voreinstellungen** und stehen als änderbare Chips daneben; nichts davon ist Pflicht; nach
+   dem Senden bleibt man im Verlauf und sieht den Eintrag sofort; Antworten inline. Der bisherige
+   Formular-Ablauf („Speichern"-Knopf) gilt bis `MYS-12-03` weiter und wird dann abgelöst.
+4. **A6 (§ 7) — „Meine Voreinstellungen"** ergänzen: Abschnitt mit den Voreinstellungen für neue
+   Beiträge (Bezug/Art, Ort mit Vorgabe Heimatort, Zeitfenster optional, Empfängerkreis), änderbar
+   und jederzeit gültig; Hinweis „gilt für neue Beiträge, bestehende bleiben wie sie sind".
+5. **Wörterliste** (kurz, in § 1 oder als eigener Unterabschnitt): „Beitrag" statt „Aushang"
+   (öffentlich), „Nachricht" (geschlossen), „Unterhaltung" (Chat), „Nachbarschaft"/„Neuigkeiten"
+   statt „Pinnwand"; Tabellennamen und Schnittstelle bleiben unverändert (`beitrag`).
+6. Bestehende Zuordnungen M43–M48 und die Stufe-1-Prüffälle nicht verändern; A12 nur mit den
+   M-Anforderungen versehen, die es trägt (M24 Ungelesen am Ort passt zum Nachrichten-Zähler;
+   M22-Thema ist entfallen — nicht wieder einführen).
+
+### 6. Prüfung/Nachweise im Bericht
+
+`git diff --stat`, je Datei die geänderten Abschnitte mit Zeilen; `grep`-Beleg für die drei
+Grundsätze, „A12", „Für dich", „Beitrag/Nachricht/Unterhaltung", „Voreinstellungen",
+„POST/DELETE …/mitglieder"; Widerspruchsprüfung: alte Aussagen in README § 7.5 sind fortgeschrieben
+(keine doppelte Wahrheit), keine Änderung an `src/`, `wwwroot/`, `db/`, `tests/`; keine erfundenen
+Funktionen (alles `[ENT]`/`[VOR]` gekennzeichnet). Keine Rückfragen an den Betreiber; fachliche
+Zweifel selbst entscheiden und im Bericht mit `[ENT]` begründen. Status `FERTIG` oder `BLOCKIERT`.
