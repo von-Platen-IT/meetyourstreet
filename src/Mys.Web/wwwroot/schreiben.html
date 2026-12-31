@@ -48,12 +48,6 @@
           </p>
 
           <div class="mb-2">
-            <label class="form-label" for="aushang-text">Dein Aushang</label>
-            <textarea id="aushang-text" class="form-control" rows="6" minlength="10" maxlength="2000"
-                      autofocus x-model="text" :disabled="!darfSchreiben() || laeuft"></textarea>
-          </div>
-
-          <div class="mb-2">
             <span class="form-label d-block">Vorlage „Wer hat Lust auf …?“</span>
             <div class="d-flex flex-wrap gap-2">
               <button type="button" class="btn btn-outline-secondary"
@@ -71,9 +65,96 @@
             </p>
           </div>
 
-          <div class="mb-2">
+          <div class="card mb-3" role="status" x-show="vorlaeufig">
+            <div class="card-body">
+              <p class="small text-body-secondary mb-1">Dein Beitrag · wird gesendet</p>
+              <p class="beitrag-text mb-0" x-text="vorlaeufig ? vorlaeufig.text : ''"></p>
+            </div>
+          </div>
+
+          <div class="card mb-3 border-success" role="status" x-show="bestaetigung">
+            <div class="card-body">
+              <p class="small text-body-secondary mb-1">Dein Beitrag</p>
+              <p class="beitrag-text mb-2" x-text="bestaetigung ? bestaetigung.text : ''"></p>
+              <p class="mb-1">Dein Aushang steht jetzt in der Nachbarschaft.</p>
+              <a class="btn btn-link p-0"
+                 :href="'./beitrag.html?id=' + encodeURIComponent(bestaetigung ? bestaetigung.beitragId : '')">
+                Beitrag öffnen
+              </a>
+            </div>
+          </div>
+
+          <div class="alert alert-warning mt-3" role="status" x-show="ausfall">
+            <p class="mb-1">Dein Aushang ist gespeichert und erscheint, sobald der Finder wieder erreichbar ist.</p>
+            <p class="small mb-0">Technischer Code: 503</p>
+          </div>
+          <div class="alert alert-danger mt-3" role="alert" x-show="fehlerText">
+            <p class="mb-1" x-text="fehlerText"></p>
+            <p class="small mb-2" x-text="fehlerCode ? 'Technischer Code: ' + fehlerCode : ''"></p>
+            <button type="button" class="btn btn-outline-danger"
+                    :disabled="!darfSchreiben() || laeuft"
+                    @click="aushangSenden()">Erneut versuchen</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="composer-sticky bg-body border-top pt-2 pb-2">
+        <div class="d-flex flex-wrap gap-2 mb-2" role="group" aria-label="Angaben">
+          <div class="btn-group" role="group">
+            <button type="button" class="btn btn-outline-secondary btn-sm"
+                    :disabled="!darfSchreiben() || !voreinstellungenAktiv || laeuft"
+                    @click="editorOeffnen('art')">Art: <span x-text="artLabel()"></span></button>
+            <button type="button" class="btn btn-outline-secondary btn-sm"
+                    :disabled="!darfSchreiben() || !voreinstellungenAktiv || laeuft"
+                    aria-label="Art auf Standard" @click="artZuruecksetzen()">Standard</button>
+          </div>
+          <div class="btn-group" role="group">
+            <button type="button" class="btn btn-outline-secondary btn-sm"
+                    :disabled="!darfSchreiben() || !voreinstellungenAktiv || laeuft"
+                    @click="editorOeffnen('ort')">Ort: <span x-text="ortLabel()"></span></button>
+            <button type="button" class="btn btn-outline-secondary btn-sm"
+                    :disabled="!darfSchreiben() || !voreinstellungenAktiv || laeuft"
+                    aria-label="Ort auf Keine Angabe" @click="ortZuruecksetzen()">Keine Angabe</button>
+          </div>
+          <div class="btn-group" role="group">
+            <button type="button" class="btn btn-outline-secondary btn-sm"
+                    :disabled="!darfSchreiben() || !voreinstellungenAktiv || laeuft"
+                    @click="editorOeffnen('zeit')">Zeit: <span x-text="zeitLabel()"></span></button>
+            <button type="button" class="btn btn-outline-secondary btn-sm"
+                    :disabled="!darfSchreiben() || !voreinstellungenAktiv || laeuft"
+                    aria-label="Zeit auf Keine Angabe" @click="zeitZuruecksetzen()">Keine Angabe</button>
+          </div>
+          <div class="btn-group" role="group">
+            <button type="button" class="btn btn-outline-secondary btn-sm"
+                    :disabled="!darfSchreiben() || !voreinstellungenAktiv || laeuft"
+                    @click="editorOeffnen('empfaengerkreis')">Empfängerkreis: <span x-text="empfaengerkreisLabel()"></span></button>
+            <button type="button" class="btn btn-outline-secondary btn-sm"
+                    :disabled="!darfSchreiben() || !voreinstellungenAktiv || laeuft"
+                    aria-label="Empfängerkreis auf Standard" @click="empfaengerkreisZuruecksetzen()">Standard</button>
+          </div>
+        </div>
+
+        <p class="small text-danger mb-2" role="alert" x-show="chipFehler" x-text="chipFehler"></p>
+
+        <div class="d-flex align-items-end gap-2">
+          <textarea id="aushang-text" class="form-control composer-text" rows="1" maxlength="2000"
+                    autofocus x-model="text" x-ref="textfeld"
+                    @input="textfeldAnpassen()"
+                    @keydown.enter="enterGedrueckt($event)"
+                    :disabled="!darfSchreiben() || laeuft"
+                    aria-label="Dein Aushang"></textarea>
+          <button type="button" class="btn btn-primary" aria-label="Senden"
+                  :disabled="!darfSchreiben() || laeuft || !text || !text.trim()"
+                  @click="aushangSenden()">Senden</button>
+        </div>
+
+        <p class="text-body-secondary mt-2 mb-0" role="status" x-show="laeuft">Wird gespeichert …</p>
+
+        <div class="mt-2" x-show="editorOffen">
+          <div class="mb-2" x-show="editorOffen === 'art'">
             <label class="form-label" for="aushang-art">Art</label>
             <select id="aushang-art" class="form-select" x-model="art"
+                    @change="artGeaendert()"
                     :disabled="!darfSchreiben() || laeuft">
               <option value="nicht_bestimmt" selected>nicht bestimmt</option>
               <option value="Nachricht">Nachricht</option>
@@ -87,9 +168,10 @@
             </select>
           </div>
 
-          <div class="mb-2">
+          <div class="mb-2" x-show="editorOffen === 'ort'">
             <label class="form-label" for="aushang-ort">Ort (freiwillig)</label>
             <select id="aushang-ort" class="form-select" x-model="ortAuswahl"
+                    @change="ortGeaendert()"
                     :disabled="!darfSchreiben() || laeuft">
               <option value="">Keine Angabe (mein Ort)</option>
               <template x-for="n in ortNachbarn" :key="n.ort_id">
@@ -126,41 +208,33 @@
             </div>
           </div>
 
-          <div class="mb-2">
+          <div class="mb-2" x-show="editorOffen === 'zeit'">
             <label class="form-label" for="aushang-zeit">Zeit (freiwillig)</label>
             <div class="d-flex flex-wrap gap-2">
               <input id="aushang-zeit" type="datetime-local" class="form-control flex-fill"
-                     x-model="zeit" :disabled="!darfSchreiben() || laeuft">
+                     x-model="zeit" @change="zeitGeaendert()"
+                     :disabled="!darfSchreiben() || laeuft">
               <button type="button" class="btn btn-outline-secondary"
                       :disabled="!darfSchreiben() || laeuft"
-                      @click="zeit = ''">Zeit löschen</button>
+                      @click="zeit = ''; zeitGeaendert()">Zeit löschen</button>
             </div>
           </div>
 
-          <p class="small text-body-secondary mb-2">Empfängerkreis: <strong>Öffentlich für alle</strong></p>
-
-          <button type="button" class="btn btn-primary"
-                  :disabled="!darfSchreiben() || laeuft"
-                  @click="aushangSenden()">Speichern</button>
-
-          <p class="text-body-secondary mt-2 mb-0" role="status" x-show="laeuft">Wird gespeichert …</p>
-
-          <div class="alert alert-success mt-3" role="status" x-show="erfolg">
-            <p class="mb-1">Dein Aushang steht jetzt in der Nachbarschaft.</p>
-            <a class="btn btn-link p-0" :href="'./beitrag.html?id=' + encodeURIComponent(erfolgId)">
-              Aushang öffnen
-            </a>
-          </div>
-          <div class="alert alert-warning mt-3" role="status" x-show="ausfall">
-            <p class="mb-1">Dein Aushang ist gespeichert und erscheint, sobald der Finder wieder erreichbar ist.</p>
-            <p class="small mb-0">Technischer Code: 503</p>
-          </div>
-          <div class="alert alert-danger mt-3" role="alert" x-show="fehlerText">
-            <p class="mb-1" x-text="fehlerText"></p>
-            <p class="small mb-2" x-text="fehlerCode ? 'Technischer Code: ' + fehlerCode : ''"></p>
-            <button type="button" class="btn btn-outline-danger"
-                    :disabled="!darfSchreiben() || laeuft"
-                    @click="aushangSenden()">Erneut versuchen</button>
+          <div class="mb-2" x-show="editorOffen === 'empfaengerkreis'">
+            <span class="form-label d-block">Empfängerkreis</span>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-outline-secondary"
+                      :class="voreinstellungen.empfaengerkreis === 'heimatort' ? 'active' : ''"
+                      :disabled="!darfSchreiben() || laeuft"
+                      @click="empfaengerkreisSetzen('heimatort')">Heimatort</button>
+              <button type="button" class="btn btn-outline-secondary"
+                      :class="voreinstellungen.empfaengerkreis === 'nachbarschaft' ? 'active' : ''"
+                      :disabled="!darfSchreiben() || laeuft"
+                      @click="empfaengerkreisSetzen('nachbarschaft')">Nachbarschaft</button>
+            </div>
+            <p class="small text-body-secondary mt-1 mb-0">
+              Öffentlich für alle — der Empfängerkreis gilt nur als Voreinstellung für neue Beiträge.
+            </p>
           </div>
         </div>
       </section>

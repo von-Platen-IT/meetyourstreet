@@ -63,3 +63,16 @@ button:focus-visible {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* A4 Composer: Eingabezeile bleibt unten sichtbar (E-MYS-144, MYS-12-03). */
+.composer-sticky {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+}
+
+.composer-text {
+  max-height: 40vh;
+  overflow-y: auto;
+  resize: none;
+}

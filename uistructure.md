@@ -1,6 +1,6 @@
 # MeetYourStreet · uistructure.md
 
-**Fassung:** 0.26 · **Stand:** 31.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
+**Fassung:** 0.27 · **Stand:** 31.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
 
 **Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3, A4, A6, A8, A9, A10 und A11 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
 
@@ -436,7 +436,7 @@ Zielbild Stufe 2 (E-MYS-144, Paket 12-02). Ergänzt A6 um einen Abschnitt **„M
 - **Zeitfenster:** übliche Uhrzeit, freiwillig, nie Pflicht; leer = keine Vorbelegung.
 - **Empfängerkreis:** Vorgabe für neue Beiträge, `heimatort` (nur eigener Ort) oder `nachbarschaft` (Heimatort und Nachbarorte).
 
-Die Voreinstellungen sind jederzeit änderbar und gelten für **neue** Beiträge; bestehende bleiben wie sie sind (Hinweis in der Ansicht: „gilt für neue Beiträge, bestehende bleiben wie sie sind"). Sie sind nie Pflicht — wer nur Text schreibt, sendet gültig. Die Bindung an `GET/PATCH /api/mys/v1/konto/voreinstellungen` (docs/01 § 11) steht; die **Ansicht** folgt mit Paket 12-03, der Abschnitt bleibt bis dahin `[VOR]`.
+Die Voreinstellungen sind jederzeit änderbar und gelten für **neue** Beiträge; bestehende bleiben wie sie sind (Hinweis in der Ansicht: „gilt für neue Beiträge, bestehende bleiben wie sie sind"). Sie sind nie Pflicht — wer nur Text schreibt, sendet gültig. Die Bindung an `GET/PATCH /api/mys/v1/konto/voreinstellungen` (docs/01 § 11) steht; die Chips in A4 (§ 12.9) binden jetzt an `GET/PATCH /api/mys/v1/konto/voreinstellungen`; die eigene Seite „Meine Voreinstellungen" in A6 bleibt `[VOR]` (folgt mit 12-04/12-05).
 
 ## 8. Gemeinsame Zustände und Störungen
 
@@ -572,15 +572,15 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 
 ### 12.8 Tastatur, Fokus, Kontrast, Sichtbarkeit
 
-- Ohne Maus bedienbar; Tab-Reihenfolge: Kopf → Text → Vorlagen → Art → Ort → Zeit → „Speichern“ → Rückweg.
+- Ohne Maus bedienbar; Tab-Reihenfolge: Kopf → Text → Chips (Art, Ort, Zeit, Empfängerkreis) → „Senden“ → Rückweg.
 - Fokus deutlich sichtbar; Ziele ≥ 44 px; Grundschrift ≥ 16 px; Kontrast WCAG AA.
 - Nichts nur bei Mausberührung sichtbar; Statusmeldungen (Erfolg, Fehler) auch für Tastatur und Screenreader verständlich angekündigt.
 - Bei 320 Pixeln kein horizontales Rollen; bei geöffneter Bildschirmtastatur bleiben Eingabe und Senden erreichbar.
 - **M48 Fremdeinbau:** A4 setzt keinen Quelltext des Wirts voraus und keine fremden Speicher voraus.
 
-### 12.9 Zielbild „Eingabe wie ein Chat-Client" `[VOR]`
+### 12.9 Zielbild „Eingabe wie ein Chat-Client" `[ENT]`
 
-Zielbild Stufe 2 (E-MYS-144, Paket 12-03). Der bisherige Formular-Ablauf („Speichern"-Knopf) gilt bis `MYS-12-03` weiter und wird dann abgelöst.
+Zielbild Stufe 2 (E-MYS-144, Paket 12-03). Umgesetzt in `MYS-12-03`: der Ablauf mit „Speichern"-Knopf ist abgelöst; die Eingabezeile unten gilt.
 
 - **Eingabezeile unten:** ein Feld, das mit dem Text wächst; **Enter sendet**, **Umschalt+Enter** fügt einen Zeilenumbruch ein; ein **Senden-Pfeil** löst aus.
 - **Angaben als Chips:** Bezug/Art, Ort, Zeit und Empfängerkreis kommen aus den **Konto-Voreinstellungen** (§ 7.9) und stehen als änderbare Chips neben der Eingabezeile. Nichts davon ist Pflicht.

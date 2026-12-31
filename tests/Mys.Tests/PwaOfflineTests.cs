@@ -271,6 +271,7 @@ public class PwaOfflineTests
 
         Assert.NotEmpty(liste);
         Assert.Contains("app.js", liste);
+        Assert.Contains("schreiben.js", liste);
 
         foreach (var eintrag in liste)
         {

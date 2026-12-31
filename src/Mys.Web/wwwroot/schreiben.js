@@ -1,4 +1,4 @@
-/* MeetYourStreet · A4 Aushang schreiben (U2, U3, E-MYS-36, E-MYS-60, E-MYS-61, E-MYS-139).
+/* MeetYourStreet · A4 Aushang schreiben (U2, U3, E-MYS-36, E-MYS-60, E-MYS-61, E-MYS-139, E-MYS-144).
    Der Browser zeigt und schickt nur; Regeln und Rechte prueft der Dienst.
    Kein Einfuegen von Fremdtext als Auszeichnung, keine absoluten Adressen. */
 (function () {
@@ -21,6 +21,19 @@
         fehlerCode: '',
         schluessel: null,
         dunkel: false,
+        voreinstellungen: {
+          art: 'nicht_bestimmt',
+          ortId: null,
+          ortName: '',
+          empfaengerkreis: 'nachbarschaft',
+          zeitVon: null,
+          zeitBis: null
+        },
+        voreinstellungenAktiv: false,
+        editorOffen: '',
+        vorlaeufig: null,
+        bestaetigung: null,
+        chipFehler: '',
 
         async init() {
           this.dunkel = Mys.leseThema() === 'dark';
@@ -30,6 +43,9 @@
           await this.kontoLaden();
           if (this.darfSchreiben() && this.ort && this.ort.ort_id) {
             await this.ortNachbarnLaden(this.ort.ort_id);
+          }
+          if (this.darfSchreiben()) {
+            await this.voreinstellungenLaden();
           }
         },
 
@@ -65,6 +81,47 @@
           }
         },
 
+        async voreinstellungenLaden() {
+          try {
+            var antwort = await fetch(Mys.API_BASIS + '/konto/voreinstellungen', {
+              headers: { 'Accept': 'application/json' }
+            });
+            if (!antwort.ok) {
+              this.voreinstellungenAktiv = false;
+              return;
+            }
+            var daten = await antwort.json();
+            this.voreinstellungen = {
+              art: daten.art || 'nicht_bestimmt',
+              ortId: daten.ortId || null,
+              ortName: daten.ortName || '',
+              empfaengerkreis: daten.empfaengerkreis || 'nachbarschaft',
+              zeitVon: daten.zeitVon || null,
+              zeitBis: daten.zeitBis || null
+            };
+            this.voreinstellungenAktiv = true;
+            this.voreinstellungenAnwenden();
+          } catch (e) {
+            this.voreinstellungenAktiv = false;
+          }
+        },
+
+        voreinstellungenAnwenden() {
+          this.art = this.voreinstellungen.art || 'nicht_bestimmt';
+          this.ortAuswahlVorbelegenAusId(this.voreinstellungen.ortId);
+          this.zeit = this.zeitAusVoreinstellung(this.voreinstellungen.zeitVon);
+        },
+
+        formularZuruecksetzen() {
+          if (this.voreinstellungenAktiv) {
+            this.voreinstellungenAnwenden();
+          } else {
+            this.art = 'nicht_bestimmt';
+            this.zeit = '';
+            this.ortAuswahlZuruecksetzen();
+          }
+        },
+
         themaWechseln() {
           this.dunkel = !this.dunkel;
           var thema = this.dunkel ? 'dark' : 'light';
@@ -80,6 +137,205 @@
           return !!(this.konto
             && this.konto.zustand === 'aktiv'
             && this.konto.ortszugehoerigkeit_status === 'bestaetigt');
+        },
+
+        artLabel() {
+          return this.art === 'nicht_bestimmt' ? 'nicht bestimmt' : this.art;
+        },
+
+        ortLabel() {
+          if (this.ortAuswahl === 'anderer') {
+            return this.ortName || 'Anderer Ort';
+          }
+          if (this.ortAuswahl === 'standort') {
+            return 'Standort';
+          }
+          if (this.ortAuswahl.indexOf('nachbar:') === 0) {
+            return this.ortAuswahl.substring(8);
+          }
+          return 'Heimatort';
+        },
+
+        zeitLabel() {
+          if (!this.zeit) {
+            return 'Keine Angabe';
+          }
+          return Mys.zeitText(Mys.lokalZuIso(this.zeit)) || this.zeit;
+        },
+
+        empfaengerkreisLabel() {
+          return this.voreinstellungen.empfaengerkreis === 'heimatort' ? 'Heimatort' : 'Nachbarschaft';
+        },
+
+        editorOeffnen(feld) {
+          this.editorOffen = this.editorOffen === feld ? '' : feld;
+        },
+
+        ortIdAusAuswahl() {
+          if (!this.ortAuswahl) {
+            return this.konto && this.konto.ort_id ? this.konto.ort_id : null;
+          }
+          if (this.ortAuswahl.indexOf('nachbar:') === 0) {
+            var name = this.ortAuswahl.substring(8);
+            for (var i = 0; i < this.ortNachbarn.length; i++) {
+              if (this.ortNachbarn[i].name === name) {
+                return this.ortNachbarn[i].ort_id;
+              }
+            }
+          }
+          return null;
+        },
+
+        ortAuswahlVorbelegenAusId(ortId) {
+          this.ortAuswahlZuruecksetzen();
+          if (!ortId) {
+            return;
+          }
+          if (this.konto && this.konto.ort_id === ortId) {
+            return;
+          }
+          for (var i = 0; i < this.ortNachbarn.length; i++) {
+            if (this.ortNachbarn[i].ort_id === ortId) {
+              this.ortAuswahl = 'nachbar:' + this.ortNachbarn[i].name;
+              return;
+            }
+          }
+        },
+
+        uhrzeitAusZeit() {
+          if (!this.zeit) {
+            return null;
+          }
+          var teile = this.zeit.split('T');
+          if (teile.length < 2) {
+            return null;
+          }
+          var hm = teile[1].substring(0, 5);
+          return /^\d{2}:\d{2}$/.test(hm) ? hm : null;
+        },
+
+        zeitAusVoreinstellung(uhrzeit) {
+          if (!uhrzeit) {
+            return '';
+          }
+          var d = new Date();
+          function zwei(n) {
+            return (n < 10 ? '0' : '') + n;
+          }
+          return d.getFullYear() + '-' + zwei(d.getMonth() + 1) + '-' + zwei(d.getDate()) + 'T' + uhrzeit;
+        },
+
+        async voreinstellungSpeichern(koerper, zurueck) {
+          this.chipFehler = '';
+          try {
+            var antwort = await fetch(Mys.API_BASIS + '/konto/voreinstellungen', {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify(koerper)
+            });
+            if (!antwort.ok) {
+              if (zurueck) {
+                zurueck();
+              }
+              var fehler = await Mys.fehlerAus(antwort);
+              this.chipFehler = fehler.text;
+            }
+          } catch (e) {
+            if (zurueck) {
+              zurueck();
+            }
+            this.chipFehler = 'Die Voreinstellung konnte nicht gespeichert werden.';
+          }
+        },
+
+        artGeaendert() {
+          var vorher = this.voreinstellungen.art;
+          this.voreinstellungen.art = this.art;
+          var self = this;
+          this.voreinstellungSpeichern({ art: this.art }, function () {
+            self.voreinstellungen.art = vorher;
+            self.art = vorher;
+          });
+        },
+
+        ortGeaendert() {
+          var vorher = this.voreinstellungen.ortId;
+          var neu = this.ortIdAusAuswahl();
+          this.voreinstellungen.ortId = neu;
+          var self = this;
+          this.voreinstellungSpeichern({ ortId: neu }, function () {
+            self.voreinstellungen.ortId = vorher;
+            self.ortAuswahlVorbelegenAusId(vorher);
+          });
+        },
+
+        zeitGeaendert() {
+          var vorherVon = this.voreinstellungen.zeitVon;
+          var vorherBis = this.voreinstellungen.zeitBis;
+          var uhrzeit = this.uhrzeitAusZeit();
+          this.voreinstellungen.zeitVon = uhrzeit;
+          this.voreinstellungen.zeitBis = uhrzeit;
+          var self = this;
+          this.voreinstellungSpeichern({ zeitVon: uhrzeit, zeitBis: uhrzeit }, function () {
+            self.voreinstellungen.zeitVon = vorherVon;
+            self.voreinstellungen.zeitBis = vorherBis;
+            self.zeit = self.zeitAusVoreinstellung(vorherVon);
+          });
+        },
+
+        empfaengerkreisSetzen(wert) {
+          var vorher = this.voreinstellungen.empfaengerkreis;
+          this.voreinstellungen.empfaengerkreis = wert;
+          var self = this;
+          this.voreinstellungSpeichern({ empfaengerkreis: wert }, function () {
+            self.voreinstellungen.empfaengerkreis = vorher;
+          });
+        },
+
+        artZuruecksetzen() {
+          this.art = 'nicht_bestimmt';
+          this.artGeaendert();
+        },
+
+        ortZuruecksetzen() {
+          this.ortAuswahlZuruecksetzen();
+          this.ortGeaendert();
+        },
+
+        zeitZuruecksetzen() {
+          this.zeit = '';
+          this.zeitGeaendert();
+        },
+
+        empfaengerkreisZuruecksetzen() {
+          this.empfaengerkreisSetzen('nachbarschaft');
+        },
+
+        textfeldAnpassen() {
+          var el = this.$refs.textfeld;
+          if (!el) {
+            return;
+          }
+          el.style.height = 'auto';
+          var max = Math.floor(window.innerHeight * 0.4);
+          el.style.height = Math.min(el.scrollHeight, max) + 'px';
+        },
+
+        fokusInsTextfeld() {
+          var self = this;
+          this.$nextTick(function () {
+            if (self.$refs.textfeld) {
+              self.$refs.textfeld.focus();
+            }
+          });
+        },
+
+        enterGedrueckt(ereignis) {
+          if (ereignis.shiftKey) {
+            return;
+          }
+          ereignis.preventDefault();
+          this.aushangSenden();
         },
 
         schluesselErzeugen() {
@@ -128,6 +384,15 @@
           this.ausfall = false;
           this.fehlerText = '';
           this.fehlerCode = '';
+          this.bestaetigung = null;
+          this.vorlaeufig = {
+            text: text,
+            art: this.art || 'nicht_bestimmt',
+            ort: this.ortLabel(),
+            zeit: this.zeitLabel()
+          };
+          this.text = '';
+          this.fokusInsTextfeld();
           try {
             var koerper = {
               text: text,
@@ -150,28 +415,28 @@
             if (antwort.status === 201 || antwort.status === 200) {
               var daten = await antwort.json();
               this.schluessel = null;
-              this.text = '';
-              this.art = 'nicht_bestimmt';
-              this.zeit = '';
-              this.ortAuswahlZuruecksetzen();
+              this.formularZuruecksetzen();
               if (daten && daten.zustand === 'veroeffentlicht') {
                 this.erfolgId = daten.beitrag_id || '';
                 this.erfolg = true;
+                this.bestaetigung = { text: text, beitragId: daten.beitrag_id || '' };
+                this.vorlaeufig = null;
               } else {
+                this.vorlaeufig = null;
                 this.ausfall = true;
               }
               return;
             }
             if (antwort.status === 503) {
               this.schluessel = null;
-              this.text = '';
-              this.art = 'nicht_bestimmt';
-              this.zeit = '';
-              this.ortAuswahlZuruecksetzen();
+              this.formularZuruecksetzen();
+              this.vorlaeufig = null;
               this.ausfall = true;
               return;
             }
             this.schluessel = null;
+            this.vorlaeufig = null;
+            this.text = text;
             if (antwort.status === 401) {
               this.konto = null;
               return;
@@ -180,6 +445,8 @@
             this.fehlerText = fehler.text;
             this.fehlerCode = fehler.code;
           } catch (e) {
+            this.vorlaeufig = null;
+            this.text = text;
             this.fehlerText = 'Der Aushang konnte nicht gesendet werden. Bitte prüfe deine Verbindung und versuche es noch einmal.';
             this.fehlerCode = 'netz';
           } finally {

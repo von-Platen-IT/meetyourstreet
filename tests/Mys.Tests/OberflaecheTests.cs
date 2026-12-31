@@ -89,6 +89,22 @@ public class OberflaecheTests
             ?? throw new InvalidOperationException("MYS_TEST_CONNECTION fehlt.");
     }
 
+    private static int Zaehle(string text, string muster)
+    {
+        var anzahl = 0;
+        var start = 0;
+        while (true)
+        {
+            var index = text.IndexOf(muster, start, StringComparison.Ordinal);
+            if (index < 0)
+            {
+                return anzahl;
+            }
+            anzahl++;
+            start = index + muster.Length;
+        }
+    }
+
     private static readonly string[] BibliotheksPfade =
     {
         "/lib/bootstrap/bootstrap.min.css",
@@ -251,7 +267,7 @@ public class OberflaecheTests
         Assert.Contains("Warnung", html);
         Assert.Contains("Verloren/Gefunden", html);
         Assert.Contains("Öffentlich für alle", html);
-        Assert.Contains("Speichern", html);
+        Assert.Contains("Senden", html);
         Assert.DoesNotContain("Aushang veröffentlichen", html);
 
         var skript = await app.Client.GetStringAsync("/schreiben.js");
@@ -1170,7 +1186,7 @@ public class OberflaecheTests
         Assert.True(textStelle < artStelle, "Das Textfeld muss vor der Art-Auswahl stehen.");
         Assert.Contains("autofocus", html);
         Assert.Contains("<option value=\"nicht_bestimmt\" selected>", html);
-        Assert.Contains("Speichern", html);
+        Assert.Contains("Senden", html);
         Assert.DoesNotContain("Aushang veröffentlichen", html);
         Assert.DoesNotContain("Thema", html);
         Assert.Contains("Ort (freiwillig)", html);
@@ -1192,12 +1208,43 @@ public class OberflaecheTests
     }
 
     [Fact]
-    public async Task SwFassungIstV6()
+    public async Task SwFassungIstV7()
     {
         await using var app = new TestAnwendung(ConnectionString());
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v6';", sw);
+        Assert.Contains("var FASSUNG = 'v7';", sw);
+    }
+
+    [Fact]
+    public async Task SchreibseiteComposerMitChipsUndSenden()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var html = await app.Client.GetStringAsync("/schreiben.html");
+
+        Assert.Contains("aria-label=\"Senden\"", html);
+        Assert.Equal(1, Zaehle(html, "<textarea"));
+        Assert.Equal(1, Zaehle(html, "id=\"aushang-text\""));
+        Assert.Contains("Art:", html);
+        Assert.Contains("Ort:", html);
+        Assert.Contains("Zeit:", html);
+        Assert.Contains("Empfängerkreis:", html);
+        Assert.Contains("Keine Angabe", html);
+        Assert.Contains("Standard", html);
+        Assert.DoesNotContain(">Speichern<", html);
+        Assert.DoesNotContain("Speichern</button>", html);
+
+        var skript = await app.Client.GetStringAsync("/schreiben.js");
+        Assert.Contains("/konto/voreinstellungen", skript);
+        Assert.Contains("PATCH", skript);
+        Assert.Contains("vorlaeufig", skript);
+        Assert.Contains("bestaetigung", skript);
+        Assert.Contains("enterGedrueckt", skript);
+        Assert.DoesNotContain("innerHTML", skript, StringComparison.Ordinal);
+        Assert.DoesNotContain("localStorage", skript, StringComparison.Ordinal);
+        Assert.DoesNotContain("http://", skript, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("https://", skript, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
