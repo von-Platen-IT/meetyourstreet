@@ -1,41 +1,45 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-10-02
+Kennung: MYS-10-03
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-10b · Datenmodell und Schnittstelle: Art-Standard „nicht bestimmt", optionaler Ort, optionale Zeit
+## WP-10c · Schreibseite A4 neu (Text im Mittelpunkt, Knopf „Speichern"), Anzeige und Bearbeiten der neuen Angaben
 
-Rolle: **Vertrag + Daten + Schnittstelle, ohne Oberfläche.** Grundlage: Betreiberentscheidung 31.12.2026
-(`docs/entscheidungen.md` **E-MYS-139**, führt Hermes). Voraussetzung: `MYS-10-01` ist bestanden (Thema
-ist entfernt). Die Oberfläche (A4/A3/A2) folgt in `MYS-10-03` — **hier keine `wwwroot`-Datei ändern,
-`FASSUNG` bleibt `'v5'`.**
+Rolle: **Oberfläche + Oberflächentests.** Grundlage: Betreiberentscheidung 31.12.2026
+(`docs/entscheidungen.md` **E-MYS-139**, führt Hermes). Voraussetzungen: `MYS-10-01` (Thema entfernt,
+`FASSUNG` `'v5'`) und `MYS-10-02` (Schnittstelle: `art`-Standard `nicht_bestimmt`, `ort`, `zeitpunktAm`,
+`PATCH` erweitert) sind bestanden. **Hier keine Schema- oder Schnittstellenänderung** — nur was
+`MYS-10-02` beschlossen hat, in der Oberfläche verwenden.
 
 ### Ziel
 
-1. **Vertrag zuerst:** `datastructure.md` (Tabelle `beitrag`), `docs/01-mys-schnittstelle.md` (Vorgänge „Aushang anlegen" und „Aushang bearbeiten") und die betroffenen Stellen in `README.md` (M03/M04/M06 — „drei Angaben, Art Pflicht" u. ä.) anpassen; überall `[ENT]` mit Verweis auf E-MYS-139:
-   - **`art`**: Wert **`nicht_bestimmt`** ist der Standard („keine Art gewählt"); `beitrag.art` bleibt `NOT NULL`, `DEFAULT 'nicht_bestimmt'`. Die acht bisherigen Arten bleiben gültig; die Liste steht weich in der Doku (der Dienst prüft keine feste Liste, das bleibt so).
-   - **`ort_nennung`** (Text, 1–120 Zeichen, leer erlaubt): freiwillige Ortsangabe für die Anzeige; unabhängig von `ort_id` (Anker = Heimatort des Verfassers, E-MYS-36 bleibt).
-   - **`geo_lat` / `geo_lon`** (Dezimalgrad, leer erlaubt; **nur beide zusammen**; `geo_lat` −90..90, `geo_lon` −180..180): freiwilliger Standort aus Browser-Ortung oder Eingabe.
-   - **`zeitpunkt_am`** (Zeitpunkt, leer erlaubt, in UTC gespeichert): die „Zeit" des Aushangs; getrennt von `veroeffentlicht_am` und Terminzeiten; zulässiger Bereich 2000-01-01 bis 2100-01-01 (danach `400`).
-2. **Schema:** `db/mys-schema.sql` ergänzen (`art ... DEFAULT 'nicht_bestimmt'`; `ort_nennung text`; `geo_lat double precision`, `geo_lon double precision`; `zeitpunkt_am timestamptz`; passende `CHECK`-Regeln: `ort_nennung` leer oder 1–120 Zeichen; `geo_lat`/`geo_lon` beide oder keins, Wertebereiche; `zeitpunkt_am` optional). Änderung in der Testinstanz `mys_demo` per `ALTER TABLE beitrag ...` nachziehen und belegen.
-3. **Schnittstelle `POST /api/mys/v1/beitraege`:**
-   - `art` optional: fehlt, leer oder nur Leerraum → **`nicht_bestimmt`** (bisher kam `400`); jeder andere nicht-leere Wert wird wie bisher übernommen.
-   - `ort` optional als Objekt: `{ "name": "…", "lat": 51.1, "lon": 6.15 }`; `name` 1–120 Zeichen nach Trim, `lat`/`lon` nur beide zusammen, Wertebereiche; nur `lon` ohne `lat` (oder umgekehrt) → `400` mit ProblemDetails `eingabe` und verständlichem `detail`; leeres/fehlendes `ort` = keine Angabe. Groß-/Kleinschreibung der JSON-Namen wie in der Datei üblich (Doku muss die tatsächlich benutzten Namen nennen — z. B. `ortNennung`, `geoLat`, `geoLon`; bestehende Namensweise des Projekts verwenden).
-   - `zeitpunktAm` (Name wie in `docs/01` festgelegt, z. B. `zeitpunktAm`) optional, ISO 8601 mit oder ohne Offset → **auf UTC normalisiert** über `Zeitpunkt.NachUtc` (E-MYS-136), gespeichert und zurückgegeben mit `Z`; außerhalb des Bereichs oder unlesbar → `400` `eingabe`.
-   - **Antwortfelder** in Einzelbeitrag (`GET /beitrag`), Liste/Pinnwand (`GET /beitraege`) und Suche (`GET /suche`), soweit dort Beitragszeilen zurückkommen: `art` (bei fehlender Angabe `nicht_bestimmt`), `ortNennung` (oder `null`), `geoLat`/`geoLon` (oder `null`), `zeitpunktAm` (oder `null`). Namen in `docs/01` und `uistructure.md` (Datenbindungen) festhalten.
-4. **`PATCH /api/mys/v1/beitraege/{id}` (Bearbeiten):** zusätzlich zu `text` dürfen `art`, `ort` und `zeitpunktAm` geändert werden. Regel: **Feld fehlt = unverändert**, ausdrücklich `null`/leer = leeren (für `art` heißt leer → `nicht_bestimmt`), gesetzt = neuer Wert; dieselben Prüfungen wie beim Anlegen; `art` bleibt danach nie `null`. `bearbeitet_am` wie bisher setzen.
-5. **RWI unberührt:** die Indexkarte trägt diese Angaben nicht (`BeitragAblaeufe`, `RwiKarte` unverändert); nur wenn der Code dort zwangsläufig angepasst werden muss, im Bericht begründen.
-6. **Tests (`tests/Mys.Tests/`):** mindestens — Anlegen ohne `art` → `201` und `art = nicht_bestimmt`; Anlegen mit `art = "Biete"` → unverändert; `ort` nur mit Name; nur mit Koordinaten; mit Name und Koordinaten; `lat` ohne `lon` → `400`; `lat = 91` → `400`; Name 121 Zeichen → `400`; `zeitpunktAm` mit `+01:00` → in Antwort `Z` mit demselben Zeitpunkt (UTC); `zeitpunktAm` Jahr 1999 → `400`; Einzelbeitrag und Liste tragen die Felder; `PATCH` setzt `art`, setzt `ort`, leert `ort` mit `null`, setzt `zeitpunktAm`, lässt bei fehlendem Feld alles unverändert; bestehende Prüffälle, die ein `400` bei fehlender Art festschreiben, anpassen (im Bericht nennen). `dotnet test --solution Mys.slnx` **alle grün** (Zahl im Bericht).
-7. **Doku:** `docs/01-mys-schnittstelle.md` (Feldnamen, Regeln, Beispiele mit `art` weggelassen, mit `ort`, mit `zeitpunktAm`), `README.md` (betroffene M-Zeilen), `docs/06-betrieb-fuer-fremde.md` nur wenn dort Anfrage-/Antwortfelder stehen. **Nicht** ändern: `docs/entscheidungen.md`, `uistructure.md`-Fließtexte zu A4 (macht `MYS-10-03`; nur die Datenbindungen/neuen Feldnamen dürfen, wenn nötig, hier schon genannt werden).
+1. **Vertrag zuerst: `uistructure.md` § 12 (A4 Aushang schreiben) neu schreiben** — Zweck: „einen Aushang verfassen — der Text steht im Mittelpunkt, alles andere ist freiwillig"; Reihenfolge:
+   **Kopf → Textfeld (groß, oben, Autofokus) → Vorlagen M38 (bleiben, wie sie sind) → „Art" → „Ort (freiwillig)" → „Zeit (freiwillig)" → Empfängerkreis „Öffentlich für alle" → Knopf „Speichern" → Rückweg.**
+   - **Art:** Auswahl aus `nicht bestimmt` (Wert `nicht_bestimmt`, **Vorbelegung**) und den acht bisherigen Arten; steht **unter** dem Textfeld; die Option „Bitte wählen" entfällt.
+   - **Ort (freiwillig):** Auswahlfeld mit Optionen: „Keine Angabe (mein Ort)" (Vorbelegung, Wert leer), dann die **Nachbarorte** des Kontos (aus `GET /api/mys/v1/orte/{ort_id}/nachbarn`, Name → `ortNennung`), „Anderer Ort …" (zeigt ein Freitextfeld 1–120 Zeichen), „Standort/Koordinaten" (zeigt zwei Zahlenfelder „Breite"/„Länge" und den Knopf „Meinen Standort verwenden"; der löst die Browser-Standortabfrage **nur auf Klick** aus, Fehlschlag/Ablehnung als verständlicher Satz, keine Vorratsabfrage).
+   - **Zeit (freiwillig):** Eingabe Datum + Uhrzeit (`datetime-local`, Ortszeit des Browsers), leer = keine Zeit, Knopf „Zeit löschen".
+   - **Knopf „Speichern"** (statt „Aushang veröffentlichen"); Text wird „Wird gespeichert …" gesperrt während des Sendens. **Wer nur Text eingibt und „Speichern" drückt, erzeugt einen gültigen Aushang** (`art = nicht_bestimmt`, ohne Ort, ohne Zeit).
+   - Meldungen, Zustände (leer/lädt/Fehler/Erfolg/503/401), Tastatur-Reihenfolge (neu), Fokus, keine Fachlogik im Browser: wie bisher fortgeschrieben; „Kein Ortsfeld" von E-MYS-36 ersetzen: der Anker ist der Heimatort des Kontos, „Ort" ist eine **freiwillige Angabe zur Anzeige**.
+   - **A2/A3 (`uistructure.md` § 9, § 10):** Karten/Beitrag zeigen **Art-Abzeichen nur, wenn `art ≠ nicht_bestimmt`**; „Ort: <ortNennung>" nur wenn gesetzt, sonst bei Koordinaten „Standort: <lat>, <lon>" (mit Punkt statt Komma, 4–5 Nachkommastellen); „Zeit: <Datum, Uhrzeit>" in Ortszeit des Browsers, nur wenn `zeitpunktAm` gesetzt. Das Bearbeiten in A3 umfasst Text, Art, Ort und Zeit.
+2. **Code (`wwwroot`):** `schreiben.html`, `schreiben.js` nach § 12 umbauen (Reihenfolge im DOM wirklich Text zuerst; `autofocus` auf dem Textfeld; Art-`<select>` mit `<option value="nicht_bestimmt" selected>`; Standardart wird beim Senden mitgeschickt oder weggelassen — beides ergibt `nicht_bestimmt`); Nachbarorte über den vorhandenen Endpunkt laden (nur wenn angemeldet und Ort bestätigt; Fehler still als „keine Nachbarorte" behandeln, das Freitextfeld bleibt); `app.js` und `beitrag.js` für Anzeige und Bearbeiten (Art/Ort/Zeit) nachziehen; Art-Filter in A2 um die Option „nicht bestimmt" (`nicht_bestimmt`) ergänzen. Keine neuen Bibliotheken, keine CDNs.
+3. **`wwwroot/sw.js`: `FASSUNG` auf `'v6'` erhöhen** (Regel E-MYS-127; alle geänderten Programmdateien müssen in der Positivliste stehen, sofern sie es vorher waren).
+4. **Tests (`tests/Mys.Tests/`):** Oberflächenprüfungen ergänzen: in `schreiben.html` steht das Textfeld **vor** dem Art-Auswahlfeld; Option `nicht_bestimmt` ist vorausgewählt; Knopfbeschriftung „Speichern" vorhanden; kein Feld/Text „Thema"/„Aushang veröffentlichen"; Nachbarorte-Endpunkt wird referenziert; `FASSUNG` `'v6'`; PWA-Positivliste unverändert vollständig; Anzeige-Logik für `nicht_bestimmt` (kein Art-Abzeichen) in den JS-Prüfungen, soweit das Projekt so prüft. Bestehende Prüfungen anpassen, die noch „Aushang veröffentlichen" oder das alte „Pflicht-Art"-Verhalten festschreiben (im Bericht nennen). `dotnet test --solution Mys.slnx` **alle grün** (Zahl im Bericht).
+5. **Sonstige Doku:** `docs/01-mys-schnittstelle.md` nur, falls ein Feldname/Beispiel aus `MYS-10-02` in der Oberfläche anders heißt (dann angleichen, E-MYS-139 nennt die Regel: fehlt = unverändert, `null` = leeren); `docs/wp-09-*`/`docs/08-*` nur, wenn sie die alte Schreibseite als Abnahmekriterium führen (Halbsatz „geändert durch MYS-10-03/E-MYS-139" genügt). **Nicht** ändern: `docs/entscheidungen.md`.
 
 ### Erlaubt / Ausgeschlossen
 
-- Erlaubt: `datastructure.md`, `docs/01-mys-schnittstelle.md`, `README.md`, `db/mys-schema.sql`, `src/Mys.Core/*` (Regeln), `src/Mys.Data/BeitragRepository.cs`, `BeitragAblaeufe.cs`, `BeitragEintrag.cs`, ggf. `BeitragVerlaufAblaeufe.cs`, `src/Mys.Web/BeitragEndpunkte.cs`, `SucheEndpunkte.cs` (nur falls Antwortfelder), `tests/Mys.Tests/**`, Testinstanz-Schema, `BERICHT.md`.
-- **Ausgeschlossen:** `wwwroot/**` (keine Oberflächendatei, `sw.js`/`FASSUNG` bleibt `'v5'`), `docs/entscheidungen.md`, RWI, Bürgerlobby, `demo.env`, Zugangsdaten; keine Änderung an `art`-Filter-Semantik außer dem neuen Wert (der Filter folgt in `MYS-10-03`).
+- Erlaubt: `uistructure.md` (§ 9, § 10, § 12 und betroffene Datenbindungen), `wwwroot/schreiben.html`, `schreiben.js`, `app.js`, `beitrag.js`, `sw.js` (Fassung + Liste), ggf. `app.css`, HTML/JS der betroffenen Ansichten soweit für die Anzeige nötig, `tests/Mys.Tests/**`, `docs/01` nur bei Namensabweichung, `BERICHT.md`.
+- **Zusatz (Hermes, Prüfung MYS-10-01):** A7-Reste bereinigen — in `uistructure.md` § 11 den Satz
+  „A1–A4, A6–A9, A10, A11 und **A7** sind … beschrieben“ auf die tatsächlich beschriebenen Ansichten
+  ohne A7 umstellen und in `docs/01-mys-schnittstelle.md` die Zuordnungszeile `M22 | S | reine Ansicht A7`
+  als „entfällt (E-MYS-139)“ kennzeichnen.
+
+- **Ausgeschlossen:** `db/`, `datastructure.md`, neue Endpunkte, `docs/entscheidungen.md`, RWI, Bürgerlobby, `demo.env`; keine Karte/Landkarte, keine Suche nach Ort/Zeit (späterer Schritt).
 
 ### Abnahme (Nachweise im Bericht)
 
-- Build 0 Fehler/0 Warnungen; `dotnet test --solution Mys.slnx` alle grün (Zahl); geänderte Dateien.
-- Gegenprobe am laufenden Dienst (Testinstanz neu gebaut): `POST /api/mys/v1/beitraege` nur mit `text` (Testkonto aus `~/mys-demo/testpersonen_anlegen.py`, notfalls eigenes Konto) → `201` mit `art: "nicht_bestimmt"`; einmal mit `ort` und `zeitpunktAm` (mit Offset) → Antwort zeigt UTC; einmal `lat` ohne `lon` → `400`. `sw.js` weiterhin `'v5'`.
-- Kurzbericht. Keine Folgeaufträge schreiben — Hermes stellt `MYS-10-03` aus der Warteschlange.
+- Build 0/0; `dotnet test --solution Mys.slnx` alle grün (Zahl); geänderte Dateien; `sw.js` `FASSUNG = 'v6'`.
+- Testinstanz mit neuem Stand gebaut/neu gestartet; `curl -s http://127.0.0.1:5088/api/mys/v1/meta` → `{"mys":true,"rwi":true}`; `curl -s http://127.0.0.1:5088/schreiben.html | grep -n "Speichern\|nicht_bestimmt\|Aushang veröffentlichen"` zeigt die neue Beschriftung/Option und **kein** „Aushang veröffentlichen"; `GET /sw.js` trägt `'v6'`.
+- Gegenprobe Schnittstelle mit Testkonto (aus `~/mys-demo/testpersonen_anlegen.py`): `POST /api/mys/v1/beitraege` mit nur `text` → `201`, `art = nicht_bestimmt`; mit `ortNennung`/`ort` und `zeitpunktAm` wie in `MYS-10-02` → gespeichert; `GET /api/mys/v1/beitraege?ort_id=…` liefert die Felder.
+- Kurzbericht. Keine Folgeaufträge schreiben — Hermes prüft und führt weiter.
