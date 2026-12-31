@@ -1,6 +1,6 @@
 # MeetYourStreet · Schnittstelle von mys
 
-**Fassung:** 0.26 · **Stand:** 31.12.2026 · **Rolle:** Schnittstellen · **Geltungsbereich:** WP-00d, zweiter Durchgang; Einbau-Abschnitt aus WP-07; RWI-Anbindung (Zielbild) aus WP-11; Konto-Voreinstellungen aus WP-12-02; Start „Für dich" mit Lesestand aus WP-12-04; Kommentarverhältnisse aus WP-12-06A. Kein SQL, keine Änderung am RWI, keine Änderung an `datastructure.md` oder `uistructure.md`.
+**Fassung:** 0.27 · **Stand:** 31.12.2026 · **Rolle:** Schnittstellen · **Geltungsbereich:** WP-00d, zweiter Durchgang; Einbau-Abschnitt aus WP-07; RWI-Anbindung (Zielbild) aus WP-11; Konto-Voreinstellungen aus WP-12-02; Start „Für dich" mit Lesestand aus WP-12-04; Kommentarverhältnisse aus WP-12-06A. Kein SQL, keine Änderung am RWI, keine Änderung an `datastructure.md` oder `uistructure.md`.
 
 **Quellen:** README §§ 3.2–3.9, 5, 7; VORAB-PLAN.md WP-00d; `uistructure.md` A1–A11 (nur für die Zuordnung der Ansichten); `abbildung-rwi.md` (RWI-Zuordnung). **Was nicht belegt ist, bleibt als Vorschlag markiert.** Die Endpunkte sind teils offen (UI-01); die hier genannten Pfade sind Vorschläge, keine erfundenen Zusagen.
 
@@ -253,9 +253,9 @@ app.MapMeetYourStreet();   // mys-Endpunkte und Echtzeit-Hub
 
 **Datenbank:** eigene mys-Datenbank, Verbindungszeichenfolge `ConnectionStrings:Mys`; Schema aus `db/mys-schema.sql`. Keine Migration beim Start, keine gemeinsame Datenbank mit dem Wirt (V1, V3).
 
-## 10. RWI-Anbindung (Kommentarverhältnisse gebaut; übrige Verhältnisse geplant)
+## 10. RWI-Anbindung (Kommentarverhältnisse gebaut; alle übrigen Verknüpfungen bleiben lokal)
 
-**Grundlage:** E-MYS-140, E-MYS-141; die mys-Seite des Vertrags steht in `datastructure.md` § 52. **Gebaut seit `MYS-12-06A`:** Kommentarverhältnisse (`baum`/`kommentar`) für Antworten auf öffentliche Beiträge. Die übrigen Verhältnisse: Gespräche werden nicht exportiert (`[ENT]` E-MYS-151); Initiative, Termin und Hilfe folgen in eigenen Paketen.
+**Grundlage:** E-MYS-140, E-MYS-141; die mys-Seite des Vertrags steht in `datastructure.md` § 52. **Gebaut seit `MYS-12-06A`:** Kommentarverhältnisse (`baum`/`kommentar`) für Antworten auf öffentliche Beiträge. Die übrigen Verhältnisse: Gespräche werden nicht exportiert (`[ENT]` E-MYS-151); für Initiative, Termin, Terminwahl, Hilfegesuch und Zusage entstehen keine Verhältnisse, weil der öffentliche Knoten jeweils der Beitrag selbst ist und Mitglieder wie Zusagen kontobezogen sind (E30, `[ENT]` E-MYS-153).
 
 **Heutiger Stand:** `IRwiZugriff.KarteAnlegenAsync` sendet nur `url`, `time`, `location` (Indexkarte eines öffentlichen Beitrags). Seit `MYS-12-06A` schreibt mys zusätzlich Kommentarverhältnisse über die Naht `IRwiVerhaeltnisse` (`VerhaeltnisAnlegenAsync`, `MitgliedAnhaengenAsync`, `MitgliedAustragenAsync`): beim Veröffentlichen einer Antwort ein Verhältnis `baum`/`kommentar` mit der Antwort als Mitglied, beim Widerruf/Löschen wird sie wieder ausgetragen. Die Eintragung erfolgt **erst nach der Veröffentlichung**; bei RWI-Ausfall merkt die Nachhol-Liste `rwi_nachhol` den Vorgang vor und `NachholenAsync` holt ihn nach. Der **RWI-Vertrag 2.4** (E-MYS-145) liefert die Wege.
 

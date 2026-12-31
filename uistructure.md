@@ -1,6 +1,6 @@
 # MeetYourStreet · uistructure.md
 
-**Fassung:** 0.31 · **Stand:** 31.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
+**Fassung:** 0.32 · **Stand:** 31.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
 
 **Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3, A4, A6, A8, A9, A10 und A11 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
 
@@ -93,7 +93,7 @@ Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhal
 | **A9 Moderation** | vertraulicher Meldeeingang, Entscheidung und Begründung; nur Berechtigte (Detail in § 15) | 1 | M25–M27 | M45, M48 |
 | **A10 Initiative** | öffentliche Einladung und Ergebnis; getrennt davon interne Absprachen und Terminwahl (Terminwahl intern: § 18) | 1 | M32–M37, M43–M45 | M43, M44, M45, M48 |
 | **A11 Kalender** | Termine als Tagesliste, keine komplizierte Monatsansicht auf dem Telefon (Detail in § 14) | 1 | M17, M35, M43, M44 | M43, M44, M48 |
-| **A12 „Für dich"** | Start-Übersicht: erst Nachrichten, dann regionale Neuigkeiten (Detail in § 19) | 2 `[VOR]` | M24 | — |
+| **A12 „Für dich"** | Start-Übersicht: erst Nachrichten, dann regionale Neuigkeiten (Detail in § 19) | 2 (gebaut) | M24 | — |
 
 **M43–M48 im Überblick:** M43 SignalR (A2, A3, A8, A10, A11); M44 Wiederanschluss (A2, A3, A8, A10, A11); M45 Rechtewechsel (A2, A3, A6, A8, A9, A10); M46 Installation (A1, A2, A3); M47 Netzausfall und Aktualisierung (A2, A3); M48 Fremdeinbau (alle Ansichten).
 
@@ -984,7 +984,7 @@ Zielbild Stufe 2 (E-MYS-144, Paket 12-04). Die Start-Übersicht folgt einer **fe
 
 - **Zweck:** Start-Übersicht „Für dich" — erst neue Nachrichten/Unterhaltungen, dann regionale Neuigkeiten (Heimatort und Nachbarorte).
 - **Zugriff:** Nachbar mit gültiger Sitzung sieht beide Blöcke; **Gäste sehen nur Block 2** (regionale Neuigkeiten). Der Dienst prüft bei jedem Zugriff (V4).
-- **Bindung:** Die Ansicht bindet an die vorhandenen Endpunkte für Beiträge und Gespräche; die Bindung für ungelesene Nachrichten entsteht mit Paket 12-04.
+- **Bindung:** Die Ansicht bindet an die vorhandenen Endpunkte für Beiträge und Gespräche; die Bindung für ungelesene Nachrichten liefert der Dienst seit `MYS-12-04`.
 
 ### 19.2 Skizze für schmale Bildschirme (320–430 CSS-Pixel)
 

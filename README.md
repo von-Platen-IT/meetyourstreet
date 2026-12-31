@@ -1,6 +1,6 @@
 # MeetYourStreet (mys) — Pflichtenheft
 
-**Fassung:** 0.14 · **Stand:** 31.12.2026 · **Verfasser:** Hermes Agent für Bernd von Platen
+**Fassung:** 0.15 · **Stand:** 31.12.2026 · **Verfasser:** Hermes Agent für Bernd von Platen
 
 **Neu: Veröffentlichungsreihenfolge (E29), RWI-Ausfall, Gruppenleitung, Verfasserzuordnung (E30)** – §§ 3.5, 5.3–5.5, M01, M33, E25, E29, E30. Für Zoo Code: [Arbeitsvertrag](AGENTS.md) → [Auftrag je Durchgang](VORAB-PLAN.md) → [Prüfplan](plans/06-echtzeit-pwa.md). Planungsstand, noch keine Implementierung.
 
@@ -180,9 +180,9 @@ Knoten** werden über `quelle` + `schluessel` gebildet und bleiben eine **geschl
 
 Das ist das **Zielbild**; was noch nicht gebaut ist, steht ausdrücklich als geplant. Den Schreibweg für
 Verhältnisse schafft der RWI-Lauf (WP-11, eigener Ordner). Die mys-Seite des Vertrags steht in
-`datastructure.md` § 52 („RWI-Bezug (gebaut: Kommentarverhältnisse; übrige Verhältnisse geplant)") und in
-`docs/01-mys-schnittstelle.md` § 10 („RWI-Anbindung (Kommentarverhältnisse gebaut; übrige Verhältnisse
-geplant)"). Kommentarverhältnisse werden seit `MYS-12-06A` geschrieben (Naht `IRwiVerhaeltnisse`,
+`datastructure.md` § 52 („RWI-Bezug (gebaut: Kommentarverhältnisse; alle übrigen Verknüpfungen bleiben
+lokal)") und in `docs/01-mys-schnittstelle.md` § 10 („RWI-Anbindung (Kommentarverhältnisse gebaut; alle
+übrigen Verknüpfungen bleiben lokal)"). Kommentarverhältnisse werden seit `MYS-12-06A` geschrieben (Naht `IRwiVerhaeltnisse`,
 Nachhol-Liste `rwi_nachhol`); Unterhaltungen werden **nicht** in den RWI geschrieben (`[ENT]` E-MYS-151).
 
 #### Was in mys bleibt und was der RWI führt
@@ -190,8 +190,8 @@ Nachhol-Liste `rwi_nachhol`); Unterhaltungen werden **nicht** in den RWI geschri
 | Bleibt in mys (Inhalt) | Führt der RWI (Bezug) |
 |---|---|
 | Beitragstext, Antworttext | Verknüpfungen wie Kommentar→Aushang, Kommentar→Kommentar — je als Verhältnis |
-| Konto, Sitzung | Initiative→Ursprung — als Verhältnis |
-| Moderation, Meldung | Termin→Aushang — als Verhältnis |
+| Konto, Sitzung, Mitgliedschaft, Zusage | — (kontobezogen, E30; `[ENT]` E-MYS-153) |
+| Initiative, Termin, Hilfegesuch | — (der öffentliche Beitrag selbst ist der Knoten, kein zweites Verhältnis; `[ENT]` E-MYS-153) |
 | Gruppe/Teilnehmer, Nachricht | **Inhalte** (Texte) bleiben in mys; die **Beziehungen** geschlossener Unterhaltungen (Teilnehmer, Bezug, Verlauf) führt der RWI als anwendungsinterne Knoten (`quelle=mys`, geschlossene Welt) — E-MYS-141, keine personenbezogene Kennung (E30). `[ENT]` |
 | Terminwahl-Stimmen | — |
 

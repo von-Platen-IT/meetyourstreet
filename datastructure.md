@@ -1,6 +1,6 @@
 # MeetYourStreet · datastructure.md
 
-**Fassung:** 0.12 · **Stand:** 31.12.2026 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
+**Fassung:** 0.13 · **Stand:** 31.12.2026 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
 
 **Geltungsbereich:** WP-00b, Teil 1 (Ortskatalog und geografische Zuordnung) und Teil 2 (Konten, Anmeldung, Sitzungen und Ortszuordnung). Weitere Teile (Aushänge, Gespräche und Initiativen) folgen in eigenen Durchgängen. Kein SQL, keine Migration, keine Programmierung.
 
@@ -975,7 +975,7 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 - Gegenprobe in beide Richtungen: keine Spalte im SQL, die hier fehlt, und keine Spalte hier, die im SQL fehlt.
 - Der Umzugslauf ändert nur öffentliche Objekte; Konten und private Nachrichten bleiben unberührt (README § 5.6).
 
-## 52. RWI-Bezug (gebaut: Kommentarverhältnisse; übrige Verhältnisse geplant)
+## 52. RWI-Bezug (gebaut: Kommentarverhältnisse; alle übrigen Verknüpfungen bleiben lokal)
 
 **Grundlage:** Betreiberentscheidungen 31.12.2026, E-MYS-140 (jede Verknüpfung öffentlicher Inhalte wird RWI-Verhältnis) und E-MYS-141 (RWI bildet nur Beziehungen ab, keine Inhalte; Knoten sind Verweise auf Datensätze, anwendungsintern über `quelle` + `schluessel`, geschlossene Welt). **Gebaut seit `MYS-12-06A`:** Kommentarverhältnisse (`baum`/`kommentar`) für Antworten auf öffentliche Beiträge. Die übrigen Verhältnisse (Gespräche, Initiative, Termin, Hilfe) folgen mit `12-06B` und späteren Paketen.
 
@@ -1010,11 +1010,11 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 |---|---|---|
 | `beitrag.elternbeitrag_id` | Antworttext, Verfasser, Zustand | `baum`/`kommentar` (`eltern_guid`, `position` in Zehnerschritten) — **gebaut** |
 | `gespraech` / `gespraech_teilnehmer` / `nachricht` | bleibt lokal — kein Verhältnis (P1, E30; `[ENT]` E-MYS-151) | — |
-| `initiative` / `initiative_mitglied` | Titel, Ziel, Zustand, Mitgliedschaft | Initiative→Ursprung, Mitglieder als Verhältnis |
-| `termin` / `terminwahl` | Termin, Vorschläge, Stimmen | Termin→Aushang, Terminwahl→Initiative |
-| `hilfegesuch` / `zusage` | Stand, Hinweis, Zusage | Hilfegesuch→Aushang, Zusage→Aushang |
+| `initiative` / `initiative_mitglied` | Titel, Ziel, Zustand, Mitgliedschaft — die Initiative **ist** ihr Ursprungsbeitrag (`ursprung_beitrag_id` UNIQUE), Mitglieder sind kontobezogen (E30) | bleibt lokal — kein Verhältnis (`[ENT]` E-MYS-153) |
+| `termin` / `terminwahl` | Termin, Vorschläge, Stimmen — der Termin **ist** sein öffentlicher Beitrag (`beitrag_id` UNIQUE), die Terminwahl ist intern (P1) | bleibt lokal — kein Verhältnis (`[ENT]` E-MYS-153) |
+| `hilfegesuch` / `zusage` | Stand, Hinweis, Zusage — das Hilfegesuch **ist** sein öffentlicher Beitrag (`beitrag_id` UNIQUE), die Zusage ist kontobezogen (E30) | bleibt lokal — kein Verhältnis (`[ENT]` E-MYS-153) |
 
-**Wahrheit und Rechte:** mys behält die Wahrheit über Inhalte und Rechte; der RWI führt nur Verweise und Verhältnisse. **Private Verhältnisse** (Gruppen, Gespräche, Moderation) werden **nicht** exportiert (P1, ZM4, E30). Gespräche, Teilnehmerlisten und Nachrichten werden **nicht** in den RWI geschrieben; die RWI-Arten `chat_teilnehmer`, `chat_nachricht`, `chat_zu` bleiben im Katalog, mys nutzt sie nicht.
+**Wahrheit und Rechte:** mys behält die Wahrheit über Inhalte und Rechte; der RWI führt nur Verweise und Verhältnisse. **Private Verhältnisse** (Gruppen, Gespräche, Moderation) werden **nicht** exportiert (P1, ZM4, E30). Gespräche, Teilnehmerlisten und Nachrichten werden **nicht** in den RWI geschrieben; die RWI-Arten `chat_teilnehmer`, `chat_nachricht`, `chat_zu` bleiben im Katalog, mys nutzt sie nicht. Aus demselben Grund entstehen für Initiative, Termin, Terminwahl, Hilfegesuch und Zusage keine Verhältnisse (`[ENT]` E-MYS-153): der öffentliche Knoten ist jeweils der Beitrag selbst, und Mitglieder wie Zusagen sind kontobezogen (E30). Nur Verhältnisse zwischen zwei verschiedenen öffentlichen Knoten und ohne personenbezogene Kennung werden geschrieben; alles andere bleibt lokal.
 
 **Widerruf:** Löschen eines Beitrags trägt ihn aus allen Verhältnissen aus (Zielbild; Nachhol-Liste bei RWI-Ausfall). Die bestehenden Aussagen zu E1/E2 (zwei Ablagen), zum RWI-Ausfall (§ 32) und zu E30 (keine personenbezogene Kennung im RWI) bleiben unverändert gültig.
 
