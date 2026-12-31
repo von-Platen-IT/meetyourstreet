@@ -119,10 +119,12 @@ public class VerlaufOberflaecheTests
         await using var app = new TestAnwendung(ConnectionString());
 
         var skript = await app.Client.GetStringAsync("/beitrag.js");
+        var html = await app.Client.GetStringAsync("/beitrag.html");
 
-        Assert.Contains("keydown", skript);
-        Assert.Contains("shiftKey", skript);
+        Assert.Contains("@keydown", html);
         Assert.Contains("eingabeTaste", skript);
+        Assert.Contains("shiftKey", skript);
+        Assert.Contains("preventDefault", skript);
     }
 
     [Fact]
