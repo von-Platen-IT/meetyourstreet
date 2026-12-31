@@ -76,3 +76,53 @@ button:focus-visible {
   overflow-y: auto;
   resize: none;
 }
+
+/* A3 Verlauf: Blasen, Einrueckung, Tagestrenner (UI-15, MYS-12-07). */
+.verlauf {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.tagestrenner {
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--bs-secondary-color);
+  margin: 0.5rem 0;
+}
+
+.antwort-blase {
+  background-color: var(--bs-secondary-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.75rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.antwort-eingerueckt {
+  margin-left: 1.5rem;
+}
+
+.antwort-vorlaeufig {
+  border-style: dashed;
+}
+
+/* A3 Eingabezeile unten (UI-15, MYS-12-07). */
+.eingabezeile {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.eingabe-text {
+  resize: none;
+  overflow-y: hidden;
+}
+
+.senden-pfeil {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}

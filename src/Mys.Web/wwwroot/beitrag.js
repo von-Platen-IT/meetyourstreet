@@ -27,6 +27,8 @@
         beitragId: '',
         beitrag: null,
         antworten: [],
+        verlauf: [],
+        vorlaeufig: null,
         zustand: 'laedt',
         fehlerText: '',
         fehlerCode: '',
@@ -191,6 +193,7 @@
             var daten = await antwort.json();
             this.beitrag = daten.beitrag || null;
             this.antworten = Array.isArray(daten.antworten) ? daten.antworten : [];
+            this.verlauf = this.verlaufMitTrennern(this.antworten);
             if (!this.beitrag) {
               this.unbekannt();
               return;
@@ -602,6 +605,77 @@
           }
         },
 
+        tagSchluessel(iso) {
+          var d = new Date(iso);
+          if (isNaN(d.getTime())) {
+            return '';
+          }
+          return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+        },
+
+        tagText(iso) {
+          var d = new Date(iso);
+          if (isNaN(d.getTime())) {
+            return '';
+          }
+          var heute = new Date();
+          var gestern = new Date();
+          gestern.setDate(gestern.getDate() - 1);
+          if (this.tagSchluessel(iso) === this.tagSchluessel(heute.toISOString())) {
+            return 'Heute';
+          }
+          if (this.tagSchluessel(iso) === this.tagSchluessel(gestern.toISOString())) {
+            return 'Gestern';
+          }
+          var tt = ('0' + d.getDate()).slice(-2);
+          var mm = ('0' + (d.getMonth() + 1)).slice(-2);
+          return tt + '.' + mm + '.' + d.getFullYear();
+        },
+
+        verlaufMitTrennern(eintraege) {
+          var liste = (eintraege || []).slice().sort(function (a, b) {
+            var ta = new Date(a.veroeffentlicht_am).getTime();
+            var tb = new Date(b.veroeffentlicht_am).getTime();
+            return (isNaN(ta) ? 0 : ta) - (isNaN(tb) ? 0 : tb);
+          });
+          var letzterTag = '';
+          var ergebnis = [];
+          for (var i = 0; i < liste.length; i++) {
+            var e = liste[i];
+            var tag = this.tagSchluessel(e.veroeffentlicht_am);
+            var trenner = tag !== letzterTag ? this.tagText(e.veroeffentlicht_am) : '';
+            letzterTag = tag;
+            ergebnis.push(Object.assign({}, e, {
+              trenner: trenner,
+              eingerueckt: !!(e.elternbeitrag_id && e.elternbeitrag_id !== this.beitragId),
+              vorlaeufig: e.vorlaeufig === true
+            }));
+          }
+          return ergebnis;
+        },
+
+        eingabeAnpassen() {
+          var feld = this.$refs.antwortfeld;
+          if (!feld) {
+            return;
+          }
+          feld.style.height = 'auto';
+          var maxHoehe = 24 * 6;
+          feld.style.height = Math.min(feld.scrollHeight, maxHoehe) + 'px';
+          feld.style.overflowY = feld.scrollHeight > maxHoehe ? 'auto' : 'hidden';
+        },
+
+        eingabeTaste(ereignis) {
+          if (!ereignis || ereignis.key !== 'Enter') {
+            return;
+          }
+          if (ereignis.shiftKey) {
+            return;
+          }
+          ereignis.preventDefault();
+          this.antwortSenden();
+        },
+
         async antwortSenden() {
           if (!this.darfAntworten() || this.antwortLaeuft) {
             return;
@@ -622,6 +696,14 @@
           this.antwortAusfall = false;
           this.antwortFehlerText = '';
           this.antwortFehlerCode = '';
+          this.vorlaeufig = {
+            beitrag_id: 'vorlaeufig',
+            anzeigename: (this.konto && this.konto.anzeigename) || '',
+            text: text,
+            veroeffentlicht_am: new Date().toISOString(),
+            vorlaeufig: true
+          };
+          this.verlauf = this.verlaufMitTrennern(this.antworten.concat([this.vorlaeufig]));
           try {
             var antwort = await fetch(
               Mys.API_BASIS + '/beitraege/' + encodeURIComponent(this.beitragId) + '/antworten',
@@ -634,6 +716,7 @@
               this.antwortSchluessel = null;
               this.antwortText = '';
               this.antwortErfolg = true;
+              this.vorlaeufig = null;
               await this.verlaufLaden(true);
               return;
             }
@@ -641,9 +724,13 @@
               this.antwortSchluessel = null;
               this.antwortText = '';
               this.antwortAusfall = true;
+              this.vorlaeufig = null;
+              this.verlauf = this.verlaufMitTrennern(this.antworten);
               return;
             }
             this.antwortSchluessel = null;
+            this.vorlaeufig = null;
+            this.verlauf = this.verlaufMitTrennern(this.antworten);
             if (antwort.status === 401) {
               this.konto = null;
               return;
@@ -652,6 +739,8 @@
             this.antwortFehlerText = fehler.text;
             this.antwortFehlerCode = fehler.code;
           } catch (e) {
+            this.vorlaeufig = null;
+            this.verlauf = this.verlaufMitTrennern(this.antworten);
             this.antwortFehlerText = 'Die Antwort konnte nicht gesendet werden. Bitte prüfe deine Verbindung und versuche es noch einmal.';
             this.antwortFehlerCode = 'netz';
           } finally {

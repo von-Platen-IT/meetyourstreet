@@ -113,21 +113,24 @@
 
           <section class="mb-3">
             <h2 class="h5">Antworten</h2>
-            <p class="text-body-secondary" x-show="antworten.length === 0">
+            <p class="text-body-secondary" x-show="verlauf.length === 0">
               Dieser Beitrag hat noch keine Antworten.
             </p>
-            <ul class="list-group" x-show="antworten.length > 0">
-              <template x-for="a in antworten" :key="a.beitrag_id">
-                <li class="list-group-item">
-                  <div class="d-flex flex-wrap gap-2 small text-body-secondary">
-                    <span x-text="a.anzeigename || 'Unbekannt'"></span>
-                    <span x-text="zeitText(a.veroeffentlicht_am)"></span>
-                    <span x-show="a.bearbeitet_am">bearbeitet</span>
+            <div class="verlauf" x-show="verlauf.length > 0">
+              <template x-for="a in verlauf" :key="a.beitrag_id">
+                <div>
+                  <div class="tagestrenner" x-show="a.trenner" x-text="a.trenner"></div>
+                  <div class="antwort-blase" :class="{ 'antwort-eingerueckt': a.eingerueckt, 'antwort-vorlaeufig': a.vorlaeufig }">
+                    <div class="d-flex flex-wrap gap-2 small text-body-secondary">
+                      <span x-text="a.anzeigename || 'Unbekannt'"></span>
+                      <span x-text="a.vorlaeufig ? 'wird gesendet …' : zeitText(a.veroeffentlicht_am)"></span>
+                      <span x-show="a.bearbeitet_am">bearbeitet</span>
+                    </div>
+                    <p class="mb-0 beitrag-text" x-text="a.text"></p>
                   </div>
-                  <p class="mb-0 beitrag-text" x-text="a.text"></p>
-                </li>
+                </div>
               </template>
-            </ul>
+            </div>
           </section>
 
           <section class="mb-3" id="antwortformular">
@@ -135,16 +138,23 @@
             <p class="text-body-secondary" x-show="!darfAntworten()">
               Zum Antworten brauchst du ein Konto mit bestätigtem Ort.
             </p>
-            <div class="mb-2">
-              <label class="form-label" for="antwort-text">Deine Antwort</label>
-              <textarea id="antwort-text" class="form-control" rows="4" minlength="10" maxlength="2000"
+            <div class="eingabezeile">
+              <label class="visually-hidden" for="antwort-text">Deine Antwort</label>
+              <textarea rows="1" id="antwort-text" class="form-control eingabe-text" minlength="10" maxlength="2000"
                         x-ref="antwortfeld" x-model="antwortText"
+                        @input="eingabeAnpassen()"
+                        @keydown="eingabeTaste($event)"
                         :disabled="!darfAntworten() || antwortLaeuft"></textarea>
+              <button type="button" class="btn btn-primary senden-pfeil"
+                      aria-label="Antwort senden"
+                      :disabled="!darfAntworten() || antwortLaeuft"
+                      @click="antwortSenden()">
+                <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+                  <path fill="currentColor" d="M3 20.5 21 12 3 3.5v6.5l12 2-12 2z"></path>
+                </svg>
+              </button>
             </div>
             <p class="small text-body-secondary mb-2">Empfängerkreis: <strong>Öffentlich für alle</strong></p>
-            <button type="button" class="btn btn-primary"
-                    :disabled="!darfAntworten() || antwortLaeuft"
-                    @click="antwortSenden()">Antwort senden</button>
 
             <div class="alert alert-success mt-3" role="status" x-show="antwortErfolg">
               <p class="mb-0">Deine Antwort steht jetzt im Verlauf.</p>
