@@ -1,6 +1,6 @@
 # MeetYourStreet (mys) — Pflichtenheft
 
-**Fassung:** 0.15 · **Stand:** 31.12.2026 · **Verfasser:** Hermes Agent für Bernd von Platen
+**Fassung:** 0.16 · **Stand:** 31.12.2026 · **Verfasser:** Hermes Agent für Bernd von Platen
 
 **Neu: Veröffentlichungsreihenfolge (E29), RWI-Ausfall, Gruppenleitung, Verfasserzuordnung (E30)** – §§ 3.5, 5.3–5.5, M01, M33, E25, E29, E30. Für Zoo Code: [Arbeitsvertrag](AGENTS.md) → [Auftrag je Durchgang](VORAB-PLAN.md) → [Prüfplan](plans/06-echtzeit-pwa.md). Planungsstand, noch keine Implementierung.
 
@@ -192,7 +192,7 @@ Nachhol-Liste `rwi_nachhol`); Unterhaltungen werden **nicht** in den RWI geschri
 | Beitragstext, Antworttext | Verknüpfungen wie Kommentar→Aushang, Kommentar→Kommentar — je als Verhältnis |
 | Konto, Sitzung, Mitgliedschaft, Zusage | — (kontobezogen, E30; `[ENT]` E-MYS-153) |
 | Initiative, Termin, Hilfegesuch | — (der öffentliche Beitrag selbst ist der Knoten, kein zweites Verhältnis; `[ENT]` E-MYS-153) |
-| Gruppe/Teilnehmer, Nachricht | **Inhalte** (Texte) bleiben in mys; die **Beziehungen** geschlossener Unterhaltungen (Teilnehmer, Bezug, Verlauf) führt der RWI als anwendungsinterne Knoten (`quelle=mys`, geschlossene Welt) — E-MYS-141, keine personenbezogene Kennung (E30). `[ENT]` |
+| Gruppe/Teilnehmer, Nachricht | **Inhalte und Beziehungen** bleiben in mys — ein Gespräch ist kein öffentlicher Inhalt, Teilnehmer wären nur personenbezogen abbildbar (P1, E30; `[ENT]` E-MYS-151) |
 | Terminwahl-Stimmen | — |
 
 Die bestehenden Aussagen zu **E1/E2** (zwei Ablagen) und zum **RWI-Ausfall** (§ 3.5) bleiben
@@ -219,10 +219,11 @@ Stufe-1-Wörter und werden in der Oberfläche abgelöst; Tabellennamen und Schni
 unverändert (`beitrag`) — umgesetzt mit `MYS-12-05` (nur Oberflächentexte; Tabellen und Schnittstelle unverändert). `[ENT]`
 
 Die Stufe-2-Pakete sind nach E-MYS-146 verbindlich nummeriert: **12-01** Leitbild-Dokument
-(erledigt), **12-02** Konto-Voreinstellungen, **12-03** Eingabe wie Chat-Client, **12-04** Start
-„Für dich" mit Benachrichtigungs-Reihenfolge, **12-05** Wortwahl der Oberfläche („Aushang" →
-„Beitrag"), **12-06A** RWI-Anbindung Stufe 2 (Kommentarverhältnisse), **12-07** Verlauf mit
-inline-Antworten und Tagestrennern (gebaut), **12-08** A6-Seite ‚Meine Voreinstellungen' (gebaut). Was noch nicht
+(erledigt), **12-02** Konto-Voreinstellungen (gebaut), **12-03** Eingabe wie Chat-Client (gebaut),
+**12-04** Start „Für dich" mit Benachrichtigungs-Reihenfolge (gebaut), **12-05** Wortwahl der
+Oberfläche („Aushang" → „Beitrag") (gebaut), **12-06A** RWI-Anbindung Stufe 2
+(Kommentarverhältnisse) (gebaut), **12-07** Verlauf mit inline-Antworten und Tagestrennern (gebaut),
+**12-08** A6-Seite ‚Meine Voreinstellungen' (gebaut), **12-09** Vertragsschluss (gebaut). Was noch nicht
 gebaut ist, ist mit `[VOR]` gekennzeichnet. Die Oberfläche regelt das Zielbild in `uistructure.md`
 (A12 „Für dich", A4-Zielbild, A6-Voreinstellungen).
 
@@ -703,7 +704,7 @@ RWI-Kennungen (§ 5.6).
 | ein Thema (Stufe 1) | — | **entfällt** (Betreiberentscheidung 31.12.2026, E-MYS-139) |
 | ein Thema (Stufe 2) | kein zusätzlicher RWI-Schreibweg | Öffentliche Beiträge bleiben einzeln auffindbar. Themen abonnieren und Beiträge bündeln übernimmt mys. |
 | ein Ort | — | **kein RWI-Objekt**: der Ort ist ein Anker und eine Ansicht, kein Aushang |
-| private Nachricht | — | kein RWI-Knoten mit **Inhalt**; die Beziehungen der Unterhaltung führt der RWI als anwendungsinterne Knoten in der geschlossenen Welt (E-MYS-141); kein Text, keine personenbezogene Kennung (P1, E30). `[ENT]` |
+| private Nachricht | — | **kein RWI-Objekt**, auch kein Beziehungsgeflecht: Inhalt und Beziehungen der Unterhaltung bleiben in mys (P1, E30; `[ENT]` E-MYS-151) |
 
 **Der Permalink ist der wichtigste Punkt in dieser Tabelle.** Weil die Kennung aus der Adresse
 berechnet wird, ist **das Modell an keine Domain gebunden, aber die Kennung eines Objekts an die
@@ -986,9 +987,8 @@ Die Stufe-2-Funktionen folgen dem Leitbild aus § 1.8 (E-MYS-144). Die ersten Pa
   **festen Reihenfolge** (erst Nachrichten, dann regionale Neuigkeiten, jeweils chronologisch) —
   keine persönliche Auswahl, keine Gewichtung. `[ENT]`
 - **Keine Werbung, keine Auswertung, keine Weitergabe von Angaben.**
-- **Inhalte** (Texte, Nachrichten) gehen nie in den RWI. Der RWI führt die **Beziehungen** auch
-  geschlossener Unterhaltungen (Teilnehmer, Verlauf, Bezug) als anwendungsinterne Knoten in der
-  geschlossenen Welt (`quelle=mys`, Dienstschlüssel) — E-MYS-141. `[ENT]`
+- **Inhalte** (Texte, Nachrichten) und die **Beziehungen** geschlossener Unterhaltungen gehen nie in
+  den RWI (P1, E30; `[ENT]` E-MYS-151). Der RWI führt nur Verhältnisse öffentlicher Knoten.
 - **Keine Anmeldung über fremde Dienste** (kein „Anmelden mit …") — ein fremder Dienst wäre ein
   fremder Server und eine Datenweitergabe an Dritte (P5). `[VOR]`
 - **Keine Bild- oder Videoanhänge in Stufe 1.** Sie bringen Speicher, Moderation, Urheberrecht und

@@ -1,35 +1,50 @@
 # Rückmeldung von Zoo Code
 
-Kennung: MYS-12-09
+Kennung: MYS-12-10
 Status: FERTIG
 
 ## Auftrag
 
-WP-12-09 · Vertrag schließen: die drei offenen Zeilen in `datastructure.md` § 52 gegen das wirkliche Schema prüfen
+WP-12-10 · Vertrag schließen, zweiter Durchgang: die Unterhaltungs-Zeilen aus dem Vertrag nehmen
 
 Der vollständige Auftrag steht in `AUFTRAG.md` (Freigabe: BEREIT, Auto-Weiter: JA).
 
 ## Bericht
 
-**Befund bestätigt** (nachgeprüft in `db/mys-schema.sql`): `termin.beitrag_id` NOT NULL UNIQUE (Z. 573),
-`hilfegesuch.beitrag_id` NOT NULL UNIQUE (Z. 534), `initiative.ursprung_beitrag_id` NOT NULL UNIQUE
-(Z. 363), `initiative_mitglied.konto_id` (Z. 383) und `zusage.konto_id` (Z. 555) kontobezogen,
-`terminwahl.initiative_id` (Z. 604) intern; `src/Mys.Data/InitiativeRepository.cs` Z. 103 liest über
-`ursprung_beitrag_id`.
+### Befund bestätigt
 
-**Geänderte Dateien und Fassungen:**
-- `datastructure.md` 0.12 → **0.13**: Z. 3 (Fassung), Z. 978 (§ 52-Titel), Z. 1013–1015 (drei Zeilen),
-  Z. 1017 (Satz in „Wahrheit und Rechte" + Regel E-MYS-153).
-- `README.md` 0.14 → **0.15**: Z. 3 (Fassung), Z. 183–185 (Verweise auf neue Titel), Z. 193–194 (Tabelle).
-- `docs/01-mys-schnittstelle.md` 0.26 → **0.27**: Z. 3 (Fassung), Z. 256 (§ 10-Titel), Z. 258 (Halbsatz).
-- `uistructure.md` 0.31 → **0.32**: Z. 3 (Fassung), Z. 96 (A12 „2 (gebaut)"), Z. 987 (Bindung).
+- `datastructure.md` Z. 980 endete mit „… folgen mit `12-06B` und späteren Paketen." — bestätigt.
+- `README.md` Z. 195 (Tabelle „Was in mys bleibt und was der RWI führt") versprach RWI-Beziehungen für Unterhaltungen — bestätigt.
+- `README.md` Z. 706 (Zeile „private Nachricht") versprach anwendungsinterne Knoten — bestätigt.
+- `README.md` Z. 989–991 („Keine Werbung …") versprach RWI-Beziehungen geschlossener Unterhaltungen — bestätigt.
+- Gegenstellen `datastructure.md` Z. 1017 und `README.md` Z. 186 unverändert vorhanden.
 
-**grep-Belege:** § 52-Titel `datastructure.md:978`; drei Zeilen `datastructure.md:1013–1015`; neuer Satz
-`datastructure.md:1017`; README-Zeilen `README.md:193–194`; docs/01-Kopfzeile `docs/01-mys-schnittstelle.md:256`
-und Halbsatz `:258`; uistructure `uistructure.md:96` und `:987`.
+### Änderungen
 
-**Gegenprobe:** `grep -n "geplant)" datastructure.md README.md docs/01-mys-schnittstelle.md` → kein Treffer
-(rc=1). `grep -c "als Verhältnis" README.md` → `1` (nur Kommentarzeile Z. 192).
+- `datastructure.md` Fassung 0.13 → 0.14 (Z. 3); Z. 980 letzter Satz ersetzt durch die Regel nach E-MYS-151/153. Sonst nichts geändert (Z. 1013–1017 unverändert).
+- `README.md` Fassung 0.15 → 0.16 (Z. 3); Z. 195, Z. 706, Z. 989–991 ersetzt; Paketliste § 1.8 (Z. 221–227) fortgeschrieben: 12-02, 12-03, 12-04, 12-05, 12-06A mit „(gebaut)", 12-09 Vertragsschluss „(gebaut)" aufgenommen; 12-10 nicht eingetragen. Z. 186 unverändert.
+- `BERICHT.md` Status IN_ARBEIT → FERTIG.
 
-Kein Code, keine Prüfdatei, kein `sw.js`, kein `db/mys-schema.sql`, kein `docs/entscheidungen.md` geändert.
-Keine offenen Punkte.
+### Nachweise (`grep -n`)
+
+- `datastructure.md:3` — `**Fassung:** 0.14`
+- `datastructure.md:980` — „Die übrigen Verhältnisse entstehen nur, wenn zwei verschiedene öffentliche Knoten ohne personenbezogene Kennung zu verknüpfen sind; Gespräche werden nicht exportiert (`[ENT]` E-MYS-151), für Initiative, Termin, Terminwahl, Hilfegesuch und Zusage entstehen keine Verhältnisse (`[ENT]` E-MYS-153)."
+- `README.md:3` — `**Fassung:** 0.16`
+- `README.md:195` — `| Gruppe/Teilnehmer, Nachricht | **Inhalte und Beziehungen** bleiben in mys — ein Gespräch ist kein öffentlicher Inhalt, Teilnehmer wären nur personenbezogen abbildbar (P1, E30; `[ENT]` E-MYS-151) |`
+- `README.md:707` — `| private Nachricht | — | **kein RWI-Objekt**, auch kein Beziehungsgeflecht: Inhalt und Beziehungen der Unterhaltung bleiben in mys (P1, E30; `[ENT]` E-MYS-151) |` (durch die Fortschreibung der Paketliste um eine Zeile nach unten gerückt)
+- `README.md:990–991` — „- **Inhalte** (Texte, Nachrichten) und die **Beziehungen** geschlossener Unterhaltungen gehen nie in den RWI (P1, E30; `[ENT]` E-MYS-151). Der RWI führt nur Verhältnisse öffentlicher Knoten."
+- `README.md:221–227` — Paketliste mit „(gebaut)" bei 12-02, 12-03, 12-04, 12-05, 12-06A und 12-09 Vertragsschluss.
+
+### Gegenproben
+
+1. `grep -rn "12-06B" --include="*.md" .` → Treffer nur in `docs/entscheidungen.md` (nicht Teil des Pakets) und in `AUFTRAG.md` selbst (zitiert den Begriff im Auftragstext; nicht geändert). In `README.md` und `datastructure.md` kein Treffer.
+2. `grep -n "anwendungsinterne Knoten" README.md` → kein Treffer.
+3. `grep -n "in den RWI geschrieben" README.md datastructure.md` → `README.md:186` und `datastructure.md:1017` (der exakte Suchstring mit „nicht" trifft wegen der Fettung `**nicht**` nicht; die Aussage steht unverändert an beiden Stellen).
+
+### Nicht geändert
+
+`docs/01-mys-schnittstelle.md`, `uistructure.md`, `docs/entscheidungen.md`, `db/mys-schema.sql`, jeder Quelltext, jede Prüfdatei, `sw.js`. Kein Build nötig (reine Doku).
+
+### Offene Punkte
+
+Keine.

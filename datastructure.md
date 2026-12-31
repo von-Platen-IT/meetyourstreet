@@ -1,6 +1,6 @@
 # MeetYourStreet · datastructure.md
 
-**Fassung:** 0.13 · **Stand:** 31.12.2026 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
+**Fassung:** 0.14 · **Stand:** 31.12.2026 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
 
 **Geltungsbereich:** WP-00b, Teil 1 (Ortskatalog und geografische Zuordnung) und Teil 2 (Konten, Anmeldung, Sitzungen und Ortszuordnung). Weitere Teile (Aushänge, Gespräche und Initiativen) folgen in eigenen Durchgängen. Kein SQL, keine Migration, keine Programmierung.
 
@@ -977,7 +977,7 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 
 ## 52. RWI-Bezug (gebaut: Kommentarverhältnisse; alle übrigen Verknüpfungen bleiben lokal)
 
-**Grundlage:** Betreiberentscheidungen 31.12.2026, E-MYS-140 (jede Verknüpfung öffentlicher Inhalte wird RWI-Verhältnis) und E-MYS-141 (RWI bildet nur Beziehungen ab, keine Inhalte; Knoten sind Verweise auf Datensätze, anwendungsintern über `quelle` + `schluessel`, geschlossene Welt). **Gebaut seit `MYS-12-06A`:** Kommentarverhältnisse (`baum`/`kommentar`) für Antworten auf öffentliche Beiträge. Die übrigen Verhältnisse (Gespräche, Initiative, Termin, Hilfe) folgen mit `12-06B` und späteren Paketen.
+**Grundlage:** Betreiberentscheidungen 31.12.2026, E-MYS-140 (jede Verknüpfung öffentlicher Inhalte wird RWI-Verhältnis) und E-MYS-141 (RWI bildet nur Beziehungen ab, keine Inhalte; Knoten sind Verweise auf Datensätze, anwendungsintern über `quelle` + `schluessel`, geschlossene Welt). **Gebaut seit `MYS-12-06A`:** Kommentarverhältnisse (`baum`/`kommentar`) für Antworten auf öffentliche Beiträge. Die übrigen Verhältnisse entstehen nur, wenn zwei verschiedene öffentliche Knoten ohne personenbezogene Kennung zu verknüpfen sind; Gespräche werden nicht exportiert (`[ENT]` E-MYS-151), für Initiative, Termin, Terminwahl, Hilfegesuch und Zusage entstehen keine Verhältnisse (`[ENT]` E-MYS-153).
 
 **Tabelle `rwi_nachhol`:** Nachhol-Liste für RWI-Verhältnisse bei Ausfall. Spalten:
 
