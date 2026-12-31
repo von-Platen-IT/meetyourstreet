@@ -20,7 +20,7 @@
     <header class="border-bottom">
       <div class="container py-2">
         <div class="d-flex flex-wrap align-items-center gap-2">
-          <h1 class="h4 mb-0">Für dich</h1>
+          <h1 class="h4 mb-0" x-text="bereichTitel">Für dich</h1>
           <span class="badge text-bg-secondary" x-text="ort ? ort.name : 'Ort wählen'"></span>
           <span class="badge" :class="meta.mys ? 'text-bg-success' : 'text-bg-danger'"
                 x-text="meta.mys ? 'mys erreichbar' : 'mys nicht erreichbar'"></span>
@@ -42,9 +42,13 @@
     <nav aria-label="Bereiche" class="border-bottom">
       <div class="container">
         <ul class="nav nav-pills flex-nowrap overflow-auto py-2" role="list">
-          <li class="nav-item"><span class="nav-link active" aria-current="page">Für dich</span></li>
-          <li class="nav-item"><span class="nav-link disabled" aria-disabled="true">Nachbarschaftshilfe</span></li>
-          <li class="nav-item"><span class="nav-link disabled" aria-disabled="true">Gemeinsam aktiv</span></li>
+          <li class="nav-item"><a class="nav-link" href="./index.html"
+                :class="bereich === '' ? 'active' : ''"
+                :aria-current="bereich === '' ? 'page' : null">Für dich</a></li>
+          <li class="nav-item"><a class="nav-link" href="./index.html?bereich=hilfe"
+                :class="bereich === 'hilfe' ? 'active' : ''">Nachbarschaftshilfe</a></li>
+          <li class="nav-item"><a class="nav-link" href="./index.html?bereich=aktiv"
+                :class="bereich === 'aktiv' ? 'active' : ''">Gemeinsam aktiv</a></li>
           <li class="nav-item"><a class="nav-link" href="./termine.html">Veranstaltungen</a></li>
           <li class="nav-item" x-show="konto"><a class="nav-link" href="./gespraeche.html">Gespräche</a></li>
         </ul>
@@ -233,7 +237,9 @@
         </div>
 
         <div class="alert alert-secondary" role="status" x-show="zustand === 'leer'">
-          <p class="mb-2">Hier ist noch nichts. Schreib den ersten Beitrag.</p>
+          <p class="mb-2" x-show="bereich === 'hilfe'">Noch keine Gesuche oder Angebote in deiner Nachbarschaft.</p>
+          <p class="mb-2" x-show="bereich === 'aktiv'">Noch nichts Gemeinsames in deiner Nachbarschaft.</p>
+          <p class="mb-2" x-show="bereich === ''">Hier ist noch nichts. Schreib den ersten Beitrag.</p>
           <button type="button" class="btn btn-outline-secondary" @click="filterZuruecksetzen()">Filter zurücksetzen</button>
         </div>
 

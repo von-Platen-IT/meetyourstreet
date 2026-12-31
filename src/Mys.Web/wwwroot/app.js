@@ -355,6 +355,8 @@
         vor: null,
         arten: [],
         gewaehlteArten: [],
+        bereich: '',
+        bereichTitel: 'Für dich',
         zeitachse: 'alle',
         vonDatum: '',
         bisDatum: '',
@@ -377,11 +379,45 @@
         neueBeitraege: false,
         streifen: null,
 
+        bereichLesen() {
+          var wert = '';
+          try {
+            wert = new URLSearchParams(window.location.search).get('bereich') || '';
+          } catch (e) {
+            wert = '';
+          }
+          return wert === 'hilfe' || wert === 'aktiv' ? wert : '';
+        },
+
+        bereichArten() {
+          if (this.bereich === 'hilfe') {
+            return ['Gesuch', 'Biete', 'Verschenke'];
+          }
+          if (this.bereich === 'aktiv') {
+            return ['Frage', 'Termin'];
+          }
+          return [];
+        },
+
+        bereichSetzen() {
+          this.bereich = this.bereichLesen();
+          if (this.bereich === 'hilfe') {
+            this.bereichTitel = 'Nachbarschaftshilfe';
+          } else if (this.bereich === 'aktiv') {
+            this.bereichTitel = 'Gemeinsam aktiv';
+          } else {
+            this.bereichTitel = 'Für dich';
+          }
+          document.title = this.bereichTitel;
+          this.gewaehlteArten = this.bereichArten();
+        },
+
         async init() {
           this.dunkel = Mys.leseThema() === 'dark';
           Mys.setzeThema(this.dunkel ? 'dark' : 'light');
           this.ort = Mys.leseOrt();
           this.echtzeitEinrichten();
+          this.bereichSetzen();
           await this.metaLaden();
           await this.kontoLaden();
           if (this.konto) {
@@ -683,7 +719,7 @@
         },
 
         filterZuruecksetzen() {
-          this.gewaehlteArten = [];
+          this.gewaehlteArten = this.bereichArten();
           this.zeitachse = 'alle';
           this.vonDatum = '';
           this.bisDatum = '';

@@ -1,6 +1,6 @@
 # MeetYourStreet (mys) — Pflichtenheft
 
-**Fassung:** 0.16 · **Stand:** 31.12.2026 · **Verfasser:** Hermes Agent für Bernd von Platen
+**Fassung:** 0.17 · **Stand:** 31.12.2026 · **Verfasser:** Hermes Agent für Bernd von Platen
 
 **Neu: Veröffentlichungsreihenfolge (E29), RWI-Ausfall, Gruppenleitung, Verfasserzuordnung (E30)** – §§ 3.5, 5.3–5.5, M01, M33, E25, E29, E30. Für Zoo Code: [Arbeitsvertrag](AGENTS.md) → [Auftrag je Durchgang](VORAB-PLAN.md) → [Prüfplan](plans/06-echtzeit-pwa.md). Planungsstand, noch keine Implementierung.
 
@@ -205,13 +205,13 @@ Kommunikationsplattform mit Chat-Gefühl. Drei Grundsätze tragen die Stufe-2-Ob
 
 1. **Voreinstellungen je Konto.** Wer schreibt, schreibt Text und sendet. Bezug/Art, Ort, Zeit und
    Empfängerkreis kommen aus den persönlichen Voreinstellungen des Kontos; sie sind änderbar, aber
-   nie Pflicht. `[VOR]`
+   nie Pflicht. (gebaut mit `MYS-12-02`/`12-08`)
 2. **Chat-Gefühl.** Die Eingabezeile steht unten, wächst mit dem Text, Enter sendet, ein Senden-Pfeil
    löst aus. Der Eintrag erscheint sofort, Antworten stehen inline, Tagestrenner gliedern den
-   Verlauf. Kein Formulargefühl. `[VOR]`
+   Verlauf. Kein Formulargefühl. (gebaut mit `MYS-12-03`/`12-07`)
 3. **Erst Menschen, dann Region.** Die Start-Übersicht **„Für dich"** zeigt oben neue Nachrichten und
    Unterhaltungen, darunter regionale Neuigkeiten (Heimatort und Nachbarorte). Benachrichtigungen
-   folgen derselben Reihenfolge. `[VOR]`
+   folgen derselben Reihenfolge. (Start gebaut mit `MYS-12-04`; Benachrichtigungen `[VOR]`, E-MYS-155)
 
 **Wortwahl der Oberfläche:** „Beitrag" (öffentlich), „Nachricht" (geschlossen), „Unterhaltung"
 (Chat), „Nachbarschaft"/„Neuigkeiten" (statt „Pinnwand"). „Aushang" und „Pinnwand" sind
@@ -223,7 +223,8 @@ Die Stufe-2-Pakete sind nach E-MYS-146 verbindlich nummeriert: **12-01** Leitbil
 **12-04** Start „Für dich" mit Benachrichtigungs-Reihenfolge (gebaut), **12-05** Wortwahl der
 Oberfläche („Aushang" → „Beitrag") (gebaut), **12-06A** RWI-Anbindung Stufe 2
 (Kommentarverhältnisse) (gebaut), **12-07** Verlauf mit inline-Antworten und Tagestrennern (gebaut),
-**12-08** A6-Seite ‚Meine Voreinstellungen' (gebaut), **12-09** Vertragsschluss (gebaut). Was noch nicht
+**12-08** A6-Seite ‚Meine Voreinstellungen' (gebaut), **12-09** Vertragsschluss (gebaut), **12-10**
+Bereichsleiste (gebaut). Was noch nicht
 gebaut ist, ist mit `[VOR]` gekennzeichnet. Die Oberfläche regelt das Zielbild in `uistructure.md`
 (A12 „Für dich", A4-Zielbild, A6-Voreinstellungen).
 

@@ -1210,12 +1210,12 @@ public class OberflaecheTests
     }
 
     [Fact]
-    public async Task SwFassungIstV11()
+    public async Task SwFassungIstV12()
     {
         await using var app = new TestAnwendung(ConnectionString());
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v11';", sw);
+        Assert.Contains("var FASSUNG = 'v12';", sw);
     }
 
     [Fact]
@@ -1449,5 +1449,36 @@ public class OberflaecheTests
             Assert.DoesNotContain("https://", skript, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("innerHTML", skript, StringComparison.Ordinal);
         }
+    }
+
+    [Fact]
+    public async Task BereichsleisteFuehrtZuHilfeUndAktiv()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var html = await app.Client.GetStringAsync("/");
+        Assert.Contains("href=\"./index.html?bereich=hilfe\"", html);
+        Assert.Contains("href=\"./index.html?bereich=aktiv\"", html);
+        Assert.DoesNotContain("nav-link disabled\" aria-disabled=\"true\">Nachbarschaftshilfe", html);
+        Assert.DoesNotContain("nav-link disabled\" aria-disabled=\"true\">Gemeinsam aktiv", html);
+        Assert.Contains("x-text=\"bereichTitel\"", html);
+        Assert.Contains("Noch keine Gesuche oder Angebote in deiner Nachbarschaft.", html);
+        Assert.Contains("Noch nichts Gemeinsames in deiner Nachbarschaft.", html);
+    }
+
+    [Fact]
+    public async Task BereichsartenWerdenAusAbfrageGelesen()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var skript = await app.Client.GetStringAsync("/app.js");
+        Assert.Contains("location.search", skript);
+        Assert.Contains("bereichLesen", skript);
+        Assert.Contains("bereichArten", skript);
+        Assert.Contains("bereichSetzen", skript);
+        Assert.Contains("'Gesuch', 'Biete', 'Verschenke'", skript);
+        Assert.Contains("'Frage', 'Termin'", skript);
+        Assert.Contains("this.gewaehlteArten = this.bereichArten();", skript);
+        Assert.DoesNotContain("this.gewaehlteArten = [];", skript);
     }
 }

@@ -1,6 +1,6 @@
 # MeetYourStreet · uistructure.md
 
-**Fassung:** 0.32 · **Stand:** 31.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
+**Fassung:** 0.33 · **Stand:** 31.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
 
 **Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3, A4, A6, A8, A9, A10 und A11 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
 
@@ -40,12 +40,14 @@ Umgesetzt in der Oberfläche mit `MYS-12-05` (31.12.2026); geprüft durch `Wortw
 | Bereich | Was ich dort tun kann | Einstieg |
 |---|---|---|
 | **Meine Nachbarschaft** | Neuigkeiten lesen, fragen, warnen, Ort wechseln | A2, Startseite |
-| **Nachbarschaftshilfe** | „Ich suche“ oder „Ich biete“ wählen; offene Gesuche zuerst | A2 mit Filter, kein zweiter Bestand |
-| **Gemeinsam aktiv** | „Wer hat Lust auf …?“ veröffentlichen, Initiativen entdecken oder fortsetzen | A2 mit Filter, A10 |
+| **Nachbarschaftshilfe** | „Ich suche“ oder „Ich biete“ wählen; offene Gesuche zuerst | A2 mit Filter (gebaut mit `MYS-12-11`), kein zweiter Bestand |
+| **Gemeinsam aktiv** | „Wer hat Lust auf …?“ veröffentlichen, Initiativen entdecken oder fortsetzen | A2 mit Filter (gebaut mit `MYS-12-11`), A10 |
 | **Veranstaltungen** | Heute, Wochenende oder Zeitraum wählen; kostenlose Angebote finden | A11, `/termine.html` |
 | **Gespräche** | Anfragen beantworten und Absprachen wiederfinden | A8, `/gespraeche.html` |
 
 Der gewählte Ort bleibt beim Wechsel zwischen den öffentlichen Bereichen erhalten. Gespräche gehören zum Konto. Ein gemeinsamer Knopf **„Schreiben“** öffnet A4 mit passender Vorauswahl.
+
+Die Bereichsleiste ist der einzige Einstieg: ‚Nachbarschaftshilfe‘ setzt die Arten Gesuch, Biete und Verschenke vor, ‚Gemeinsam aktiv‘ Frage und Termin; ‚nicht bestimmt‘ bleibt in ‚Für dich‘ (`[ENT]` E-MYS-155).
 
 ### 2.2 Ortswechsel und Rückkehr
 
@@ -471,7 +473,7 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 | Nr. | Punkt | Stand | Vorschlag | Blockiert |
 |---|---|---|---|---|
 | UI-01 | Genaue API-Endpunkte für Pinnwand, Beitrag und Antworten | `[ENT]` | bestätigt und gebaut: `docs/01-mys-schnittstelle.md` § 2 (Pinnwand, Beitrag und Antworten) | — |
-| UI-02 | Fassung und Prüfsumme von Bootstrap, Alpine.js und SignalR | `[ENT]` | Bootstrap 5.3.3 (`bootstrap.min.css`, `bootstrap.bundle.min.js`) und Alpine.js 3.14.8 (`alpine.min.js`) örtlich unter `wwwroot/lib/`; SHA-256: `bootstrap.min.css` `c9d46529986380c16f66d457befee50bfe41013bf3386a3b5ee1b01d6c78c6e7`, `bootstrap.bundle.min.js` `36a86aaba7ad4a1680b7a33d984a2d8322ac7d67ec9be73ceb5bbcd04da37959`, `alpine.min.js` `a3cf9bfec9f527562884363b75fb11a64e967203e3504c6f09ee60cff2ca3df8`; URL-Vorkommen in Kommentaren und SVG-Namespace wegen ZM8/P5 entfernt, Funktion unverändert; SignalR 10.0.11 (`signalr.min.js`) örtlich unter `wwwroot/lib/signalr/`; SHA-256: `signalr.min.js` `bca54a930782788f62971d90b75328dceffbbe061c09de4f1f31b20e45b5aa5e`; URL-Vorkommen in Kommentaren und Protokollprüfung (funktionsgleich aufgeteilt) wegen ZM8/P5 entfernt, Funktion unverändert; eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-07): `beitrag.html` `43161dcf18ac9cb2c41903a77673895df4ae954fb3fbf1ad9db80f60b440f49e`, `beitrag.js` `0c9d1a1e997a25349c63a1054cfdcee73764571b61e639b64645354ed5a956f8`, `app.css` `f937a1aa08db7875a2640ee5fa1c145575e71e290a1883dfd8b08afc4e6b13a9`, `sw.js` Fassung `v10` `58e071d47f923ace6e33217afacc6dcc0b0eaf78d1ac03ddb8e30cf3a33ac73d`; eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-08): `konto.html` `7070b5692e1988fdebd816e4aa2be90c5bf05051e4611e132876337f7dbdd1c0`, `konto.js` `3833700c2101ae0cafad8fe2b0a2c7973855edbf287f0d95a739c3333f9e7ebd`, `sw.js` Fassung `v11` `0f9fca8be539a776ca6087b0adc7ebf9eb19564e21df9d58d254210e3035cff4` | — |
+| UI-02 | Fassung und Prüfsumme von Bootstrap, Alpine.js und SignalR | `[ENT]` | Bootstrap 5.3.3 (`bootstrap.min.css`, `bootstrap.bundle.min.js`) und Alpine.js 3.14.8 (`alpine.min.js`) örtlich unter `wwwroot/lib/`; SHA-256: `bootstrap.min.css` `c9d46529986380c16f66d457befee50bfe41013bf3386a3b5ee1b01d6c78c6e7`, `bootstrap.bundle.min.js` `36a86aaba7ad4a1680b7a33d984a2d8322ac7d67ec9be73ceb5bbcd04da37959`, `alpine.min.js` `a3cf9bfec9f527562884363b75fb11a64e967203e3504c6f09ee60cff2ca3df8`; URL-Vorkommen in Kommentaren und SVG-Namespace wegen ZM8/P5 entfernt, Funktion unverändert; SignalR 10.0.11 (`signalr.min.js`) örtlich unter `wwwroot/lib/signalr/`; SHA-256: `signalr.min.js` `bca54a930782788f62971d90b75328dceffbbe061c09de4f1f31b20e45b5aa5e`; URL-Vorkommen in Kommentaren und Protokollprüfung (funktionsgleich aufgeteilt) wegen ZM8/P5 entfernt, Funktion unverändert; eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-07): `beitrag.html` `43161dcf18ac9cb2c41903a77673895df4ae954fb3fbf1ad9db80f60b440f49e`, `beitrag.js` `0c9d1a1e997a25349c63a1054cfdcee73764571b61e639b64645354ed5a956f8`, `app.css` `f937a1aa08db7875a2640ee5fa1c145575e71e290a1883dfd8b08afc4e6b13a9`, `sw.js` Fassung `v10` `58e071d47f923ace6e33217afacc6dcc0b0eaf78d1ac03ddb8e30cf3a33ac73d`; eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-08): `konto.html` `7070b5692e1988fdebd816e4aa2be90c5bf05051e4611e132876337f7dbdd1c0`, `konto.js` `3833700c2101ae0cafad8fe2b0a2c7973855edbf287f0d95a739c3333f9e7ebd`, `sw.js` Fassung `v11` `0f9fca8be539a776ca6087b0adc7ebf9eb19564e21df9d58d254210e3035cff4`; eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-11): `index.html` `e4c4e27f362485de4d02ab90628469b0d272023f36953730b5349b3ccbd0191a`, `app.js` `eb204bebc10030f46afd5494b8a74a1274d388346052bdfae225d92b0e28816c`, `sw.js` Fassung `v12` `9ff7fd8b504ee002795d00136f1e9ca65cc2ceec5141dc0ebed94e759e46effa` | — |
 | UI-03 | Genaue Beschriftung der Hauptaktion je Art | `[VOR]` | „Ich helfe“ bei Gesuch, „Ich mache mit“ bei Initiative/Veranstaltung | WP-06 |
 | UI-04 | Zeitachse als Filter in A2 oder eigene Ansicht | `[ENT]` | Filter in A2 (E-MYS-52); eigene Ansicht erst bei Bedarf | — |
 | UI-05 | „Danke“ ohne Speicherung | `[VOR]` | lokale persönliche Rückmeldung ohne öffentlichen Zähler | WP-06 |
