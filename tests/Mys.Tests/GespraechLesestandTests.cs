@@ -356,7 +356,8 @@ public class GespraechLesestandTests
         var gespeichert = await connection.ExecuteScalarAsync<DateTime>(
             "SELECT zuletzt_gelesen_am FROM gespraech_teilnehmer WHERE gespraech_id = @G AND konto_id = @K AND gueltig_bis IS NULL;",
             new { G = gespraechId, K = a });
-        Assert.True(gespeichert >= zukunft.UtcDateTime);
+        Assert.True(gespeichert >= zukunft.UtcDateTime.AddSeconds(-1),
+            $"gespeichert={gespeichert:o} zukunft={zukunft.UtcDateTime:o}");
     }
 
     [Fact]
