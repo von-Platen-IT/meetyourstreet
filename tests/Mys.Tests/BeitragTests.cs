@@ -111,7 +111,8 @@ public class BeitragTests
 
         var erwartet = new[]
         {
-            "beitrag_id", "verfasser_konto_id", "ort_id", "art", "text", "elternbeitrag_id",
+            "beitrag_id", "verfasser_konto_id", "ort_id", "art", "ort_nennung",
+            "geo_lat", "geo_lon", "zeitpunkt_am", "text", "elternbeitrag_id",
             "zustand", "veroeffentlichungs_status", "veroeffentlicht_am",
             "bearbeitet_am", "widerrufen_am", "geloescht_am", "rwi_kennung", "rwi_adresse",
             "rwi_veroeffentlicht_am", "rwi_widerrufen_am", "widerruf_status",

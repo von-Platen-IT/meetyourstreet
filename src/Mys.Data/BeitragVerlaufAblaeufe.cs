@@ -20,7 +20,11 @@ public sealed record BeitragVerlaufKopf(
     [property: JsonPropertyName("eigener_beitrag")] bool EigenerBeitrag,
     [property: JsonPropertyName("initiative_id")] Guid? InitiativeId,
     [property: JsonPropertyName("initiative_titel")] string? InitiativeTitel,
-    [property: JsonPropertyName("initiative_mitglied")] bool InitiativeMitglied);
+    [property: JsonPropertyName("initiative_mitglied")] bool InitiativeMitglied,
+    [property: JsonPropertyName("ortNennung")] string? OrtNennung,
+    [property: JsonPropertyName("geoLat")] double? GeoLat,
+    [property: JsonPropertyName("geoLon")] double? GeoLon,
+    [property: JsonPropertyName("zeitpunktAm")] DateTimeOffset? ZeitpunktAm);
 
 /// <summary>
 /// Eine Antwort im Verlauf (README.md § 7.2 M08; uistructure.md § 5; E-MYS-55).
@@ -32,7 +36,11 @@ public sealed record BeitragVerlaufAntwort(
     [property: JsonPropertyName("text")] string? Text,
     [property: JsonPropertyName("anzeigename")] string? Anzeigename,
     [property: JsonPropertyName("veroeffentlicht_am")] DateTimeOffset? VeroeffentlichtAm,
-    [property: JsonPropertyName("bearbeitet_am")] DateTimeOffset? BearbeitetAm);
+    [property: JsonPropertyName("bearbeitet_am")] DateTimeOffset? BearbeitetAm,
+    [property: JsonPropertyName("ortNennung")] string? OrtNennung,
+    [property: JsonPropertyName("geoLat")] double? GeoLat,
+    [property: JsonPropertyName("geoLon")] double? GeoLon,
+    [property: JsonPropertyName("zeitpunktAm")] DateTimeOffset? ZeitpunktAm);
 
 /// <summary>
 /// Ergebnis des Verlaufslesens (E-MYS-55): Kopf und chronologisch aufsteigend sortierte
@@ -117,7 +125,11 @@ public sealed class BeitragVerlaufAblaeufe
             eigenerBeitrag,
             initiativeId,
             initiativeTitel,
-            initiativeMitglied);
+            initiativeMitglied,
+            kopf.OrtNennung,
+            kopf.GeoLat,
+            kopf.GeoLon,
+            kopf.ZeitpunktAm);
 
         var antworten = new List<BeitragVerlaufAntwort>(verlauf.Antworten.Count);
         foreach (var eintrag in verlauf.Antworten)
@@ -129,7 +141,11 @@ public sealed class BeitragVerlaufAblaeufe
                 eintrag.Text,
                 await AnzeigenameAsync(eintrag.VerfasserKontoId),
                 eintrag.VeroeffentlichtAm,
-                eintrag.BearbeitetAm));
+                eintrag.BearbeitetAm,
+                eintrag.OrtNennung,
+                eintrag.GeoLat,
+                eintrag.GeoLon,
+                eintrag.ZeitpunktAm));
         }
 
         return new BeitragVerlaufErgebnis(kopfZeile, antworten);

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using ItKuemmerer.MeetYourStreet.Core;
 using ItKuemmerer.MeetYourStreet.Data;
@@ -9,10 +10,17 @@ using Microsoft.AspNetCore.Routing;
 
 namespace ItKuemmerer.MeetYourStreet.Web;
 
+public sealed record BeitragOrtAnfrage(
+    [property: JsonPropertyName("name")] string? Name,
+    [property: JsonPropertyName("lat")] double? Lat,
+    [property: JsonPropertyName("lon")] double? Lon);
+
 public sealed record BeitragAnlegenAnfrage(
     [property: JsonPropertyName("text")] string? Text,
     [property: JsonPropertyName("art")] string? Art,
-    [property: JsonPropertyName("idempotenz_schluessel")] string? IdempotenzSchluessel);
+    [property: JsonPropertyName("idempotenz_schluessel")] string? IdempotenzSchluessel,
+    [property: JsonPropertyName("ort")] BeitragOrtAnfrage? Ort,
+    [property: JsonPropertyName("zeitpunktAm")] string? ZeitpunktAm);
 
 public sealed record BeitragAnlegenAntwort(
     [property: JsonPropertyName("beitrag_id")] Guid BeitragId,
@@ -30,7 +38,10 @@ public sealed record BeitragAntwortAntwort(
     [property: JsonPropertyName("veroeffentlicht_am")] DateTimeOffset? VeroeffentlichtAm);
 
 public sealed record BeitragBearbeitenAnfrage(
-    [property: JsonPropertyName("text")] string? Text);
+    [property: JsonPropertyName("text")] string? Text,
+    [property: JsonPropertyName("art")] System.Text.Json.JsonElement? Art,
+    [property: JsonPropertyName("ort")] System.Text.Json.JsonElement? Ort,
+    [property: JsonPropertyName("zeitpunktAm")] System.Text.Json.JsonElement? ZeitpunktAm);
 
 public sealed record BeitragBearbeitenAntwort(
     [property: JsonPropertyName("beitrag_id")] Guid BeitragId,
@@ -118,13 +129,32 @@ public static class BeitragEndpunkte
                     "Dem Konto ist kein Ort zugeordnet.");
             }
 
+            DateTimeOffset? zeitpunktAm = null;
+            if (!string.IsNullOrWhiteSpace(anfrage?.ZeitpunktAm))
+            {
+                if (!DateTimeOffset.TryParse(
+                        anfrage.ZeitpunktAm, CultureInfo.InvariantCulture,
+                        DateTimeStyles.RoundtripKind, out var gelesenZeitpunkt))
+                {
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "zeitpunktAm ist kein gueltiger Zeitpunkt.");
+                }
+
+                zeitpunktAm = gelesenZeitpunkt;
+            }
+
             var ergebnis = await ablaeufe.AnlegenAsync(
                 kontext.Konto.KontoId,
                 kontext.Konto.OrtId.Value,
                 anfrage?.Art,
                 anfrage?.Text,
                 anfrage?.IdempotenzSchluessel,
-                cancellationToken);
+                cancellationToken,
+                anfrage?.Ort?.Name,
+                anfrage?.Ort?.Lat,
+                anfrage?.Ort?.Lon,
+                zeitpunktAm);
 
             switch (ergebnis.Fehler)
             {
@@ -295,11 +325,132 @@ public static class BeitragEndpunkte
 
             // E-MYS-40: keine Pruefung von KontoRegeln.DarfSchreiben; der Verfasser darf seinen
             // Text berichtigen, auch wenn die Ortszugehoerigkeit entzogen wurde.
+            // E-MYS-139: art, ort und zeitpunktAm sind optional; Feld fehlt = unveraendert,
+            // ausdruecklich null/leer = leeren.
+            var artGesetzt = anfrage?.Art is not null;
+            string? art = null;
+            if (artGesetzt)
+            {
+                var element = anfrage!.Art!.Value;
+                if (element.ValueKind == JsonValueKind.Null)
+                {
+                    art = null;
+                }
+                else if (element.ValueKind == JsonValueKind.String)
+                {
+                    art = element.GetString();
+                }
+                else
+                {
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "art muss ein Text oder null sein.");
+                }
+            }
+
+            var ortGesetzt = anfrage?.Ort is not null;
+            string? ortNennung = null;
+            double? geoLat = null;
+            double? geoLon = null;
+            if (ortGesetzt)
+            {
+                var element = anfrage!.Ort!.Value;
+                if (element.ValueKind == JsonValueKind.Null)
+                {
+                    // Leeren.
+                }
+                else if (element.ValueKind == JsonValueKind.Object)
+                {
+                    if (element.TryGetProperty("name", out var nameEl)
+                        && nameEl.ValueKind != JsonValueKind.Null)
+                    {
+                        if (nameEl.ValueKind != JsonValueKind.String)
+                        {
+                            return ProblemHelfer.Fehler(
+                                http, 400, "eingabe", "Ungueltige Eingabe",
+                                "ort.name muss ein Text sein.");
+                        }
+
+                        ortNennung = nameEl.GetString();
+                    }
+
+                    if (element.TryGetProperty("lat", out var latEl)
+                        && latEl.ValueKind != JsonValueKind.Null)
+                    {
+                        if (latEl.ValueKind != JsonValueKind.Number || !latEl.TryGetDouble(out var lat))
+                        {
+                            return ProblemHelfer.Fehler(
+                                http, 400, "eingabe", "Ungueltige Eingabe",
+                                "ort.lat muss eine Zahl sein.");
+                        }
+
+                        geoLat = lat;
+                    }
+
+                    if (element.TryGetProperty("lon", out var lonEl)
+                        && lonEl.ValueKind != JsonValueKind.Null)
+                    {
+                        if (lonEl.ValueKind != JsonValueKind.Number || !lonEl.TryGetDouble(out var lon))
+                        {
+                            return ProblemHelfer.Fehler(
+                                http, 400, "eingabe", "Ungueltige Eingabe",
+                                "ort.lon muss eine Zahl sein.");
+                        }
+
+                        geoLon = lon;
+                    }
+                }
+                else
+                {
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "ort muss ein Objekt oder null sein.");
+                }
+            }
+
+            var zeitpunktGesetzt = anfrage?.ZeitpunktAm is not null;
+            DateTimeOffset? zeitpunktAm = null;
+            if (zeitpunktGesetzt)
+            {
+                var element = anfrage!.ZeitpunktAm!.Value;
+                if (element.ValueKind == JsonValueKind.Null)
+                {
+                    // Leeren.
+                }
+                else if (element.ValueKind == JsonValueKind.String)
+                {
+                    if (!DateTimeOffset.TryParse(
+                            element.GetString(), CultureInfo.InvariantCulture,
+                            DateTimeStyles.RoundtripKind, out var gelesenZeitpunkt))
+                    {
+                        return ProblemHelfer.Fehler(
+                            http, 400, "eingabe", "Ungueltige Eingabe",
+                            "zeitpunktAm ist kein gueltiger Zeitpunkt.");
+                    }
+
+                    zeitpunktAm = gelesenZeitpunkt;
+                }
+                else
+                {
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "zeitpunktAm muss ein Zeitpunkt oder null sein.");
+                }
+            }
+
             var ergebnis = await ablaeufe.BearbeitenAsync(
                 beitragId,
                 kontext.Konto.KontoId,
                 anfrage?.Text,
-                cancellationToken);
+                cancellationToken,
+                artGesetzt,
+                art,
+                ortGesetzt,
+                ortNennung,
+                geoLat,
+                geoLon,
+                zeitpunktGesetzt,
+                zeitpunktAm);
 
             switch (ergebnis.Fehler)
             {
@@ -543,7 +694,11 @@ public static class BeitragEndpunkte
                     eintrag.Text,
                     anzeigename,
                     eintrag.VeroeffentlichtAm,
-                    eintrag.ElternbeitragId));
+                    eintrag.ElternbeitragId,
+                    eintrag.OrtNennung,
+                    eintrag.GeoLat,
+                    eintrag.GeoLon,
+                    eintrag.ZeitpunktAm));
             }
 
             return Results.Json(

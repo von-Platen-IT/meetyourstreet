@@ -257,7 +257,11 @@ CREATE TABLE beitrag (
     beitrag_id                  uuid PRIMARY KEY DEFAULT uuidv7(),
     verfasser_konto_id          uuid REFERENCES konto (konto_id),
     ort_id                      uuid NOT NULL REFERENCES ort (ort_id),
-    art                         text NOT NULL,
+    art                         text NOT NULL DEFAULT 'nicht_bestimmt',
+    ort_nennung                 text,
+    geo_lat                     double precision,
+    geo_lon                     double precision,
+    zeitpunkt_am                timestamptz,
     text                        text,
     elternbeitrag_id            uuid REFERENCES beitrag (beitrag_id),
     zustand                     text NOT NULL CHECK (zustand IN ('entwurf', 'unveroeffentlicht', 'veroeffentlicht', 'widerrufen', 'geloescht')),
@@ -279,6 +283,14 @@ CREATE TABLE beitrag (
     CHECK (zustand IN ('widerrufen', 'geloescht') OR text IS NOT NULL),
     -- Textlaenge 10-2000 Zeichen (M06); bei Widerruf/Loeschung geleert.
     CHECK (text IS NULL OR char_length(text) BETWEEN 10 AND 2000),
+    -- Freiwillige Ortsangabe: leer oder 1-120 Zeichen (E-MYS-139).
+    CHECK (ort_nennung IS NULL OR char_length(ort_nennung) BETWEEN 1 AND 120),
+    -- Freiwilliger Standort: nur beide zusammen, Wertebereiche (E-MYS-139).
+    CHECK ((geo_lat IS NULL) = (geo_lon IS NULL)),
+    CHECK (geo_lat IS NULL OR geo_lat BETWEEN -90 AND 90),
+    CHECK (geo_lon IS NULL OR geo_lon BETWEEN -180 AND 180),
+    -- Zeit des Aushangs: optional, Bereich 2000-01-01 bis 2100-01-01 (E-MYS-139).
+    CHECK (zeitpunkt_am IS NULL OR (zeitpunkt_am >= '2000-01-01T00:00:00Z' AND zeitpunkt_am <= '2100-01-01T00:00:00Z')),
     -- Anlegeschluessel ist Pflicht, solange der Beitrag aktiv ist; bei Widerruf/Loeschung entfernt.
     CHECK (zustand IN ('widerrufen', 'geloescht') OR idempotenz_schluessel IS NOT NULL),
     -- Zeitpunkte passend zum Zustand.

@@ -108,6 +108,10 @@ public sealed class BeitragRepository
 
                 if (vorhanden.OrtId != beitrag.OrtId
                     || vorhanden.Art != beitrag.Art
+                    || vorhanden.OrtNennung != beitrag.OrtNennung
+                    || vorhanden.GeoLat != beitrag.GeoLat
+                    || vorhanden.GeoLon != beitrag.GeoLon
+                    || vorhanden.ZeitpunktAm != beitrag.ZeitpunktAm
                     || vorhanden.Text != beitrag.Text
                     || vorhanden.ElternbeitragId != beitrag.ElternbeitragId)
                 {
@@ -135,12 +139,14 @@ public sealed class BeitragRepository
 
         return await connection.ExecuteScalarAsync<Guid>(
             """
-            INSERT INTO beitrag (verfasser_konto_id, ort_id, art, text, elternbeitrag_id,
+            INSERT INTO beitrag (verfasser_konto_id, ort_id, art, ort_nennung, geo_lat, geo_lon,
+                                 zeitpunkt_am, text, elternbeitrag_id,
                                  zustand, veroeffentlichungs_status, veroeffentlicht_am, bearbeitet_am,
                                  widerrufen_am, geloescht_am, rwi_kennung, rwi_adresse,
                                  rwi_veroeffentlicht_am, rwi_widerrufen_am, widerruf_status,
                                  idempotenz_schluessel, erstellt_am, zuletzt_geaendert_am)
-            VALUES (@VerfasserKontoId, @OrtId, @Art, @Text, @ElternbeitragId,
+            VALUES (@VerfasserKontoId, @OrtId, @Art, @OrtNennung, @GeoLat, @GeoLon,
+                    @ZeitpunktAm, @Text, @ElternbeitragId,
                     @Zustand, @VeroeffentlichungsStatus, @VeroeffentlichtAm, @BearbeitetAm,
                     @WiderrufenAm, @GeloeschtAm, @RwiKennung, @RwiAdresse,
                     @RwiVeroeffentlichtAm, @RwiWiderrufenAm, @WiderrufStatus,
@@ -742,14 +748,19 @@ public sealed class BeitragRepository
     }
 
     /// <summary>
-    /// Aendert den Text eines eigenen, nicht widerrufenen/geloeschten Beitrags (E-MYS-40).
-    /// Setzt bearbeitet_am und zuletzt_geaendert_am.
+    /// Aendert Text, Art, Ortsangabe und Zeit eines eigenen, nicht widerrufenen/geloeschten
+    /// Beitrags (E-MYS-40, E-MYS-139). Setzt bearbeitet_am und zuletzt_geaendert_am.
     /// Rueckgabe true, wenn eine Zeile geaendert wurde.
     /// </summary>
     public async Task<bool> BearbeitenAsync(
         Guid beitragId,
         Guid verfasserKontoId,
         string text,
+        string art,
+        string? ortNennung,
+        double? geoLat,
+        double? geoLon,
+        DateTimeOffset? zeitpunktAm,
         DateTimeOffset jetzt)
     {
         using var connection = _db.Oeffne();
@@ -757,6 +768,11 @@ public sealed class BeitragRepository
             """
             UPDATE beitrag
             SET text = @Text,
+                art = @Art,
+                ort_nennung = @OrtNennung,
+                geo_lat = @GeoLat,
+                geo_lon = @GeoLon,
+                zeitpunkt_am = @ZeitpunktAm,
                 bearbeitet_am = @Jetzt,
                 zuletzt_geaendert_am = @Jetzt
             WHERE beitrag_id = @BeitragId
@@ -767,6 +783,11 @@ public sealed class BeitragRepository
             BeitragId = beitragId,
             VerfasserKontoId = verfasserKontoId,
             Text = text,
+            Art = art,
+            OrtNennung = ortNennung,
+            GeoLat = geoLat,
+            GeoLon = geoLon,
+            ZeitpunktAm = zeitpunktAm,
             Jetzt = jetzt
         });
         return geaendert > 0;

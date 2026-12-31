@@ -26,6 +26,44 @@ public static class BeitragRegeln
     public const int TextMindestlaenge = 10;
     public const int TextHoechstlaenge = 2000;
 
+    /// <summary>Standard-Art, wenn keine Art gewaehlt wurde (E-MYS-139).</summary>
+    public const string ArtNichtBestimmt = "nicht_bestimmt";
+
+    /// <summary>Ortsnennung: 1-120 Zeichen nach Trim (E-MYS-139).</summary>
+    public const int OrtsnennungHoechstlaenge = 120;
+
+    /// <summary>Zulaessiger Bereich fuer zeitpunkt_am (E-MYS-139).</summary>
+    public static readonly DateTimeOffset ZeitpunktMin = new(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
+    public static readonly DateTimeOffset ZeitpunktMax = new(2100, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    /// <summary>Art: leer/fehlend wird zu <see cref="ArtNichtBestimmt"/>; sonst unveraendert (E-MYS-139).</summary>
+    public static string ArtNormalisieren(string? art) =>
+        string.IsNullOrWhiteSpace(art) ? ArtNichtBestimmt : art;
+
+    /// <summary>Ortsnennung: leer erlaubt; sonst 1-120 Zeichen nach Trim (E-MYS-139).</summary>
+    public static bool IstOrtsnennungGueltig(string? ortNennung) =>
+        ortNennung is null || (ortNennung.Length >= 1 && ortNennung.Length <= OrtsnennungHoechstlaenge);
+
+    /// <summary>Standort: nur beide zusammen, Wertebereiche (E-MYS-139).</summary>
+    public static bool IstStandortGueltig(double? lat, double? lon)
+    {
+        if (lat is null && lon is null)
+        {
+            return true;
+        }
+
+        if (lat is null || lon is null)
+        {
+            return false;
+        }
+
+        return lat.Value >= -90 && lat.Value <= 90 && lon.Value >= -180 && lon.Value <= 180;
+    }
+
+    /// <summary>Zeit des Aushangs: optional, Bereich 2000-01-01 bis 2100-01-01 (E-MYS-139).</summary>
+    public static bool IstZeitpunktGueltig(DateTimeOffset? zeitpunkt) =>
+        zeitpunkt is null || (zeitpunkt.Value >= ZeitpunktMin && zeitpunkt.Value <= ZeitpunktMax);
+
     public static bool IstZustand(string? zustand) =>
         zustand is ZustandEntwurf or ZustandUnveroeffentlicht or ZustandVeroeffentlicht
             or ZustandWiderrufen or ZustandGeloescht;

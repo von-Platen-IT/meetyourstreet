@@ -8,6 +8,10 @@ public sealed class BeitragEintrag
     public Guid? VerfasserKontoId { get; set; }
     public Guid OrtId { get; set; }
     public string Art { get; set; } = string.Empty;
+    public string? OrtNennung { get; set; }
+    public double? GeoLat { get; set; }
+    public double? GeoLon { get; set; }
+    public DateTimeOffset? ZeitpunktAm { get; set; }
     public string? Text { get; set; }
     public Guid? ElternbeitragId { get; set; }
     public string Zustand { get; set; } = BeitragRegeln.ZustandUnveroeffentlicht;

@@ -280,10 +280,6 @@ public class BeitragEndpunktTests
         var zuLang = await AushangAnlegenAsync(app, cookie, new string('x', 2001), "Nachricht", "s-2");
         Assert.Equal(HttpStatusCode.BadRequest, zuLang.StatusCode);
 
-        // Art leer.
-        var ohneArt = await AushangAnlegenAsync(app, cookie, GueltigerText, "", "s-3");
-        Assert.Equal(HttpStatusCode.BadRequest, ohneArt.StatusCode);
-
         // Schluessel fehlt.
         var ohneSchluessel = await AushangAnlegenAsync(app, cookie, GueltigerText, "Nachricht", null);
         Assert.Equal(HttpStatusCode.BadRequest, ohneSchluessel.StatusCode);

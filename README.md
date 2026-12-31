@@ -764,7 +764,7 @@ Regeln sind Vorschlag:
 | A1 | **Ankommen** (Anmelden, Konto anlegen, bestätigen) | Zugang in wenigen Feldern | 1 |
 | A2 | **Meine Nachbarschaft** (Startseite) | Pinnwand des Heim-Ortes, Filter nach Art, Orte in der Nähe | 1 |
 | A3 | **Beitrag** | ein Aushang mit seinen Antworten, feste Adresse zum Teilen | 1 |
-| A4 | **Aushang schreiben** | Text, Art, Ort — drei Angaben, mehr nicht | 1 |
+| A4 | **Aushang schreiben** | Text, optional Art, optional Ort, optional Zeit — mehr nicht (`[ENT]` E-MYS-139) | 1 |
 | A5 | **Fremder Ort** | hineinschauen, deutlich sichtbar als Gast | 1 |
 | A6 | **Mein Konto** | Anzeigename, Ort, Erscheinungsbild, Abmelden, Löschung | 1 |
 | A7 | **Thema** | **entfällt** (Betreiberentscheidung 31.12.2026, E-MYS-139); in Stufe 2 ggf. mit eigener Adresse und „verfolgen" | — |
@@ -824,8 +824,8 @@ Die Nummern bleiben bei einem Stufenwechsel erhalten. Maßgeblich ist die Übers
 | M03 | M | **Ort bestätigen** | Vor der Bestätigung: Lesen ja, Schreiben nein — der Zustand ist im Kopf sichtbar. Die Bestätigung ist an die `ort_id` gebunden; ein Wohnortwechsel macht sie ungültig. Weg nach E6 |
 | M04 | M | **Anmelden, Abmelden, angemeldet bleiben** | Nach dem Neuladen ist die Anmeldung noch da; nach Abmelden sofort weg |
 | M05 | M | **Meine Nachbarschaft** | Pinnwand des Heim-Ortes, **neueste zuerst**; je Zeile Art, Zeit, Anzeigename, Textanfang; „Ältere laden" funktioniert ohne Doppeleinträge |
-| M06 | M | **Aushang schreiben** | Text (10–2.000 Zeichen), **Art Pflicht**, Ort = Anker des gewählten Ortes, Zeit = jetzt. Der Beitrag wird zuerst dauerhaft in mys gesichert, dann indexiert, anschließend veröffentlicht; Wiederholungen erzeugen keine Duplikate (E29). Nach dem Absenden steht der Beitrag **oben** |
-| M07 | M | **Beitrag lesen** | je Beitrag eine **eigene Adresse** (Permalink), mit Art, Ort, Zeit, Anzeigename, Text |
+| M06 | M | **Aushang schreiben** | Text (10–2.000 Zeichen); Art optional (Standard `nicht_bestimmt`), optional Ortsangabe und Zeit (`[ENT]` E-MYS-139); Ort = Anker des gewählten Ortes. Der Beitrag wird zuerst dauerhaft in mys gesichert, dann indexiert, anschließend veröffentlicht; Wiederholungen erzeugen keine Duplikate (E29). Nach dem Absenden steht der Beitrag **oben** |
+| M07 | M | **Beitrag lesen** | je Beitrag eine **eigene Adresse** (Permalink), mit Art, Ort, Zeit (soweit angegeben), Anzeigename, Text |
 | M08 | M | **Antworten** | Antwort hängt am Beitrag, erscheint in dessen Verlauf, chronologisch; eine Antwort auf eine Antwort ist möglich |
 | M09 | M | **Eigenen Beitrag löschen** | Nach Bestätigung ist der Beitrag **sofort** aus der Pinnwand verschwunden **und** Text sowie Verfasserzuordnung in mys gelöscht (ZM5); die RWI-Karte trägt keine personenbezogene Kennung (E30) |
 | M10 | M | **In fremden Orten umsehen** | Ortssuche nach PLZ **oder** Ortsname; Treffer nennen Name, PLZ, Landkreis und Region, damit gleichnamige Orte unterscheidbar sind (E-MYS-125); die Pinnwand des fremden Ortes ist lesbar; es ist **deutlich sichtbar**, dass es nicht der eigene Ort ist; der Rückweg gelingt in **einem** Griff |

@@ -1,40 +1,41 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-10-01
+Kennung: MYS-10-02
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-10a · Thema (M14) aus Stufe 1 entfernen — Vertrag, Schema, Code, Oberfläche, Tests
+## WP-10b · Datenmodell und Schnittstelle: Art-Standard „nicht bestimmt", optionaler Ort, optionale Zeit
 
-Rolle: **Bereinigung, querschnittlich, aber rein entfernend.** Grundlage ist die Betreiberentscheidung
-von Bernd (31.12.2026, Chat): „In Thema sehe ich keinen Sinn. Lösche das erst einmal bitte." Die
-Entscheidung steht vollständig in `docs/entscheidungen.md` **E-MYS-139** (führt Hermes, nicht ändern).
+Rolle: **Vertrag + Daten + Schnittstelle, ohne Oberfläche.** Grundlage: Betreiberentscheidung 31.12.2026
+(`docs/entscheidungen.md` **E-MYS-139**, führt Hermes). Voraussetzung: `MYS-10-01` ist bestanden (Thema
+ist entfernt). Die Oberfläche (A4/A3/A2) folgt in `MYS-10-03` — **hier keine `wwwroot`-Datei ändern,
+`FASSUNG` bleibt `'v5'`.**
 
-**Kurz:** Das freie „Thema" am Aushang (M14, Ansicht A7, Tabelle `thema`, `beitrag.thema_id`, Endpunkt
-`/api/mys/v1/themen/{id}`, Seite `thema.html`/`thema.js`) wird ersatzlos aus Stufe 1 entfernt. Es kommt
-nichts Neues dazu — „Art", „Ort", „Zeit" kommen in `MYS-10-02`/`MYS-10-03`.
+### Ziel
 
-### Ziel (in dieser Reihenfolge: Vertrag zuerst, dann Schema, Code, Oberfläche, Tests)
-
-1. **README.md (Umfang/Pflichtenheft):** M14 in der Zuordnungstabelle als **„entfällt (Betreiberentscheidung 31.12.2026, E-MYS-139)"** kennzeichnen (nicht spurlos streichen — die Entscheidung bleibt nachlesbar); § 1.4 „Drei Achsen: Ort, Zeit, Thema" auf **zwei Achsen Ort und Zeit** umschreiben (Thema/„Bündel" als spätere Möglichkeit nennen, nicht als Stufe-1-Umfang); alle übrigen Stellen, die ein Thema/eine Themenseite in Stufe 1 versprechen (z. B. E19, WP-06, Oberflächen-Übersicht), als entfallen kennzeichnen.
-2. **datastructure.md:** Tabelle `thema` (§ 27) entfernen; in `beitrag` die Spalte `thema_id` und die Regel dazu entfernen; Bezüge auf `thema` in Schlüsseln/Indizes/Löschfolge (Thema ohne Beiträge), in den Beispielen und im offenen Punkt BEITRAG-06 bereinigen („erledigt durch E-MYS-139" genügt).
-3. **uistructure.md:** Ansicht **A7 Thema** (§ 16) und ihren Eintrag in der Übersicht entfernen; in A4 das Feld „Thema" und die Stelle in der Tastatur-Reihenfolge; in A3 den Themenverweis; in den Kartenbeschreibungen (A2) den Themen-Verweis; in UI-Listen/Abnahmepunkten A7/M14 nennen, wo sie Stufe-1-Zusage sind.
-4. **docs/01-mys-schnittstelle.md:** Endpunkt `GET /api/mys/v1/themen/{thema_id}` und die Antwortfelder `thema_id`/`thema_name` (Einzelbeitrag, Liste, Suche) entfernen; M14 aus der Zuordnungstabelle.
-5. **db/mys-schema.sql:** `thema`-Tabelle, `beitrag.thema_id` (samt Fremdverweis) und ein themenbezogener Index entfernen. **Testinstanz `mys_demo`:** die Änderung per `ALTER TABLE beitrag DROP COLUMN thema_id; DROP TABLE thema;` (o. ä.) nachziehen und im Bericht belegen; Ortskatalog bleibt unberührt.
-6. **Code:** `src/Mys.Data/ThemaRepository.cs`, `ThemaAblaeufe.cs`, `src/Mys.Core/ThemaRegeln.cs`, `src/Mys.Web/ThemaEndpunkte.cs` löschen; Registrierungen in `DependencyInjection.cs` (Data/Web) entfernen; in `BeitragRepository`, `BeitragAblaeufe`, `BeitragVerlaufAblaeufe`, `BeitragEintrag`, `BeitragEndpunkte` alle `thema`-Spalten/-Felder/-Parameter (INSERT, SELECT, Mapping, Antwortfelder) entfernen. Werden `thema`-Werte in der Anfrage noch angenommen, ist das ein `400` oder wird ignoriert — **nicht** still weiterverarbeitet; im Bericht nennen, was gilt, und in `docs/01` vermerken.
-7. **Oberfläche (`wwwroot`):** `thema.html` und `thema.js` löschen; `sw.js` Positivliste (die beiden Dateien) bereinigen **und `FASSUNG` auf `'v5'` erhöhen** (Regel E-MYS-127); alle Verweise auf Themen aus `app.js`, `beitrag.js`, `schreiben.js`, `konto.js`, `moderation.js`, `gespraeche.js`, `termine.js`, `initiative.js`, `terminwahl.js`, `anmelden.js` sowie aus den HTML-Seiten entfernen (Karten-Link, Formularfeld, Filter).
-8. **Tests:** `tests/Mys.Tests/ThemaEndpunktTests.cs` und alle themenbezogenen Prüffälle in anderen Dateien entfernen; Prüffälle, die beim Anlegen noch `thema` mitsenden oder `thema_id`/`thema_name` erwarten, anpassen. Es dürfen **keine** Tests „übrig bleiben, die etwas nicht mehr Vorhandenes prüfen"; die Gesamtzahl sinkt entsprechend und steht im Bericht.
-9. **Sonstige Doku:** in `docs/06-betrieb-fuer-fremde.md`, `docs/08-abnahmeprotokoll.md`, `docs/wp-09-pruefprotokoll.md` u. a. Stellen, die A7/M14/Thema als Bestandteil beschreiben, entfernen oder mit einem Halbsatz als entfallen kennzeichnen (keine Geschichtsklitterung: die Protokolle dürfen als datierte Stände stehen bleiben, wenn ein Hinweis genügt).
+1. **Vertrag zuerst:** `datastructure.md` (Tabelle `beitrag`), `docs/01-mys-schnittstelle.md` (Vorgänge „Aushang anlegen" und „Aushang bearbeiten") und die betroffenen Stellen in `README.md` (M03/M04/M06 — „drei Angaben, Art Pflicht" u. ä.) anpassen; überall `[ENT]` mit Verweis auf E-MYS-139:
+   - **`art`**: Wert **`nicht_bestimmt`** ist der Standard („keine Art gewählt"); `beitrag.art` bleibt `NOT NULL`, `DEFAULT 'nicht_bestimmt'`. Die acht bisherigen Arten bleiben gültig; die Liste steht weich in der Doku (der Dienst prüft keine feste Liste, das bleibt so).
+   - **`ort_nennung`** (Text, 1–120 Zeichen, leer erlaubt): freiwillige Ortsangabe für die Anzeige; unabhängig von `ort_id` (Anker = Heimatort des Verfassers, E-MYS-36 bleibt).
+   - **`geo_lat` / `geo_lon`** (Dezimalgrad, leer erlaubt; **nur beide zusammen**; `geo_lat` −90..90, `geo_lon` −180..180): freiwilliger Standort aus Browser-Ortung oder Eingabe.
+   - **`zeitpunkt_am`** (Zeitpunkt, leer erlaubt, in UTC gespeichert): die „Zeit" des Aushangs; getrennt von `veroeffentlicht_am` und Terminzeiten; zulässiger Bereich 2000-01-01 bis 2100-01-01 (danach `400`).
+2. **Schema:** `db/mys-schema.sql` ergänzen (`art ... DEFAULT 'nicht_bestimmt'`; `ort_nennung text`; `geo_lat double precision`, `geo_lon double precision`; `zeitpunkt_am timestamptz`; passende `CHECK`-Regeln: `ort_nennung` leer oder 1–120 Zeichen; `geo_lat`/`geo_lon` beide oder keins, Wertebereiche; `zeitpunkt_am` optional). Änderung in der Testinstanz `mys_demo` per `ALTER TABLE beitrag ...` nachziehen und belegen.
+3. **Schnittstelle `POST /api/mys/v1/beitraege`:**
+   - `art` optional: fehlt, leer oder nur Leerraum → **`nicht_bestimmt`** (bisher kam `400`); jeder andere nicht-leere Wert wird wie bisher übernommen.
+   - `ort` optional als Objekt: `{ "name": "…", "lat": 51.1, "lon": 6.15 }`; `name` 1–120 Zeichen nach Trim, `lat`/`lon` nur beide zusammen, Wertebereiche; nur `lon` ohne `lat` (oder umgekehrt) → `400` mit ProblemDetails `eingabe` und verständlichem `detail`; leeres/fehlendes `ort` = keine Angabe. Groß-/Kleinschreibung der JSON-Namen wie in der Datei üblich (Doku muss die tatsächlich benutzten Namen nennen — z. B. `ortNennung`, `geoLat`, `geoLon`; bestehende Namensweise des Projekts verwenden).
+   - `zeitpunktAm` (Name wie in `docs/01` festgelegt, z. B. `zeitpunktAm`) optional, ISO 8601 mit oder ohne Offset → **auf UTC normalisiert** über `Zeitpunkt.NachUtc` (E-MYS-136), gespeichert und zurückgegeben mit `Z`; außerhalb des Bereichs oder unlesbar → `400` `eingabe`.
+   - **Antwortfelder** in Einzelbeitrag (`GET /beitrag`), Liste/Pinnwand (`GET /beitraege`) und Suche (`GET /suche`), soweit dort Beitragszeilen zurückkommen: `art` (bei fehlender Angabe `nicht_bestimmt`), `ortNennung` (oder `null`), `geoLat`/`geoLon` (oder `null`), `zeitpunktAm` (oder `null`). Namen in `docs/01` und `uistructure.md` (Datenbindungen) festhalten.
+4. **`PATCH /api/mys/v1/beitraege/{id}` (Bearbeiten):** zusätzlich zu `text` dürfen `art`, `ort` und `zeitpunktAm` geändert werden. Regel: **Feld fehlt = unverändert**, ausdrücklich `null`/leer = leeren (für `art` heißt leer → `nicht_bestimmt`), gesetzt = neuer Wert; dieselben Prüfungen wie beim Anlegen; `art` bleibt danach nie `null`. `bearbeitet_am` wie bisher setzen.
+5. **RWI unberührt:** die Indexkarte trägt diese Angaben nicht (`BeitragAblaeufe`, `RwiKarte` unverändert); nur wenn der Code dort zwangsläufig angepasst werden muss, im Bericht begründen.
+6. **Tests (`tests/Mys.Tests/`):** mindestens — Anlegen ohne `art` → `201` und `art = nicht_bestimmt`; Anlegen mit `art = "Biete"` → unverändert; `ort` nur mit Name; nur mit Koordinaten; mit Name und Koordinaten; `lat` ohne `lon` → `400`; `lat = 91` → `400`; Name 121 Zeichen → `400`; `zeitpunktAm` mit `+01:00` → in Antwort `Z` mit demselben Zeitpunkt (UTC); `zeitpunktAm` Jahr 1999 → `400`; Einzelbeitrag und Liste tragen die Felder; `PATCH` setzt `art`, setzt `ort`, leert `ort` mit `null`, setzt `zeitpunktAm`, lässt bei fehlendem Feld alles unverändert; bestehende Prüffälle, die ein `400` bei fehlender Art festschreiben, anpassen (im Bericht nennen). `dotnet test --solution Mys.slnx` **alle grün** (Zahl im Bericht).
+7. **Doku:** `docs/01-mys-schnittstelle.md` (Feldnamen, Regeln, Beispiele mit `art` weggelassen, mit `ort`, mit `zeitpunktAm`), `README.md` (betroffene M-Zeilen), `docs/06-betrieb-fuer-fremde.md` nur wenn dort Anfrage-/Antwortfelder stehen. **Nicht** ändern: `docs/entscheidungen.md`, `uistructure.md`-Fließtexte zu A4 (macht `MYS-10-03`; nur die Datenbindungen/neuen Feldnamen dürfen, wenn nötig, hier schon genannt werden).
 
 ### Erlaubt / Ausgeschlossen
 
-- Erlaubt: alle oben genannten Dateien, `BERICHT.md`, `db/mys-schema.sql`, Testinstanz-Änderung (nur Schema/Daten der Testinstanz `mys_demo`), `testpersonen_anlegen.py` ist unberührt.
-- **Ausgeschlossen:** neue Felder oder Funktionen (Art-Standard/Ort/Zeit = `MYS-10-02`/`MYS-10-03`), Änderungen an `docs/entscheidungen.md` (führt Hermes), RWI, Bürgerlobby, `~/mys-demo/demo.env`, Zugangsdaten.
-- Bestehende Daten in `mys_demo` (Testkonten, Beiträge): Schema-Teil entfernen ist erlaubt; Beiträge/Testkonten nicht löschen.
+- Erlaubt: `datastructure.md`, `docs/01-mys-schnittstelle.md`, `README.md`, `db/mys-schema.sql`, `src/Mys.Core/*` (Regeln), `src/Mys.Data/BeitragRepository.cs`, `BeitragAblaeufe.cs`, `BeitragEintrag.cs`, ggf. `BeitragVerlaufAblaeufe.cs`, `src/Mys.Web/BeitragEndpunkte.cs`, `SucheEndpunkte.cs` (nur falls Antwortfelder), `tests/Mys.Tests/**`, Testinstanz-Schema, `BERICHT.md`.
+- **Ausgeschlossen:** `wwwroot/**` (keine Oberflächendatei, `sw.js`/`FASSUNG` bleibt `'v5'`), `docs/entscheidungen.md`, RWI, Bürgerlobby, `demo.env`, Zugangsdaten; keine Änderung an `art`-Filter-Semantik außer dem neuen Wert (der Filter folgt in `MYS-10-03`).
 
 ### Abnahme (Nachweise im Bericht)
 
-- `dotnet build -c Release Mys.slnx` ohne Fehler/Warnungen; `dotnet test --solution Mys.slnx` **alle grün** (neue Zahl nennen).
-- Nachweis „nichts mehr da": `grep -rn -i "thema" src db tests | grep -vi "bericht\|entscheidung"` ist leer (was übrig bleibt, begründen). `curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:5088/thema.html` → `404`; `GET /api/mys/v1/themen/<id>` → `404`.
-- Testinstanz mit dem neuen Stand gebaut und neu gestartet; `curl -s http://127.0.0.1:5088/api/mys/v1/meta` → `{"mys":true,"rwi":true}`; `sw.js` `FASSUNG = 'v5'`; Startseite und `/beitrag.html` laden ohne Konsolenfehler (Stichprobe).
-- Kurzbericht mit Testzahl, Fassung, geänderten Dateien. Keine Folgeaufträge schreiben — Hermes stellt `MYS-10-02` aus der Warteschlange.
+- Build 0 Fehler/0 Warnungen; `dotnet test --solution Mys.slnx` alle grün (Zahl); geänderte Dateien.
+- Gegenprobe am laufenden Dienst (Testinstanz neu gebaut): `POST /api/mys/v1/beitraege` nur mit `text` (Testkonto aus `~/mys-demo/testpersonen_anlegen.py`, notfalls eigenes Konto) → `201` mit `art: "nicht_bestimmt"`; einmal mit `ort` und `zeitpunktAm` (mit Offset) → Antwort zeigt UTC; einmal `lat` ohne `lon` → `400`. `sw.js` weiterhin `'v5'`.
+- Kurzbericht. Keine Folgeaufträge schreiben — Hermes stellt `MYS-10-03` aus der Warteschlange.

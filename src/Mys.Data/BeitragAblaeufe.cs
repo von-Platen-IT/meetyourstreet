@@ -77,14 +77,31 @@ public sealed class BeitragAblaeufe
         string? art,
         string? text,
         string? idempotenzSchluessel,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? ortNennung = null,
+        double? geoLat = null,
+        double? geoLon = null,
+        DateTimeOffset? zeitpunktAm = null)
     {
         if (verfasserKontoId == Guid.Empty || ortId == Guid.Empty)
         {
             return new BeitragAnlegenErgebnis(null, false, false, BeitragAnlegenFehler.Eingabe);
         }
 
-        if (string.IsNullOrWhiteSpace(art))
+        var artWert = BeitragRegeln.ArtNormalisieren(art);
+        var ortNennungWert = string.IsNullOrWhiteSpace(ortNennung) ? null : ortNennung.Trim();
+        if (!BeitragRegeln.IstOrtsnennungGueltig(ortNennungWert))
+        {
+            return new BeitragAnlegenErgebnis(null, false, false, BeitragAnlegenFehler.Eingabe);
+        }
+
+        if (!BeitragRegeln.IstStandortGueltig(geoLat, geoLon))
+        {
+            return new BeitragAnlegenErgebnis(null, false, false, BeitragAnlegenFehler.Eingabe);
+        }
+
+        var zeitpunktWert = Zeitpunkt.NachUtc(zeitpunktAm);
+        if (!BeitragRegeln.IstZeitpunktGueltig(zeitpunktWert))
         {
             return new BeitragAnlegenErgebnis(null, false, false, BeitragAnlegenFehler.Eingabe);
         }
@@ -104,7 +121,11 @@ public sealed class BeitragAblaeufe
         {
             VerfasserKontoId = verfasserKontoId,
             OrtId = ortId,
-            Art = art,
+            Art = artWert,
+            OrtNennung = ortNennungWert,
+            GeoLat = geoLat,
+            GeoLon = geoLon,
+            ZeitpunktAm = zeitpunktWert,
             Text = text,
             Zustand = BeitragRegeln.ZustandUnveroeffentlicht,
             VeroeffentlichungsStatus = BeitragRegeln.VeroeffentlichungsStatusNichtIndexiert,
@@ -409,16 +430,26 @@ public sealed class BeitragAblaeufe
     }
 
     /// <summary>
-    /// Aendert nur den Text eines eigenen Beitrags (E-MYS-40). Widerrufene/geloeschte Beitraege
-    /// gelten als nicht gefunden (Text und Verfasserzuordnung sind dort entfernt, ZM5).
-    /// Gleicher Text ist idempotent: kein Schreiben, bearbeitet_am bleibt der gespeicherte Wert.
-    /// Kein RWI-Aufruf (die Indexkarte traegt keinen Text).
+    /// Aendert Text, Art, Ortsangabe und Zeit eines eigenen Beitrags (E-MYS-40, E-MYS-139).
+    /// Widerrufene/geloeschte Beitraege gelten als nicht gefunden (Text und Verfasserzuordnung
+    /// sind dort entfernt, ZM5). Feld fehlt = unveraendert, ausdruecklich leer = leeren
+    /// (fuer art heisst leer -> nicht_bestimmt). Gleicher Inhalt ist idempotent: kein Schreiben,
+    /// bearbeitet_am bleibt der gespeicherte Wert. Kein RWI-Aufruf (die Indexkarte traegt diese
+    /// Angaben nicht).
     /// </summary>
     public async Task<BeitragBearbeitenErgebnis> BearbeitenAsync(
         Guid beitragId,
         Guid verfasserKontoId,
         string? text,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool artGesetzt = false,
+        string? art = null,
+        bool ortGesetzt = false,
+        string? ortNennung = null,
+        double? geoLat = null,
+        double? geoLon = null,
+        bool zeitpunktGesetzt = false,
+        DateTimeOffset? zeitpunktAm = null)
     {
         if (beitragId == Guid.Empty || verfasserKontoId == Guid.Empty)
         {
@@ -446,14 +477,36 @@ public sealed class BeitragAblaeufe
             return new BeitragBearbeitenErgebnis(false, null, null, BeitragAnlegenFehler.NichtErlaubt);
         }
 
-        if (beitrag.Text == text)
+        var artWert = artGesetzt ? BeitragRegeln.ArtNormalisieren(art) : beitrag.Art;
+        var ortNennungWert = ortGesetzt
+            ? (string.IsNullOrWhiteSpace(ortNennung) ? null : ortNennung.Trim())
+            : beitrag.OrtNennung;
+        var geoLatWert = ortGesetzt ? geoLat : beitrag.GeoLat;
+        var geoLonWert = ortGesetzt ? geoLon : beitrag.GeoLon;
+        var zeitpunktWert = zeitpunktGesetzt ? Zeitpunkt.NachUtc(zeitpunktAm) : beitrag.ZeitpunktAm;
+
+        if (!BeitragRegeln.IstOrtsnennungGueltig(ortNennungWert)
+            || !BeitragRegeln.IstStandortGueltig(geoLatWert, geoLonWert)
+            || !BeitragRegeln.IstZeitpunktGueltig(zeitpunktWert))
+        {
+            return new BeitragBearbeitenErgebnis(false, null, null, BeitragAnlegenFehler.Eingabe);
+        }
+
+        if (beitrag.Text == text
+            && beitrag.Art == artWert
+            && beitrag.OrtNennung == ortNennungWert
+            && beitrag.GeoLat == geoLatWert
+            && beitrag.GeoLon == geoLonWert
+            && beitrag.ZeitpunktAm == zeitpunktWert)
         {
             return new BeitragBearbeitenErgebnis(
                 false, beitrag.Zustand, beitrag.BearbeitetAm, BeitragAnlegenFehler.Keiner);
         }
 
         var jetzt = DateTimeOffset.UtcNow;
-        var geaendert = await _beitraege.BearbeitenAsync(beitragId, verfasserKontoId, text!, jetzt);
+        var geaendert = await _beitraege.BearbeitenAsync(
+            beitragId, verfasserKontoId, text!, artWert, ortNennungWert,
+            geoLatWert, geoLonWert, zeitpunktWert, jetzt);
         if (!geaendert)
         {
             return new BeitragBearbeitenErgebnis(false, null, null, BeitragAnlegenFehler.NichtGefunden);

@@ -495,7 +495,11 @@ Dieser Teil definiert öffentliche Beiträge, Antworten, Themen, Hilfegesuche un
 | `beitrag_id` | UUIDv7 | Primärschlüssel, nicht leer | stabile interne Beitragskennung | einmalig erzeugt; unveränderlich; keine Ableitung aus Adresse, Name oder RWI-Kennung |
 | `verfasser_konto_id` | UUIDv7 | leer erlaubt; nicht leer, solange `zustand` nicht `widerrufen` und nicht `geloescht` ist | Verfasser | Fremdverweis auf `konto`; nur in mys; im RWI keine personenbezogene Kennung (E30); bei `widerrufen` und `geloescht` leer (M09); bei Kontolöschung entfernt |
 | `ort_id` | UUIDv7 | nicht leer | Ort des Beitrags | Fremdverweis auf `ort`; Anker des Ortes |
-| `art` | Text | nicht leer | Art des Beitrags | z. B. Nachricht, Frage, Gesuch, Biete, Verschenke, Termin, Warnung, Verloren/Gefunden; genaue Liste offen (E11, BEITRAG-03) |
+| `art` | Text | nicht leer; Standard `nicht_bestimmt` | Art des Beitrags | `nicht_bestimmt` = keine Art gewählt (Standard, `[ENT]` E-MYS-139); die acht bisherigen Arten (Nachricht, Frage, Gesuch, Biete, Verschenke, Termin, Warnung, Verloren/Gefunden) bleiben gültig; Liste weich, der Dienst prüft keine feste Liste (E11, BEITRAG-03) |
+| `ort_nennung` | Text | leer erlaubt | freiwillige Ortsangabe für die Anzeige | 1–120 Zeichen nach Trim; unabhängig von `ort_id` (Anker = Heimatort des Verfassers, E-MYS-36); `[ENT]` E-MYS-139 |
+| `geo_lat` | Dezimalgrad | leer erlaubt; nur zusammen mit `geo_lon` | freiwilliger Standort (Breite) | −90..90; aus Browser-Ortung oder Eingabe; `[ENT]` E-MYS-139 |
+| `geo_lon` | Dezimalgrad | leer erlaubt; nur zusammen mit `geo_lat` | freiwilliger Standort (Länge) | −180..180; aus Browser-Ortung oder Eingabe; `[ENT]` E-MYS-139 |
+| `zeitpunkt_am` | Zeitpunkt | leer erlaubt | die „Zeit" des Aushangs | in UTC gespeichert; getrennt von `veroeffentlicht_am` und Terminzeiten; zulässiger Bereich 2000-01-01 bis 2100-01-01; `[ENT]` E-MYS-139 |
 | `text` | Text | leer erlaubt; nicht leer, solange `zustand` nicht `widerrufen` und nicht `geloescht` ist | Beitragstext | 10–2.000 Zeichen; bei Widerruf/Löschung geleert (ZM5) |
 | `elternbeitrag_id` | UUIDv7 | leer erlaubt | Elternbeitrag einer Antwort | Fremdverweis auf `beitrag`; eine Antwort auf eine Antwort ist möglich; `beitrag_id` bleibt stabil |
 | `zustand` | Text | nicht leer | `entwurf`, `unveroeffentlicht`, `veroeffentlicht`, `widerrufen` oder `geloescht` | Zustandsübergänge siehe § 30 |
