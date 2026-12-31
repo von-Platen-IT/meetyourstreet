@@ -1,6 +1,6 @@
 # MeetYourStreet · datastructure.md
 
-**Fassung:** 0.11 · **Stand:** 31.12.2026 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
+**Fassung:** 0.12 · **Stand:** 31.12.2026 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
 
 **Geltungsbereich:** WP-00b, Teil 1 (Ortskatalog und geografische Zuordnung) und Teil 2 (Konten, Anmeldung, Sitzungen und Ortszuordnung). Weitere Teile (Aushänge, Gespräche und Initiativen) folgen in eigenen Durchgängen. Kein SQL, keine Migration, keine Programmierung.
 
@@ -1009,12 +1009,12 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 | Tabelle / Bezug | bleibt lokal (Inhalt) | wird Verhältnis (Bezug) |
 |---|---|---|
 | `beitrag.elternbeitrag_id` | Antworttext, Verfasser, Zustand | `baum`/`kommentar` (`eltern_guid`, `position` in Zehnerschritten) — **gebaut** |
-| `gespraech` / `gespraech_teilnehmer` / `nachricht` | Gesprächsverlauf, Nachrichtentext, Teilnehmer | `graph`/`chat_teilnehmer` bzw. `baum`/`chat_nachricht` |
+| `gespraech` / `gespraech_teilnehmer` / `nachricht` | bleibt lokal — kein Verhältnis (P1, E30; `[ENT]` E-MYS-151) | — |
 | `initiative` / `initiative_mitglied` | Titel, Ziel, Zustand, Mitgliedschaft | Initiative→Ursprung, Mitglieder als Verhältnis |
 | `termin` / `terminwahl` | Termin, Vorschläge, Stimmen | Termin→Aushang, Terminwahl→Initiative |
 | `hilfegesuch` / `zusage` | Stand, Hinweis, Zusage | Hilfegesuch→Aushang, Zusage→Aushang |
 
-**Wahrheit und Rechte:** mys behält die Wahrheit über Inhalte und Rechte; der RWI führt nur Verweise und Verhältnisse. **Private Verhältnisse** (Gruppen, Gespräche, Moderation) werden **nicht** exportiert (P1, ZM4, E30).
+**Wahrheit und Rechte:** mys behält die Wahrheit über Inhalte und Rechte; der RWI führt nur Verweise und Verhältnisse. **Private Verhältnisse** (Gruppen, Gespräche, Moderation) werden **nicht** exportiert (P1, ZM4, E30). Gespräche, Teilnehmerlisten und Nachrichten werden **nicht** in den RWI geschrieben; die RWI-Arten `chat_teilnehmer`, `chat_nachricht`, `chat_zu` bleiben im Katalog, mys nutzt sie nicht.
 
 **Widerruf:** Löschen eines Beitrags trägt ihn aus allen Verhältnissen aus (Zielbild; Nachhol-Liste bei RWI-Ausfall). Die bestehenden Aussagen zu E1/E2 (zwei Ablagen), zum RWI-Ausfall (§ 32) und zu E30 (keine personenbezogene Kennung im RWI) bleiben unverändert gültig.
 

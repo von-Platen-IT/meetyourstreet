@@ -1,6 +1,6 @@
 # MeetYourStreet (mys) — Pflichtenheft
 
-**Fassung:** 0.12 · **Stand:** 31.12.2026 · **Verfasser:** Hermes Agent für Bernd von Platen
+**Fassung:** 0.13 · **Stand:** 31.12.2026 · **Verfasser:** Hermes Agent für Bernd von Platen
 
 **Neu: Veröffentlichungsreihenfolge (E29), RWI-Ausfall, Gruppenleitung, Verfasserzuordnung (E30)** – §§ 3.5, 5.3–5.5, M01, M33, E25, E29, E30. Für Zoo Code: [Arbeitsvertrag](AGENTS.md) → [Auftrag je Durchgang](VORAB-PLAN.md) → [Prüfplan](plans/06-echtzeit-pwa.md). Planungsstand, noch keine Implementierung.
 
@@ -183,7 +183,7 @@ Verhältnisse schafft der RWI-Lauf (WP-11, eigener Ordner). Die mys-Seite des Ve
 `datastructure.md` § 52 („RWI-Bezug (gebaut: Kommentarverhältnisse; übrige Verhältnisse geplant)") und in
 `docs/01-mys-schnittstelle.md` § 10 („RWI-Anbindung (Kommentarverhältnisse gebaut; übrige Verhältnisse
 geplant)"). Kommentarverhältnisse werden seit `MYS-12-06A` geschrieben (Naht `IRwiVerhaeltnisse`,
-Nachhol-Liste `rwi_nachhol`); Unterhaltungen folgen mit `12-06B`.
+Nachhol-Liste `rwi_nachhol`); Unterhaltungen werden **nicht** in den RWI geschrieben (`[ENT]` E-MYS-151).
 
 #### Was in mys bleibt und was der RWI führt
 
@@ -221,8 +221,8 @@ unverändert (`beitrag`) — umgesetzt mit `MYS-12-05` (nur Oberflächentexte; T
 Die Stufe-2-Pakete sind nach E-MYS-146 verbindlich nummeriert: **12-01** Leitbild-Dokument
 (erledigt), **12-02** Konto-Voreinstellungen, **12-03** Eingabe wie Chat-Client, **12-04** Start
 „Für dich" mit Benachrichtigungs-Reihenfolge, **12-05** Wortwahl der Oberfläche („Aushang" →
-„Beitrag"), **12-06A** RWI-Anbindung Stufe 2 (Kommentarverhältnisse), **12-06B** RWI-Anbindung
-Stufe 2 (Unterhaltungen), **12-07** Verlauf mit inline-Antworten und Tagestrennern. Was noch nicht
+„Beitrag"), **12-06A** RWI-Anbindung Stufe 2 (Kommentarverhältnisse), **12-07** Verlauf mit
+inline-Antworten und Tagestrennern (gebaut). Was noch nicht
 gebaut ist, ist mit `[VOR]` gekennzeichnet. Die Oberfläche regelt das Zielbild in `uistructure.md`
 (A12 „Für dich", A4-Zielbild, A6-Voreinstellungen).
 
