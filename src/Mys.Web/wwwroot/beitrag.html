@@ -70,10 +70,14 @@
           <article class="card mb-3">
             <div class="card-body">
               <div class="d-flex flex-wrap gap-2 small text-body-secondary">
-                <span class="badge text-bg-light" x-text="beitrag ? beitrag.art : ''"></span>
+                <span class="badge text-bg-light" x-show="beitrag && artAbzeichen(beitrag.art)"
+                      x-text="beitrag ? artAbzeichen(beitrag.art) : ''"></span>
                 <span x-text="beitrag ? zeitText(beitrag.veroeffentlicht_am) : ''"></span>
                 <span x-text="beitrag ? (beitrag.anzeigename || 'Unbekannt') : ''"></span>
                 <span x-show="beitrag && beitrag.bearbeitet_am">bearbeitet</span>
+                <span x-show="beitrag && ortZeile(beitrag)" x-text="beitrag ? ortZeile(beitrag) : ''"></span>
+                <span x-show="beitrag && zeitZeile(beitrag.zeitpunktAm)"
+                      x-text="beitrag ? zeitZeile(beitrag.zeitpunktAm) : ''"></span>
               </div>
               <p class="mb-1 beitrag-text" x-text="beitrag ? beitrag.text : ''"></p>
               <p class="small text-body-secondary mt-1" x-show="beitrag && beitrag.initiative_titel">
@@ -227,6 +231,69 @@
                 <label class="form-label" for="bearbeiten-text">Dein Text</label>
                 <textarea id="bearbeiten-text" class="form-control" rows="4" minlength="10" maxlength="2000"
                           x-model="bearbeitenText" :disabled="bearbeitenLaeuft"></textarea>
+              </div>
+              <div class="mb-2">
+                <label class="form-label" for="bearbeiten-art">Art</label>
+                <select id="bearbeiten-art" class="form-select" x-model="bearbeitenArt"
+                        :disabled="bearbeitenLaeuft">
+                  <option value="nicht_bestimmt">nicht bestimmt</option>
+                  <option value="Nachricht">Nachricht</option>
+                  <option value="Frage">Frage</option>
+                  <option value="Gesuch">Gesuch</option>
+                  <option value="Biete">Biete</option>
+                  <option value="Verschenke">Verschenke</option>
+                  <option value="Termin">Termin</option>
+                  <option value="Warnung">Warnung</option>
+                  <option value="Verloren/Gefunden">Verloren/Gefunden</option>
+                </select>
+              </div>
+              <div class="mb-2">
+                <label class="form-label" for="bearbeiten-ort">Ort (freiwillig)</label>
+                <select id="bearbeiten-ort" class="form-select" x-model="ortAuswahl"
+                        :disabled="bearbeitenLaeuft">
+                  <option value="">Keine Angabe (mein Ort)</option>
+                  <template x-for="n in ortNachbarn" :key="n.ort_id">
+                    <option :value="'nachbar:' + n.name" x-text="n.name"></option>
+                  </template>
+                  <option value="anderer">Anderer Ort …</option>
+                  <option value="standort">Standort/Koordinaten</option>
+                </select>
+                <div class="mt-2" x-show="ortAuswahl === 'anderer'">
+                  <label class="form-label" for="bearbeiten-ort-name">Ortsname</label>
+                  <input id="bearbeiten-ort-name" type="text" class="form-control" maxlength="120"
+                         x-model="ortName" :disabled="bearbeitenLaeuft">
+                </div>
+                <div class="mt-2" x-show="ortAuswahl === 'standort'">
+                  <div class="row g-2">
+                    <div class="col-6">
+                      <label class="form-label" for="bearbeiten-lat">Breite</label>
+                      <input id="bearbeiten-lat" type="text" inputmode="decimal" class="form-control"
+                             x-model="ortLat" :disabled="bearbeitenLaeuft">
+                    </div>
+                    <div class="col-6">
+                      <label class="form-label" for="bearbeiten-lon">Länge</label>
+                      <input id="bearbeiten-lon" type="text" inputmode="decimal" class="form-control"
+                             x-model="ortLon" :disabled="bearbeitenLaeuft">
+                    </div>
+                  </div>
+                  <button type="button" class="btn btn-outline-secondary mt-2"
+                          :disabled="bearbeitenLaeuft || ortStandortLaeuft"
+                          @click="meinenStandortVerwenden()">Meinen Standort verwenden</button>
+                  <p class="small text-body-secondary mt-1 mb-0" role="status"
+                     x-show="ortStandortMeldung" x-text="ortStandortMeldung"></p>
+                  <p class="small text-danger mt-1 mb-0" role="alert"
+                     x-show="ortStandortFehler" x-text="ortStandortFehler"></p>
+                </div>
+              </div>
+              <div class="mb-2">
+                <label class="form-label" for="bearbeiten-zeit">Zeit (freiwillig)</label>
+                <div class="d-flex flex-wrap gap-2">
+                  <input id="bearbeiten-zeit" type="datetime-local" class="form-control flex-fill"
+                         x-model="bearbeitenZeit" :disabled="bearbeitenLaeuft">
+                  <button type="button" class="btn btn-outline-secondary"
+                          :disabled="bearbeitenLaeuft"
+                          @click="bearbeitenZeit = ''">Zeit löschen</button>
+                </div>
               </div>
               <div class="d-flex flex-wrap gap-2">
                 <button type="button" class="btn btn-primary"

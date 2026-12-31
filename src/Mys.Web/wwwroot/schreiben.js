@@ -1,4 +1,4 @@
-/* MeetYourStreet · A4 Aushang schreiben (U2, U3, E-MYS-36, E-MYS-60, E-MYS-61).
+/* MeetYourStreet · A4 Aushang schreiben (U2, U3, E-MYS-36, E-MYS-60, E-MYS-61, E-MYS-139).
    Der Browser zeigt und schickt nur; Regeln und Rechte prueft der Dienst.
    Kein Einfuegen von Fremdtext als Auszeichnung, keine absoluten Adressen. */
 (function () {
@@ -6,12 +6,13 @@
 
   document.addEventListener('alpine:init', function () {
     Alpine.data('schreiben', function () {
-      return {
+      return Object.assign({
         meta: { mys: true, rwi: true },
         konto: null,
         ort: null,
-        art: '',
+        art: 'nicht_bestimmt',
         text: '',
+        zeit: '',
         laeuft: false,
         erfolg: false,
         erfolgId: '',
@@ -27,6 +28,9 @@
           this.ort = Mys.leseOrt();
           await this.metaLaden();
           await this.kontoLaden();
+          if (this.darfSchreiben() && this.ort && this.ort.ort_id) {
+            await this.ortNachbarnLaden(this.ort.ort_id);
+          }
         },
 
         async metaLaden() {
@@ -102,17 +106,17 @@
             return;
           }
           var text = (this.text || '').trim();
-          if (!this.art) {
-            this.erfolg = false;
-            this.ausfall = false;
-            this.fehlerText = 'Bitte wähle eine Art für deinen Aushang.';
-            this.fehlerCode = '400';
-            return;
-          }
           if (text.length < 10 || text.length > 2000) {
             this.erfolg = false;
             this.ausfall = false;
             this.fehlerText = 'Dein Aushang muss zwischen 10 und 2.000 Zeichen lang sein.';
+            this.fehlerCode = '400';
+            return;
+          }
+          if (!this.ortAuswahlGueltig()) {
+            this.erfolg = false;
+            this.ausfall = false;
+            this.fehlerText = 'Bitte gib Breite und Länge an oder wähle einen anderen Ort.';
             this.fehlerCode = '400';
             return;
           }
@@ -127,9 +131,17 @@
           try {
             var koerper = {
               text: text,
-              art: this.art,
+              art: this.art || 'nicht_bestimmt',
               idempotenz_schluessel: this.schluessel
             };
+            var ort = this.ortKoerper();
+            if (ort) {
+              koerper.ort = ort;
+            }
+            var zeitpunkt = Mys.lokalZuIso(this.zeit);
+            if (zeitpunkt) {
+              koerper.zeitpunktAm = zeitpunkt;
+            }
             var antwort = await fetch(Mys.API_BASIS + '/beitraege', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
@@ -139,6 +151,9 @@
               var daten = await antwort.json();
               this.schluessel = null;
               this.text = '';
+              this.art = 'nicht_bestimmt';
+              this.zeit = '';
+              this.ortAuswahlZuruecksetzen();
               if (daten && daten.zustand === 'veroeffentlicht') {
                 this.erfolgId = daten.beitrag_id || '';
                 this.erfolg = true;
@@ -150,6 +165,9 @@
             if (antwort.status === 503) {
               this.schluessel = null;
               this.text = '';
+              this.art = 'nicht_bestimmt';
+              this.zeit = '';
+              this.ortAuswahlZuruecksetzen();
               this.ausfall = true;
               return;
             }
@@ -168,7 +186,7 @@
             this.laeuft = false;
           }
         }
-      };
+      }, Mys.ortAuswahlDaten());
     });
   });
 })();

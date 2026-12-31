@@ -20,7 +20,7 @@
 
   document.addEventListener('alpine:init', function () {
     Alpine.data('beitrag', function () {
-      return {
+      return Object.assign({
         meta: { mys: true, rwi: true },
         konto: null,
         ort: null,
@@ -70,6 +70,8 @@
         zusagelisteSichtbar: false,
         bearbeitenOffen: false,
         bearbeitenText: '',
+        bearbeitenArt: 'nicht_bestimmt',
+        bearbeitenZeit: '',
         bearbeitenLaeuft: false,
         bearbeitenErfolg: false,
         bearbeitenFehlerText: '',
@@ -657,12 +659,18 @@
           }
         },
 
-        bearbeitenOeffnen() {
+        async bearbeitenOeffnen() {
           this.bearbeitenText = (this.beitrag && this.beitrag.text) || '';
+          this.bearbeitenArt = (this.beitrag && this.beitrag.art) || 'nicht_bestimmt';
+          this.bearbeitenZeit = Mys.isoZuLokal(this.beitrag && this.beitrag.zeitpunktAm);
+          this.ortAuswahlVorbelegen(this.beitrag);
           this.bearbeitenErfolg = false;
           this.bearbeitenFehlerText = '';
           this.bearbeitenFehlerCode = '';
           this.bearbeitenOffen = true;
+          if (this.ort && this.ort.ort_id) {
+            await this.ortNachbarnLaden(this.ort.ort_id);
+          }
         },
 
         bearbeitenAbbrechen() {
@@ -682,12 +690,23 @@
             this.bearbeitenFehlerCode = '400';
             return;
           }
+          if (!this.ortAuswahlGueltig()) {
+            this.bearbeitenErfolg = false;
+            this.bearbeitenFehlerText = 'Bitte gib Breite und Länge an oder wähle einen anderen Ort.';
+            this.bearbeitenFehlerCode = '400';
+            return;
+          }
           this.bearbeitenLaeuft = true;
           this.bearbeitenErfolg = false;
           this.bearbeitenFehlerText = '';
           this.bearbeitenFehlerCode = '';
           try {
-            var koerper = { text: text };
+            var koerper = {
+              text: text,
+              art: this.bearbeitenArt || 'nicht_bestimmt',
+              ort: this.ortKoerper(),
+              zeitpunktAm: Mys.lokalZuIso(this.bearbeitenZeit)
+            };
             var antwort = await fetch(
               Mys.API_BASIS + '/beitraege/' + encodeURIComponent(this.beitragId),
               {
@@ -920,8 +939,20 @@
 
         zeitText(iso) {
           return Mys.zeitText(iso);
+        },
+
+        artAbzeichen(art) {
+          return Mys.artAbzeichen(art);
+        },
+
+        ortZeile(beitrag) {
+          return Mys.ortZeile(beitrag);
+        },
+
+        zeitZeile(zeitpunktAm) {
+          return Mys.zeitZeile(zeitpunktAm);
         }
-      };
+      }, Mys.ortAuswahlDaten());
     });
   });
 })();

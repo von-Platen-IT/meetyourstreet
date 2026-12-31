@@ -116,6 +116,191 @@
     return teile.join(' · ');
   }
 
+  function artAbzeichen(art) {
+    if (typeof art !== 'string' || art.length === 0 || art === 'nicht_bestimmt') {
+      return '';
+    }
+    return art;
+  }
+
+  function zahlMitPunkt(wert) {
+    var n = Number(wert);
+    if (!isFinite(n)) {
+      return '';
+    }
+    return n.toFixed(4);
+  }
+
+  function ortZeile(beitrag) {
+    if (!beitrag) {
+      return '';
+    }
+    if (typeof beitrag.ortNennung === 'string' && beitrag.ortNennung.length > 0) {
+      return 'Ort: ' + beitrag.ortNennung;
+    }
+    if (beitrag.geoLat !== null && beitrag.geoLat !== undefined
+        && beitrag.geoLon !== null && beitrag.geoLon !== undefined) {
+      return 'Standort: ' + zahlMitPunkt(beitrag.geoLat) + ', ' + zahlMitPunkt(beitrag.geoLon);
+    }
+    return '';
+  }
+
+  function zeitZeile(zeitpunktAm) {
+    if (!zeitpunktAm) {
+      return '';
+    }
+    var text = zeitText(zeitpunktAm);
+    return text ? 'Zeit: ' + text : '';
+  }
+
+  function lokalZuIso(wert) {
+    if (!wert) {
+      return null;
+    }
+    var d = new Date(wert);
+    if (isNaN(d.getTime())) {
+      return null;
+    }
+    return d.toISOString();
+  }
+
+  function isoZuLokal(iso) {
+    if (!iso) {
+      return '';
+    }
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) {
+      return '';
+    }
+    function zwei(n) {
+      return (n < 10 ? '0' : '') + n;
+    }
+    return d.getFullYear() + '-' + zwei(d.getMonth() + 1) + '-' + zwei(d.getDate())
+      + 'T' + zwei(d.getHours()) + ':' + zwei(d.getMinutes());
+  }
+
+  function ortAuswahlDaten() {
+    return {
+      ortAuswahl: '',
+      ortName: '',
+      ortLat: '',
+      ortLon: '',
+      ortNachbarn: [],
+      ortStandortMeldung: '',
+      ortStandortFehler: '',
+      ortStandortLaeuft: false,
+
+      async ortNachbarnLaden(ortId) {
+        this.ortNachbarn = [];
+        if (!ortId) {
+          return;
+        }
+        try {
+          var antwort = await fetch(Mys.API_BASIS + '/orte/' + encodeURIComponent(ortId) + '/nachbarn', {
+            headers: { 'Accept': 'application/json' }
+          });
+          if (!antwort.ok) {
+            return;
+          }
+          var daten = await antwort.json();
+          this.ortNachbarn = Array.isArray(daten.nachbarn) ? daten.nachbarn : [];
+        } catch (e) {
+          this.ortNachbarn = [];
+        }
+      },
+
+      ortAuswahlZuruecksetzen() {
+        this.ortAuswahl = '';
+        this.ortName = '';
+        this.ortLat = '';
+        this.ortLon = '';
+        this.ortStandortMeldung = '';
+        this.ortStandortFehler = '';
+      },
+
+      ortAuswahlVorbelegen(beitrag) {
+        this.ortAuswahlZuruecksetzen();
+        if (!beitrag) {
+          return;
+        }
+        if (typeof beitrag.ortNennung === 'string' && beitrag.ortNennung.length > 0) {
+          this.ortAuswahl = 'anderer';
+          this.ortName = beitrag.ortNennung;
+          return;
+        }
+        if (beitrag.geoLat !== null && beitrag.geoLat !== undefined
+            && beitrag.geoLon !== null && beitrag.geoLon !== undefined) {
+          this.ortAuswahl = 'standort';
+          this.ortLat = String(beitrag.geoLat);
+          this.ortLon = String(beitrag.geoLon);
+        }
+      },
+
+      async meinenStandortVerwenden() {
+        if (this.ortStandortLaeuft) {
+          return;
+        }
+        this.ortStandortMeldung = '';
+        this.ortStandortFehler = '';
+        if (!navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== 'function') {
+          this.ortStandortFehler = 'Der Standort ist in diesem Browser nicht verfügbar. Bitte gib Breite und Länge von Hand ein.';
+          return;
+        }
+        this.ortStandortLaeuft = true;
+        var self = this;
+        try {
+          navigator.geolocation.getCurrentPosition(function (position) {
+            self.ortLat = position.coords.latitude.toFixed(5);
+            self.ortLon = position.coords.longitude.toFixed(5);
+            self.ortStandortMeldung = 'Standort übernommen.';
+            self.ortStandortLaeuft = false;
+          }, function () {
+            self.ortStandortFehler = 'Der Standort konnte nicht ermittelt werden. Bitte gib Breite und Länge von Hand ein.';
+            self.ortStandortLaeuft = false;
+          }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 0 });
+        } catch (e) {
+          this.ortStandortFehler = 'Der Standort konnte nicht ermittelt werden. Bitte gib Breite und Länge von Hand ein.';
+          this.ortStandortLaeuft = false;
+        }
+      },
+
+      ortKoerper() {
+        if (!this.ortAuswahl) {
+          return null;
+        }
+        if (this.ortAuswahl === 'anderer') {
+          var name = (this.ortName || '').trim();
+          return name ? { name: name } : null;
+        }
+        if (this.ortAuswahl === 'standort') {
+          var latRoh = String(this.ortLat || '').trim();
+          var lonRoh = String(this.ortLon || '').trim();
+          if (!latRoh || !lonRoh) {
+            return null;
+          }
+          var lat = Number(latRoh.replace(',', '.'));
+          var lon = Number(lonRoh.replace(',', '.'));
+          if (!isFinite(lat) || !isFinite(lon)) {
+            return null;
+          }
+          return { lat: lat, lon: lon };
+        }
+        if (this.ortAuswahl.indexOf('nachbar:') === 0) {
+          var n = this.ortAuswahl.substring(8);
+          return n ? { name: n } : null;
+        }
+        return null;
+      },
+
+      ortAuswahlGueltig() {
+        if (this.ortAuswahl === 'standort') {
+          return this.ortKoerper() !== null;
+        }
+        return true;
+      }
+    };
+  }
+
   function fehlerAus(antwort) {
     return antwort.json().then(function (koerper) {
       var detail = koerper && typeof koerper.detail === 'string' ? koerper.detail : null;
@@ -134,6 +319,7 @@
 
   window.Mys = {
     API_BASIS: API_BASIS,
+    ART_NICHT_BESTIMMT: 'nicht_bestimmt',
     leseOrt: leseOrt,
     speichereOrt: speichereOrt,
     leseThema: leseThema,
@@ -145,6 +331,12 @@
     textAnfang: textAnfang,
     zeitText: zeitText,
     ortAnzeige: ortAnzeige,
+    artAbzeichen: artAbzeichen,
+    ortZeile: ortZeile,
+    zeitZeile: zeitZeile,
+    lokalZuIso: lokalZuIso,
+    isoZuLokal: isoZuLokal,
+    ortAuswahlDaten: ortAuswahlDaten,
     fehlerAus: fehlerAus
   };
 
@@ -372,6 +564,9 @@
               this.arten.push(art);
             }
           }
+          if (this.arten.indexOf('nicht_bestimmt') === -1) {
+            this.arten.push('nicht_bestimmt');
+          }
           this.arten.sort();
         },
 
@@ -571,6 +766,22 @@
 
         ortAnzeige(ort) {
           return Mys.ortAnzeige(ort);
+        },
+
+        artAbzeichen(art) {
+          return Mys.artAbzeichen(art);
+        },
+
+        artLabel(art) {
+          return art === 'nicht_bestimmt' ? 'nicht bestimmt' : art;
+        },
+
+        ortZeile(beitrag) {
+          return Mys.ortZeile(beitrag);
+        },
+
+        zeitZeile(zeitpunktAm) {
+          return Mys.zeitZeile(zeitpunktAm);
         }
       };
     });

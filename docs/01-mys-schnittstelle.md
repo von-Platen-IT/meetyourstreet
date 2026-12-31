@@ -126,7 +126,7 @@ Die drei Zeilen „Terminwahl: Vorschläge", „Terminwahl: verwerfen" und „Te
 | M19 | S | Querschnitt: keine Lesezeiten/Anwesenheit | nicht Muss |
 | M20 | S | Abnahme mit Person über 60 | nicht Muss |
 | M21 | M | Eigenschaft der Naht (Paket, Pfad, Abschnitt `MeetYourStreet:`) | nein (Eigenschaft, kein Vorgang) |
-| M22 | S | reine Ansicht A7 (Themen verfolgen, Stufe 2) | nicht Muss |
+| M22 | S | **entfällt** (E-MYS-139) | — |
 | M23 | M | Vorgänge „Kontakt anfragen/annehmen/ablehnen“ (A3/A8) | nein |
 | M24 | S | reine Ansicht A2 (Ungelesen am Ort, Stufe 2) | nicht Muss |
 | M25 | M | Vorgänge „Melden“, „Blockieren“, „Blockierung aufheben“ (A3/A8/A9) | nein |

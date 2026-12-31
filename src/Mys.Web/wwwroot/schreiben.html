@@ -48,19 +48,9 @@
           </p>
 
           <div class="mb-2">
-            <label class="form-label" for="aushang-art">Art</label>
-            <select id="aushang-art" class="form-select" x-model="art"
-                    :disabled="!darfSchreiben() || laeuft">
-              <option value="">Bitte wählen</option>
-              <option value="Nachricht">Nachricht</option>
-              <option value="Frage">Frage</option>
-              <option value="Gesuch">Gesuch</option>
-              <option value="Biete">Biete</option>
-              <option value="Verschenke">Verschenke</option>
-              <option value="Termin">Termin</option>
-              <option value="Warnung">Warnung</option>
-              <option value="Verloren/Gefunden">Verloren/Gefunden</option>
-            </select>
+            <label class="form-label" for="aushang-text">Dein Aushang</label>
+            <textarea id="aushang-text" class="form-control" rows="6" minlength="10" maxlength="2000"
+                      autofocus x-model="text" :disabled="!darfSchreiben() || laeuft"></textarea>
           </div>
 
           <div class="mb-2">
@@ -82,18 +72,78 @@
           </div>
 
           <div class="mb-2">
-            <label class="form-label" for="aushang-text">Dein Aushang</label>
-            <textarea id="aushang-text" class="form-control" rows="5" minlength="10" maxlength="2000"
-                      x-model="text" :disabled="!darfSchreiben() || laeuft"></textarea>
+            <label class="form-label" for="aushang-art">Art</label>
+            <select id="aushang-art" class="form-select" x-model="art"
+                    :disabled="!darfSchreiben() || laeuft">
+              <option value="nicht_bestimmt" selected>nicht bestimmt</option>
+              <option value="Nachricht">Nachricht</option>
+              <option value="Frage">Frage</option>
+              <option value="Gesuch">Gesuch</option>
+              <option value="Biete">Biete</option>
+              <option value="Verschenke">Verschenke</option>
+              <option value="Termin">Termin</option>
+              <option value="Warnung">Warnung</option>
+              <option value="Verloren/Gefunden">Verloren/Gefunden</option>
+            </select>
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label" for="aushang-ort">Ort (freiwillig)</label>
+            <select id="aushang-ort" class="form-select" x-model="ortAuswahl"
+                    :disabled="!darfSchreiben() || laeuft">
+              <option value="">Keine Angabe (mein Ort)</option>
+              <template x-for="n in ortNachbarn" :key="n.ort_id">
+                <option :value="'nachbar:' + n.name" x-text="n.name"></option>
+              </template>
+              <option value="anderer">Anderer Ort …</option>
+              <option value="standort">Standort/Koordinaten</option>
+            </select>
+            <div class="mt-2" x-show="ortAuswahl === 'anderer'">
+              <label class="form-label" for="aushang-ort-name">Ortsname</label>
+              <input id="aushang-ort-name" type="text" class="form-control" maxlength="120"
+                     x-model="ortName" :disabled="!darfSchreiben() || laeuft">
+            </div>
+            <div class="mt-2" x-show="ortAuswahl === 'standort'">
+              <div class="row g-2">
+                <div class="col-6">
+                  <label class="form-label" for="aushang-lat">Breite</label>
+                  <input id="aushang-lat" type="text" inputmode="decimal" class="form-control"
+                         x-model="ortLat" :disabled="!darfSchreiben() || laeuft">
+                </div>
+                <div class="col-6">
+                  <label class="form-label" for="aushang-lon">Länge</label>
+                  <input id="aushang-lon" type="text" inputmode="decimal" class="form-control"
+                         x-model="ortLon" :disabled="!darfSchreiben() || laeuft">
+                </div>
+              </div>
+              <button type="button" class="btn btn-outline-secondary mt-2"
+                      :disabled="!darfSchreiben() || laeuft || ortStandortLaeuft"
+                      @click="meinenStandortVerwenden()">Meinen Standort verwenden</button>
+              <p class="small text-body-secondary mt-1 mb-0" role="status"
+                 x-show="ortStandortMeldung" x-text="ortStandortMeldung"></p>
+              <p class="small text-danger mt-1 mb-0" role="alert"
+                 x-show="ortStandortFehler" x-text="ortStandortFehler"></p>
+            </div>
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label" for="aushang-zeit">Zeit (freiwillig)</label>
+            <div class="d-flex flex-wrap gap-2">
+              <input id="aushang-zeit" type="datetime-local" class="form-control flex-fill"
+                     x-model="zeit" :disabled="!darfSchreiben() || laeuft">
+              <button type="button" class="btn btn-outline-secondary"
+                      :disabled="!darfSchreiben() || laeuft"
+                      @click="zeit = ''">Zeit löschen</button>
+            </div>
           </div>
 
           <p class="small text-body-secondary mb-2">Empfängerkreis: <strong>Öffentlich für alle</strong></p>
 
           <button type="button" class="btn btn-primary"
                   :disabled="!darfSchreiben() || laeuft"
-                  @click="aushangSenden()">Aushang veröffentlichen</button>
+                  @click="aushangSenden()">Speichern</button>
 
-          <p class="text-body-secondary mt-2 mb-0" role="status" x-show="laeuft">Aushang wird gesendet …</p>
+          <p class="text-body-secondary mt-2 mb-0" role="status" x-show="laeuft">Wird gespeichert …</p>
 
           <div class="alert alert-success mt-3" role="status" x-show="erfolg">
             <p class="mb-1">Dein Aushang steht jetzt in der Nachbarschaft.</p>

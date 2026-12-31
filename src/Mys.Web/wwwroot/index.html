@@ -130,7 +130,7 @@
                   <div class="form-check">
                     <input class="form-check-input" type="checkbox" :id="'art-' + index"
                            :value="art" x-model="gewaehlteArten" @change="filterAnwenden()">
-                    <label class="form-check-label" :for="'art-' + index" x-text="art"></label>
+                    <label class="form-check-label" :for="'art-' + index" x-text="artLabel(art)"></label>
                   </div>
                 </template>
                 <span class="text-body-secondary small" x-show="arten.length === 0">
@@ -172,9 +172,11 @@
             <template x-for="t in sucheTreffer" :key="t.beitrag_id">
               <li class="list-group-item">
                 <div class="d-flex flex-wrap gap-2 small text-body-secondary">
-                  <span class="badge text-bg-light" x-text="t.art"></span>
+                  <span class="badge text-bg-light" x-show="artAbzeichen(t.art)" x-text="artAbzeichen(t.art)"></span>
                   <span x-text="zeitText(t.veroeffentlicht_am)"></span>
                   <span x-text="t.anzeigename || 'Unbekannt'"></span>
+                  <span x-show="ortZeile(t)" x-text="ortZeile(t)"></span>
+                  <span x-show="zeitZeile(t.zeitpunktAm)" x-text="zeitZeile(t.zeitpunktAm)"></span>
                 </div>
                 <p class="mb-1 beitrag-text" x-text="textAnfang(t.text)"></p>
                 <a class="btn btn-link p-0" :href="'./beitrag.html?id=' + encodeURIComponent(t.beitrag_id)">
@@ -205,9 +207,11 @@
             <template x-for="b in beitraege" :key="b.beitrag_id">
               <li class="list-group-item">
                 <div class="d-flex flex-wrap gap-2 small text-body-secondary">
-                  <span class="badge text-bg-light" x-text="b.art"></span>
+                  <span class="badge text-bg-light" x-show="artAbzeichen(b.art)" x-text="artAbzeichen(b.art)"></span>
                   <span x-text="zeitText(b.veroeffentlicht_am)"></span>
                   <span x-text="b.anzeigename || 'Unbekannt'"></span>
+                  <span x-show="ortZeile(b)" x-text="ortZeile(b)"></span>
+                  <span x-show="zeitZeile(b.zeitpunktAm)" x-text="zeitZeile(b.zeitpunktAm)"></span>
                 </div>
                 <p class="mb-1 beitrag-text" x-text="textAnfang(b.text)"></p>
                 <a class="btn btn-link p-0" :href="'./beitrag.html?id=' + encodeURIComponent(b.beitrag_id)">

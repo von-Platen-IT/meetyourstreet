@@ -251,7 +251,8 @@ public class OberflaecheTests
         Assert.Contains("Warnung", html);
         Assert.Contains("Verloren/Gefunden", html);
         Assert.Contains("Öffentlich für alle", html);
-        Assert.Contains("Aushang veröffentlichen", html);
+        Assert.Contains("Speichern", html);
+        Assert.DoesNotContain("Aushang veröffentlichen", html);
 
         var skript = await app.Client.GetStringAsync("/schreiben.js");
         Assert.Contains("crypto.randomUUID", skript);
@@ -1154,6 +1155,78 @@ public class OberflaecheTests
         Assert.DoesNotContain("window.confirm", skript, StringComparison.Ordinal);
         Assert.DoesNotContain("http://", skript, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("https://", skript, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task SchreibseiteA4TextZuerstUndFreiwilligeAngaben()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var html = await app.Client.GetStringAsync("/schreiben.html");
+        var textStelle = html.IndexOf("id=\"aushang-text\"", StringComparison.Ordinal);
+        var artStelle = html.IndexOf("id=\"aushang-art\"", StringComparison.Ordinal);
+        Assert.True(textStelle >= 0, "Textfeld fehlt.");
+        Assert.True(artStelle >= 0, "Art-Auswahl fehlt.");
+        Assert.True(textStelle < artStelle, "Das Textfeld muss vor der Art-Auswahl stehen.");
+        Assert.Contains("autofocus", html);
+        Assert.Contains("<option value=\"nicht_bestimmt\" selected>", html);
+        Assert.Contains("Speichern", html);
+        Assert.DoesNotContain("Aushang veröffentlichen", html);
+        Assert.DoesNotContain("Thema", html);
+        Assert.Contains("Ort (freiwillig)", html);
+        Assert.Contains("Zeit (freiwillig)", html);
+        Assert.Contains("Meinen Standort verwenden", html);
+        Assert.Contains("Zeit löschen", html);
+
+        var skript = await app.Client.GetStringAsync("/schreiben.js");
+        Assert.Contains("/nachbarn", skript);
+        Assert.Contains("nicht_bestimmt", skript);
+        Assert.Contains("geolocation", skript);
+        Assert.DoesNotContain("Aushang veröffentlichen", skript);
+        Assert.DoesNotContain("innerHTML", skript, StringComparison.Ordinal);
+        Assert.DoesNotContain("localStorage", skript, StringComparison.Ordinal);
+        Assert.DoesNotContain("http://", skript, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("https://", skript, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task SwFassungIstV6()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var sw = await app.Client.GetStringAsync("/sw.js");
+        Assert.Contains("var FASSUNG = 'v6';", sw);
+    }
+
+    [Fact]
+    public async Task AnzeigeNichtBestimmtOhneArtAbzeichen()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var appJs = await app.Client.GetStringAsync("/app.js");
+        Assert.Contains("nicht_bestimmt", appJs);
+        Assert.Contains("artAbzeichen", appJs);
+        Assert.Contains("ortZeile", appJs);
+        Assert.Contains("zeitZeile", appJs);
+
+        var beitragJs = await app.Client.GetStringAsync("/beitrag.js");
+        Assert.Contains("artAbzeichen", beitragJs);
+        Assert.Contains("ortZeile", beitragJs);
+        Assert.Contains("zeitZeile", beitragJs);
+
+        var start = await app.Client.GetStringAsync("/");
+        Assert.Contains("artAbzeichen", start);
+        Assert.Contains("artLabel", start);
+        Assert.Contains("ortZeile", start);
+        Assert.Contains("zeitZeile", start);
+
+        var beitragHtml = await app.Client.GetStringAsync("/beitrag.html");
+        Assert.Contains("artAbzeichen", beitragHtml);
+        Assert.Contains("ortZeile", beitragHtml);
+        Assert.Contains("zeitZeile", beitragHtml);
+        Assert.Contains("bearbeiten-art", beitragHtml);
+        Assert.Contains("bearbeiten-ort", beitragHtml);
+        Assert.Contains("bearbeiten-zeit", beitragHtml);
     }
 
     [Fact]

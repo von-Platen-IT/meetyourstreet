@@ -1,7 +1,7 @@
 # Rückmeldung von Zoo Code
 
 Kennung: MYS-10-03
-Status: AUSSTEHEND
+Status: IN_ARBEIT
 
 ## Auftrag
 

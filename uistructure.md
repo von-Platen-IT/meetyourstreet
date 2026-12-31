@@ -98,7 +98,7 @@ A5 hat **keine** eigene Seite — die Funktion (Ortssuche, „Orte in der Nähe�
 3. **Filterzeile:** Art (Mehrfachauswahl) · Zeitachse (heute / 7 Tage / Zeitraum / älter) · „Orte in der Nähe“.
 3a. **Stichwortsuche (M18):** Eingabefeld „Stichwort“ (`id="stichwort"`, 2–100 Zeichen) · Knopf „Suchen“ · Knopf „Filter zurücksetzen“; Ergebnisliste in derselben Darstellung wie die Pinnwandzeilen (Art, Zeit, Anzeigename, Textanfang, Verweis auf `/beitrag.html?id=…`); ein leeres Ergebnis wird erklärt („Zu diesem Stichwort gibt es in diesem Ort und Zeitraum keinen Aushang.“), nie leer gelassen.
 4. **Hinweisstreifen:** „Neue Beiträge anzeigen“ (ohne Sprung der Leseposition) · bei RWI-Ausfall der RWI-Hinweis · bei unterbrochener Echtzeit der Echtzeitstatus.
-5. **Liste:** je Beitrag Art, Zeit, Anzeigename, Textanfang; ein Griff öffnet A3. „Ältere laden“ am Ende.
+5. **Liste:** je Beitrag Art, Zeit, Anzeigename, Textanfang; ein Griff öffnet A3. „Ältere laden“ am Ende. **Anzeige der Angaben (E-MYS-139):** das Art-Abzeichen erscheint nur, wenn `art ≠ nicht_bestimmt`; „Ort: <ortNennung>“ nur, wenn gesetzt, sonst bei Koordinaten „Standort: <lat>, <lon>“ (mit Punkt statt Komma, 4–5 Nachkommastellen); „Zeit: <Datum, Uhrzeit>“ in Ortszeit des Browsers, nur wenn `zeitpunktAm` gesetzt.
 6. **Schreiben:** ein gemeinsamer Knopf „Schreiben“ ist bedienbar und führt nach A4 (`/schreiben.html`); die Vorauswahl folgt mit den Bereichen.
 7. **Ort ohne Konto (E-MYS-57):** Der angezeigte Ort ist der im Browser gemerkte Ort (`localStorage`), gewählt über die Ortssuche oder „Orte in der Nähe“; bei gültiger Sitzung gilt der Heim-Ort aus `GET /api/mys/v1/konto` und überschreibt den gemerkten Ort. Ist kein Ort gemerkt, zeigt A2 den Zustand „Ort wählen“ und lädt keine Beiträge; es gibt keinen serverseitigen Standardort und keinen Ersatzwert (A5). Bei fremdem Ort erscheint der Hinweis „Du schaust in <Ortsname> hinein“ samt Knopf „Zurück zu meinem Ort“ (M10).
 
@@ -127,7 +127,7 @@ A5 hat **keine** eigene Seite — die Funktion (Ortssuche, „Orte in der Nähe�
 
 - **Zustand im Kopf:** `GET /api/mys/v1/meta` (M01) — mys und RWI erreichbar; Hinweis bei RWI-Ausfall.
 - **Eigenes Konto im Kopf:** Der Kopf (A2) bezieht den eigenen Anzeigenamen, den Heim-Ort und den Ortszugehörigkeits-Zustand aus `GET /api/mys/v1/konto` (E-MYS-56).
-- **Pinnwand:** Beiträge des gewählten Ortes mit Art, Zeit, Anzeigename, Textanfang; Filter nach Art und Zeitraum; „Ältere laden“ über den letzten Eintrag (Keyset, keine Doppeleinträge).
+- **Pinnwand:** Beiträge des gewählten Ortes mit Art, Zeit, Anzeigename, Textanfang; Filter nach Art und Zeitraum; „Ältere laden“ über den letzten Eintrag (Keyset, keine Doppeleinträge). **Anzeige der Angaben (E-MYS-139):** Art-Abzeichen nur bei `art ≠ nicht_bestimmt`; „Ort: <ortNennung>“ nur wenn gesetzt, sonst bei Koordinaten „Standort: <lat>, <lon>“ (Punkt statt Komma, 4–5 Nachkommastellen); „Zeit: <Datum, Uhrzeit>“ in Ortszeit des Browsers, nur wenn `zeitpunktAm` gesetzt. Der Art-Filter führt zusätzlich die Option „nicht bestimmt“ (`nicht_bestimmt`).
 - **Stichwortsuche (M18):** `GET /api/mys/v1/suche?q=…&ort_id=…&von=…&bis=…` (E-MYS-90); Antwort `200` mit `{ treffer: [ … ] }` in genau der Zeilenform der Pinnwand (`beitrag_id`, `art`, `text`, `anzeigename`, `veroeffentlicht_am`, `elternbeitrag_id`); nur veröffentlichte Beiträge des Ortes, Teilzeichenkette im Text ohne Beachtung der Groß-/Kleinschreibung, neueste zuerst, höchstens 50 Treffer; `von`/`bis` grenzen auf `veroeffentlicht_am` ein; kein RWI-Aufruf, kein SignalR, keine internen Angaben, keine Summen, keine Zusagen, keine Mitgliederzahl. `400` bei ungültiger Eingabe (`q` fehlt oder außerhalb 2–100 Zeichen, `ort_id` fehlt/ungültig, `von`/`bis` nicht lesbar oder `von > bis`).
 - **Orte:** Ortssuche mit **einem** Suchfeld ohne „Suche nach“-Auswahl (E-MYS-127): sind alle Zeichen Ziffern (Leerzeichen erlaubt), wird nach Postleitzahl gesucht, sonst nach Ortsname; Platzhalter „z. B. 41849 oder Wassenberg“; bei leerer Eingabe „Bitte gib eine Postleitzahl oder einen Ortsnamen ein.“; „Orte in der Nähe“ aus dem Ortskatalog (M10, M11). Der angezeigte Ort ist der im Browser gemerkte Ort (`localStorage`), gewählt über die Ortssuche (`GET /api/mys/v1/orte?land=DE&plz=…` oder `&name=…`) oder „Orte in der Nähe“ (`GET /api/mys/v1/orte/{ort_id}/nachbarn`); bei gültiger Sitzung gilt der Heim-Ort aus `GET /api/mys/v1/konto` und überschreibt den gemerkten Ort (E-MYS-57). Ohne Ort der Zustand „Ort wählen“; kein serverseitiger Standardort, kein Ersatzwert (A5). **Trefferzeile (E-MYS-125):** Name · PLZ · Landkreis, Region (z. B. „Wassenberg · 41849 · Kreis Heinsberg, Nordrhein-Westfalen“); `landkreis` ist `admin3_name`, sonst `admin2_name` (E-MYS-127); fehlende Angaben entfallen, kein Platzhalter; die Namenssuche bietet nur bewohnte Orte (`feature_class = 'P'`), die PLZ-Suche unverändert alle zugeordneten Orte. Die Schaltfläche trägt den Ortsnamen samt Zusatz; die Beschriftung darf mehrzeilig sein.
 - **Echtzeit:** SignalR-Endpunkt `realtime` (README § 3.8); Ereignis `Changed` mit Bereich `board`; keine Texte, Namen oder Kennungen im Hinweis. Erst nach erfolgreicher Speicherung und Veröffentlichung (E29).
@@ -169,7 +169,7 @@ A5 hat **keine** eigene Seite — die Funktion (Ortssuche, „Orte in der Nähe�
 ### 5.2 Skizze für schmale Bildschirme (320–430 CSS-Pixel)
 
 1. **Kopf:** Zurück zur Nachbarschaft · Ort · Zustand (mys/RWI) · „Weiterempfehlen“.
-2. **Beitrag:** Art, Zeit, Anzeigename, Text; bei fremdem Ort die Herkunft („aus Wassenberg“); bei Bearbeitung ein Hinweis („bearbeitet“).
+2. **Beitrag:** Art, Zeit, Anzeigename, Text; bei fremdem Ort die Herkunft („aus Wassenberg“); bei Bearbeitung ein Hinweis („bearbeitet“). **Anzeige der Angaben (E-MYS-139):** das Art-Abzeichen erscheint nur, wenn `art ≠ nicht_bestimmt`; „Ort: <ortNennung>“ nur, wenn gesetzt, sonst bei Koordinaten „Standort: <lat>, <lon>“ (mit Punkt statt Komma, 4–5 Nachkommastellen); „Zeit: <Datum, Uhrzeit>“ in Ortszeit des Browsers, nur wenn `zeitpunktAm` gesetzt.
 3. **Hauptaktion:** genau **eine** passende Hauptaktion neben „Antworten“ (z. B. „Ich helfe“ oder „Ich mache mit“).
 4. **Antworten:** chronologisch; öffentliche Antworten mit Anzeigename und Text; gelöschte Elternbeiträge als neutraler Platzhalter ohne Namen und Text, Antworten bleiben erhalten. **Antwortformular** unter dem Verlauf, nur im Zustand „gefüllt“: mehrzeiliges Textfeld (10–2.000 Zeichen) mit Beschriftung, sichtbarer Empfängerkreis „Öffentlich für alle“ (keine Auswahl), Knopf „Antwort senden“; sendet über `POST /api/mys/v1/beitraege/{beitrag_id}/antworten` mit `text` und `idempotenz_schluessel` (E-MYS-60). Der Knopf „Antworten“ in der Aktionsleiste ist bedienbar und führt zum Feld.
 5. **Weitere Aktionen:** „Privater Kontakt“ (M23), „Melden“ (M25), „Blockieren“ (M25; mit Konto bedienbar, E-MYS-71, E-MYS-72 `[ENT]`), „Bearbeiten“/„Löschen“ nur beim eigenen Aushang und dort bedienbar (E-MYS-69 `[ENT]`).
@@ -203,7 +203,7 @@ Bedienbar sind „Antworten“ (2), „Ich helfe“ (3, **nur** bei Art „Gesuc
 ### 5.5 Datenbindungen
 
 - **Beitrag:** fester Permalink; Art, Zeit, Anzeigename, Text, Ort, Herkunft, Bearbeitungshinweis. Der Einzelbeitrag (`GET /api/mys/v1/beitraege/{beitrag_id}`) trägt zusätzlich das Feld **`eigener_beitrag`** (Wahrheitswert): `true`, wenn die Sitzung zum Verfasser gehört, sonst `false` (auch für Gäste). Es dient nur der Anzeige; geprüft wird im Dienst (V4, E-MYS-69 `[ENT]`). Die feste Adresse ist `/beitrag.html?id=<beitrag_id>` (Abfrageparameter, kein Pfadsegment; E-MYS-59). Die gemeinsamen Helfer liegen einmal in `app.js` unter `window.Mys`; die Seitenkomponenten liegen in `app.js` (A2) und `beitrag.js` (A3); `beitrag.html` lädt `app.js` und `beitrag.js` (E-MYS-59).
-- **Bearbeiten / Löschen:** „Bearbeiten“ sendet `PATCH /api/mys/v1/beitraege/{beitrag_id}` mit `{ text }` (10–2.000 Zeichen) → `200` mit `beitrag_id`, `zustand`, `bearbeitet_am`; „Löschen“ sendet `DELETE /api/mys/v1/beitraege/{beitrag_id}` → `204` (auch bei RWI-Ausfall, E-MYS-39). Beide nur beim eigenen Aushang sichtbar (`eigener_beitrag: true`); ein Dritter erhält `403`, ohne Sitzung `401`, unbekannt `404`; ohne bestätigte Ortszugehörigkeit bleiben beide erlaubt (E-MYS-39, E-MYS-40, E-MYS-69 `[ENT]`). Keine Konto-Kennung in der Antwort.
+- **Bearbeiten / Löschen:** „Bearbeiten“ sendet `PATCH /api/mys/v1/beitraege/{beitrag_id}` mit `{ text, art, ort, zeitpunktAm }` (Text 10–2.000 Zeichen; Feld fehlt = unverändert, `null`/leer = leeren; `art` leer → `nicht_bestimmt`; `ort` als `{ name, lat, lon }` oder `null`; `zeitpunktAm` als Zeitpunkt oder `null`; E-MYS-139) → `200` mit `beitrag_id`, `zustand`, `bearbeitet_am`; „Löschen“ sendet `DELETE /api/mys/v1/beitraege/{beitrag_id}` → `204` (auch bei RWI-Ausfall, E-MYS-39). Beide nur beim eigenen Aushang sichtbar (`eigener_beitrag: true`); ein Dritter erhält `403`, ohne Sitzung `401`, unbekannt `404`; ohne bestätigte Ortszugehörigkeit bleiben beide erlaubt (E-MYS-39, E-MYS-40, E-MYS-69 `[ENT]`). Keine Konto-Kennung in der Antwort. Das Bearbeiten umfasst Text, Art, Ort und Zeit; die Ort-Auswahl folgt der von A4 („Keine Angabe“, Nachbarorte, „Anderer Ort …“, „Standort/Koordinaten“).
 - **Blockieren:** kein neues Antwortfeld; die Blockierung wird über den Beitragsbezug ausgelöst: `POST /api/mys/v1/sperren` mit `{ bezugBeitragId }` → `201` mit `sperreId`; der Dienst löst den Verfasser des Beitrags auf (V2/V4). Aufheben `DELETE /api/mys/v1/sperren/{sperre_id}` → `204`. Die Antwort trägt weiterhin **keine** Konto-Kennung (E-MYS-71, E-MYS-72 `[ENT]`).
 - **Antworten:** chronologisch; `elternbeitrag_id`; gelöschter Elternbeitrag als neutraler Platzhalter ohne Namen und Text. **Antwortformular** unter dem Verlauf (nur Zustand „gefüllt“): mehrzeiliges Textfeld (10–2.000 Zeichen), Empfängerkreis „Öffentlich für alle“, Knopf „Antwort senden“; sendet `POST /api/mys/v1/beitraege/{beitrag_id}/antworten` mit `text` und `idempotenz_schluessel` (E-MYS-60). Der Schlüssel entsteht je Sendeversuch im Browser (`crypto.randomUUID()`, Rückfall über `crypto.getRandomValues`), bleibt bei Netzfehler derselbe, wird nach Erfolg verworfen und nie im `localStorage` gehalten. Nach Erfolg (`201`) wird der Verlauf über `GET /api/mys/v1/beitraege/{beitrag_id}` neu gelesen; bei RWI-Ausfall (`503`) bleibt der Verlauf unverändert und der Kopfhinweis „RWI nicht erreichbar“ steht. Die Vorprüfung (Konto vorhanden, `ortszugehoerigkeit_status = "bestaetigt"`) dient nur der Anzeige; geprüft wird im Dienst (V4).
 - **Hilfegesuch:** Stand `gesucht`, `hilfe_gefunden`, `erledigt`; nur `gesucht` in der offenen Liste; keine öffentliche Nennung der helfenden Person (M34).
@@ -436,6 +436,7 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 8. **Sitzungen und Abmelden (A6):** `GET /sitzungen` zeigt Geräte und Gültigkeit; „Abmelden“ beendet eine Sitzung, „Alle Sitzungen abmelden“ beendet alle und löscht das Cookie; danach sind keine alten Kontodaten sichtbar (M45).
 9. **Kontolöschung (A6):** Deutliche Warnung und einfache Bestätigung; versehentliches Auslösen ist ausgeschlossen; nach `DELETE /konto` ist das Konto gelöscht, das Cookie gelöscht und der Weg führt zu A1.
 10. **Erscheinungsbild (A6):** Hell/Dunkel ist örtlich wählbar, bleibt erhalten und verlangt kein Konto (U5).
+11. **Aushang mit nur Text (A4, E-MYS-139):** Wer nur Text eingibt und „Speichern“ drückt, erzeugt einen gültigen Aushang mit `art = nicht_bestimmt`, ohne Ort und ohne Zeit; A2/A3 zeigen dann kein Art-Abzeichen, keine Orts- und keine Zeitzeile. Mit gesetztem Ort erscheint „Ort: <ortNennung>“ (oder „Standort: <lat>, <lon>“), mit gesetzter Zeit „Zeit: <Datum, Uhrzeit>“ in Ortszeit des Browsers.
 
 ## 10. Offene Entscheidungen
 
@@ -454,11 +455,12 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 | UI-11 | Installation (Manifest, Symbole, Seitenkopf) | `[ENT]` | statisches `manifest.webmanifest` mit relativen Adressen (`id`/`start_url`/`scope` `.`, `display: standalone`, `lang: de`, `name: MeetYourStreet`, `short_name: Nachbarschaft`, `theme_color` `#0d6efd`, `background_color` `#ffffff`); Symbole `icons/icon-192.png`, `icon-512.png` (`any`) und `icons/maskable-192.png`, `maskable-512.png` (`maskable`) sowie `icons/apple-touch-icon.png`; jede `wwwroot/*.html` lädt `manifest.webmanifest`, die Symbole, `theme-color`, die Apple-Metas und `js/pwa.js` (freiwillige Installationshilfe, kein erzwungener Hinweis) (E-MYS-100); Fassung und Prüfsummen der Symbole: `icon-192.png` `54914a52936e31707928e3a9496b952f7b8482f94ba059a053593c70a4655437`, `icon-512.png` `32ca6d3b181cece5a2c3c84d27908eacf4ec056f7da32e9329ab040327d98f96`, `maskable-192.png` `385f63b420ce3e50f0d586b3505a810578a6276923332c1a70a63dbd4f466bae`, `maskable-512.png` `3982e19de1a40fd574b8ffb4f6301ad4393f683335f52f982bab86eb7ed68396`, `apple-touch-icon.png` `d41ff8e15565b802ad93c52a0eb8165959ec52ca2a939f5c788ee681a134377f` | — |
 | UI-12 | Netzausfall und Versionswechsel | `[ENT]` | `sw.js` im Anwendungsstamm, relative Registrierung in `js/pwa.js` (sicherer Ursprung); Speicherfreigabe als Positivliste eigener Programmdateien und `offline.html`; Navigation netz-zuerst, Ersatzseite nur bei echtem Netzfehler (kein Ersatz bei HTTP 4xx/5xx); keine HTML-Ansichtsseiten, keine `/api/…`-, SignalR- oder Anmeldeantworten im Speicher; getrennte Fassungsspeicher `mys-app-<n>`, beim Übernehmen nur eigene alte löschen; neue Fassung wartend mit schließbarem „Aktualisieren"-Hinweis, kein erzwungenes Neuladen (E-MYS-101, E-MYS-102); **Pflichtregel (E-MYS-127):** Bei jeder Änderung an einer gelisteten Programmdatei `FASSUNG` erhöhen; sonst liefert der Browser die alten Dateien aus; die Vollständigkeit der Positivliste ist durch einen Prüffall gegen den tatsächlichen Dateibestand abgesichert (`tests/Mys.Tests/PwaOfflineTests.cs`, `PositivlisteIstVollstaendig`, `PositivlisteHatKeineTotenEintraege`; die Liste führt auch `icons/icon.svg`, Fassung `v3`) | — |
 | UI-13 | Einbaupfad unter wechselndem Unterpfad | `[ENT]` | Wirt bestimmt den Einbaupfad (`MeetYourStreet:Pfadbasis`, `UsePathBase`); alle eigenen Adressen der Oberfläche relativ (HTML-Verweise ohne führenden Schrägstrich, „Zurück" = `./`); API-Basispfad einmal in `app.js` aus dem Seitenverzeichnis abgeleitet, `js/echtzeit.js` nutzt denselben; vorhandene Routen `/api/mys/v1/...` unverändert (E-MYS-103) | — |
+| UI-14 | Anzeige von Art, Ort und Zeit in A2/A3 | `[ENT]` | Art-Abzeichen nur bei `art ≠ nicht_bestimmt`; „Ort: <ortNennung>“ nur wenn gesetzt, sonst bei Koordinaten „Standort: <lat>, <lon>“ (Punkt statt Komma, 4–5 Nachkommastellen); „Zeit: <Datum, Uhrzeit>“ in Ortszeit des Browsers, nur wenn `zeitpunktAm` gesetzt; Art-Filter in A2 mit Option „nicht bestimmt“ (`nicht_bestimmt`); Bearbeiten in A3 umfasst Text, Art, Ort und Zeit (E-MYS-139) | — |
 
 ## 11. Abnahme und Gegenprobe
 
 - A1–A11 sind als Übersicht vorhanden und M43–M48 zugeordnet.
-- A1–A4, A6–A9, A10, A11 und **A7** sind mit Zweck, Zugriff, Skizze für schmale Bildschirme, Unterschieden am Rechner, Reihenfolge, Aktionen, Datenbindungen, Rechten, Zuständen, Tastatur, Fokus, Kontrast und Sichtbarkeit beschrieben.
+- A1–A4, A6–A9, A10 und A11 sind mit Zweck, Zugriff, Skizze für schmale Bildschirme, Unterschieden am Rechner, Reihenfolge, Aktionen, Datenbindungen, Rechten, Zuständen, Tastatur, Fokus, Kontrast und Sichtbarkeit beschrieben.
 - A2 enthält die **Stichwortsuche** (M18) mit Abfrageparametern `q`, `ort_id`, `von`, `bis`, Datenbindung `treffer` und den Zuständen leer/`400`/Netzfehler; A4 enthält die **Vorlage „Wer hat Lust auf …?“** (M38) mit drei Knöpfen, die nur das Textfeld vorbelegen, und dem Hinweis zur Abholadresse.
 - Die interne Terminwahl (A10, § 18) ist mit Zweck, Zugriff, Skizze, Reihenfolge und Aktionen, Datenbindungen, Rechten und Sichtbarkeit, Zuständen sowie Tastatur und Fokus beschrieben; Summen und Stimmen bleiben intern, der öffentliche Termin trägt keine Namen und Stimmen.
 - A1 ist M02–M04, M27 und M46 (Installation) zugeordnet; A6 ist M02–M04, M15, M19 und M45 (Rechtewechsel), M48 (Fremdeinbau) zugeordnet.
@@ -475,43 +477,49 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 
 ### 12.1 Zweck und Zugriff
 
-- **Zweck:** einen Aushang am eigenen Ort verfassen — drei Angaben, mehr nicht: Art, Text und der sichtbare Empfängerkreis „Öffentlich für alle".
+- **Zweck:** einen Aushang verfassen — der Text steht im Mittelpunkt, alles andere ist freiwillig (E-MYS-139).
 - **Zugriff:** Nachbar mit gültiger Sitzung und bestätigter Ortszugehörigkeit (V4). Ohne Konto oder ohne bestätigten Ort bleibt das Formular sichtbar-abgeschaltet; der Dienst prüft bei jedem Zugriff.
-- **Bindung:** Die Ansicht bindet an den vorhandenen Endpunkt `POST /api/mys/v1/beitraege` (E-MYS-36) und an die Sitzung als httpOnly-Cookie `mys_sitzung` (E-MYS-06). Der Endpunkt wird nicht geändert.
+- **Bindung:** Die Ansicht bindet an den vorhandenen Endpunkt `POST /api/mys/v1/beitraege` (E-MYS-36, E-MYS-139) und an die Sitzung als httpOnly-Cookie `mys_sitzung` (E-MYS-06). Der Endpunkt wird nicht geändert.
 
 ### 12.2 Skizze für schmale Bildschirme (320–430 CSS-Pixel)
 
 1. **Kopf:** Rückweg zur Nachbarschaft · Ort („Orsbeck“) · Zustand (mys/RWI) · Hell/Dunkel.
-2. **Art:** Auswahl aus den acht Arten nach E-MYS-61 (Nachricht, Frage, Gesuch, Biete, Verschenke, Termin, Warnung, Verloren/Gefunden), Pflicht.
-2a. **Vorlage „Wer hat Lust auf …?“ (M38):** drei Knöpfe „Spaziergang“, „Spieleabend“, „Gemeinsame Fahrt“; ein Klick belegt nur das Textfeld vor (die Art bleibt wählbar) und sendet nichts; darunter der Hinweis „Eine private Abholadresse gehört in das Gespräch, nicht in den Aushang.“
-3. **Text:** mehrzeiliges Textfeld (10–2.000 Zeichen) mit Beschriftung.
-4. **Empfängerkreis:** sichtbar „Öffentlich für alle“ (keine Auswahl).
-5. **Aktion:** Knopf „Aushang veröffentlichen“.
-6. **Meldungen:** Erfolg, RWI-Ausfall (`503`) und Fehler nach E-MYS-61, technischer Code klein darunter (M16).
-7. **Ohne Konto oder ohne bestätigten Ort:** Formular sichtbar-abgeschaltet mit dem Hinweis „Zum Schreiben brauchst du ein Konto mit bestätigtem Ort.“ — kein Aufruf, keine Ausnahme in der Konsole.
+2. **Text:** mehrzeiliges Textfeld (10–2.000 Zeichen) mit Beschriftung, groß und oben, Autofokus.
+3. **Vorlage „Wer hat Lust auf …?“ (M38):** drei Knöpfe „Spaziergang“, „Spieleabend“, „Gemeinsame Fahrt“; ein Klick belegt nur das Textfeld vor (die Art bleibt wählbar) und sendet nichts; darunter der Hinweis „Eine private Abholadresse gehört in das Gespräch, nicht in den Aushang.“
+4. **Art:** Auswahl aus `nicht bestimmt` (Wert `nicht_bestimmt`, Vorbelegung) und den acht bisherigen Arten (Nachricht, Frage, Gesuch, Biete, Verschenke, Termin, Warnung, Verloren/Gefunden); die Option „Bitte wählen“ entfällt.
+5. **Ort (freiwillig):** Auswahlfeld mit „Keine Angabe (mein Ort)“ (Vorbelegung, Wert leer), den Nachbarorten des Kontos (aus `GET /api/mys/v1/orte/{ort_id}/nachbarn`, Name → `ortNennung`), „Anderer Ort …“ (zeigt ein Freitextfeld 1–120 Zeichen) und „Standort/Koordinaten“ (zeigt zwei Zahlenfelder „Breite“/„Länge“ und den Knopf „Meinen Standort verwenden“; der löst die Browser-Standortabfrage nur auf Klick aus, Fehlschlag/Ablehnung als verständlicher Satz, keine Vorratsabfrage).
+6. **Zeit (freiwillig):** Eingabe Datum + Uhrzeit (`datetime-local`, Ortszeit des Browsers), leer = keine Zeit, Knopf „Zeit löschen“.
+7. **Empfängerkreis:** sichtbar „Öffentlich für alle“ (keine Auswahl).
+8. **Aktion:** Knopf „Speichern“ (statt „Aushang veröffentlichen“); während des Sendens gesperrt mit „Wird gespeichert …“.
+9. **Meldungen:** Erfolg, RWI-Ausfall (`503`) und Fehler nach E-MYS-61, technischer Code klein darunter (M16).
+10. **Rückweg:** „Zurück zur Nachbarschaft“ im Kopf und in der Seitenspalte.
+11. **Ohne Konto oder ohne bestätigten Ort:** Formular sichtbar-abgeschaltet mit dem Hinweis „Zum Schreiben brauchst du ein Konto mit bestätigtem Ort.“ — kein Aufruf, keine Ausnahme in der Konsole.
 
 ### 12.3 Unterschiede am Rechner
 
 - Zweispaltig: links das Formular, rechts eine ruhige Seitenspalte mit dem Empfängerkreis und dem Rückweg zur Nachbarschaft.
 - Der Ort im Kopf bleibt sichtbar; der Rückweg zur Nachbarschaft bleibt in einem Griff.
-- Kein Ortsfeld — der Ort ist die bestätigte Ortszugehörigkeit des Kontos (E-MYS-36).
+- Der Anker des Aushangs ist der Heimatort des Kontos (E-MYS-36); „Ort“ ist eine freiwillige Angabe zur Anzeige, kein Pflichtfeld.
 
 ### 12.4 Reihenfolge und Aktionen
 
 | Reihenfolge | Aktion | Wirkung |
 |---|---|---|
-| 1 | Art wählen | Pflichtangabe aus den acht Arten (E-MYS-61) |
+| 1 | Text eingeben | 10–2.000 Zeichen; bleibt bei Fehlschlag stehen; Autofokus |
 | 1a | Vorlage „Spaziergang“ / „Spieleabend“ / „Gemeinsame Fahrt“ | Belegt nur das Textfeld vor; die Art bleibt wählbar; sendet nichts (kein `fetch` im Vorlagenpfad, M38) |
-| 2 | Text eingeben | 10–2.000 Zeichen; bleibt bei Fehlschlag stehen |
-| 3 | „Aushang veröffentlichen“ | Sendet `POST /api/mys/v1/beitraege` mit `text`, `art`, `idempotenz_schluessel` |
-| 4 | Erfolg (`201`, veröffentlicht) | Meldung „Dein Aushang steht jetzt in der Nachbarschaft.“, Feld geleert, Verweis „Aushang öffnen“ auf `/beitrag.html?id=<beitrag_id>` |
-| 5 | RWI-Ausfall (`503`) | Meldung „Dein Aushang ist gespeichert und erscheint, sobald der Finder wieder erreichbar ist.“, Code `503` klein darunter, Feld geleert, kein Verweis auf einen noch unsichtbaren Beitrag |
+| 2 | Art wählen | Auswahl aus `nicht bestimmt` (Vorbelegung) und den acht bisherigen Arten; keine Pflicht |
+| 3 | Ort (freiwillig) wählen | „Keine Angabe (mein Ort)“ (Vorbelegung), Nachbarort, „Anderer Ort …“ (1–120 Zeichen) oder „Standort/Koordinaten“ (Breite/Länge, „Meinen Standort verwenden“ nur auf Klick) |
+| 4 | Zeit (freiwillig) eingeben | `datetime-local` in Ortszeit des Browsers; leer = keine Zeit; „Zeit löschen“ leert das Feld |
+| 5 | „Speichern“ | Sendet `POST /api/mys/v1/beitraege` mit `text`, `art`, `idempotenz_schluessel` und – falls gesetzt – `ort` (`{ name, lat, lon }`) und `zeitpunktAm`; wer nur Text eingibt, erzeugt einen gültigen Aushang (`art = nicht_bestimmt`, ohne Ort, ohne Zeit) |
+| 6 | Erfolg (`201`, veröffentlicht) | Meldung „Dein Aushang steht jetzt in der Nachbarschaft.“, Feld geleert, Verweis „Aushang öffnen“ auf `/beitrag.html?id=<beitrag_id>` |
+| 7 | RWI-Ausfall (`503`) | Meldung „Dein Aushang ist gespeichert und erscheint, sobald der Finder wieder erreichbar ist.“, Code `503` klein darunter, Feld geleert, kein Verweis auf einen noch unsichtbaren Beitrag |
 
 ### 12.5 Datenbindungen
 
 - **Zustand im Kopf:** `GET /api/mys/v1/meta` (M01) — mys und RWI erreichbar; Hinweis bei RWI-Ausfall.
 - **Eigenes Konto:** `GET /api/mys/v1/konto` (E-MYS-56) — Anzeigename, Heim-Ort und Ortszugehörigkeits-Zustand; die Vorprüfung (Konto vorhanden, `ortszugehoerigkeit_status = "bestaetigt"`) dient nur der Anzeige, geprüft wird im Dienst (V4).
-- **Aushang anlegen:** `POST /api/mys/v1/beitraege` mit `text`, `art`, `idempotenz_schluessel` (E-MYS-36). Der Schlüssel entsteht je Sendeversuch im Browser (`crypto.randomUUID()`, Rückfall über `crypto.getRandomValues`), bleibt bei Netzfehler derselbe, wird nach Erfolg verworfen und nie im `localStorage` gehalten (E-MYS-60). Kein Ortsfeld.
+- **Nachbarorte:** `GET /api/mys/v1/orte/{ort_id}/nachbarn` (M11) — nur wenn angemeldet und Ort bestätigt; Fehler still als „keine Nachbarorte“ behandeln, das Freitextfeld bleibt.
+- **Aushang anlegen:** `POST /api/mys/v1/beitraege` mit `text`, `art`, `idempotenz_schluessel` und optional `ort` (`{ name, lat, lon }`) und `zeitpunktAm` (E-MYS-36, E-MYS-139). Der Schlüssel entsteht je Sendeversuch im Browser (`crypto.randomUUID()`, Rückfall über `crypto.getRandomValues`), bleibt bei Netzfehler derselbe, wird nach Erfolg verworfen und nie im `localStorage` gehalten (E-MYS-60). Der Anker ist der Heimatort des Kontos; „Ort“ ist eine freiwillige Angabe zur Anzeige.
 - **Vorlage (M38):** Die drei Knöpfe setzen nur den Text im Feld `text` (Vorbelegung, kein Senden, kein neuer Endpunkt, keine Fachlogik im Browser, U2); die Art bleibt wählbar. Der Hinweis „Eine private Abholadresse gehört in das Gespräch, nicht in den Aushang.“ steht sichtbar unter den Knöpfen.
 - **Erfolg (`201`):** Meldung „Dein Aushang steht jetzt in der Nachbarschaft.“, Feld geleert, Verweis „Aushang öffnen“ auf `/beitrag.html?id=<beitrag_id>` (M07). Trägt die Antwort einen anderen Zustand als `veroeffentlicht`, gilt der Satz des Ausfallfalls (gesichert, erscheint später) — der Beitrag wird nicht als veröffentlicht gezeigt (E29).
 - **RWI-Ausfall (`503`):** Meldung „Dein Aushang ist gespeichert und erscheint, sobald der Finder wieder erreichbar ist.“, technischer Code `503` klein darunter (M16), Feld geleert; kein Verweis auf einen noch unsichtbaren Beitrag.
@@ -521,16 +529,16 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 ### 12.6 Rechte und Sichtbarkeit
 
 - Gast: kein Schreiben; das Formular bleibt sichtbar-abgeschaltet.
-- Nachbar mit bestätigter Ortszugehörigkeit: darf schreiben; der Ort ist die bestätigte Ortszugehörigkeit des Kontos, kein freies Ortsfeld.
+- Nachbar mit bestätigter Ortszugehörigkeit: darf schreiben; der Anker ist die bestätigte Ortszugehörigkeit des Kontos, „Ort“ ist eine freiwillige Angabe zur Anzeige.
 - Sichtbar: Empfängerkreis „Öffentlich für alle“ vor dem Senden, Ort im Kopf, Zustand (mys/RWI), Hinweis zur Abholadresse unter der Vorlage (M38).
-- Nicht sichtbar: Ortsfeld, Lesebestätigung, „schreibt gerade“, „zuletzt online“ (U8, M19).
+- Nicht sichtbar: Lesebestätigung, „schreibt gerade“, „zuletzt online“ (U8, M19).
 
 ### 12.7 Zustände
 
 | Zustand | Anzeige | Verhalten |
 |---|---|---|
-| **Leer** | Formular mit Art-Auswahl, Textfeld, Empfängerkreis und Knopf | „Aushang veröffentlichen“ anbieten |
-| **Lädt** | Ruhiger Platzhalter („Aushang wird gesendet …“) | Knopf gesperrt, bis Antwort da ist |
+| **Leer** | Formular mit Textfeld, Vorlagen, Art-Auswahl, Ort, Zeit, Empfängerkreis und Knopf | „Speichern“ anbieten |
+| **Lädt** | Ruhiger Platzhalter („Wird gespeichert …“) | Knopf gesperrt, bis Antwort da ist |
 | **Fehler** | Satz in einfacher Sprache mit Vorschlag; technischer Code klein darunter (M16) | „Erneut versuchen“; Text bleibt stehen |
 | **Gefüllt** | Formular mit Rückmeldung | Nach Erfolg klare Bestätigung und Verweis „Aushang öffnen“ |
 | **Erfolg (`201`, veröffentlicht)** | Meldung „Dein Aushang steht jetzt in der Nachbarschaft.“; Feld geleert | Verweis „Aushang öffnen“ auf `/beitrag.html?id=<beitrag_id>`; kein Einfügen in die Pinnwand im Browser |
@@ -539,7 +547,7 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 
 ### 12.8 Tastatur, Fokus, Kontrast, Sichtbarkeit
 
-- Ohne Maus bedienbar; Tab-Reihenfolge: Kopf → Art → Text → „Aushang veröffentlichen“ → Rückweg.
+- Ohne Maus bedienbar; Tab-Reihenfolge: Kopf → Text → Vorlagen → Art → Ort → Zeit → „Speichern“ → Rückweg.
 - Fokus deutlich sichtbar; Ziele ≥ 44 px; Grundschrift ≥ 16 px; Kontrast WCAG AA.
 - Nichts nur bei Mausberührung sichtbar; Statusmeldungen (Erfolg, Fehler) auch für Tastatur und Screenreader verständlich angekündigt.
 - Bei 320 Pixeln kein horizontales Rollen; bei geöffneter Bildschirmtastatur bleiben Eingabe und Senden erreichbar.
