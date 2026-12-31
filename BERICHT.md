@@ -58,3 +58,10 @@ darf der Wächterlauf nicht. mys Stufe 2 (Antwort-Bäume exportieren) ist ohne d
 **Frage an Bernd.** Soll ich den RWI-Lauf übernehmen? Dann bitte in VS Code den Ordner `/home/bernd/webprojects/rwi`
 öffnen (über die vorbereitete Verknüpfung, damit `ROO_CODE_IPC_SOCKET_PATH` gesetzt ist) und kurz „RWI frei“ sagen;
 ich lege dort `AUFTRAG.md`/`BERICHT.md` an und führe die Schleife Datenstruktur → Doku → Code → Tests. mys ruht derweil.
+
+**Nachtrag 31.12.2026 (Hermes, Wächterlauf):** Halt bestätigt (E-MYS-145), Startpaket liegt bereit:
+`~/mys-demo/rwi-start/` (`AUFTRAG.md` `RWI-11-01` = Vertragsdoku des RWI, `BERICHT.md`, `LIESMICH.md`,
+`uebernehmen.sh`) und eine Verknüpfung **„Visual Studio Code (RWI)“** im Anwendungsmenü
+(`code_rwi.desktop`, setzt den Zoo-Code-Socket und öffnet `/home/bernd/webprojects/rwi`). Es genügt also:
+Verknüpfung starten, in Zoo Code **„Weiter“** sagen („Lies `AGENTS.md`, Abschnitt Übergabe per Datei“).
+Hermes kopiert das Startpaket dann nach `~/webprojects/rwi` und führt die Schleife.
