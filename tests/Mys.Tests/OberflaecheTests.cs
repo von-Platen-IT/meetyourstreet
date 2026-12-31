@@ -1179,8 +1179,10 @@ public class OberflaecheTests
         Assert.Contains("Zeit löschen", html);
 
         var skript = await app.Client.GetStringAsync("/schreiben.js");
-        Assert.Contains("/nachbarn", skript);
+        Assert.Contains("ortNachbarnLaden", skript);
         Assert.Contains("nicht_bestimmt", skript);
+        var appJs = await app.Client.GetStringAsync("/app.js");
+        Assert.Contains("/nachbarn", appJs);
         Assert.Contains("geolocation", skript);
         Assert.DoesNotContain("Aushang veröffentlichen", skript);
         Assert.DoesNotContain("innerHTML", skript, StringComparison.Ordinal);
