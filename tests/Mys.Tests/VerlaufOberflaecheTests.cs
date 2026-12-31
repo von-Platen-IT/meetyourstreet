@@ -145,7 +145,7 @@ public class VerlaufOberflaecheTests
     }
 
     [Fact]
-    public async Task ServiceWorkerTraegtFassungV11()
+    public async Task ServiceWorkerTraegtFassungV12()
     {
         await using var app = new TestAnwendung(ConnectionString());
 
