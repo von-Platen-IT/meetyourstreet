@@ -498,7 +498,6 @@ Dieser Teil definiert öffentliche Beiträge, Antworten, Themen, Hilfegesuche un
 | `art` | Text | nicht leer | Art des Beitrags | z. B. Nachricht, Frage, Gesuch, Biete, Verschenke, Termin, Warnung, Verloren/Gefunden; genaue Liste offen (E11, BEITRAG-03) |
 | `text` | Text | leer erlaubt; nicht leer, solange `zustand` nicht `widerrufen` und nicht `geloescht` ist | Beitragstext | 10–2.000 Zeichen; bei Widerruf/Löschung geleert (ZM5) |
 | `elternbeitrag_id` | UUIDv7 | leer erlaubt | Elternbeitrag einer Antwort | Fremdverweis auf `beitrag`; eine Antwort auf eine Antwort ist möglich; `beitrag_id` bleibt stabil |
-| `thema_id` | UUIDv7 | leer erlaubt | optionales Thema | Fremdverweis auf `thema`; ein Thema je Beitrag (M14); offen, ob mehrere (BEITRAG-06) |
 | `zustand` | Text | nicht leer | `entwurf`, `unveroeffentlicht`, `veroeffentlicht`, `widerrufen` oder `geloescht` | Zustandsübergänge siehe § 30 |
 | `veroeffentlichungs_status` | Text | nicht leer | `nicht_indexiert`, `indexiert`, `veroeffentlicht` oder `fehlgeschlagen` | bildet die E29-Veröffentlichungsschritte ab; Widerruf getrennt über `widerruf_status`; Abgleichlauf siehe § 32 |
 | `veroeffentlicht_am` | Zeitpunkt | leer erlaubt | Zeitpunkt der Veröffentlichung (sichtbar) | getrennt von Terminzeit; bei `veroeffentlicht` gesetzt |
@@ -526,21 +525,6 @@ Dieser Teil definiert öffentliche Beiträge, Antworten, Themen, Hilfegesuche un
 | `gueltig_bis` | Zeitpunkt | nicht leer | Ablauf in UTC | Erstentfernung plus Frist aus IDEMPOTENZ-01; Suchindex für Bereinigung |
 
 **Löschfolge:** Bei Widerruf wird `zustand = widerrufen`, `widerrufen_am` gesetzt; `text` und `verfasser_konto_id` werden gemäß M09 entfernt; `widerruf_status = ausstehend`; der RWI-Widerruf wird nachgeholt; nach Bestätigung `widerruf_status = bestaetigt` und `rwi_widerrufen_am` gesetzt. Die RWI-Karte trägt keine personenbezogene Kennung (E30). Bei endgültiger Löschung wird `zustand = geloescht`, `geloescht_am` gesetzt; `text` und `verfasser_konto_id` werden geleert; `widerruf_status` bleibt erkennbar, bis der Widerruf bestätigt ist. Antworten bleiben erhalten; der gelöschte Elternbeitrag wird durch einen neutralen Platzhalter ersetzt, ohne Text oder Verfasser des gelöschten Beitrags (BEITRAG-01 entschieden).
-
-## 27. Tabelle `thema`
-
-**Zweck:** freies Thema (Bündel von Beiträgen), Stufe 1. **Primärschlüssel:** `thema_id`. **Eindeutig:** `name_normalisiert`.
-
-| Spalte | Fachlicher Typ | Schlüssel / Null | Bedeutung | Regel / Ableitung |
-|---|---|---|---|---|
-| `thema_id` | UUIDv7 | Primärschlüssel, nicht leer | einmalig erzeugte Kennung | beim Anlegen einmalig erzeugt |
-| `name` | Text | nicht leer | Themenname | Anzeige; vorhanden oder neu angelegt (M14) |
-| `name_normalisiert` | Text | eindeutig, nicht leer | normalisierter Name | Kleinschreibung; verhindert doppelte Themen |
-| `erstellt_am` | Zeitpunkt | nicht leer | Zeitpunkt der Anlage | für Nachvollziehbarkeit |
-| `erstellt_von_konto_id` | UUIDv7 | leer erlaubt | Verfasser des Themas | Fremdverweis auf `konto`; nur in mys |
-| `zustand` | Text | nicht leer | `aktiv` oder `geloescht` | ein Thema ohne Beiträge wird nicht angezeigt (M14) |
-
-**Löschfolge:** Ein Thema ohne Beiträge wird nicht angezeigt; es kann endgültig gelöscht werden, wenn keine `beitrag.thema_id`-Verweise bestehen. Wird der letzte Beitrag eines Themas widerrufen oder gelöscht, wird das Thema nicht mehr angezeigt.
 
 ## 28. Tabelle `hilfegesuch`
 
@@ -610,8 +594,6 @@ Dieser Teil definiert öffentliche Beiträge, Antworten, Themen, Hilfegesuche un
 
 **Terminwahl:** `offen` → `bestaetigt` oder `verworfen`; `bestaetigt` setzt genau einen gewählten Vorschlag derselben Wahl; Stimmen bleiben intern. `[ENT]` (E-MYS-46)
 
-**Thema:** `aktiv` → `geloescht`; ein Thema ohne Beiträge wird nicht angezeigt.
-
 ## 31. Suchwege, Indizierung, Sortierung und Nachladen
 
 | Suchweg | Zweck | Zugriff | Suchindex (fachlich) |
@@ -619,15 +601,13 @@ Dieser Teil definiert öffentliche Beiträge, Antworten, Themen, Hilfegesuche un
 | Pinnwand eines Ortes | Beiträge neueste zuerst (M05) | `beitrag` | `beitrag(ort_id, zustand, veroeffentlicht_am, beitrag_id)` |
 | Zeitachse | heute / 7 Tage / Zeitraum (M12) | `beitrag` | `beitrag(ort_id, veroeffentlicht_am, beitrag_id)` |
 | Art-Filter | Mehrfachauswahl (M13) | `beitrag` | `beitrag(ort_id, art, veroeffentlicht_am, beitrag_id)` |
-| Thema | Bündel über alle Orte (M14) | `beitrag` | `beitrag(thema_id, veroeffentlicht_am, beitrag_id)` |
 | Antworten | Verlauf chronologisch (M08) | `beitrag` | `beitrag(elternbeitrag_id, erstellt_am, beitrag_id)` |
 | Veröffentlichungsabgleich | offene Schritte finden | `beitrag` | `beitrag(veroeffentlichungs_status, zuletzt_geaendert_am)` |
 | Idempotenz | Anlegeauftrag wiederfinden | `beitrag` | `beitrag(idempotenz_schluessel)` für aktive Beiträge; für gelöschte/widerrufene Beiträge kurzlebiger Idempotenz-Nachweis (IDEMPOTENZ-01, nur während der Schutzfrist); `beitrag(rwi_kennung)` |
 | Offene Hilfegesuche | nur `gesucht` (M34) | `hilfegesuch` | `hilfegesuch(stand, eroeffnet_am, hilfegesuch_id)` |
 | Termine eines Ortes | nächster Beginn zuerst (M35) | `termin` | `termin(ort_id, sichtbarkeit, beginn_am, termin_id)` |
-| Thema suchen | Name normalisiert | `thema` | `thema(name_normalisiert)` |
 
-**Chronologische Sortierung:** Pinnwand und Themenseite nach `veroeffentlicht_am` absteigend, dann `beitrag_id` absteigend. Antworten nach `erstellt_am` aufsteigend, dann `beitrag_id` aufsteigend. Termine nach `beginn_am` aufsteigend, dann `termin_id` aufsteigend. Hilfegesuche nach `eroeffnet_am` absteigend, dann `hilfegesuch_id` absteigend.
+**Chronologische Sortierung:** Pinnwand nach `veroeffentlicht_am` absteigend, dann `beitrag_id` absteigend. Antworten nach `erstellt_am` aufsteigend, dann `beitrag_id` aufsteigend. Termine nach `beginn_am` aufsteigend, dann `termin_id` aufsteigend. Hilfegesuche nach `eroeffnet_am` absteigend, dann `hilfegesuch_id` absteigend.
 
 **Effizientes Nachladen älterer Beiträge:** Keyset-Pagination über `(veroeffentlicht_am, beitrag_id)`; kein Offset. Die nächste Seite beginnt nach dem letzten Eintrag der vorherigen Seite. Dadurch entstehen keine Doppeleinträge beim Nachladen (M05).
 
@@ -640,7 +620,7 @@ Dieser Teil definiert öffentliche Beiträge, Antworten, Themen, Hilfegesuche un
 
 ## 33. Beispiele und Gegenbeispiele (Teil 3)
 
-**Beispiel:** A veröffentlicht in Orsbeck einen Aushang (Art Nachricht, Text, `veroeffentlicht_am`). Der Beitrag wird zuerst in mys gesichert, dann indexiert, dann veröffentlicht; erst danach SignalR. B antwortet (`elternbeitrag_id`). Der Beitrag erhält ein Thema (`thema_id`). Aus einem Gesuch entsteht ein Hilfegesuch (`gesucht`); die suchende Person stellt auf `hilfe_gefunden` und `erledigt`. Ein Termin wird mit `beginn_am`, `ende_am`, `zeitzone` und `sichtbarkeit = oeffentlich` angelegt; eine Absage bleibt am alten Verweis sichtbar.
+**Beispiel:** A veröffentlicht in Orsbeck einen Aushang (Art Nachricht, Text, `veroeffentlicht_am`). Der Beitrag wird zuerst in mys gesichert, dann indexiert, dann veröffentlicht; erst danach SignalR. B antwortet (`elternbeitrag_id`). Aus einem Gesuch entsteht ein Hilfegesuch (`gesucht`); die suchende Person stellt auf `hilfe_gefunden` und `erledigt`. Ein Termin wird mit `beginn_am`, `ende_am`, `zeitzone` und `sichtbarkeit = oeffentlich` angelegt; eine Absage bleibt am alten Verweis sichtbar.
 
 **Gegenbeispiel 1 (Doppelte Veröffentlichung):** Ein zweiter Anlegeversuch mit demselben `idempotenz_schluessel` und demselben Konto liefert denselben Beitrag; abweichender Inhalt ist ein Konflikt; derselbe Schlüssel bei einem anderen Konto liefert keinen fremden Beitrag. Nach Löschung greift der kurzlebige Idempotenz-Nachweis (IDEMPOTENZ-01, nur während der Schutzfrist); ein verspäteter Anlegeauftrag erzeugt keinen neuen Beitrag.
 
@@ -653,8 +633,6 @@ Dieser Teil definiert öffentliche Beiträge, Antworten, Themen, Hilfegesuche un
 **Gegenbeispiel 5 (Zeitzone):** Ein Termin um 23:30 Uhr Ortszeit in `Europe/Berlin` wird in UTC gespeichert und in der Ortszeit angezeigt; eine Zeitraum-Abfrage „heute“ verwendet die Ortszeit, nicht UTC.
 
 **Gegenbeispiel 6 (Absage):** Ein abgesagter Termin bleibt am alten Verweis mit `zustand = abgesagt` und `abgesagt_am` sichtbar.
-
-**Gegenbeispiel 7 (Thema ohne Beiträge):** Ein Thema ohne Beiträge wird nicht angezeigt; wird der letzte Beitrag widerrufen, verschwindet das Thema aus der Anzeige.
 
 **Gegenbeispiel 8 (Datenschutz E30):** Die RWI-Karte enthält keine personenbezogene Benutzerkennung; `verfasser_konto_id` liegt nur in mys. Bei Kontolöschung wird die Verfasserzuordnung pseudonymisiert oder entfernt.
 
@@ -669,16 +647,16 @@ Dieser Teil definiert öffentliche Beiträge, Antworten, Themen, Hilfegesuche un
 | BEITRAG-01 | Verhalten der Antworten beim Widerruf des Elternbeitrags | **`[ENT]`** | Antworten bleiben erhalten; der gelöschte Elternbeitrag wird durch einen neutralen Platzhalter ersetzt, ohne Text oder Verfasser des gelöschten Beitrags; keine Wiederherstellung | — |
 | BEITRAG-02 | Aufbewahrungsfrist für widerrufene Beiträge und technische Kennungen | `[OFF]` | Frist in der Betriebsdokumentation festlegen | WP-05, WP-09 |
 | BEITRAG-03 | Genaue Artenliste (E11) und Startinhalt im RWI (E16) | `[OFF]` | acht Arten aus § 11, ohne Sonderfälle; Startinhalt im RWI | WP-02, WP-05 |
-| BEITRAG-04 | Umfang der Bearbeitung (welche Felder, RWI-Sichtbarkeit) | `[OFF]` | Text und Thema änderbar; `beitrag_id` und `rwi_kennung` bleiben | WP-05 |
+| BEITRAG-04 | Umfang der Bearbeitung (welche Felder, RWI-Sichtbarkeit) | `[OFF]` | Text änderbar; `beitrag_id` und `rwi_kennung` bleiben | WP-05 |
 | BEITRAG-05 | Wiederanlaufintervall bei RWI-Ausfall | `[VOR]` | Vorschlag: begrenzte Wiederholung mit wachsenden Abständen; kein dauerhaftes Abfragen | WP-05 |
-| BEITRAG-06 | Ein oder mehrere Themen je Beitrag | `[VOR]` | Vorschlag: ein Thema je Beitrag (M14); Erweiterung später | WP-05 |
+| BEITRAG-06 | Ein oder mehrere Themen je Beitrag | `[ENT]` | erledigt durch E-MYS-139 (Thema entfällt in Stufe 1) | — |
 | BEITRAG-07 | Ganztägige Termine und Sommerzeit | `[VOR]` | Vorschlag: `ganztaegig` in Ortszeit auslegen; IANA-Zeitzone prüfen | WP-05 |
 | BEITRAG-08 | Verknüpfung zur späteren Initiative | `[VOR]` | Vorschlag: eigene Initiativenkennung mit Bezug zum Ursprungsbeitrag (`initiative.ursprung_beitrag_id`); Beitrag bleibt unverändert | WP-05c |
 | IDEMPOTENZ-01 | Wiederholungsschutz nach Entfernen der Verfasserzuordnung | `[ENT]` | Zufällige, global eindeutige Anlegekennung. Ab Widerruf oder Löschung zunächst 24 Stunden Schutz, danach automatische Bereinigung. Kein Text und kein Kontobezug im Nachweis (§ 26). | Umsetzung WP-05 |
 
 ## 35. Abnahme und Gegenprobe (Teil 3)
 
-- Jede Spalte der Tabellen `beitrag`, `thema`, `hilfegesuch`, `termin` ist einzeln beschrieben.
+- Jede Spalte der Tabellen `beitrag`, `hilfegesuch`, `termin` ist einzeln beschrieben.
 - Je Bereich ein Beispiel und ein Gegenbeispiel vorhanden.
 - BEITRAG-01 und IDEMPOTENZ-01 sind entschieden; BEITRAG-02 bis BEITRAG-04 sind offen (`[OFF]`); BEITRAG-05 bis BEITRAG-08 sind Vorschläge (`[VOR]`).
 - Veröffentlichungsreihenfolge E29, Datenschutz E30, stabile Kennungen, Idempotenz, RWI-Ausfall, Bearbeitung, Löschung, Widerruf, chronologische Sortierung, Keyset-Nachladen, Trennung von Veröffentlichungszeit und Terminzeit, Zeitzonen und spätere Initiative sind berücksichtigt.

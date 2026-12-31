@@ -6,7 +6,7 @@
 
 > **Vom Aushang zum gemeinsamen Handeln.** Erfolg heißt, dass Nachbarn einander helfen, sich treffen und vor Ort etwas verändern. Der Weg dorthin steht in § 1.5, die Abnahme in § 7.2.
 
-**Entschieden:** E1 zwei Ablagen · E2 angeschlossen · E3 drei Achsen (Ort, Zeit, Thema) ·
+**Entschieden:** E1 zwei Ablagen · E2 angeschlossen · E3 zwei Achsen (Ort, Zeit) ·
 E7 Herkunft sichtbar · E8 Ort der Wahrheit auch für die Oberfläche · E9 eigene Domain ·
 E13 Start im Kreis Heinsberg, später weltweit · **E21 keine Domain im Modell (Heimatadresse als
 Einstellung der Instanz, § 3.6)** · **E22 kein Eingriff ins RWI — Umzugslauf statt domainfreier
@@ -32,7 +32,7 @@ daraus (siehe § 10.1). Bei Widerspruch gilt diese Datei für den **Umfang**, di
 ## In sechs Zeilen
 
 1. MeetYourStreet ist ein **digitales Dorfzentrum**. Die Pinnwand ist der Eingang.
-2. Öffentliche Aushänge findet man nach **Ort, Zeit und Thema**, ohne einer Gruppe beizutreten.
+2. Öffentliche Aushänge findet man nach **Ort und Zeit**, ohne einer Gruppe beizutreten.
 3. Der **Inhalt** liegt bei mys, die **Auffindbarkeit** im **RWI** (Real-World-Index, NuGet-Pakete).
 4. Es ist die **erste eigene Anwendung auf dem RWI** und gleichzeitig **das erste Frontend**, das als
    NuGet-Paket in fremde Projekte (z. B. `buergerlobby.org`) eingebaut werden kann.
@@ -105,30 +105,28 @@ Leute ihr Anliegen loswerden und wieder **weg** sind.
 
 ---
 
-### 1.4 Drei Achsen: Ort, Zeit, Thema `[ENT]`
+### 1.4 Zwei Achsen: Ort und Zeit `[ENT]`
 
-Der Bestand ist **einer**; angesehen wird er aus **drei** Richtungen. Keine Achse ist ein eigener
+Der Bestand ist **einer**; angesehen wird er aus **zwei** Richtungen. Keine Achse ist ein eigener
 Datenort, und keine Achse ist eine Sonderfall-Ansicht.
 
 | Achse | Frage | Mittel | Stufe |
 |---|---|---|---|
 | **Ort** (wo?) | In welcher Nachbarschaft? | Anker und Umkreis, Ortswechsel, Orte in der Nähe | 1 |
 | **Zeit** (wann?) | Von wann? | heute, letzte 7 Tage, freier Zeitraum, älter — die Liste bleibt **immer chronologisch** | 1 |
-| **Thema** (worum?) | Worum geht es? | **Art** (geschlossene Liste) **und** freie **Themen** (ein Bündel zu einem Anliegen) | 1 |
 
 **Warum die Zeit eine eigene Achse ist:** Auf einer Pinnwand ist „gestern" schnell weit weg. Wer wissen
 will, was **heute** gilt, darf nicht durch Vorwochen blättern müssen — Termine und Warnungen verlieren
 sonst ihre Wirkung. Die Zeit steckt im RWI ohnehin im Index (`zelle, time_von` und `zelle, zeitscheibe,
 time_von`); die Achse holt nur heraus, was der Entwurf schon trägt.
 
-**Warum das Thema zwei Gestalten hat:** Die **Art** ist eine geschlossene, kleine Liste (Gesuch, Biete,
-Warnung …) und beantwortet „was für ein Aushang ist das". Ein **Thema** ist offen und wird von Nachbarn
-erfunden (Straßensanierung Hauptstraße, Kirmes 2027) und beantwortet „wovon handelt es". Beides braucht
-der Leser, und beides zu vermischen macht die Filter unbrauchbar — deshalb zwei Gestalten, aber eine
-Achse.
+**Die Art bleibt die grobe Einteilung:** Die **Art** ist eine geschlossene, kleine Liste (Gesuch, Biete,
+Warnung …) und beantwortet „was für ein Aushang ist das". Ein freies **Thema** (ein Bündel zu einem
+Anliegen) ist **nicht** Teil von Stufe 1 — es entfällt nach Betreiberentscheidung vom 31.12.2026
+(E-MYS-139) und bleibt eine spätere Möglichkeit.
 
-**Der Unterschied zur Nachricht in einem Raum bleibt bestehen:** Ein Thema entsteht **aus** einem
-Aushang am Ort (P2) und nicht umgekehrt. Man tritt keinem Raum bei, um etwas sagen zu dürfen.
+**Der Unterschied zur Nachricht in einem Raum bleibt bestehen:** Ein Aushang am Ort (P2) steht im
+Mittelpunkt; man tritt keinem Raum bei, um etwas sagen zu dürfen.
 
 ---
 
@@ -605,8 +603,7 @@ sonst gibt es zwei Orte für die Struktur.
 | `ort_plz` | Zuordnung Ort ↔ Postleitzahl (n:m), mehrere Orte je PLZ und mehrere PLZ je Ort |
 | `ort_nachbar` | „Orte in der Nähe" (aus dem Katalog abgeleitet, geografisch begrenzt) |
 | `ort_quelle` | stabile Quellenzuordnung (Quelle + Quellschlüssel → Ort) für wiederholbare Importe und Quellenwechsel |
-| `beitrag` | öffentlicher Beitrag: stabile Kennung, Text, Verfasser (nur mys), Ort, Art, Zustand, **Elternbeitrag**, optional **Thema**, RWI-Kennung, Veröffentlichungszeit, Terminzeit, Zeitzone |
-| `thema` | freies Thema (Bündel von Beiträgen), Stufe 1 |
+| `beitrag` | öffentlicher Beitrag: stabile Kennung, Text, Verfasser (nur mys), Ort, Art, Zustand, **Elternbeitrag**, RWI-Kennung, Veröffentlichungszeit, Terminzeit, Zeitzone |
 | `hilfegesuch` | Stand des Gesuchs (`gesucht`, `hilfe_gefunden`, `erledigt`), Bezug zum Beitrag; keine öffentliche Nennung der helfenden Person |
 | `termin` | Ortskalender: Beginn, Ende, Ort, Zeitzone, Absage, Sichtbarkeit; getrennt davon die interne Terminabstimmung (späterer Teil) |
 | `kontaktanfrage` | Kontaktanfrage mit Bezug, Zustand und ohne freien Nachrichtentext; nur in mys |
@@ -625,7 +622,7 @@ sonst gibt es zwei Orte für die Struktur.
 erhalten Indexkarten. Die öffentliche Einladung bleibt der ursprüngliche Aushang. Interne Räume,
 Mitgliedschaften, Anfragen, Stimmen, Zusagen, Aufgaben und Treffpunkte geschlossener Gruppen erhalten
 keine Karte. Verknüpfungen innerhalb von mys verwenden eigene stabile Kennungen, nicht die wechselnden
-RWI-Kennungen (§ 5.6). Ein öffentliches Thema ist keine Zugriffsberechtigung.
+RWI-Kennungen (§ 5.6).
 
 **Zwei Vereinfachungen, die bewusst so gewählt sind:**
 
@@ -646,7 +643,7 @@ RWI-Kennungen (§ 5.6). Ein öffentliches Thema ist keine Zugriffsberechtigung.
 | | `MetaData.meta_owner` | **keine personenbezogene Benutzerkennung** (E30); Verfasserzuordnung ausschließlich in mys. Technische Instanzkennung nur, falls der bestehende RWI-Vertrag sie verlangt |
 | | `MetaData.meta_erstellt` | Zeitpunkt der Karte |
 | Löschen eines Beitrags | `DELETE /api/v1/rwi/{guid}` | **widerrufen** (Karte verschwindet aus Suchen) **und** Text sowie Verfasserzuordnung in mys löschen; die Karte trägt keine personenbezogene Kennung (E30) |
-| ein Thema (Stufe 1) | `ObjectRelation.gruppe` des Beitrags | die Themenseite als Verweis; **gelesen** wird das Bündel aus mys (P1), das RWI trägt nur die Auffindbarkeit |
+| ein Thema (Stufe 1) | — | **entfällt** (Betreiberentscheidung 31.12.2026, E-MYS-139) |
 | ein Thema (Stufe 2) | kein zusätzlicher RWI-Schreibweg | Öffentliche Beiträge bleiben einzeln auffindbar. Themen abonnieren und Beiträge bündeln übernimmt mys. |
 | ein Ort | — | **kein RWI-Objekt**: der Ort ist ein Anker und eine Ansicht, kein Aushang |
 | private Nachricht | — | **kein RWI-Objekt** (P1) |
@@ -770,7 +767,7 @@ Regeln sind Vorschlag:
 | A4 | **Aushang schreiben** | Text, Art, Ort — drei Angaben, mehr nicht | 1 |
 | A5 | **Fremder Ort** | hineinschauen, deutlich sichtbar als Gast | 1 |
 | A6 | **Mein Konto** | Anzeigename, Ort, Erscheinungsbild, Abmelden, Löschung | 1 |
-| A7 | **Thema** | das Bündel zu einem Anliegen; in Stufe 1 als Zuordnung am Beitrag, in Stufe 2 mit eigener Adresse und „verfolgen" | 1 (leicht), 2 (voll) |
+| A7 | **Thema** | **entfällt** (Betreiberentscheidung 31.12.2026, E-MYS-139); in Stufe 2 ggf. mit eigener Adresse und „verfolgen" | — |
 | A8 | **Gespräche** | Anfragen, Einzelgespräche und Gruppen mit klarer Anzeige des Empfängerkreises | 1 |
 | A9 | **Moderation** | vertraulicher Meldeeingang, Entscheidung und Begründung; nur für Berechtigte | 1 |
 | A10 | **Initiative** | öffentliche Einladung und Ergebnis; getrennt davon interne Absprachen und Terminwahl | 1 |
@@ -835,7 +832,7 @@ Die Nummern bleiben bei einem Stufenwechsel erhalten. Maßgeblich ist die Übers
 | M11 | M | **Orte in der Nähe** | Liste der Orte im Umkreis aus dem Katalog, ein Griff zum Wechseln |
 | M12 | M | **Die Zeitachse** | Umschaltbar: heute / letzte 7 Tage / freier Zeitraum / älter. Die Liste bleibt **immer chronologisch**, neueste zuerst; ein leerer Zeitraum wird **erklärt** |
 | M13 | M | **Der Art-Filter** | Mehrfachauswahl der Arten; leeres Ergebnis wird **erklärt**, nicht leer gelassen |
-| M14 | M | **Die Themen** (leichte Form) | Ein Beitrag lässt sich einem **Thema** zuordnen (vorhanden oder neu angelegt); die Themenseite listet das Bündel **über alle Orte**; ein Thema ohne Beiträge gibt es nicht |
+| M14 | — | **Die Themen** (leichte Form) | **entfällt** (Betreiberentscheidung 31.12.2026, E-MYS-139) |
 | M15 | M | **Erscheinungsbild** | hell/dunkel umschaltbar, Wahl bleibt nach dem Neuladen |
 | M16 | M | **Verständliche Meldungen** | Jeder Fehler (auch 400, 404, 409 des RWI) erscheint als Satz in einfacher Sprache mit Vorschlag; der technische Code steht **klein** darunter |
 | M17 | M | **Heute im Ort** | Tagesübersicht aus M35 und aktuell gültigen Warnungen. Ein heute Abend beginnender Termin erscheint bereits morgens. „Jetzt“ allein genügt dafür nicht. |
@@ -1088,7 +1085,7 @@ hier festgelegt:
 | **Kachel** | ein Kasten in der Oberfläche. *Karte* allein ist der Landkarte vorbehalten und wird hier nicht gebraucht |
 | **Nachbar** | ein angemeldetes Konto mit **bestätigter** Ortszugehörigkeit |
 | **Gast** | wer ohne Konto liest |
-| **Thema** | bündelt öffentliche Beiträge zum selben Gegenstand, ohne Mitgliedschaft |
+| **Thema** | bündelt öffentliche Beiträge zum selben Gegenstand, ohne Mitgliedschaft — **nicht** Teil von Stufe 1 (E-MYS-139) |
 | **Initiative** | Menschen, die gemeinsam ein konkretes Ziel verfolgen; die Einladung ist öffentlich, die Abstimmung intern |
 | **Zusage** | zurücknehmbare Bereitschaft mitzumachen, keine Mitgliedschaft oder private Kontaktfreigabe |
 | **Termin** | Zeitpunkt einer geplanten Begegnung, unabhängig vom Tag der Veröffentlichung |
@@ -1106,7 +1103,7 @@ Offene Fragen bleiben sichtbar stehen, statt still zu verschwinden.
 |---|---|---|---|
 | **E1** | Liegt der Inhalt bei mys und die Auffindbarkeit im RWI — oder alles in mys? | **`[ENT]`** | **Zwei Ablagen.** Auffindbarkeit im RWI (Indexkarte), Inhalt bei mys. Grundsatz P1 |
 | **E2** | Betriebsform in Stufe 1: angeschlossen oder mitgeliefert? | **`[ENT]`** | **angeschlossen** — mys spricht ein laufendes RWI über `/api/v1` an. Die mitgelieferte Form bleibt **Naht**, wird nicht gebaut |
-| **E3** | Ist die Pinnwand rein geografisch? | **`[ENT]`** | **Nein — drei Achsen: geografisch, nach Zeit und nach Thema** (§ 1.4). Kein eigenes RWI-Objekt je Ort |
+| **E3** | Ist die Pinnwand rein geografisch? | **`[ENT]`** | **Nein — zwei Achsen: geografisch und nach Zeit** (§ 1.4). Kein eigenes RWI-Objekt je Ort. Das freie Thema entfällt in Stufe 1 (E-MYS-139) |
 | **E4** | Nachbarschaft als Umkreis statt Postleitgrenze — und welcher Standardumkreis? | `[OFF]` | **Umkreis**, P3. Wert je Ort im Katalog, Vorschlag 8 km, änderbar |
 | **E5** | Antworten über den Elternbeitrag (mys) oder über ein Verhältnis im RWI? | `[OFF]` | **Elternbeitrag im RWI** (`vorgaenger`) **und** Verlauf aus mys — Stufe 1 ohne neue RWI-Anforderung |
 | **E6** | Welcher Weg der Ortsbestätigung zuerst? | `[OFF]` | **Bürgschaft** zuerst, **von Hand** übergangsweise, **Postkarte** alsbald |
@@ -1122,7 +1119,7 @@ Offene Fragen bleiben sichtbar stehen, statt still zu verschwinden.
 | **E16** | Wie kommen die **Arten** in den RWI-Katalog? | `[OFF]` | als **Startinhalt/Migration des RWI** — **nicht** als Laufzeit-Schreibweg (§ 5.4) |
 | **E17** | **Unter welcher Adresse geht die erste Instanz ins Netz?** | `[OFF]` | **Keine Frage der Software**, sondern der ersten Instanz (§ 3.6) — und **nicht mehr dringlich**, weil eine frische Installation jede Adresse annehmen kann. Geprüft am 21.12.2026 (RDAP): `meetyourstreet.de` **frei**, `meet-your-street.de` frei, `nachbarstreff.de` frei, `meetyourstreet.org` **vergeben** |
 | **E18** | Ortsschlüssel für die weltweite Stufe: Land + PLZ jetzt, geonames-Kennung später? | `[OFF]` | **beides im Ort mitführen**, den Ort **nicht** an die Postleitzahl binden (§ 4.4) |
-| **E19** | Thema in zwei Gestalten — leicht (Stufe 1) und voll (Stufe 2)? | `[OFF]` | **ja** (§ 7.2 M14 / § 7.3 M22) |
+| **E19** | Thema in zwei Gestalten — leicht (Stufe 1) und voll (Stufe 2)? | `[OFF]` | **entfällt für Stufe 1** (Betreiberentscheidung 31.12.2026, E-MYS-139); Stufe 2 (M22) bleibt offen |
 | **E20** | Länder **ohne** Postleitzahl | `[OFF]` | später über die geonames-Orte; der Begriff „Ort" darf nicht an der PLZ hängen (§ 4.4) |
 | **E21** | Hängt die Software an unserer Domain? | **`[ENT]`** | **Nein.** Die Heimatadresse ist Einstellung der **Instanz** (§ 3.6), keine Adresse in Code, Schema, Startinhalt oder Vorlage (Regeln A1–A4, ZM8) |
 | **E22** | Wird eine **domainfreie Kennung** angestrebt (Änderung am RWI)? | **`[ENT]`** | **Nein — Umzugslauf.** Es wird **nichts** am RWI geändert. Muss eine bestehende Instanz die Adresse wechseln, trägt ein **Umzugslauf** alle Kennungen nach (§ 5.6) |

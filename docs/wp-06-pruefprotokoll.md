@@ -618,6 +618,10 @@ Rückmeldung des Agenten in `BERICHT.md`; hier steht, was Hermes **selbst** nach
 
 ## MYS-06-20 · A7 „Thema“ (M14) — Thema zuordnen und die Themenseite lesen — abgenommen am 27.12.2026
 
+> **Hinweis (31.12.2026):** M14/A7 „Thema“ entfällt in Stufe 1 (Betreiberentscheidung, E-MYS-139) und wurde mit
+> MYS-10-01 aus Schema, Code, Oberfläche und Tests entfernt. Der folgende datierte Prüfstand bleibt als Nachweis
+> des damaligen Pakets stehen.
+
 - **Kopfzeilen:** `AUFTRAG.md` und `BERICHT.md` trugen dieselbe Kennung MYS-06-20; Bericht `FERTIG`,
   blockierende Frage „keine“.
 - **Änderungsumfang:** `find . -newermt '-6 hours' -type f` über den Baum zeigte im Fenster 03:52–04:06 genau
