@@ -31,6 +31,18 @@
         bestaetigungId: '',
         bestaetigungOrtId: '',
         loeschWort: '',
+        voreinstellungen: {
+          art: 'nicht_bestimmt',
+          ortId: null,
+          ortName: '',
+          empfaengerkreis: 'heimatort',
+          zeitVon: '',
+          zeitBis: ''
+        },
+        voreinstellungenZustand: 'laedt',
+        voreinstellungenMeldung: '',
+        voreinstellungenFehlerText: '',
+        voreinstellungenFehlerCode: '',
 
         async init() {
           this.dunkel = Mys.leseThema() === 'dark';
@@ -38,6 +50,7 @@
           this.ort = Mys.leseOrt();
           await this.metaLaden();
           await this.kontoLaden();
+          await this.voreinstellungenLaden();
         },
 
         async metaLaden() {
@@ -435,6 +448,96 @@
             this.aktionsFehlerSetzen(fehler.text, fehler.code);
           } catch (e) {
             this.aktionsFehlerSetzen('Das Abmelden hat gerade nicht geklappt. Bitte prüfe deine Verbindung und versuche es noch einmal.', 'netz');
+          } finally {
+            this.laeuft = false;
+          }
+        },
+
+        voreinstellungenUebernehmen(daten) {
+          var d = daten || {};
+          this.voreinstellungen = {
+            art: d.art || 'nicht_bestimmt',
+            ortId: d.ortId || null,
+            ortName: d.ortName || '',
+            empfaengerkreis: d.empfaengerkreis === 'nachbarschaft' ? 'nachbarschaft' : 'heimatort',
+            zeitVon: d.zeitVon || '',
+            zeitBis: d.zeitBis || ''
+          };
+        },
+
+        async voreinstellungenLaden() {
+          this.voreinstellungenZustand = 'laedt';
+          this.voreinstellungenFehlerText = '';
+          this.voreinstellungenFehlerCode = '';
+          try {
+            var antwort = await fetch(Mys.API_BASIS + '/konto/voreinstellungen', {
+              headers: { 'Accept': 'application/json' }
+            });
+            if (antwort.status === 401) {
+              window.location.assign(ANMELDEN_PFAD);
+              return;
+            }
+            if (!antwort.ok) {
+              var fehler = await Mys.fehlerAus(antwort);
+              this.voreinstellungenFehlerText = fehler.text;
+              this.voreinstellungenFehlerCode = fehler.code;
+              this.voreinstellungenZustand = 'fehler';
+              return;
+            }
+            var daten = await antwort.json();
+            this.voreinstellungenUebernehmen(daten);
+            this.voreinstellungenZustand = 'gefuellt';
+          } catch (e) {
+            this.voreinstellungenFehlerText = 'Die Voreinstellungen konnten nicht geladen werden. Bitte prüfe deine Verbindung und versuche es noch einmal.';
+            this.voreinstellungenFehlerCode = 'netz';
+            this.voreinstellungenZustand = 'fehler';
+          }
+        },
+
+        async voreinstellungenSpeichern() {
+          if (this.laeuft) {
+            return;
+          }
+          var zeitVon = (this.voreinstellungen.zeitVon || '').trim();
+          var zeitBis = (this.voreinstellungen.zeitBis || '').trim();
+          if (zeitBis && !zeitVon) {
+            this.voreinstellungenMeldung = '';
+            this.voreinstellungenFehlerText = 'Bitte gib zuerst eine Startzeit ein, wenn du eine Endzeit wählst.';
+            this.voreinstellungenFehlerCode = '400';
+            return;
+          }
+          this.laeuft = true;
+          this.voreinstellungenMeldung = '';
+          this.voreinstellungenFehlerText = '';
+          this.voreinstellungenFehlerCode = '';
+          try {
+            var antwort = await fetch(Mys.API_BASIS + '/konto/voreinstellungen', {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify({
+                art: this.voreinstellungen.art,
+                ortId: this.voreinstellungen.ortId,
+                empfaengerkreis: this.voreinstellungen.empfaengerkreis,
+                zeitVon: zeitVon || null,
+                zeitBis: zeitBis || null
+              })
+            });
+            if (antwort.status === 200) {
+              var daten = await antwort.json();
+              this.voreinstellungenUebernehmen(daten);
+              this.voreinstellungenMeldung = 'Deine Voreinstellungen sind gespeichert.';
+              return;
+            }
+            if (antwort.status === 401) {
+              window.location.assign(ANMELDEN_PFAD);
+              return;
+            }
+            var fehler = await Mys.fehlerAus(antwort);
+            this.voreinstellungenFehlerText = fehler.text;
+            this.voreinstellungenFehlerCode = fehler.code;
+          } catch (e) {
+            this.voreinstellungenFehlerText = 'Die Voreinstellungen konnten nicht gespeichert werden. Bitte prüfe deine Verbindung und versuche es noch einmal.';
+            this.voreinstellungenFehlerCode = 'netz';
           } finally {
             this.laeuft = false;
           }

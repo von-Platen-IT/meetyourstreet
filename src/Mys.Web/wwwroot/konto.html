@@ -124,6 +124,90 @@
 
             <section class="card mb-3">
               <div class="card-body">
+                <h2 class="h5">Meine Voreinstellungen</h2>
+                <p class="text-body-secondary">Gilt für neue Beiträge; bestehende bleiben wie sie sind.</p>
+
+                <p class="text-body-secondary" role="status"
+                   x-show="voreinstellungenZustand === 'laedt'">Voreinstellungen werden geladen …</p>
+
+                <div class="alert alert-danger" role="alert" x-show="voreinstellungenZustand === 'fehler'">
+                  <p class="mb-1" x-text="voreinstellungenFehlerText"></p>
+                  <p class="small mb-2"
+                     x-text="voreinstellungenFehlerCode ? 'Technischer Code: ' + voreinstellungenFehlerCode : ''"></p>
+                  <button type="button" class="btn btn-outline-danger"
+                          :disabled="laeuft" @click="voreinstellungenLaden()">Erneut versuchen</button>
+                </div>
+
+                <div x-show="voreinstellungenZustand === 'gefuellt'">
+                  <div class="mb-2">
+                    <label class="form-label" for="voreinstellung-art">Art</label>
+                    <select id="voreinstellung-art" class="form-select"
+                            x-model="voreinstellungen.art" :disabled="laeuft">
+                      <option value="nicht_bestimmt">nicht bestimmt</option>
+                      <option value="Nachricht">Nachricht</option>
+                      <option value="Frage">Frage</option>
+                      <option value="Gesuch">Gesuch</option>
+                      <option value="Biete">Biete</option>
+                      <option value="Verschenke">Verschenke</option>
+                      <option value="Termin">Termin</option>
+                      <option value="Warnung">Warnung</option>
+                      <option value="Verloren/Gefunden">Verloren/Gefunden</option>
+                    </select>
+                  </div>
+
+                  <div class="mb-2">
+                    <label class="form-label">Ort</label>
+                    <p class="mb-1" x-text="voreinstellungen.ortName || 'Mein Heimatort'"></p>
+                    <button type="button" class="btn btn-outline-secondary btn-sm"
+                            :disabled="laeuft"
+                            @click="voreinstellungen.ortId = null; voreinstellungen.ortName = ''">Keine Angabe (mein Ort)</button>
+                  </div>
+
+                  <div class="row g-2 mb-2">
+                    <div class="col-6">
+                      <label class="form-label" for="voreinstellung-zeitvon">Zeit von</label>
+                      <input id="voreinstellung-zeitvon" type="time" class="form-control"
+                             x-model="voreinstellungen.zeitVon" :disabled="laeuft">
+                    </div>
+                    <div class="col-6">
+                      <label class="form-label" for="voreinstellung-zeitbis">Zeit bis</label>
+                      <input id="voreinstellung-zeitbis" type="time" class="form-control"
+                             x-model="voreinstellungen.zeitBis" :disabled="laeuft">
+                    </div>
+                  </div>
+
+                  <fieldset class="mb-2">
+                    <legend class="form-label fs-6">Empfängerkreis</legend>
+                    <div class="form-check">
+                      <input class="form-check-input" type="radio" id="voreinstellung-empfaenger-heimatort"
+                             value="heimatort" x-model="voreinstellungen.empfaengerkreis" :disabled="laeuft">
+                      <label class="form-check-label" for="voreinstellung-empfaenger-heimatort">Nur mein Ort</label>
+                    </div>
+                    <div class="form-check">
+                      <input class="form-check-input" type="radio" id="voreinstellung-empfaenger-nachbarschaft"
+                             value="nachbarschaft" x-model="voreinstellungen.empfaengerkreis" :disabled="laeuft">
+                      <label class="form-check-label" for="voreinstellung-empfaenger-nachbarschaft">Mein Ort und Nachbarorte</label>
+                    </div>
+                  </fieldset>
+
+                  <div class="alert alert-success" role="status" x-show="voreinstellungenMeldung">
+                    <p class="mb-0" x-text="voreinstellungenMeldung"></p>
+                  </div>
+
+                  <div class="alert alert-danger" role="alert" x-show="voreinstellungenFehlerText">
+                    <p class="mb-1" x-text="voreinstellungenFehlerText"></p>
+                    <p class="small mb-0"
+                       x-text="voreinstellungenFehlerCode ? 'Technischer Code: ' + voreinstellungenFehlerCode : ''"></p>
+                  </div>
+
+                  <button type="button" class="btn btn-primary"
+                          :disabled="laeuft" @click="voreinstellungenSpeichern()">Voreinstellungen speichern</button>
+                </div>
+              </div>
+            </section>
+
+            <section class="card mb-3">
+              <div class="card-body">
                 <h2 class="h5">Erscheinungsbild</h2>
                 <div class="d-flex flex-wrap gap-2">
                   <button type="button" class="btn"

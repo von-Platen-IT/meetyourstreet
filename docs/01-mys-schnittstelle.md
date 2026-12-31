@@ -1,6 +1,6 @@
 # MeetYourStreet · Schnittstelle von mys
 
-**Fassung:** 0.25 · **Stand:** 31.12.2026 · **Rolle:** Schnittstellen · **Geltungsbereich:** WP-00d, zweiter Durchgang; Einbau-Abschnitt aus WP-07; RWI-Anbindung (Zielbild) aus WP-11; Konto-Voreinstellungen aus WP-12-02; Start „Für dich" mit Lesestand aus WP-12-04; Kommentarverhältnisse aus WP-12-06A. Kein SQL, keine Änderung am RWI, keine Änderung an `datastructure.md` oder `uistructure.md`.
+**Fassung:** 0.26 · **Stand:** 31.12.2026 · **Rolle:** Schnittstellen · **Geltungsbereich:** WP-00d, zweiter Durchgang; Einbau-Abschnitt aus WP-07; RWI-Anbindung (Zielbild) aus WP-11; Konto-Voreinstellungen aus WP-12-02; Start „Für dich" mit Lesestand aus WP-12-04; Kommentarverhältnisse aus WP-12-06A. Kein SQL, keine Änderung am RWI, keine Änderung an `datastructure.md` oder `uistructure.md`.
 
 **Quellen:** README §§ 3.2–3.9, 5, 7; VORAB-PLAN.md WP-00d; `uistructure.md` A1–A11 (nur für die Zuordnung der Ansichten); `abbildung-rwi.md` (RWI-Zuordnung). **Was nicht belegt ist, bleibt als Vorschlag markiert.** Die Endpunkte sind teils offen (UI-01); die hier genannten Pfade sind Vorschläge, keine erfundenen Zusagen.
 
@@ -287,5 +287,6 @@ app.MapMeetYourStreet();   // mys-Endpunkte und Echtzeit-Hub
 
 - **`GET /api/mys/v1/konto/voreinstellungen`** → `200` mit `art`, `ortId`, `ortName`, `empfaengerkreis`, `zeitVon`, `zeitBis`, `zuletztGeaendertAm`. Ohne gespeicherte Zeile liefert der Dienst die **Vorgaben** (`art: "nicht_bestimmt"`, `ortId` = Heimatort, `empfaengerkreis: "nachbarschaft"`, Zeiten `null`) — kein `404`.
 - **`PATCH /api/mys/v1/konto/voreinstellungen`** → teilweise Änderung, `200` mit demselben Körper wie `GET`, idempotent. `400` bei unbekanntem Feld, bei `empfaengerkreis` außerhalb der zwei Werte (`heimatort`, `nachbarschaft`), bei nur einer der beiden Zeiten und bei `zeitBis < zeitVon`. `401` ohne Sitzung.
+- Die Seite A6 (‚Meine Voreinstellungen') nutzt genau diese beiden Endpunkte (gebaut mit `MYS-12-08`).
 
 Antwortfeldnamen in camelCase wie die übrigen Konto-Endpunkte. Keine erfundene Versionierung, kein neuer Präfix.

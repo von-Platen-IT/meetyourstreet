@@ -1,6 +1,6 @@
 # MeetYourStreet · uistructure.md
 
-**Fassung:** 0.30 · **Stand:** 31.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
+**Fassung:** 0.31 · **Stand:** 31.12.2026 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
 
 **Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3, A4, A6, A8, A9, A10 und A11 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
 
@@ -366,10 +366,11 @@ Nach E-MYS-70 beginnt der Zusage-Knopf nach dem Neuladen wieder als „Ich mache
 1. **Kopf:** „Mein Konto“ · Ort („Orsbeck“) · Zustand (mys/RWI) · Rückweg zur Nachbarschaft.
 2. **Anzeigename:** aktueller Name · Feld zum Ändern · Knopf „Speichern“.
 3. **Ort und Zugehörigkeit:** aktueller Ort · „Ort wechseln“ (ein Suchfeld: Ziffernfolge = PLZ, sonst Ortsname) · Hinweis auf offene Ortsbestätigung mit Knopf „Ortszugehörigkeit bestätigen“.
-4. **Erscheinungsbild:** Wahl „Hell“ / „Dunkel“ (U5); örtliche Wahl ohne Kontozwang, bleibt erhalten.
-5. **Sitzungen:** Liste der Sitzungen mit Gerät, zuletzt gesehen, gültig bis; je Sitzung „Abmelden“; darunter „Alle Sitzungen abmelden“.
-6. **Konto löschen:** deutliche Warnung („Das Konto wird gelöscht. Das lässt sich nicht rückgängig machen.“) · einfache Bestätigung (z. B. Eingabe eines Bestätigungswortes) · Knopf „Konto endgültig löschen“.
-7. **Abmelden:** Knopf „Abmelden“ am Ende; Rückkehr zu A1.
+4. **Voreinstellungen:** Art, Ort (nur Anzeige), Zeitfenster, Empfängerkreis · Knopf „Voreinstellungen speichern“.
+5. **Erscheinungsbild:** Wahl „Hell“ / „Dunkel“ (U5); örtliche Wahl ohne Kontozwang, bleibt erhalten.
+6. **Sitzungen:** Liste der Sitzungen mit Gerät, zuletzt gesehen, gültig bis; je Sitzung „Abmelden“; darunter „Alle Sitzungen abmelden“.
+7. **Konto löschen:** deutliche Warnung („Das Konto wird gelöscht. Das lässt sich nicht rückgängig machen.“) · einfache Bestätigung (z. B. Eingabe eines Bestätigungswortes) · Knopf „Konto endgültig löschen“.
+8. **Abmelden:** Knopf „Abmelden“ am Ende; Rückkehr zu A1.
 
 ### 7.3 Unterschiede am Rechner
 
@@ -419,26 +420,26 @@ Nach E-MYS-70 beginnt der Zusage-Knopf nach dem Neuladen wieder als „Ich mache
 | **Leer** | „Noch keine weiteren Sitzungen.“ | Aktuelle Sitzung bleibt sichtbar; „Abmelden“ anbieten |
 | **Lädt** | Ruhiger Platzhalter („Kontodaten werden geladen …“) | Kein leerer Bildschirm; Knöpfe gesperrt, bis Antwort da ist |
 | **Fehler** | Satz in einfacher Sprache mit Vorschlag; technischer Code klein darunter (M16) | „Erneut versuchen“; bei `401` Weiterleitung zu A1 |
-| **Gefüllt** | Anzeigename, Ort, Erscheinungsbild, Sitzungen, Löschbereich | Änderungen mit klarer Rückmeldung; Sitzungsliste aktuell |
+| **Gefüllt** | Anzeigename, Ort, Voreinstellungen, Erscheinungsbild, Sitzungen, Löschbereich | Änderungen mit klarer Rückmeldung; Sitzungsliste aktuell |
 
 ### 7.8 Tastatur, Fokus, Kontrast, Sichtbarkeit
 
-- Ohne Maus bedienbar; Tab-Reihenfolge: Kopf → Anzeigename → Ort → Erscheinungsbild → Sitzungen → Löschbereich → Abmelden.
+- Ohne Maus bedienbar; Tab-Reihenfolge: Kopf → Anzeigename → Ort → Voreinstellungen → Erscheinungsbild → Sitzungen → Löschbereich → Abmelden.
 - Fokus deutlich sichtbar; Ziele ≥ 44 px; Grundschrift ≥ 16 px; Kontrast WCAG AA.
 - Nichts nur bei Mausberührung sichtbar; Statusmeldungen auch für Tastatur und Screenreader verständlich angekündigt.
 - Die Kontolöschung löst nicht versehentlich aus: deutliche Warnung, einfache Bestätigung, Knopf nicht vorausgewählt.
 - Bei 320 Pixeln kein horizontales Rollen; bei geöffneter Bildschirmtastatur bleiben Eingabe und Senden erreichbar.
 
-### 7.9 Meine Voreinstellungen `[VOR]`
+### 7.9 Meine Voreinstellungen
 
-Zielbild Stufe 2 (E-MYS-144, Paket 12-02). Ergänzt A6 um einen Abschnitt **„Meine Voreinstellungen"** für neue Beiträge:
+Gebaut mit `MYS-12-08` (E-MYS-152). Ergänzt A6 um einen Abschnitt **„Meine Voreinstellungen"** für neue Beiträge:
 
-- **Bezug/Art:** Vorauswahl der Art für neue Beiträge.
-- **Ort:** Vorgabe Heimatort; änderbar.
-- **Zeitfenster:** übliche Uhrzeit, freiwillig, nie Pflicht; leer = keine Vorbelegung.
-- **Empfängerkreis:** Vorgabe für neue Beiträge, `heimatort` (nur eigener Ort) oder `nachbarschaft` (Heimatort und Nachbarorte).
+- **Bezug/Art:** `art` (wie die neun Arten auf A4, Standard `nicht_bestimmt`).
+- **Ort:** `ortId`/`ortName` (leer = Heimatort).
+- **Zeitfenster:** `zeitVon`/`zeitBis` (`HH:mm`, leer = keine Vorbelegung).
+- **Empfängerkreis:** `empfaengerkreis` (`heimatort` | `nachbarschaft`).
 
-Die Voreinstellungen sind jederzeit änderbar und gelten für **neue** Beiträge; bestehende bleiben wie sie sind (Hinweis in der Ansicht: „gilt für neue Beiträge, bestehende bleiben wie sie sind"). Sie sind nie Pflicht — wer nur Text schreibt, sendet gültig. Die Bindung an `GET/PATCH /api/mys/v1/konto/voreinstellungen` (docs/01 § 11) steht; die Chips in A4 (§ 12.9) binden jetzt an `GET/PATCH /api/mys/v1/konto/voreinstellungen`; die eigene Seite „Meine Voreinstellungen" in A6 bleibt `[VOR]` (folgt mit 12-04/12-05).
+Die Voreinstellungen sind jederzeit änderbar und gelten für **neue** Beiträge; bestehende bleiben wie sie sind (Hinweis in der Ansicht: „gilt für neue Beiträge, bestehende bleiben wie sie sind"). Sie sind nie Pflicht — wer nur Text schreibt, sendet gültig. Die Bindung an `GET/PATCH /api/mys/v1/konto/voreinstellungen` (docs/01 § 11) steht; die Chips in A4 (§ 12.9) binden jetzt an `GET/PATCH /api/mys/v1/konto/voreinstellungen`; die Seite „Meine Voreinstellungen" in A6 bindet an dieselben Endpunkte (gebaut mit `MYS-12-08`, E-MYS-152).
 
 ## 8. Gemeinsame Zustände und Störungen
 
@@ -470,7 +471,7 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 | Nr. | Punkt | Stand | Vorschlag | Blockiert |
 |---|---|---|---|---|
 | UI-01 | Genaue API-Endpunkte für Pinnwand, Beitrag und Antworten | `[ENT]` | bestätigt und gebaut: `docs/01-mys-schnittstelle.md` § 2 (Pinnwand, Beitrag und Antworten) | — |
-| UI-02 | Fassung und Prüfsumme von Bootstrap, Alpine.js und SignalR | `[ENT]` | Bootstrap 5.3.3 (`bootstrap.min.css`, `bootstrap.bundle.min.js`) und Alpine.js 3.14.8 (`alpine.min.js`) örtlich unter `wwwroot/lib/`; SHA-256: `bootstrap.min.css` `c9d46529986380c16f66d457befee50bfe41013bf3386a3b5ee1b01d6c78c6e7`, `bootstrap.bundle.min.js` `36a86aaba7ad4a1680b7a33d984a2d8322ac7d67ec9be73ceb5bbcd04da37959`, `alpine.min.js` `a3cf9bfec9f527562884363b75fb11a64e967203e3504c6f09ee60cff2ca3df8`; URL-Vorkommen in Kommentaren und SVG-Namespace wegen ZM8/P5 entfernt, Funktion unverändert; SignalR 10.0.11 (`signalr.min.js`) örtlich unter `wwwroot/lib/signalr/`; SHA-256: `signalr.min.js` `bca54a930782788f62971d90b75328dceffbbe061c09de4f1f31b20e45b5aa5e`; URL-Vorkommen in Kommentaren und Protokollprüfung (funktionsgleich aufgeteilt) wegen ZM8/P5 entfernt, Funktion unverändert; eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-07): `beitrag.html` `43161dcf18ac9cb2c41903a77673895df4ae954fb3fbf1ad9db80f60b440f49e`, `beitrag.js` `0c9d1a1e997a25349c63a1054cfdcee73764571b61e639b64645354ed5a956f8`, `app.css` `f937a1aa08db7875a2640ee5fa1c145575e71e290a1883dfd8b08afc4e6b13a9`, `sw.js` Fassung `v10` `58e071d47f923ace6e33217afacc6dcc0b0eaf78d1ac03ddb8e30cf3a33ac73d` | — |
+| UI-02 | Fassung und Prüfsumme von Bootstrap, Alpine.js und SignalR | `[ENT]` | Bootstrap 5.3.3 (`bootstrap.min.css`, `bootstrap.bundle.min.js`) und Alpine.js 3.14.8 (`alpine.min.js`) örtlich unter `wwwroot/lib/`; SHA-256: `bootstrap.min.css` `c9d46529986380c16f66d457befee50bfe41013bf3386a3b5ee1b01d6c78c6e7`, `bootstrap.bundle.min.js` `36a86aaba7ad4a1680b7a33d984a2d8322ac7d67ec9be73ceb5bbcd04da37959`, `alpine.min.js` `a3cf9bfec9f527562884363b75fb11a64e967203e3504c6f09ee60cff2ca3df8`; URL-Vorkommen in Kommentaren und SVG-Namespace wegen ZM8/P5 entfernt, Funktion unverändert; SignalR 10.0.11 (`signalr.min.js`) örtlich unter `wwwroot/lib/signalr/`; SHA-256: `signalr.min.js` `bca54a930782788f62971d90b75328dceffbbe061c09de4f1f31b20e45b5aa5e`; URL-Vorkommen in Kommentaren und Protokollprüfung (funktionsgleich aufgeteilt) wegen ZM8/P5 entfernt, Funktion unverändert; eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-07): `beitrag.html` `43161dcf18ac9cb2c41903a77673895df4ae954fb3fbf1ad9db80f60b440f49e`, `beitrag.js` `0c9d1a1e997a25349c63a1054cfdcee73764571b61e639b64645354ed5a956f8`, `app.css` `f937a1aa08db7875a2640ee5fa1c145575e71e290a1883dfd8b08afc4e6b13a9`, `sw.js` Fassung `v10` `58e071d47f923ace6e33217afacc6dcc0b0eaf78d1ac03ddb8e30cf3a33ac73d`; eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-08): `konto.html` `7070b5692e1988fdebd816e4aa2be90c5bf05051e4611e132876337f7dbdd1c0`, `konto.js` `3833700c2101ae0cafad8fe2b0a2c7973855edbf287f0d95a739c3333f9e7ebd`, `sw.js` Fassung `v11` `0f9fca8be539a776ca6087b0adc7ebf9eb19564e21df9d58d254210e3035cff4` | — |
 | UI-03 | Genaue Beschriftung der Hauptaktion je Art | `[VOR]` | „Ich helfe“ bei Gesuch, „Ich mache mit“ bei Initiative/Veranstaltung | WP-06 |
 | UI-04 | Zeitachse als Filter in A2 oder eigene Ansicht | `[ENT]` | Filter in A2 (E-MYS-52); eigene Ansicht erst bei Bedarf | — |
 | UI-05 | „Danke“ ohne Speicherung | `[VOR]` | lokale persönliche Rückmeldung ohne öffentlichen Zähler | WP-06 |
