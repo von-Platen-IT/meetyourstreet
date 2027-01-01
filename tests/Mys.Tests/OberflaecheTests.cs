@@ -131,6 +131,8 @@ public class OberflaecheTests
         "/konto.js",
         "/gespraeche.html",
         "/gespraeche.js",
+        "/kontaktanfragen.html",
+        "/kontaktanfragen.js",
         "/termine.html",
         "/termine.js",
         "/terminwahl.html",
@@ -1218,7 +1220,7 @@ public class OberflaecheTests
         await using var app = new TestAnwendung(ConnectionString());
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v20';", sw);
+        Assert.Contains("var FASSUNG = 'v21';", sw);
     }
 
     [Fact]
@@ -1540,5 +1542,45 @@ public class OberflaecheTests
         Assert.DoesNotContain("fetch(", rumpf, StringComparison.Ordinal);
         Assert.DoesNotContain("localStorage", rumpf, StringComparison.Ordinal);
         Assert.DoesNotContain("Mys.", rumpf, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task KontaktanfragenSeiteWirdAusgeliefert()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var seite = await app.Client.GetAsync("/kontaktanfragen.html");
+        Assert.Equal(HttpStatusCode.OK, seite.StatusCode);
+        var html = await seite.Content.ReadAsStringAsync();
+        Assert.Contains("Kontaktanfragen", html);
+        Assert.Contains("Annehmen", html);
+        Assert.Contains("Ablehnen", html);
+        Assert.Contains("Zurückziehen", html);
+        Assert.Contains("Keine offenen Kontaktanfragen", html);
+    }
+
+    [Fact]
+    public async Task KontaktanfragenSkriptUndSwFassung()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var skript = await app.Client.GetAsync("/kontaktanfragen.js");
+        Assert.Equal(HttpStatusCode.OK, skript.StatusCode);
+
+        var sw = await app.Client.GetStringAsync("/sw.js");
+        Assert.Contains("kontaktanfragen.js", sw);
+        Assert.Contains("var FASSUNG = 'v21';", sw);
+    }
+
+    [Fact]
+    public async Task KontaktanfragenLinkInStartUndGespraechen()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var start = await app.Client.GetStringAsync("/");
+        Assert.Contains("./kontaktanfragen.html", start);
+
+        var gespraeche = await app.Client.GetStringAsync("/gespraeche.html");
+        Assert.Contains("./kontaktanfragen.html", gespraeche);
     }
 }

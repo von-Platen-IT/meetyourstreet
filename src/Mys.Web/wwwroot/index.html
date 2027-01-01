@@ -112,7 +112,8 @@
           <span x-text="hinweise.nachrichten[0].titel + ' (' + hinweise.nachrichten[0].anzahl + ')'"></span>
         </template>
         <template x-if="hinweise.anfragen.length > 0">
-          <span x-text="hinweise.anfragen[0].titel + ' (' + hinweise.anfragen[0].anzahl + ')'"></span>
+          <a class="link-primary" href="./kontaktanfragen.html"
+             x-text="hinweise.anfragen[0].titel + ' (' + hinweise.anfragen[0].anzahl + ')'"></a>
         </template>
         <template x-if="hinweise.antworten.length > 0">
           <span x-text="hinweise.antworten[0].titel + ' (' + hinweise.antworten[0].anzahl + ')'"></span>

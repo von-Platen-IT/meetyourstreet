@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="de" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kontaktanfragen</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#0d6efd">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Nachbarschaft">
+  <script src="js/pwa.js" defer></script>
+  <link rel="stylesheet" href="./lib/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <div x-data="kontaktanfragen" x-cloak>
+    <header class="border-bottom">
+      <div class="container py-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <a class="btn btn-outline-secondary" href="./">Zurück zur Nachbarschaft</a>
+          <h1 class="h4 mb-0">Kontaktanfragen</h1>
+          <span class="badge text-bg-secondary" x-text="ort ? ort.name : 'Ort wählen'"></span>
+          <span class="badge" :class="meta.mys ? 'text-bg-success' : 'text-bg-danger'"
+                x-text="meta.mys ? 'mys erreichbar' : 'mys nicht erreichbar'"></span>
+          <span class="badge" :class="meta.rwi ? 'text-bg-success' : 'text-bg-warning'"
+                x-text="meta.rwi ? 'RWI erreichbar' : 'RWI nicht erreichbar'"></span>
+          <button type="button" class="btn btn-outline-secondary ms-auto"
+                  @click="themaWechseln()" x-text="dunkel ? 'Hell' : 'Dunkel'"></button>
+        </div>
+        <div class="small text-body-secondary mt-1" x-show="konto"
+             x-text="konto ? 'Angemeldet als ' + (konto.anzeigename || '') : ''"></div>
+      </div>
+    </header>
+
+    <main class="container py-3">
+      <div class="alert alert-warning" role="status" x-show="meta && !meta.rwi">
+        Der Finder ist gerade nicht erreichbar. Bekannte Ortsbeiträge bleiben lesbar.
+      </div>
+
+      <div class="alert alert-info" role="status" x-show="nichtBestaetigt">
+        Deine Ortszugehörigkeit ist noch nicht bestätigt.
+        <a href="./konto.html">Zum Konto</a>
+      </div>
+
+      <section aria-live="polite">
+        <p class="text-body-secondary" x-show="zustand === 'laedt'">Kontaktanfragen werden geladen …</p>
+
+        <div class="alert alert-danger" role="alert" x-show="zustand === 'fehler'">
+          <p class="mb-1" x-text="fehlerText"></p>
+          <p class="small mb-2" x-text="fehlerCode ? 'Technischer Code: ' + fehlerCode : ''"></p>
+          <button type="button" class="btn btn-outline-danger" @click="erneutVersuchen()">Erneut versuchen</button>
+        </div>
+
+        <div class="alert alert-secondary" role="status" x-show="zustand === 'leer'">
+          <p class="mb-2">Keine offenen Kontaktanfragen.</p>
+          <a class="btn btn-outline-secondary" href="./">Zurück zur Nachbarschaft</a>
+        </div>
+
+        <div x-show="zustand === 'gefuellt'">
+          <section class="mb-3">
+            <h2 class="h5">An dich</h2>
+            <p class="text-body-secondary" x-show="eingehend.length === 0">
+              Keine offenen Kontaktanfragen an dich.
+            </p>
+            <ul class="list-group" x-show="eingehend.length > 0">
+              <template x-for="a in eingehend" :key="a.kontaktanfrageId">
+                <li class="list-group-item">
+                  <div class="d-flex flex-wrap gap-2 small text-body-secondary">
+                    <span x-text="a.gegenueberAnzeigename || 'Unbekannt'"></span>
+                    <span x-text="zeitText(a.erstelltAm)"></span>
+                  </div>
+                  <div class="d-flex flex-wrap gap-2 mt-2">
+                    <button type="button" class="btn btn-primary btn-sm"
+                            :disabled="laeuft" @click="annehmen(a)">Annehmen</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm"
+                            :disabled="laeuft" @click="ablehnen(a)">Ablehnen</button>
+                  </div>
+                </li>
+              </template>
+            </ul>
+          </section>
+
+          <section class="mb-3">
+            <h2 class="h5">Von dir</h2>
+            <p class="text-body-secondary" x-show="ausgehend.length === 0">
+              Keine offenen Kontaktanfragen von dir.
+            </p>
+            <ul class="list-group" x-show="ausgehend.length > 0">
+              <template x-for="a in ausgehend" :key="a.kontaktanfrageId">
+                <li class="list-group-item">
+                  <div class="d-flex flex-wrap gap-2 small text-body-secondary">
+                    <span x-text="a.gegenueberAnzeigename || 'Unbekannt'"></span>
+                    <span x-text="zeitText(a.erstelltAm)"></span>
+                  </div>
+                  <div class="mt-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm"
+                            :disabled="laeuft" @click="zurueckziehen(a)">Zurückziehen</button>
+                  </div>
+                </li>
+              </template>
+            </ul>
+          </section>
+
+          <div class="alert alert-success mt-3" role="status" x-show="meldung">
+            <p class="mb-0" x-text="meldung"></p>
+          </div>
+          <div class="alert alert-danger mt-3" role="alert" x-show="aktionsFehlerText">
+            <p class="mb-1" x-text="aktionsFehlerText"></p>
+            <p class="small mb-0" x-text="aktionsFehlerCode ? 'Technischer Code: ' + aktionsFehlerCode : ''"></p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-top py-3">
+      <div class="container small text-body-secondary">Kontaktanfragen</div>
+    </footer>
+  </div>
+
+  <script src="./app.js" defer></script>
+  <script src="./kontaktanfragen.js" defer></script>
+  <script src="./lib/bootstrap/bootstrap.bundle.min.js" defer></script>
+  <script src="./lib/alpinejs/alpine.min.js" defer></script>
+</body>
+</html>
