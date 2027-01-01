@@ -1,59 +1,103 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-12-32
+Kennung: MYS-12-33
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-12-32 · Fähigkeiten und Leihangebote, Teil 2: Liste und Eingabe in der Oberfläche
+## WP-12-33 · Fähigkeiten und Leihangebote, Teil 3: Anzeige am Beitrag
 
-Rolle: **Oberfläche und Prüfungen.** Keine Änderung an `src/Mys.Data/**`, `src/Mys.Web/*Endpunkte.cs`, `src/Mys.Web/DependencyInjection.cs`, `db/mys-schema.sql`, `src/Mys.Core/**`, `scripts/`; kein neuer Endpunkt, keine neue Tabelle, kein RWI-Aufruf.
-Grundlage: M40 (README § 7.3), Teil 1 gebaut mit `MYS-12-31`, `docs/entscheidungen.md` **E-MYS-176**.
-`docs/entscheidungen.md`, `AUFTRAG.md` und `BERICHT.md` sind **nicht** Teil des Pakets.
+Rolle: **Daten, Dienst, Oberfläche und Prüfungen** — aber nur für die Anzeige des Leihangebots am
+Einzelbeitrag. Kein neuer Endpunkt, keine neue Tabelle, keine Migration, kein RWI-Aufruf.
+Nicht Teil des Pakets: `src/Mys.Web/LeihangeboteEndpunkte.cs`, `src/Mys.Web/BeitragEndpunkte.cs`,
+`src/Mys.Web/DependencyInjection.cs`, `src/Mys.Data/BeitragRepository.cs`, `db/mys-schema.sql`,
+`src/Mys.Core/**`, `scripts/`, `docs/entscheidungen.md`, `AUFTRAG.md`, `BERICHT.md`.
+Grundlage: M40 (README § 7.3), Teil 1 mit `MYS-12-31` (Tabelle und Dienst), Teil 2 mit `MYS-12-32`
+(Liste und Eingabe), Entscheidung `docs/entscheidungen.md` **E-MYS-177**.
 
 ### Ausgangslage (vorher lesen, im Bericht mit Zeilen belegen)
-1. `src/Mys.Web/wwwroot/index.html` Z. 266–300: leerer Zustand und Liste der Beiträge; Z. 278 `x-show="zustand === 'gefuellt'"`. Der neue Abschnitt kommt **über** die Beitragsliste in derselben `aria-live`-Sektion.
-2. `src/Mys.Web/wwwroot/app.js` Z. 395–403 `bereichArten()`, Z. 420–435 `init()` (nach `kontoLaden()`), Z. 843–866 `ladeUngelesen()` als Muster für einen stillen Ladevorgang mit Fehlerzustand, Z. 886–905 `ortWaehlen()`.
-3. `src/Mys.Web/wwwroot/schreiben.html` Z. 101–175 Composer-Chips, Z. 176–260 die `x-show="editorOffen === '…'"`-Blöcke, Z. 75–85 die Erfolgsmeldung nach dem Senden.
-4. `src/Mys.Web/wwwroot/schreiben.js` Z. 147 `formularZuruecksetzen()`, Z. 440–560 `aushangSenden()` mit dem Abzweig `istTermin` (nach `201/200` wird `beitragId` aus der Antwort gelesen).
-5. Schnittstelle: `GET /api/mys/v1/leihangebote?art=&ort=&suche=` und `POST /api/mys/v1/beitraege/{beitragId}/leihangebot` (`docs/01-mys-schnittstelle.md` Z. 94–96) — Sitzungspflicht, `no-store`, `art` `faehigkeit`/`leihe`.
+1. `src/Mys.Data/BeitragVerlaufAblaeufe.cs`: Z. 19–29 Feld `termin` im `BeitragVerlaufKopf`,
+   Z. 35–44 `BeitragTerminKopf`, Z. 78–100 Konstruktor (fünf Repositories), Z. 137–156 das Nachladen
+   des Termins über `TerminRepository.LesenJeBeitragAsync`, danach der Aufbau des Kopfes.
+   **Das ist das Muster für diesen Auftrag.**
+2. `src/Mys.Data/LeihangebotRepository.cs`: Z. 91 `LesenAsync(leihangebotId)`, Z. 132
+   `OffeneListeAsync` — ein Lesen **je Beitrag** fehlt.
+3. `db/mys-schema.sql` Z. 574–588: Tabelle `leihangebot`, `beitrag_id uuid NOT NULL UNIQUE`,
+   `art` (`faehigkeit`/`leihe`), `gegenstand` (3–80), `stand` (`angeboten`/`zurueckgezogen`),
+   `angeboten_am`. Ein Beitrag hat also höchstens **ein** Angebot.
+4. `src/Mys.Web/wwwroot/beitrag.html` Z. 90–102 (Terminblock im Kopf, `x-show="beitrag && beitrag.termin"`)
+   und die Aktionsknöpfe darunter; `src/Mys.Web/wwwroot/beitrag.js` Z. 110–124 `init()`,
+   Z. 189 `verlaufLaden()`, Z. 231 `erneutVersuchen()`, Z. 278 `eigenerBeitrag()`.
+5. `docs/01-mys-schnittstelle.md` Z. 94–96 (Leihangebot-Endpunkte) und die Tabellenzeile für
+   `GET /api/mys/v1/beitraege/{beitrag_id}` — dort fehlt `leihangebot`.
 
 ### Umsetzung
-1. **`schreiben.html`** — in der Chip-Gruppe ein eigener Knopf „Leihangebot: <span x-text="leihangebotLabel()">" mit `@click="editorOeffnen('leihangebot')"` und `:disabled="!darfSchreiben() || !voreinstellungenAktiv || laeuft"` (Muster der Nachbarknöpfe). Darunter ein Block `x-show="editorOffen === 'leihangebot'"` mit:
-   - `select` (id `leihangebot-art`, `x-model="leihangebotArt"`): Optionen `faehigkeit` = „Fähigkeit (ich kann etwas)" und `leihe` = „Leihe (ich verleihe etwas)";
-   - `input` (id `leihangebot-gegenstand`, `maxlength="80"`, `x-model="leihangebotGegenstand"`, `aria-label="Gegenstand"`) mit Hinweis „3 bis 80 Zeichen. Wird am Beitrag gespeichert.";
-   - Knopf „Kein Leihangebot", der beide Felder leert (`leihangebotZuruecksetzen()`).
-   Ohne gesetzten Gegenstand ist der Composer unverändert bedienbar (der Block ist freiwillig).
-2. **`schreiben.js`** —
-   - Zustand `leihangebotArt: 'faehigkeit'`, `leihangebotGegenstand: ''`, `leihangebotHinweis: ''`; `leihangebotLabel()` liefert „kein" / „Fähigkeit" / „Leihe" (leer bei leerem Gegenstand).
-   - Vor dem Beitragsaufruf: ist ein Gegenstand eingetragen, aber nach `trim` kürzer als 3 oder länger als 80 Zeichen → `fehlerText = 'Der Gegenstand muss 3 bis 80 Zeichen haben.'`, `fehlerCode = '400'`, **kein** Senden (Muster der Terminprüfung Z. 461–478).
-   - Nach `201/200` des Beitrags und **nur** wenn `daten.beitrag_id` vorhanden ist und ein gültiger Gegenstand eingetragen war: `POST Mys.API_BASIS + '/beitraege/' + encodeURIComponent(daten.beitrag_id) + '/leihangebot'` mit `{ art: this.leihangebotArt, gegenstand: gegenstand }` und derselben Kopfzeile wie die übrigen Aufrufe.
-     - `201`/`200` → `bestaetigung.text` um „ Leihangebot gespeichert." ergänzen, Felder zurücksetzen.
-     - jeder andere Ausgang (auch Netzfehler) → **der Beitrag bleibt Erfolg** (`erfolg = true`, `bestaetigung` bleibt stehen), zusätzlich `leihangebotHinweis = 'Der Beitrag ist veröffentlicht. Das Leihangebot konnte nicht gespeichert werden.'`; **kein** erneuter Versuch, kein Rücksetzen des Beitrags, kein `ausfall`.
-   - `formularZuruecksetzen()` leert die neuen Felder mit.
-3. **`index.html`** — im Bereich `hilfe` **über** der Beitragsliste ein eigener Abschnitt:
-   - `<section x-show="bereich === 'hilfe' && konto" aria-label="Fähigkeiten und Leihangebote">` mit Überschrift „Fähigkeiten und Leihangebote", kurzem Satz „Nachbarn, die etwas können oder verleihen. Kontakt über den Beitrag." (kein Ranking, keine Zahl).
-   - Bedienung: Suchfeld (`x-model="leihSuche"`, `@keydown.enter="leihangeboteLaden()"`, `aria-label="Angebote durchsuchen"`), Knopf „Suchen", Knopf „Alle" / „Fähigkeiten" / „Leihen" (`leihArt` = `''`/`faehigkeit`/`leihe`, aktiver Knopf über `:class`), Knopf „Zurücksetzen".
-   - Liste `leihangebote` mit `:key="a.leihangebotId"`: Abzeichen („Fähigkeit"/„Leihe" aus `a.art`), `a.gegenstand` fett, `a.anzeigename`, `zeitText(a.angebotenAm)`, Link „Beitrag öffnen" auf `./beitrag.html?id=` mit `encodeURIComponent(a.beitragId)`.
-   - Zustände: `leihZustand === 'laedt'` („Angebote werden geladen …"), `'leer'` („Noch keine Angebote in deiner Nachbarschaft." bzw. bei Suche „Kein Angebot zu diesem Stichwort."), `'fehler'` („Die Angebote konnten nicht geladen werden." mit Knopf „Erneut versuchen" → `leihangeboteLaden()`).
-   - Gäste (`!konto`) sehen den Abschnitt **nicht** und lösen **keinen** Aufruf aus.
-4. **`app.js`** — Zustand (`leihangebote: []`, `leihSuche: ''`, `leihArt: ''`, `leihZustand: 'aus'`, `leihFehler: ''`), Methode `leihangeboteLaden()`:
-   - ohne `konto` oder ohne `ort` sofort `leihZustand = 'aus'` und leer (kein Aufruf);
-   - Abfrage über `Mys.API_BASIS + '/leihangebote'` mit `new URLSearchParams()`: `ort` = `this.ort.ort_id`, `art` und `suche` nur wenn gesetzt (getrimmt, höchstens 80 Zeichen — länger wird abgeschnitten, nicht gesendet und gemeldet);
-   - `200` → Liste in der Reihenfolge der Antwort übernehmen (kein `sort`), `leihZustand = liste.length ? 'gefuellt' : 'leer'`;
-   - `401` → wie `ladeUngelesen()` still leer, kein Fehlertext; andere Fehler → `leihZustand = 'fehler'` mit dem vorhandenen `Mys.fehlerAus`-Muster;
-   - Aufruf in `init()` nach `kontoLaden()` und in `ortWaehlen()`; **kein** Intervall, keine Zahl, keine Zählung, kein Ranking (P5).
-5. **`sw.js`** — `FASSUNG` auf **`v25`** erhöhen.
-6. **`tests/Mys.Tests/OberflaecheTests.cs`** — (a) die neue Fassung `v25` an allen Fassungsstellen (Muster Z. 1220–1230, 1565–1630); (b) eine neue Methode `LeihangeboteInDerNachbarschaftshilfe`: `index.html` enthält „Fähigkeiten und Leihangebote" und bindet den Abschnitt an `bereich === 'hilfe'`, `app.js` enthält den Aufruf `/leihangebote`, `schreiben.html` den Knopf „Leihangebot", `schreiben.js` den Aufruf `/leihangebot` **nach** dem Beitragsaufruf und den Hinweistext „Das Leihangebot konnte nicht gespeichert werden."; (c) die bestehenden Prüfungen der übrigen Oberflächendateien auf ihre Prüfsummen nachziehen (nur die geänderten Dateien).
-7. **Doku** —
-   - `uistructure.md` Z. 1022 (A12 Datenbindungen) fortschreiben: „Fähigkeiten und Leihangebote (M40): gebaut mit `MYS-12-31` (Dienst) und `MYS-12-32` (Abschnitt im Bereich Nachbarschaftshilfe, Quelle `GET /api/mys/v1/leihangebote`, Suche und Art über die Abfrage, Zeile mit Abzeichen, Gegenstand, Anzeigename, Zeit, „Beitrag öffnen"; Kontakt über den Beitrag/M23; kein Ranking, keine Verfügbarkeit)."
-   - `uistructure.md` A4 (Zielbild Chat-Eingabe) **eine** Zeile: freiwilliger Knopf „Leihangebot" im Composer, Art und Gegenstand, gespeichert nach dem Beitrag, Fehler lässt den Beitrag stehen.
-   - `uistructure.md` UI-02: Prüfsummen der geänderten Dateien (`index.html`, `app.js`, `schreiben.html`, `schreiben.js`) und `sw.js` Fassung `v25` mit SHA-256 anhängen.
-   - `README.md` § 1.8 (Paketliste, Zeile 237): `**12-32** Fähigkeiten und Leihangebote, Teil 2: Liste und Eingabe (gebaut)` anhängen; die früheren Einträge nicht anfassen.
-   - `docs/01-mys-schnittstelle.md` bleibt **unverändert** (keine neue Schnittstelle).
 
-### Abnahme
-- `dotnet build Mys.slnx -c Release`: 0 Warnungen, 0 Fehler.
-- Voller Lauf `dotnet test --solution Mys.slnx -c Release` in einer eigenen, frischen Prüfdatenbank; Zusammenfassung („gesamt / fehlgeschlagen") in den Bericht, mit Rechnung von **545** auf die neue Gesamtzahl.
-- Im Bericht: Zeilenangaben für Abschnitt in `index.html`, Methode `leihangeboteLaden()` in `app.js`, Knopf und Block in `schreiben.html`, den zweiten Aufruf in `schreiben.js`, die Prüfsummen und Fassung `v25`, die vier Doku-Stellen.
-- Gegenproben nennen: Gast sieht den Abschnitt nicht und es wird kein `/leihangebote` gerufen; eingetragener Gegenstand mit 2 Zeichen verhindert das Senden; scheitert der Leihangebot-Aufruf, bleibt der Beitrag Erfolg mit Hinweis (kein zweiter Versuch); Suche und Art gehen als Abfrage an den Dienst (kein Filtern der geladenen Liste im Browser); leere Antwort zeigt den leeren Zustand, `401` bleibt still.
-- Nicht im Paket: `beitrag.html`/`beitrag.js` (Anzeige am Beitrag = eigenes Paket), `src/Mys.Data/**`, `src/Mys.Web/*Endpunkte.cs`, `DependencyInjection.cs`, `db/mys-schema.sql`, `src/Mys.Core/Rwi/**`, `scripts/`, `docs/01-mys-schnittstelle.md`, `docs/entscheidungen.md`, `AUFTRAG.md`/`BERICHT.md`.
+**1. Lesen je Beitrag — `src/Mys.Data/LeihangebotRepository.cs`**
+Neue Methode `public async Task<LeihangebotEintrag?> LesenJeBeitragAsync(Guid beitragId)`:
+dieselben Spalten wie `LesenAsync` (Z. 91), Bedingung `beitrag_id = @beitrag_id AND stand = 'angeboten'`,
+Parameter statt Zeichenkettenaufbau. Zurückgezogene Angebote liefern `null`.
+
+**2. Kopf des Einzelbeitrags — `src/Mys.Data/BeitragVerlaufAblaeufe.cs`**
+- Neuer Record `BeitragLeihangebotKopf` mit `[JsonPropertyName]`-Namen **in der Schreibweise der
+  bestehenden Records**: `leihangebot_id`, `art`, `gegenstand`, `angeboten_am` (Text über
+  `Zeitpunkt.AlsUtcText`, wie beim Termin). **Keine** Konto-Kennung.
+- `BeitragVerlaufKopf` bekommt am **Ende** (nach `termin`) das Feld
+  `[property: JsonPropertyName("leihangebot")] BeitragLeihangebotKopf? Leihangebot = null`.
+  Bestehende Felder nicht umsortieren, keinen bestehenden Namen ändern.
+- Konstruktor um `LeihangebotRepository leihangebote` als **sechsten** Parameter erweitern.
+- Im Ablauf: `Leihangebot` nur füllen, wenn `leserKontoId` gesetzt ist (angemeldetes Konto) —
+  für Gäste bleibt es `null`, so wie `GET /api/mys/v1/leihangebote` eine Sitzung verlangt
+  (E-MYS-177). Für Antworten (`elternbeitrag_id` gesetzt) ergibt die Abfrage von selbst `null`;
+  kein Sonderfall nötig.
+
+**3. Registrierung — `src/Mys.Data/DependencyInjection.cs`**
+`services.AddSingleton<LeihangebotRepository>();` bei den übrigen Repositories (Z. 20–28) ergänzen.
+`BeitragVerlaufAblaeufe` bleibt Singleton; `src/Mys.Web/DependencyInjection.cs` bleibt unberührt.
+
+**4. Oberfläche A3 — `beitrag.html` und `beitrag.js`**
+- Block im Kopf (unter dem Terminblock, Muster Z. 90–102), `x-show="beitrag && beitrag.leihangebot"`:
+  Abzeichen „Fähigkeit" bzw. „Leihe", der Gegenstand als kräftiger Text, darunter klein
+  „angeboten <Zeit>" über die vorhandene Zeitfunktion aus `app.js` (`window.Mys`), keine Zahl,
+  keine Verfügbarkeit, kein „verliehen".
+- Nur beim eigenen Beitrag (`eigenerBeitrag()`) ein Knopf **„Leihangebot zurückziehen"**
+  mit `@click="leihangebotZurueckziehen()"`. Neue Methode in `beitrag.js` neben den übrigen
+  Aktionen: `DELETE /api/mys/v1/leihangebote/<leihangebot_id>` mit `credentials: 'same-origin'`;
+  bei `204` den Verlauf neu laden (wie `erneutVersuchen()`, Z. 231); bei `401` still bleiben;
+  bei Fehler den `detail`-Text aus der Antwort mit Code klein darunter zeigen, **kein** zweiter
+  Versuch und **kein** `ausfall`-Zustand.
+- Kein Kontaktweg, kein neuer Knopf für Fremde: Kontakt bleibt M23 (Hauptaktion).
+
+**5. Ablage und Doku**
+- `src/Mys.Web/wwwroot/sw.js` Z. 9: `FASSUNG = 'v26'`.
+- `uistructure.md`: § 5.4 (A3, Tabelle) neue Zeile **12** „Leihangebot zurückziehen" mit Wirkung
+  (`DELETE /api/mys/v1/leihangebote/{leihangebot_id}`, `204` lädt den Beitrag neu, nur eigener
+  Aushang), § 5.5 (Datenbindungen) ein neuer Aufzählungspunkt **„Leihangebot"** (Feld
+  `leihangebot` am Einzelbeitrag, Inhalt, nur für angemeldete Konten, sonst `null`; Muster wie
+  „Termin"), Z. 1023 (A12) um „Teil 3 mit `MYS-12-33` (Anzeige am Beitrag)" ergänzen,
+  Prüfsummen in UI-02 für `beitrag.html`, `beitrag.js`, `sw.js` neu bilden.
+- `README.md` § 1.8 Z. 237: nach `**12-32** …` den Eintrag
+  `**12-33** eine Fähigkeit oder ein Leihangebot ist am Beitrag zu sehen (gebaut)` anhängen.
+- `docs/01-mys-schnittstelle.md`: in der Zeile des Einzelbeitrags (und in der Antwortbeschreibung)
+  das Feld `leihangebot` nennen: `{ leihangebot_id, art, gegenstand, angeboten_am }` oder `null`;
+  nur für angemeldete Konten; keine Konto-Kennung.
+- `docs/entscheidungen.md` **nicht** ändern.
+
+### Prüfungen (im Bericht mit Methodennamen und Zeilen belegen)
+- `tests/Mys.Tests/LeihangebotEndpunktTests.cs`: vier Fälle — (a) Beitrag mit offenem Angebot,
+  `GET /beitraege/{id}` mit Sitzung trägt `leihangebot` mit `gegenstand` und `art`; (b) Beitrag
+  ohne Angebot trägt `leihangebot: null`; (c) nach `DELETE /leihangebote/{id}` ist es wieder `null`;
+  (d) ohne Sitzung (Gast) ist es `null`.
+- `tests/Mys.Tests/OberflaecheTests.cs`: Fassung `v26` an den vorhandenen Prüfstellen nachziehen
+  (Z. 1225, 1574, 1606, 1626 sind die bisherigen) und eine Methode, die den neuen Block in
+  `beitrag.html` und die Methode `leihangebotZurueckziehen` in `beitrag.js` prüft.
+- Keine neue Tabelle: die `DROP … CASCADE`-Listen in `tests/Mys.Tests/*.cs` bleiben unverändert.
+- Selbst fahren: `dotnet build -c Release Mys.slnx` (0 Warnungen, 0 Fehler) und
+  `dotnet test --solution Mys.slnx -c Release` in einer **frischen** Prüfdatenbank
+  (Port 5435, Passwort vorher per `ALTER USER` aus `~/.mys-db-pw`). Die Zahl nennen:
+  bisher 546, dazu die neuen Fälle.
+
+### Abnahmepunkte
+- Doku geändert und widerspruchsfrei? Ein `leihangebot` erscheint **nirgends** mit Konto-Kennung.
+- Kein Ranking, kein Zähler, keine Verfügbarkeit, keine Anschrift (M40).
+- Der Gast sieht den Block nicht und die API liefert ihm `null` — beide Wege gleich.
+- Gilt eine Anzeige auch nach dem Zurückziehen nicht mehr (404/`null`), nicht nur „ausgeblendet".
