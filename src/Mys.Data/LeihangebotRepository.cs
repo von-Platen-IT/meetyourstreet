@@ -97,6 +97,22 @@ public sealed class LeihangebotRepository
     }
 
     /// <summary>
+    /// Liest das offene Angebot zu einem Beitrag (hoechstens eines je Beitrag).
+    /// Zurueckgezogene Angebote liefern <c>null</c>.
+    /// </summary>
+    public async Task<LeihangebotEintrag?> LesenJeBeitragAsync(Guid beitragId)
+    {
+        using var connection = _db.Oeffne();
+        return await connection.QuerySingleOrDefaultAsync<LeihangebotEintrag>(
+            """
+            SELECT * FROM leihangebot
+            WHERE beitrag_id = @BeitragId
+              AND stand = @Stand;
+            """,
+            new { BeitragId = beitragId, Stand = LeihangebotAblaeufe.StandAngeboten });
+    }
+
+    /// <summary>
     /// Zieht ein eigenes Angebot zurueck: nur eigenes, nur aus `angeboten`; idempotent.
     /// </summary>
     public async Task<bool> ZurueckziehenAsync(

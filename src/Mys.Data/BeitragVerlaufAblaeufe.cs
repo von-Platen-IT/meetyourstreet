@@ -26,7 +26,8 @@ public sealed record BeitragVerlaufKopf(
     [property: JsonPropertyName("geoLon")] double? GeoLon,
     [property: JsonPropertyName("zeitpunktAm")] string? ZeitpunktAm,
     [property: JsonPropertyName("kreis")] string Kreis,
-    [property: JsonPropertyName("termin")] BeitragTerminKopf? Termin);
+    [property: JsonPropertyName("termin")] BeitragTerminKopf? Termin,
+    [property: JsonPropertyName("leihangebot")] BeitragLeihangebotKopf? Leihangebot = null);
 
 /// <summary>
 /// Der Termin zu einem Terminbeitrag im Verlaufskopf (uistructure.md A11/A3; E-MYS-162).
@@ -44,6 +45,16 @@ public sealed record BeitragTerminKopf(
     [property: JsonPropertyName("zustand")] string Zustand,
     [property: JsonPropertyName("abgesagt_am")] string? AbgesagtAm,
     [property: JsonPropertyName("absage_grund")] string? AbsageGrund);
+
+/// <summary>
+/// Das offene Leihangebot zu einem Beitrag im Verlaufskopf (uistructure.md A3; M40, E-MYS-177).
+/// Nur lesend, ohne Konto-Kennung; <c>null</c> fuer Gaeste, Antworten und ohne offenes Angebot.
+/// </summary>
+public sealed record BeitragLeihangebotKopf(
+    [property: JsonPropertyName("leihangebot_id")] Guid LeihangebotId,
+    [property: JsonPropertyName("art")] string Art,
+    [property: JsonPropertyName("gegenstand")] string Gegenstand,
+    [property: JsonPropertyName("angeboten_am")] string AngebotenAm);
 
 /// <summary>
 /// Eine Antwort im Verlauf (README.md § 7.2 M08; uistructure.md § 5; E-MYS-55).
@@ -82,19 +93,22 @@ public sealed class BeitragVerlaufAblaeufe
     private readonly OrtRepository _orte;
     private readonly InitiativeRepository _initiativen;
     private readonly TerminRepository _termine;
+    private readonly LeihangebotRepository _leihangebote;
 
     public BeitragVerlaufAblaeufe(
         BeitragRepository beitraege,
         KontoRepository konten,
         OrtRepository orte,
         InitiativeRepository initiativen,
-        TerminRepository termine)
+        TerminRepository termine,
+        LeihangebotRepository leihangebote)
     {
         _beitraege = beitraege;
         _konten = konten;
         _orte = orte;
         _initiativen = initiativen;
         _termine = termine;
+        _leihangebote = leihangebote;
     }
 
     /// <summary>
@@ -155,6 +169,20 @@ public sealed class BeitragVerlaufAblaeufe
             }
         }
 
+        BeitragLeihangebotKopf? leihangebotKopf = null;
+        if (leserKontoId is Guid leserKonto && leserKonto != Guid.Empty)
+        {
+            var angebot = await _leihangebote.LesenJeBeitragAsync(kopf.BeitragId);
+            if (angebot is not null)
+            {
+                leihangebotKopf = new BeitragLeihangebotKopf(
+                    angebot.LeihangebotId,
+                    angebot.Art,
+                    angebot.Gegenstand,
+                    Zeitpunkt.AlsUtcText(angebot.AngebotenAm) ?? string.Empty);
+            }
+        }
+
         var kopfZeile = new BeitragVerlaufKopf(
             kopf.BeitragId,
             kopf.Art,
@@ -174,7 +202,8 @@ public sealed class BeitragVerlaufAblaeufe
             kopf.GeoLon,
             Zeitpunkt.AlsUtcText(kopf.ZeitpunktAm),
             kopf.Kreis,
-            terminKopf);
+            terminKopf,
+            leihangebotKopf);
 
         var antworten = new List<BeitragVerlaufAntwort>(verlauf.Antworten.Count);
         foreach (var eintrag in verlauf.Antworten)

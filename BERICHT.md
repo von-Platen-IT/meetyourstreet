@@ -1,7 +1,7 @@
 # Rueckmeldung von Zoo Code
 
 Kennung: MYS-12-33
-Status: AUSSTEHEND
+Status: IN_ARBEIT
 
 ## Auftrag
 

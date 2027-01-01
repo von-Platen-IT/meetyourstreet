@@ -104,6 +104,9 @@
         terminBearbeitenLaeuft: false,
         terminBearbeitenFehlerText: '',
         terminBearbeitenFehlerCode: '',
+        leihangebotLaeuft: false,
+        leihangebotFehlerText: '',
+        leihangebotFehlerCode: '',
         echtzeitLaeuft: false,
         echtzeitAusstehend: false,
 
@@ -1111,6 +1114,40 @@
             this.loeschenFehlerCode = 'netz';
           } finally {
             this.loeschenLaeuft = false;
+          }
+        },
+
+        async leihangebotZurueckziehen() {
+          if (this.leihangebotLaeuft || !this.beitrag || !this.beitrag.leihangebot) {
+            return;
+          }
+          this.leihangebotLaeuft = true;
+          this.leihangebotFehlerText = '';
+          this.leihangebotFehlerCode = '';
+          try {
+            var leihangebotId = this.beitrag.leihangebot.leihangebot_id;
+            var antwort = await fetch(
+              Mys.API_BASIS + '/leihangebote/' + encodeURIComponent(leihangebotId),
+              {
+                method: 'DELETE',
+                credentials: 'same-origin',
+                headers: { 'Accept': 'application/json' }
+              });
+            if (antwort.status === 204) {
+              await this.verlaufLaden(true);
+              return;
+            }
+            if (antwort.status === 401) {
+              return;
+            }
+            var fehler = await Mys.fehlerAus(antwort);
+            this.leihangebotFehlerText = fehler.text;
+            this.leihangebotFehlerCode = fehler.code;
+          } catch (e) {
+            this.leihangebotFehlerText = 'Das Leihangebot konnte nicht zurückgezogen werden. Bitte prüfe deine Verbindung und versuche es noch einmal.';
+            this.leihangebotFehlerCode = 'netz';
+          } finally {
+            this.leihangebotLaeuft = false;
           }
         },
 

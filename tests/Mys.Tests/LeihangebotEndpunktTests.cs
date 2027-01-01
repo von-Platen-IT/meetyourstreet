@@ -497,6 +497,69 @@ public class LeihangebotEndpunktTests
     }
 
     [Fact]
+    public async Task AnzeigeAmBeitrag()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (a, cookieA) = await RegistriereUndMeldeAnAsync(app, ortId, "a@example.de");
+        var beitragA = await VeroeffentlichtenBeitragAnlegenAsync(ortId, a);
+        var beitragB = await VeroeffentlichtenBeitragAnlegenAsync(ortId, a);
+
+        var id = await LeihangebotAnlegenUndIdAsync(app, cookieA, beitragA, "leihe", "Bohrmaschine");
+
+        // (a) Beitrag mit offenem Angebot: GET mit Sitzung traegt leihangebot.
+        var mitAngebot = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/beitraege/{beitragA}", cookieA));
+        Assert.Equal(HttpStatusCode.OK, mitAngebot.StatusCode);
+        using (var dok = JsonDocument.Parse(await mitAngebot.Content.ReadAsStringAsync()))
+        {
+            var angebot = dok.RootElement.GetProperty("beitrag").GetProperty("leihangebot");
+            Assert.Equal(id, angebot.GetProperty("leihangebot_id").GetGuid());
+            Assert.Equal("leihe", angebot.GetProperty("art").GetString());
+            Assert.Equal("Bohrmaschine", angebot.GetProperty("gegenstand").GetString());
+            Assert.False(string.IsNullOrEmpty(angebot.GetProperty("angeboten_am").GetString()));
+            Assert.DoesNotContain("anbietende", angebot.GetRawText());
+            Assert.DoesNotContain(a.ToString(), angebot.GetRawText());
+        }
+
+        // (b) Beitrag ohne Angebot: leihangebot ist null.
+        var ohneAngebot = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/beitraege/{beitragB}", cookieA));
+        Assert.Equal(HttpStatusCode.OK, ohneAngebot.StatusCode);
+        using (var dok = JsonDocument.Parse(await ohneAngebot.Content.ReadAsStringAsync()))
+        {
+            Assert.Equal(JsonValueKind.Null,
+                dok.RootElement.GetProperty("beitrag").GetProperty("leihangebot").ValueKind);
+        }
+
+        // (d) Gast ohne Sitzung: leihangebot ist null.
+        var gast = await app.Client.GetAsync($"{Basis}/beitraege/{beitragA}");
+        Assert.Equal(HttpStatusCode.OK, gast.StatusCode);
+        using (var dok = JsonDocument.Parse(await gast.Content.ReadAsStringAsync()))
+        {
+            Assert.Equal(JsonValueKind.Null,
+                dok.RootElement.GetProperty("beitrag").GetProperty("leihangebot").ValueKind);
+        }
+
+        // (c) nach DELETE ist es wieder null.
+        var zurueck = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Delete, $"{Basis}/leihangebote/{id}", cookieA));
+        Assert.Equal(HttpStatusCode.NoContent, zurueck.StatusCode);
+        var nachZurueck = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/beitraege/{beitragA}", cookieA));
+        Assert.Equal(HttpStatusCode.OK, nachZurueck.StatusCode);
+        using (var dok = JsonDocument.Parse(await nachZurueck.Content.ReadAsStringAsync()))
+        {
+            Assert.Equal(JsonValueKind.Null,
+                dok.RootElement.GetProperty("beitrag").GetProperty("leihangebot").ValueKind);
+        }
+    }
+
+    [Fact]
     public void KeinRwiZugriffInLeihangebotEndpunkten()
     {
         var felder = typeof(LeihangeboteEndpunkte).GetFields(

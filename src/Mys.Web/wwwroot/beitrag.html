@@ -99,6 +99,14 @@
                      x-show="terminAbgesagt() && beitrag && beitrag.termin && beitrag.termin.absage_grund"
                      x-text="'Absagegrund: ' + (beitrag && beitrag.termin ? beitrag.termin.absage_grund : '')"></div>
               </div>
+              <div class="small mt-2" x-show="beitrag && beitrag.leihangebot">
+                <span class="badge text-bg-light"
+                      x-text="beitrag && beitrag.leihangebot ? (beitrag.leihangebot.art === 'faehigkeit' ? 'Fähigkeit' : 'Leihe') : ''"></span>
+                <span class="fw-semibold"
+                      x-text="beitrag && beitrag.leihangebot ? beitrag.leihangebot.gegenstand : ''"></span>
+                <div class="text-body-secondary"
+                     x-text="beitrag && beitrag.leihangebot ? 'angeboten ' + zeitText(beitrag.leihangebot.angeboten_am) : ''"></div>
+              </div>
             </div>
           </article>
 
@@ -225,6 +233,15 @@
               <button type="button" class="btn btn-outline-danger"
                       x-show="darfTerminAbsagen()"
                       @click="absageOeffnen()">Termin absagen</button>
+              <button type="button" class="btn btn-outline-danger"
+                      x-show="eigenerBeitrag() && beitrag && beitrag.leihangebot"
+                      :disabled="leihangebotLaeuft"
+                      @click="leihangebotZurueckziehen()">Leihangebot zurückziehen</button>
+            </div>
+            <div class="mt-2" role="alert" x-show="leihangebotFehlerText">
+              <p class="mb-0 small" x-text="leihangebotFehlerText"></p>
+              <p class="small text-body-secondary mb-0"
+                 x-text="leihangebotFehlerCode ? 'Technischer Code: ' + leihangebotFehlerCode : ''"></p>
             </div>
             <div class="mt-3" x-show="absageOffen">
               <h3 class="h6">Termin absagen</h3>

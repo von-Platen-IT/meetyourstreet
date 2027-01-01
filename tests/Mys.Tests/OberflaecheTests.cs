@@ -1222,7 +1222,7 @@ public class OberflaecheTests
         await using var app = new TestAnwendung(ConnectionString());
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v25';", sw);
+        Assert.Contains("var FASSUNG = 'v26';", sw);
     }
 
     [Fact]
@@ -1571,7 +1571,7 @@ public class OberflaecheTests
 
         var sw = await app.Client.GetStringAsync("/sw.js");
         Assert.Contains("kontaktanfragen.js", sw);
-        Assert.Contains("var FASSUNG = 'v25';", sw);
+        Assert.Contains("var FASSUNG = 'v26';", sw);
     }
 
     [Fact]
@@ -1603,7 +1603,7 @@ public class OberflaecheTests
 
         var sw = await app.Client.GetStringAsync("/sw.js");
         Assert.Contains("blockierungen.js", sw);
-        Assert.Contains("var FASSUNG = 'v25';", sw);
+        Assert.Contains("var FASSUNG = 'v26';", sw);
 
         var konto = await app.Client.GetStringAsync("/konto.html");
         Assert.Contains("./blockierungen.html", konto);
@@ -1623,7 +1623,7 @@ public class OberflaecheTests
         Assert.Contains("kreis: this.bearbeitenKreis", skript);
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v25';", sw);
+        Assert.Contains("var FASSUNG = 'v26';", sw);
     }
 
     [Fact]
@@ -1660,5 +1660,22 @@ public class OberflaecheTests
         Assert.True(beitragAufruf >= 0, "Beitragsaufruf fehlt.");
         Assert.True(leihAufruf > beitragAufruf, "Leihangebot-Aufruf muss nach dem Beitragsaufruf stehen.");
         Assert.Contains("Das Leihangebot konnte nicht gespeichert werden.", schreibenJs);
+    }
+
+    [Fact]
+    public async Task LeihangebotAmBeitragAnzeigenUndZurueckziehen()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var html = await app.Client.GetStringAsync("/beitrag.html");
+        Assert.Contains("beitrag.leihangebot", html);
+        Assert.Contains("Leihangebot zurückziehen", html);
+        Assert.Contains("@click=\"leihangebotZurueckziehen()\"", html);
+        Assert.Contains("'Fähigkeit' : 'Leihe'", html);
+
+        var skript = await app.Client.GetStringAsync("/beitrag.js");
+        Assert.Contains("leihangebotZurueckziehen()", skript);
+        Assert.Contains("'/leihangebote/'", skript);
+        Assert.Contains("credentials: 'same-origin'", skript);
     }
 }
