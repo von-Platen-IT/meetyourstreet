@@ -39,6 +39,9 @@
         vorlaeufig: null,
         bestaetigung: null,
         chipFehler: '',
+        leihangebotArt: 'faehigkeit',
+        leihangebotGegenstand: '',
+        leihangebotHinweis: '',
 
         async init() {
           this.dunkel = Mys.leseThema() === 'dark';
@@ -152,6 +155,21 @@
             this.zeit = '';
             this.ortAuswahlZuruecksetzen();
           }
+          this.leihangebotArt = 'faehigkeit';
+          this.leihangebotGegenstand = '';
+          this.leihangebotHinweis = '';
+        },
+
+        leihangebotLabel() {
+          if (!this.leihangebotGegenstand || !this.leihangebotGegenstand.trim()) {
+            return '';
+          }
+          return this.leihangebotArt === 'leihe' ? 'Leihe' : 'Fähigkeit';
+        },
+
+        leihangebotZuruecksetzen() {
+          this.leihangebotArt = 'faehigkeit';
+          this.leihangebotGegenstand = '';
         },
 
         themaWechseln() {
@@ -476,6 +494,15 @@
               return;
             }
           }
+          var leihGegenstand = (this.leihangebotGegenstand || '').trim();
+          if (leihGegenstand.length > 0 && (leihGegenstand.length < 3 || leihGegenstand.length > 80)) {
+            this.erfolg = false;
+            this.ausfall = false;
+            this.fehlerText = 'Der Gegenstand muss 3 bis 80 Zeichen haben.';
+            this.fehlerCode = '400';
+            return;
+          }
+          var leihArt = this.leihangebotArt;
           if (!this.schluessel) {
             this.schluessel = this.schluesselErzeugen();
           }
@@ -485,6 +512,7 @@
           this.fehlerText = '';
           this.fehlerCode = '';
           this.bestaetigung = null;
+          this.leihangebotHinweis = '';
           this.vorlaeufig = {
             text: text,
             art: this.art || 'nicht_bestimmt',
@@ -531,6 +559,9 @@
                 this.erfolg = true;
                 this.bestaetigung = { text: text, beitragId: daten.beitrag_id || '' };
                 this.vorlaeufig = null;
+                if (daten && daten.beitrag_id && leihGegenstand.length >= 3) {
+                  await this.leihangebotSpeichern(daten.beitrag_id, leihGegenstand, leihArt);
+                }
               } else {
                 this.vorlaeufig = null;
                 this.ausfall = true;
@@ -561,6 +592,28 @@
             this.fehlerCode = 'netz';
           } finally {
             this.laeuft = false;
+          }
+        },
+
+        async leihangebotSpeichern(beitragId, gegenstand, art) {
+          try {
+            var antwort = await fetch(Mys.API_BASIS + '/beitraege/' + encodeURIComponent(beitragId) + '/leihangebot', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify({ art: art, gegenstand: gegenstand })
+            });
+            if (antwort.status === 201 || antwort.status === 200) {
+              if (this.bestaetigung) {
+                this.bestaetigung.text = this.bestaetigung.text + ' Leihangebot gespeichert.';
+              }
+              this.leihangebotArt = 'faehigkeit';
+              this.leihangebotGegenstand = '';
+              this.leihangebotHinweis = '';
+            } else {
+              this.leihangebotHinweis = 'Der Beitrag ist veröffentlicht. Das Leihangebot konnte nicht gespeichert werden.';
+            }
+          } catch (e) {
+            this.leihangebotHinweis = 'Der Beitrag ist veröffentlicht. Das Leihangebot konnte nicht gespeichert werden.';
           }
         }
       }, Mys.ortAuswahlDaten());
