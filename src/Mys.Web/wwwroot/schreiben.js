@@ -42,6 +42,8 @@
         leihangebotArt: 'faehigkeit',
         leihangebotGegenstand: '',
         leihangebotHinweis: '',
+        nurOrt: false,
+        nurOrtStart: false,
 
         async init() {
           this.dunkel = Mys.leseThema() === 'dark';
@@ -49,6 +51,8 @@
           this.ort = Mys.leseOrt();
           this.bereich = this.bereichLesen();
           this.zurueckAdresse = this.zurueckSetzen();
+          this.nurOrtStart = this.nurOrtVorauswahl();
+          this.nurOrt = this.nurOrtStart;
           await this.metaLaden();
           await this.kontoLaden();
           if (this.darfSchreiben() && this.ort && this.ort.ort_id) {
@@ -62,6 +66,14 @@
         bereichLesen() {
           var wert = new URLSearchParams(window.location.search).get('bereich');
           return wert === 'hilfe' || wert === 'aktiv' ? wert : '';
+        },
+
+        nurOrtVorauswahl() {
+          try {
+            return new URLSearchParams(window.location.search).get('nur_ort') === '1';
+          } catch (e) {
+            return false;
+          }
         },
 
         bereichArt() {
@@ -158,6 +170,7 @@
           this.leihangebotArt = 'faehigkeit';
           this.leihangebotGegenstand = '';
           this.leihangebotHinweis = '';
+          this.nurOrt = this.nurOrtStart;
         },
 
         leihangebotLabel() {
@@ -523,8 +536,10 @@
           this.fokusInsTextfeld();
           try {
             var antwort;
+            var treffpunktart = this.nurOrt ? 'nur_ort' : 'persoenlich_und_ort';
             if (istTermin) {
               terminKoerper.idempotenz_schluessel = this.schluessel;
+              terminKoerper.treffpunktart = treffpunktart;
               antwort = await fetch(Mys.API_BASIS + '/termine', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
@@ -534,7 +549,8 @@
               var koerper = {
                 text: text,
                 art: this.art || 'nicht_bestimmt',
-                idempotenz_schluessel: this.schluessel
+                idempotenz_schluessel: this.schluessel,
+                treffpunktart: treffpunktart
               };
               var ort = this.ortKoerper();
               if (ort) {

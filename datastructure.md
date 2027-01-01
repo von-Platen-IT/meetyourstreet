@@ -1,6 +1,6 @@
 # MeetYourStreet · datastructure.md
 
-**Fassung:** 0.28 · **Stand:** 01.01.2027 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
+**Fassung:** 0.29 · **Stand:** 01.01.2027 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
 
 **Geltungsbereich:** WP-00b, Teil 1 (Ortskatalog und geografische Zuordnung) und Teil 2 (Konten, Anmeldung, Sitzungen und Ortszuordnung). Weitere Teile (Aushänge, Gespräche und Initiativen) folgen in eigenen Durchgängen. Kein SQL, keine Migration, keine Programmierung.
 
@@ -1119,7 +1119,7 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 
 ## 59. Treffpunkte, Hashtags, Lesungen, Gruppen (Stufe 2.5)
 
-**Gebaut mit `MYS-13-02`:** 59.1 (ohne `ueberschrift`), 59.2 und 59.3. **Gebaut mit `MYS-13-03`:** Leseendpunkt `GET /api/mys/v1/themen/{tag}` auf 59.2. **Vertrag; umgesetzt in MYS-13-02 (Daten und Dienst), 13-03 (Thementreffpunkt), 13-04 … 13-06 (Oberfläche), 13-07 (Kontakte), 13-08 (Radius, Nachzug).** Zielbild in der Sprache der vorhandenen Abschnitte; kein SQL, das schon gebaut wäre. Grundlage: E-MYS-178 … 185.
+**Gebaut mit `MYS-13-02`:** 59.1 (ohne `ueberschrift`), 59.2 und 59.3. **Gebaut mit `MYS-13-03`:** Leseendpunkt `GET /api/mys/v1/themen/{tag}` auf 59.2. **Gebaut mit `MYS-13-04`:** die beiden Leseendpunkte `GET /api/mys/v1/personen/{kontoId}/beitraege` und `GET /api/mys/v1/personen/{kontoId}` auf 59.1 (ohne Datenbankänderung). **Vertrag; umgesetzt in MYS-13-02 (Daten und Dienst), 13-03 (Thementreffpunkt), 13-04 (persönlicher Treffpunkt, Ortstreffpunkt), 13-05 … 13-06 (Oberfläche), 13-07 (Kontakte), 13-08 (Radius, Nachzug).** Zielbild in der Sprache der vorhandenen Abschnitte; kein SQL, das schon gebaut wäre. Grundlage: E-MYS-178 … 185.
 
 ### 59.1 `beitrag` — Treffpunktart
 

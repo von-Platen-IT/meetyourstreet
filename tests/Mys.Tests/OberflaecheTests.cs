@@ -123,6 +123,10 @@ public class OberflaecheTests
         "/beitrag.js",
         "/thema.html",
         "/thema.js",
+        "/person.html",
+        "/person.js",
+        "/ort.html",
+        "/ort.js",
         "/initiative.html",
         "/initiative.js",
         "/schreiben.html",
@@ -258,7 +262,7 @@ public class OberflaecheTests
 
         // sw.js: Fassung erhoeht, thema.html/thema.js in der Positivliste.
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v27';", sw);
+        Assert.Contains("var FASSUNG = 'v28';", sw);
         Assert.Contains("'thema.html'", sw);
         Assert.Contains("'thema.js'", sw);
 
@@ -1272,7 +1276,7 @@ public class OberflaecheTests
         await using var app = new TestAnwendung(ConnectionString());
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v27';", sw);
+        Assert.Contains("var FASSUNG = 'v28';", sw);
     }
 
     [Fact]
@@ -1621,7 +1625,7 @@ public class OberflaecheTests
 
         var sw = await app.Client.GetStringAsync("/sw.js");
         Assert.Contains("kontaktanfragen.js", sw);
-        Assert.Contains("var FASSUNG = 'v27';", sw);
+        Assert.Contains("var FASSUNG = 'v28';", sw);
     }
 
     [Fact]
@@ -1653,7 +1657,7 @@ public class OberflaecheTests
 
         var sw = await app.Client.GetStringAsync("/sw.js");
         Assert.Contains("blockierungen.js", sw);
-        Assert.Contains("var FASSUNG = 'v27';", sw);
+        Assert.Contains("var FASSUNG = 'v28';", sw);
 
         var konto = await app.Client.GetStringAsync("/konto.html");
         Assert.Contains("./blockierungen.html", konto);
@@ -1673,7 +1677,7 @@ public class OberflaecheTests
         Assert.Contains("kreis: this.bearbeitenKreis", skript);
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v27';", sw);
+        Assert.Contains("var FASSUNG = 'v28';", sw);
     }
 
     [Fact]
@@ -1727,5 +1731,66 @@ public class OberflaecheTests
         Assert.Contains("leihangebotZurueckziehen()", skript);
         Assert.Contains("'/leihangebote/'", skript);
         Assert.Contains("credentials: 'same-origin'", skript);
+    }
+
+    [Fact]
+    public async Task PersoenlicherUndOrtstreffpunktSeitenSchalterUndKennzeichnung()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var personHtml = await app.Client.GetStringAsync("/person.html");
+        Assert.Contains("Noch keine Beiträge.", personHtml);
+        Assert.Contains("Alle Beiträge des Ortes", personHtml);
+        Assert.Contains("x-hashtagtext", personHtml);
+
+        var personJs = await app.Client.GetStringAsync("/person.js");
+        Assert.Contains("/personen/", personJs);
+        Assert.Contains("/beitraege", personJs);
+        Assert.DoesNotContain("innerHTML", personJs, StringComparison.Ordinal);
+
+        var ortHtml = await app.Client.GetStringAsync("/ort.html");
+        Assert.Contains("Noch keine Beiträge in diesem Ort.", ortHtml);
+        Assert.Contains("Nur auf dem Ortstreffpunkt", ortHtml);
+        Assert.Contains("Ort wählen", ortHtml);
+        Assert.Contains("x-hashtagtext", ortHtml);
+
+        var ortJs = await app.Client.GetStringAsync("/ort.js");
+        Assert.Contains("/beitraege", ortJs);
+        Assert.Contains("nur_ort=1", ortJs);
+        Assert.DoesNotContain("innerHTML", ortJs, StringComparison.Ordinal);
+
+        // /person/<kennung> liefert person.html.
+        var pfad = await app.Client.GetAsync($"/person/{Guid.NewGuid()}");
+        Assert.Equal(HttpStatusCode.OK, pfad.StatusCode);
+        Assert.Equal("text/html", pfad.Content.Headers.ContentType?.MediaType);
+        var pfadHtml = await pfad.Content.ReadAsStringAsync();
+        Assert.Contains("Noch keine Beiträge.", pfadHtml);
+
+        // Schalter im Composer und Vorauswahl.
+        var schreibenHtml = await app.Client.GetStringAsync("/schreiben.html");
+        Assert.Contains("Nur auf dem Ortstreffpunkt veröffentlichen", schreibenHtml);
+        Assert.Contains("Bleibt über die Adresse öffentlich lesbar — nur nicht auf deinem persönlichen Treffpunkt.", schreibenHtml);
+        var schreibenJs = await app.Client.GetStringAsync("/schreiben.js");
+        Assert.Contains("nur_ort", schreibenJs);
+        Assert.Contains("treffpunktart", schreibenJs);
+        Assert.Contains("persoenlich_und_ort", schreibenJs);
+
+        // Kennzeichnung am Einzelbeitrag.
+        var beitragHtml = await app.Client.GetStringAsync("/beitrag.html");
+        Assert.Contains("Nur auf dem Ortstreffpunkt", beitragHtml);
+        Assert.Contains("verfasser_konto_id", beitragHtml);
+
+        // sw.js: Fassung erhöht, neue Dateien in der Positivliste.
+        var sw = await app.Client.GetStringAsync("/sw.js");
+        Assert.Contains("var FASSUNG = 'v28';", sw);
+        Assert.Contains("'person.html'", sw);
+        Assert.Contains("'person.js'", sw);
+        Assert.Contains("'ort.html'", sw);
+        Assert.Contains("'ort.js'", sw);
+
+        // Nav-Eintrag.
+        var startHtml = await app.Client.GetStringAsync("/");
+        Assert.Contains("Ortstreffpunkt", startHtml);
+        Assert.Contains("./ort.html", startHtml);
     }
 }

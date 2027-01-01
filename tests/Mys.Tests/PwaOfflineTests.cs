@@ -258,9 +258,11 @@ public class PwaOfflineTests
 
         foreach (var seite in htmlAnsichten)
         {
-            // thema.html ist die Seite /thema/<tag> und steht bewusst in der Positivliste
-            // (MYS-13-03, A15); alle uebrigen HTML-Ansichten bleiben aussen vor.
-            if (seite == "thema.html")
+            // thema.html ist die Seite /thema/<tag> (MYS-13-03, A15), person.html die Seite
+            // /person/<konto-kennung> (MYS-13-04, A13) und ort.html der Ortstreffpunkt
+            // (MYS-13-04, A14); diese drei stehen bewusst in der Positivliste, alle uebrigen
+            // HTML-Ansichten bleiben aussen vor.
+            if (seite == "thema.html" || seite == "person.html" || seite == "ort.html")
             {
                 continue;
             }

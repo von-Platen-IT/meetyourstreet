@@ -70,6 +70,16 @@ public sealed record ThemenAntwort(
     [property: JsonPropertyName("tag")] string Tag,
     [property: JsonPropertyName("hatMehr")] bool HatMehr);
 
+public sealed record PersonenAntwort(
+    [property: JsonPropertyName("beitraege")] IReadOnlyList<PinnwandZeile> Beitraege,
+    [property: JsonPropertyName("vor")] PinnwandVor? Vor,
+    [property: JsonPropertyName("hatMehr")] bool HatMehr);
+
+public sealed record PersonenKopfAntwort(
+    [property: JsonPropertyName("konto_id")] Guid KontoId,
+    [property: JsonPropertyName("anzeigename")] string? Anzeigename,
+    [property: JsonPropertyName("ort_name")] string? OrtName);
+
 /// <summary>
 /// HTTP-Endpunkt fuer das Anlegen eines Aushangs (M06, E29; docs/01-mys-schnittstelle.md § 2).
 /// Basis /api/mys/v1. Die Rechtepruefung sitzt im Dienst (V4); die Kernregeln werden ueber
@@ -105,6 +115,12 @@ public static class BeitragEndpunkte
         // die Pinnwand; eine vorhandene gueltige Sitzung verstaerkt nur den Sperrfilter.
         // Nur Lesen: kein Schreibweg, kein SignalR, kein RWI-Aufruf.
         gruppe.MapGet("/themen/{tag}", ThemenAsync);
+
+        // Persoenlicher Treffpunkt (MYS-13-04, E-MYS-182/183, uistructure.md A13). Oeffentlich
+        // lesbar wie die Pinnwand; eine vorhandene gueltige Sitzung verstaerkt nur den Sperrfilter.
+        // Nur Lesen: kein Schreibweg, kein SignalR, kein RWI-Aufruf.
+        gruppe.MapGet("/personen/{kontoId:guid}/beitraege", PersonenBeitraegeAsync);
+        gruppe.MapGet("/personen/{kontoId:guid}", PersonenKopfAsync);
 
         // Oeffentlicher Permalink samt Antwortverlauf (M07, M08; E-MYS-55). Kein Sitzungszwang;
         // eine vorhandene gueltige Sitzung verstaerkt nur die Ausblendung.
@@ -920,6 +936,131 @@ public static class BeitragEndpunkte
 
             return Results.Json(
                 new ThemenAntwort(zeilen, vor, normiert, hatMehr),
+                statusCode: StatusCodes.Status200OK);
+        });
+    }
+
+    private static async Task<IResult> PersonenBeitraegeAsync(
+        Guid kontoId,
+        HttpContext http,
+        MysDb db,
+        CancellationToken cancellationToken)
+    {
+        return await FuehreAus(http, async () =>
+        {
+            var limit = 20;
+            var limitWert = http.Request.Query["limit"].ToString();
+            if (!string.IsNullOrWhiteSpace(limitWert))
+            {
+                if (!int.TryParse(limitWert, NumberStyles.Integer, CultureInfo.InvariantCulture, out limit)
+                    || limit < 1 || limit > 50)
+                {
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "limit muss zwischen 1 und 50 liegen.");
+                }
+            }
+
+            var vorAmWert = http.Request.Query["vor_veroeffentlicht_am"].ToString();
+            var vorIdWert = http.Request.Query["vor_beitrag_id"].ToString();
+            var hatVorAm = !string.IsNullOrWhiteSpace(vorAmWert);
+            var hatVorId = !string.IsNullOrWhiteSpace(vorIdWert);
+            if (hatVorAm != hatVorId)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 400, "eingabe", "Ungueltige Eingabe",
+                    "vor_veroeffentlicht_am und vor_beitrag_id sind nur gemeinsam gueltig.");
+            }
+
+            DateTimeOffset? vorAm = null;
+            Guid? vorId = null;
+            if (hatVorAm)
+            {
+                if (!DateTimeOffset.TryParse(
+                        vorAmWert, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var gelesenAm)
+                    || !Guid.TryParse(vorIdWert, out var gelesenId))
+                {
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "Das Keyset ist ungueltig.");
+                }
+
+                vorAm = gelesenAm;
+                vorId = gelesenId;
+            }
+
+            var leserKontoId = await OptionaleKontoIdAsync(http, db);
+            var eintraege = await new BeitragRepository(db).PersonenBeitraegeAsync(
+                kontoId, vorAm, vorId, limit + 1, leserKontoId);
+
+            var hatMehr = eintraege.Count > limit;
+            var geliefert = hatMehr ? eintraege.Take(limit).ToList() : eintraege.ToList();
+
+            var konten = new KontoRepository(db);
+            var zeilen = new List<PinnwandZeile>(geliefert.Count);
+            foreach (var eintrag in geliefert)
+            {
+                string? anzeigename = null;
+                if (eintrag.VerfasserKontoId is Guid verfasserId && verfasserId != Guid.Empty)
+                {
+                    var konto = await konten.LadenAsync(verfasserId);
+                    anzeigename = konto?.Anzeigename;
+                }
+
+                zeilen.Add(new PinnwandZeile(
+                    eintrag.BeitragId,
+                    eintrag.Art,
+                    eintrag.Text,
+                    anzeigename,
+                    eintrag.VeroeffentlichtAm,
+                    eintrag.ElternbeitragId,
+                    eintrag.OrtNennung,
+                    eintrag.GeoLat,
+                    eintrag.GeoLon,
+                    Zeitpunkt.AlsUtcText(eintrag.ZeitpunktAm),
+                    eintrag.Kreis,
+                    eintrag.Treffpunktart,
+                    eintrag.Hashtags,
+                    eintrag.Lesungen));
+            }
+
+            var letzter = geliefert.Count > 0 ? geliefert[^1] : null;
+            var vor = letzter?.VeroeffentlichtAm is DateTimeOffset vorAmOut
+                && letzter.BeitragId is Guid vorIdOut
+                ? new PinnwandVor(vorAmOut, vorIdOut)
+                : null;
+
+            return Results.Json(
+                new PersonenAntwort(zeilen, vor, hatMehr),
+                statusCode: StatusCodes.Status200OK);
+        });
+    }
+
+    private static async Task<IResult> PersonenKopfAsync(
+        Guid kontoId,
+        HttpContext http,
+        MysDb db,
+        CancellationToken cancellationToken)
+    {
+        return await FuehreAus(http, async () =>
+        {
+            var konto = await new KontoRepository(db).LadenAsync(kontoId);
+            if (konto is null || konto.Zustand == KontoRegeln.ZustandGeloescht)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 404, "nicht_gefunden", "Nicht gefunden",
+                    "Dieses Konto ist unbekannt.");
+            }
+
+            string? ortName = null;
+            if (konto.OrtId is Guid ortId && ortId != Guid.Empty)
+            {
+                var ort = await new OrtRepository(db).LesenAsync(ortId);
+                ortName = ort?.Name;
+            }
+
+            return Results.Json(
+                new PersonenKopfAntwort(konto.KontoId, konto.Anzeigename, ortName),
                 statusCode: StatusCodes.Status200OK);
         });
     }

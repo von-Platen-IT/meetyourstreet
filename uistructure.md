@@ -1,6 +1,6 @@
 # MeetYourStreet · uistructure.md
 
-**Fassung:** 0.48 · **Stand:** 01.01.2027 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
+**Fassung:** 0.49 · **Stand:** 01.01.2027 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
 
 **Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3, A4, A6, A8, A9, A10 und A11 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
 
@@ -105,9 +105,9 @@ Die Bereichsleiste ist der einzige Einstieg: ‚Nachbarschaftshilfe‘ setzt die
 | **A10 Initiative** | öffentliche Einladung und Ergebnis; getrennt davon interne Absprachen und Terminwahl (Terminwahl intern: § 18) | 1 | M32–M37, M43–M45 | M43, M44, M45, M48 |
 | **A11 Kalender** | Termine als Tagesliste, keine komplizierte Monatsansicht auf dem Telefon (Detail in § 14) | 1 | M17, M35, M43, M44 | M43, M44, M48 |
 | **A12 „Für dich"** | Start-Übersicht: erst Nachrichten, dann regionale Neuigkeiten (Detail in § 19) | 2 (gebaut) | M24 | — |
-| **A13 Persönlicher Treffpunkt** | Beiträge eines Kontos (`/person/<konto-kennung>`), ohne Verlautbarungen (Detail in § 20) | 2.5 (geplant) | M05, M16 | — |
-| **A14 Ortstreffpunkt** | Beiträge eines Ortes mit Relevanz-Regel, Filtern, Lesung (Detail in § 21) | 2.5 (geplant) | M01, M05, M10–M13, M16, M18, M23, M32–M34 | — |
-| **A15 Thementreffpunkt** | Beiträge zu einem Hashtag (`/thema/<tag>`) (Detail in § 22) | 2.5 (geplant) | M16, M18 | — |
+| **A13 Persönlicher Treffpunkt** | Beiträge eines Kontos (`/person/<konto-kennung>`), ohne Verlautbarungen (Detail in § 20) | 2.5 (gebaut) | M05, M16 | — |
+| **A14 Ortstreffpunkt** | Beiträge eines Ortes mit Relevanz-Regel, Filtern, Lesung (Detail in § 21) | 2.5 (gebaut) | M01, M05, M10–M13, M16, M18, M23, M32–M34 | — |
+| **A15 Thementreffpunkt** | Beiträge zu einem Hashtag (`/thema/<tag>`) (Detail in § 22) | 2.5 (gebaut) | M16, M18 | — |
 | **A16 Gruppe** | Gruppe anlegen, Gruppentreffpunkt, Mitglieder (Detail in § 23) | 2.5 (geplant) | M16, M23, M32–M34 | — |
 
 **M43–M48 im Überblick:** M43 SignalR (A2, A3, A8, A10, A11); M44 Wiederanschluss (A2, A3, A8, A10, A11); M45 Rechtewechsel (A2, A3, A6, A8, A9, A10); M46 Installation (A1, A2, A3); M47 Netzausfall und Aktualisierung (A2, A3); M48 Fremdeinbau (alle Ansichten).
@@ -1098,22 +1098,22 @@ Gebaut mit `MYS-12-24` (E-MYS-168): feste Reihenfolge **Nachrichten, Kontaktanfr
 - **Kein freier Text:** kein Eingabefeld.
 - **Wege:** `blockierungen.html`/`blockierungen.js`; Karte „Blockierte Personen“ in `konto.html` mit Knopf `./blockierungen.html`; `sw.js` Fassung `v22`.
 
-## 20. A13 Persönlicher Treffpunkt — Detail `[VOR]`
+## 20. A13 Persönlicher Treffpunkt — Detail
 
-Zielbild Stufe 2.5 (E-MYS-182). Umgesetzt in `MYS-13-03`.
+Zielbild Stufe 2.5 (E-MYS-182). Umgesetzt in `MYS-13-04`.
 
 ### 20.1 Zweck und Zugriff
 
 - **Zweck:** die Beiträge eines Kontos auf einer eigenen Seite (`/person/<konto-kennung>`), öffentlich lesbar wie ein Beitrag.
 - **Zugriff:** Gast und Nachbar lesen; kein wählbarer Benutzername, keine neue Kennung nach außen. Der Dienst prüft bei jedem Zugriff (V4).
-- **Bindung:** die Ansicht bindet an die vorhandenen Beitragswege; die Konto-Kennung steht in der Adresse.
+- **Bindung:** die Ansicht bindet an die vorhandenen Beitragswege; die Konto-Kennung steht in der Adresse. Kopf aus `GET /api/mys/v1/personen/{kontoId}`, Liste aus `GET /api/mys/v1/personen/{kontoId}/beitraege`.
 
 ### 20.2 Bedienteile mit sichtbarem Text
 
 1. **Kopf:** Anzeigename · Heimatort („Orsbeck") · Zustand (mys/RWI) · Hell/Dunkel.
-2. **Verweis „Antworten":** führt zu den Antworten des Kontos.
-3. **Liste:** die Beiträge des Kontos mit `treffpunktart = persoenlich_und_ort`; Verlautbarungen erscheinen **nicht**.
-4. **Verweis „Alle Beiträge des Ortes":** führt zu A14 (Ortstreffpunkt).
+2. **Verweis „Antworten":** `[VOR]` (E-MYS-191, folgt in eigenem Paket).
+3. **Liste:** die Beiträge des Kontos mit `treffpunktart = persoenlich_und_ort`; Verlautbarungen erscheinen **nicht**. Je Zeile Art-Abzeichen (nur bei `art ≠ nicht_bestimmt`), Zeit, Anzeigename, Textanfang, Verweis `/beitrag.html?id=…`; „Ältere laden" über das Keyset.
+4. **Verweis „Alle Beiträge des Ortes":** führt zu A14 (`ort.html`); ohne Heimatort ausgeblendet.
 
 ### 20.3 Zustände
 
@@ -1129,13 +1129,14 @@ Zielbild Stufe 2.5 (E-MYS-182). Umgesetzt in `MYS-13-03`.
 - Verlautbarungen fehlen auf dem persönlichen Treffpunkt.
 - Der Verweis „Alle Beiträge des Ortes" führt zu A14.
 - Die Adresse enthält die Konto-Kennung, keinen Anzeigenamen.
+- Der Verweis „Antworten" ist `[VOR]` (E-MYS-191).
 
 ### 20.5 Gegenproben
 
 1. **Verlautbarung:** Ein Beitrag mit `treffpunktart = nur_ort` erscheint auf A14, aber nicht auf A13.
 2. **Gast:** Ein Gast öffnet `/person/<konto-kennung>` ohne Konto und sieht die Beiträge.
 
-## 21. A14 Ortstreffpunkt — Detail `[VOR]`
+## 21. A14 Ortstreffpunkt — Detail
 
 Zielbild Stufe 2.5 (E-MYS-181, E-MYS-183). Umgesetzt in `MYS-13-04`.
 
@@ -1143,16 +1144,16 @@ Zielbild Stufe 2.5 (E-MYS-181, E-MYS-183). Umgesetzt in `MYS-13-04`.
 
 - **Zweck:** die Beiträge eines Ortes in der festen Relevanz-Reihenfolge (E-MYS-181).
 - **Zugriff:** Gast liest; Nachbar mit bestätigter Ortszugehörigkeit darf schreiben, antworten und eine Lesung auslösen (E-MYS-180). Der Dienst prüft bei jedem Zugriff (V4).
-- **Bindung:** die Ansicht bindet an die vorhandenen Beitragswege und den Lesungs-Endpunkt.
+- **Bindung:** die Ansicht bindet an die vorhandenen Beitragswege und den Lesungs-Endpunkt (`GET /api/mys/v1/beitraege?ort_id=…`).
 
 ### 21.2 Bedienteile mit sichtbarem Text
 
 1. **Kopf:** Ort („Orsbeck") · Zustand (mys/RWI) · Hell/Dunkel.
-2. **Relevanz-Satz:** ein Satz über der Liste erklärt die Reihenfolge (E-MYS-181).
-3. **Liste:** je Zeile Überschrift (falls vorhanden) und die **ersten 200 Zeichen**; Klick öffnet A3 und zählt eine Lesung (nur angemeldet, E-MYS-180).
-4. **Filter:** nach Art, Zeitraum und Thema; Stichwortsuche wie A2.
-5. **Verlautbarungen:** als solche gekennzeichnet.
-6. **Schalter „Nur auf dem Ortstreffpunkt veröffentlichen":** führt zu A4 mit Vorauswahl (E-MYS-183).
+2. **Relevanz-Satz:** `[VOR]` (E-MYS-192, folgt mit `13-05`).
+3. **Liste:** je Zeile Art-Abzeichen, Zeit, Anzeigename (Verweis auf `/person/<verfasser_konto_id>`, nur wenn die Kennung in der Antwort steht), Textanfang mit anklickbaren Hashtags, Verweis `/beitrag.html?id=…`; „Ältere laden" über das Keyset. Die Liste sortiert bis `13-05` neueste zuerst.
+4. **Filter:** nach Art, Zeitraum und Thema; Stichwortsuche wie A2 — `[VOR]` (E-MYS-192, folgt mit `13-05`).
+5. **Verlautbarungen:** Zeilen mit `treffpunktart = nur_ort` tragen sichtbar die Kennzeichnung „Nur auf dem Ortstreffpunkt".
+6. **Verweis „Beitrag schreiben":** führt zu A4 mit Vorauswahl (`schreiben.html?nur_ort=1`); nur sichtbar, wenn die Sitzung schreiben darf (E-MYS-183).
 
 ### 21.3 Zustände
 
@@ -1160,18 +1161,18 @@ Zielbild Stufe 2.5 (E-MYS-181, E-MYS-183). Umgesetzt in `MYS-13-04`.
 |---|---|---|
 | **Leer** | „Noch keine Beiträge in diesem Ort." | ruhiger Hinweis |
 | **Gast** | Liste lesbar, keine Lesung gezählt | kein Zwang zu Konto |
-| **Kein Ort** | Kopf ohne Ort | Liste bleibt lesbar |
+| **Kein Ort** | Kopf ohne Ort, „Ort wählen" mit Ortsspeicher wie A2 | Liste bleibt lesbar |
 | **Fehler** | Satz in einfacher Sprache mit Vorschlag (M16) | „Erneut versuchen" |
 
 ### 21.4 Abnahmepunkte
 
-- Die Reihenfolge folgt den vier Stufen aus E-MYS-181 und ist sichtbar erklärt.
-- Eine Lesung wird nur für angemeldete Konten gezählt, je Konto und Beitrag einmal; die eigene Lesung des Verfassers zählt nicht.
+- Die Reihenfolge folgt den vier Stufen aus E-MYS-181 und ist sichtbar erklärt — `[VOR]` (E-MYS-192, folgt mit `13-05`).
+- Eine Lesung wird nur für angemeldete Konten gezählt, je Konto und Beitrag einmal; die eigene Lesung des Verfassers zählt nicht — `[VOR]` (E-MYS-192, folgt mit `13-05`).
 - Verlautbarungen sind gekennzeichnet und bleiben über die Adresse öffentlich lesbar.
 
 ### 21.5 Gegenproben
 
-1. **Doppelte Lesung:** Zweimaliges Öffnen desselben Beitrags durch dasselbe Konto zählt nur eine Lesung.
+1. **Doppelte Lesung:** Zweimaliges Öffnen desselben Beitrags durch dasselbe Konto zählt nur eine Lesung — `[VOR]` (E-MYS-192, folgt mit `13-05`).
 2. **Verlautbarung:** Ein Beitrag mit `treffpunktart = nur_ort` erscheint auf A14, fehlt auf A13, bleibt aber als Gast über die Adresse lesbar.
 
 ## 22. A15 Thementreffpunkt — Detail

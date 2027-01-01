@@ -252,6 +252,10 @@
           return !!(this.beitrag && this.beitrag.ort_id && this.ort && this.beitrag.ort_id !== this.ort.ort_id);
         },
 
+        personLink(id) {
+          return Mys.PFADBASIS + 'person/' + encodeURIComponent(id);
+        },
+
         darfAntworten() {
           return !!(this.konto
             && this.konto.zustand === 'aktiv'

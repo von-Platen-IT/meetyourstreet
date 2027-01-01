@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="de" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ortstreffpunkt</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#0d6efd">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Ortstreffpunkt">
+  <script src="js/pwa.js" defer></script>
+  <link rel="stylesheet" href="./lib/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <div x-data="ort" x-cloak>
+    <header class="border-bottom">
+      <div class="container py-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <a class="btn btn-outline-secondary" href="./">Zurück zur Nachbarschaft</a>
+          <h1 class="h4 mb-0" x-text="ort ? (ort.name || 'Ort') : 'Ort wählen'">Ortstreffpunkt</h1>
+          <span class="badge" :class="meta.mys ? 'text-bg-success' : 'text-bg-danger'"
+                x-text="meta.mys ? 'mys erreichbar' : 'mys nicht erreichbar'"></span>
+          <span class="badge" :class="meta.rwi ? 'text-bg-success' : 'text-bg-warning'"
+                x-text="meta.rwi ? 'RWI erreichbar' : 'RWI nicht erreichbar'"></span>
+          <button type="button" class="btn btn-outline-secondary ms-auto"
+                  @click="themaWechseln()" x-text="dunkel ? 'Hell' : 'Dunkel'"></button>
+        </div>
+        <div class="small text-body-secondary mt-1" x-show="konto"
+             x-text="konto ? 'Angemeldet als ' + (konto.anzeigename || '') : ''"></div>
+      </div>
+    </header>
+
+    <main class="container py-3">
+      <div class="alert alert-warning" role="status" x-show="meta && !meta.rwi">
+        Der Finder ist gerade nicht erreichbar. Bekannte Ortsbeiträge bleiben lesbar.
+      </div>
+
+      <section class="card mb-3" x-show="!ort">
+        <div class="card-body">
+          <h2 class="h5">Ort wählen</h2>
+          <form class="row g-2 align-items-end" @submit.prevent="ortSuchen()">
+            <div class="col-12 col-sm-8">
+              <label class="form-label" for="suchwert">Ort</label>
+              <input id="suchwert" type="text" class="form-control" x-model="suchWert"
+                     autocomplete="off" placeholder="z. B. 41849 oder Wassenberg">
+            </div>
+            <div class="col-12 col-sm-4">
+              <button type="submit" class="btn btn-primary w-100">Suchen</button>
+            </div>
+          </form>
+          <p class="text-danger mt-2 mb-0" role="alert" x-show="suchFehler" x-text="suchFehler"></p>
+          <ul class="list-group mt-2" x-show="suchErgebnis.length > 0">
+            <template x-for="o in suchErgebnis" :key="o.ort_id">
+              <li class="list-group-item">
+                <button type="button" class="btn btn-link p-0 text-start"
+                        @click="ortWaehlen(o)" x-text="ortAnzeige(o)"></button>
+              </li>
+            </template>
+          </ul>
+        </div>
+      </section>
+
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3" x-show="ort">
+        <a class="btn btn-primary" x-show="darfSchreiben()" :href="schreibenLink()">Beitrag schreiben</a>
+      </div>
+
+      <section aria-live="polite" x-show="ort">
+        <p class="text-body-secondary" x-show="zustand === 'laedt'">Beiträge werden geladen …</p>
+
+        <div class="alert alert-danger" role="alert" x-show="zustand === 'fehler'">
+          <p class="mb-1" x-text="fehlerText"></p>
+          <p class="small mb-2" x-text="fehlerCode ? 'Technischer Code: ' + fehlerCode : ''"></p>
+          <button type="button" class="btn btn-outline-danger" @click="erneutVersuchen()">Erneut versuchen</button>
+        </div>
+
+        <div class="alert alert-secondary" role="status" x-show="zustand === 'leer'">
+          <p class="mb-0">Noch keine Beiträge in diesem Ort.</p>
+        </div>
+
+        <div x-show="zustand === 'gefuellt'">
+          <ul class="list-group">
+            <template x-for="b in beitraege" :key="b.beitrag_id">
+              <li class="list-group-item">
+                <div class="d-flex flex-wrap gap-2 small text-body-secondary">
+                  <span class="badge text-bg-light" x-show="artAbzeichen(b.art)" x-text="artAbzeichen(b.art)"></span>
+                  <span x-text="zeitText(b.veroeffentlicht_am)"></span>
+                  <template x-if="b.verfasser_konto_id">
+                    <a :href="personLink(b.verfasser_konto_id)" x-text="b.anzeigename || 'Unbekannt'"></a>
+                  </template>
+                  <template x-if="!b.verfasser_konto_id">
+                    <span x-text="b.anzeigename || 'Unbekannt'"></span>
+                  </template>
+                  <span x-show="ortZeile(b)" x-text="ortZeile(b)"></span>
+                  <span x-show="zeitZeile(b.zeitpunktAm)" x-text="zeitZeile(b.zeitpunktAm)"></span>
+                </div>
+                <div class="small" x-show="b.treffpunktart === 'nur_ort'">
+                  <span class="badge text-bg-secondary">Nur auf dem Ortstreffpunkt</span>
+                </div>
+                <p class="mb-1 beitrag-text" x-hashtagtext="textAnfang(b.text)"></p>
+                <a class="btn btn-link p-0" :href="beitragLink(b.beitrag_id)">
+                  Beitrag öffnen
+                </a>
+              </li>
+            </template>
+          </ul>
+          <div class="d-grid mt-3" x-show="hatMehr">
+            <button type="button" class="btn btn-outline-primary" @click="aeltereLaden()">Ältere laden</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-top py-3">
+      <div class="container small text-body-secondary">Ortstreffpunkt</div>
+    </footer>
+  </div>
+
+  <script src="./app.js" defer></script>
+  <script src="./ort.js" defer></script>
+  <script src="./lib/alpinejs/alpine.min.js" defer></script>
+</body>
+</html>

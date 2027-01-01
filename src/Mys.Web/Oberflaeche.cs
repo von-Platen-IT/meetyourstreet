@@ -74,6 +74,22 @@ public static class MysOberflaeche
                 }
             }
 
+            // "/person/<konto-kennung>" liefert die Seite person.html aus (A13, MYS-13-04).
+            if (HttpMethods.IsGet(context.Request.Method)
+                && pfad is not null
+                && pfad.StartsWith("/person/", StringComparison.Ordinal)
+                && pfad.Length > "/person/".Length
+                && pfad.IndexOf('/', "/person/".Length) < 0)
+            {
+                var person = provider.GetFileInfo("person.html");
+                if (person.Exists)
+                {
+                    context.Response.ContentType = "text/html; charset=utf-8";
+                    await context.Response.SendFileAsync(person);
+                    return;
+                }
+            }
+
             await next();
         });
         app.UseStaticFiles(new StaticFileOptions { FileProvider = provider });

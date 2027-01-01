@@ -73,11 +73,20 @@
                 <span class="badge text-bg-light" x-show="beitrag && artAbzeichen(beitrag.art)"
                       x-text="beitrag ? artAbzeichen(beitrag.art) : ''"></span>
                 <span x-text="beitrag ? zeitText(beitrag.veroeffentlicht_am) : ''"></span>
-                <span x-text="beitrag ? (beitrag.anzeigename || 'Unbekannt') : ''"></span>
+                <template x-if="beitrag && beitrag.verfasser_konto_id">
+                  <a :href="personLink(beitrag.verfasser_konto_id)"
+                     x-text="beitrag.anzeigename || 'Unbekannt'"></a>
+                </template>
+                <template x-if="!(beitrag && beitrag.verfasser_konto_id)">
+                  <span x-text="beitrag ? (beitrag.anzeigename || 'Unbekannt') : ''"></span>
+                </template>
                 <span x-show="beitrag && beitrag.bearbeitet_am">bearbeitet</span>
                 <span x-show="beitrag && ortZeile(beitrag)" x-text="beitrag ? ortZeile(beitrag) : ''"></span>
                 <span x-show="beitrag && zeitZeile(beitrag.zeitpunktAm)"
                       x-text="beitrag ? zeitZeile(beitrag.zeitpunktAm) : ''"></span>
+              </div>
+              <div class="small mt-1" x-show="beitrag && beitrag.treffpunktart === 'nur_ort'">
+                <span class="badge text-bg-secondary">Nur auf dem Ortstreffpunkt</span>
               </div>
               <p class="mb-1 beitrag-text" x-hashtagtext="beitrag ? beitrag.text : ''"></p>
               <p class="small text-body-secondary mt-1" x-show="beitrag && beitrag.initiative_titel">
