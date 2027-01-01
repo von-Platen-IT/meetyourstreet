@@ -331,6 +331,327 @@ public sealed class RwiVerhaeltnisAblaeufe
     }
 
     /// <summary>
+    /// Reiht das symmetrische Kontaktverhältnis <c>kontakt</c> (Art 22, MYS-13-07, E-MYS-195)
+    /// ein: Träger = Konto der kleineren Kennung, Mitglieder = beide Konten. Schlüssel sortiert.
+    /// </summary>
+    public async Task EinreihenKontaktAsync(
+        Guid kontoA,
+        Guid kontoB,
+        CancellationToken cancellationToken = default)
+    {
+        if (_verhaeltnisse is null || _knotenNachhol is null)
+        {
+            return;
+        }
+
+        if (kontoA == Guid.Empty || kontoB == Guid.Empty || kontoA == kontoB)
+        {
+            return;
+        }
+
+        var jetzt = DateTimeOffset.UtcNow;
+        var (klein, gross) = Sortiert(kontoA, kontoB);
+        await KontoKnotenSichernAsync(klein, jetzt);
+        await KontoKnotenSichernAsync(gross, jetzt);
+
+        var verhaeltnisGuid = VerhaeltnisKennung.Kontakt(kontoA, kontoB);
+        var traeger = KnotenKennung.Konto(klein);
+        foreach (var konto in new[] { klein, gross })
+        {
+            await _nachhol.EintragenAsync(new RwiNachholEintrag
+            {
+                Richtung = "an",
+                VerhaeltnisGuid = verhaeltnisGuid,
+                KnotenGuid = KnotenKennung.Konto(konto),
+                Rolle = "kontakt",
+                VerhaeltnisArt = "graph",
+                Bezug = "kontakt",
+                Bezeichnung = "Kontakt",
+                TraegerGuid = traeger,
+                AngelegtAm = jetzt
+            });
+        }
+
+        await NachholenAsync(cancellationToken: cancellationToken);
+    }
+
+    /// <summary>Reiht das Austragen des Kontaktverhältnisses ein (beide Konten).</summary>
+    public async Task EinreihenKontaktWiderrufAsync(
+        Guid kontoA,
+        Guid kontoB,
+        CancellationToken cancellationToken = default)
+    {
+        if (_verhaeltnisse is null || _knotenNachhol is null)
+        {
+            return;
+        }
+
+        if (kontoA == Guid.Empty || kontoB == Guid.Empty || kontoA == kontoB)
+        {
+            return;
+        }
+
+        var jetzt = DateTimeOffset.UtcNow;
+        var (klein, gross) = Sortiert(kontoA, kontoB);
+        var verhaeltnisGuid = VerhaeltnisKennung.Kontakt(kontoA, kontoB);
+        var traeger = KnotenKennung.Konto(klein);
+        foreach (var konto in new[] { klein, gross })
+        {
+            await _nachhol.EintragenAsync(new RwiNachholEintrag
+            {
+                Richtung = "ab",
+                VerhaeltnisGuid = verhaeltnisGuid,
+                KnotenGuid = KnotenKennung.Konto(konto),
+                Rolle = "kontakt",
+                VerhaeltnisArt = "graph",
+                Bezug = "kontakt",
+                Bezeichnung = "Kontakt",
+                TraegerGuid = traeger,
+                AngelegtAm = jetzt
+            });
+        }
+
+        await NachholenAsync(cancellationToken: cancellationToken);
+    }
+
+    /// <summary>
+    /// Reiht das Blockiert-Verhältnis <c>blockiert</c> (Art 23, MYS-13-07) ein:
+    /// Träger = sperrendes Konto, Mitglied = gesperrtes Konto.
+    /// </summary>
+    public async Task EinreihenBlockiertAsync(
+        Guid sperrerKontoId,
+        Guid gesperrtesKontoId,
+        CancellationToken cancellationToken = default)
+    {
+        if (_verhaeltnisse is null || _knotenNachhol is null)
+        {
+            return;
+        }
+
+        if (sperrerKontoId == Guid.Empty || gesperrtesKontoId == Guid.Empty || sperrerKontoId == gesperrtesKontoId)
+        {
+            return;
+        }
+
+        var jetzt = DateTimeOffset.UtcNow;
+        await KontoKnotenSichernAsync(sperrerKontoId, jetzt);
+        await KontoKnotenSichernAsync(gesperrtesKontoId, jetzt);
+        await _nachhol.EintragenAsync(new RwiNachholEintrag
+        {
+            Richtung = "an",
+            VerhaeltnisGuid = VerhaeltnisKennung.Blockiert(sperrerKontoId, gesperrtesKontoId),
+            KnotenGuid = KnotenKennung.Konto(gesperrtesKontoId),
+            Rolle = "blockiert",
+            VerhaeltnisArt = "graph",
+            Bezug = "blockiert",
+            Bezeichnung = "Blockiert",
+            TraegerGuid = KnotenKennung.Konto(sperrerKontoId),
+            AngelegtAm = jetzt
+        });
+        await NachholenAsync(cancellationToken: cancellationToken);
+    }
+
+    /// <summary>Reiht das Austragen des Blockiert-Verhältnisses ein.</summary>
+    public async Task EinreihenBlockiertWiderrufAsync(
+        Guid sperrerKontoId,
+        Guid gesperrtesKontoId,
+        CancellationToken cancellationToken = default)
+    {
+        if (_verhaeltnisse is null || _knotenNachhol is null)
+        {
+            return;
+        }
+
+        if (sperrerKontoId == Guid.Empty || gesperrtesKontoId == Guid.Empty || sperrerKontoId == gesperrtesKontoId)
+        {
+            return;
+        }
+
+        var jetzt = DateTimeOffset.UtcNow;
+        await _nachhol.EintragenAsync(new RwiNachholEintrag
+        {
+            Richtung = "ab",
+            VerhaeltnisGuid = VerhaeltnisKennung.Blockiert(sperrerKontoId, gesperrtesKontoId),
+            KnotenGuid = KnotenKennung.Konto(gesperrtesKontoId),
+            Rolle = "blockiert",
+            VerhaeltnisArt = "graph",
+            Bezug = "blockiert",
+            Bezeichnung = "Blockiert",
+            TraegerGuid = KnotenKennung.Konto(sperrerKontoId),
+            AngelegtAm = jetzt
+        });
+        await NachholenAsync(cancellationToken: cancellationToken);
+    }
+
+    /// <summary>
+    /// Reiht das Gesprächsteilnehmer-Verhältnis <c>chat_teilnehmer</c> (Art 17, MYS-13-07) ein:
+    /// Träger = Gesprächsknoten <c>mys|gespraech:ID</c>, Mitglied = Konto-Knoten.
+    /// </summary>
+    public async Task EinreihenChatTeilnehmerAsync(
+        Guid gespraechId,
+        Guid kontoId,
+        CancellationToken cancellationToken = default)
+    {
+        if (_verhaeltnisse is null || _knotenNachhol is null)
+        {
+            return;
+        }
+
+        if (gespraechId == Guid.Empty || kontoId == Guid.Empty)
+        {
+            return;
+        }
+
+        var jetzt = DateTimeOffset.UtcNow;
+        await GespraechKnotenSichernAsync(gespraechId, jetzt);
+        await KontoKnotenSichernAsync(kontoId, jetzt);
+        await _nachhol.EintragenAsync(new RwiNachholEintrag
+        {
+            Richtung = "an",
+            VerhaeltnisGuid = VerhaeltnisKennung.ChatTeilnehmer(gespraechId),
+            KnotenGuid = KnotenKennung.Konto(kontoId),
+            Rolle = "teilnehmer",
+            VerhaeltnisArt = "graph",
+            Bezug = "chat_teilnehmer",
+            Bezeichnung = "Gesprächsteilnehmer",
+            TraegerGuid = KnotenKennung.Gespraech(gespraechId),
+            AngelegtAm = jetzt
+        });
+        await NachholenAsync(cancellationToken: cancellationToken);
+    }
+
+    /// <summary>Reiht das Austragen eines Gesprächsteilnehmers ein.</summary>
+    public async Task EinreihenChatTeilnehmerWiderrufAsync(
+        Guid gespraechId,
+        Guid kontoId,
+        CancellationToken cancellationToken = default)
+    {
+        if (_verhaeltnisse is null || _knotenNachhol is null)
+        {
+            return;
+        }
+
+        if (gespraechId == Guid.Empty || kontoId == Guid.Empty)
+        {
+            return;
+        }
+
+        var jetzt = DateTimeOffset.UtcNow;
+        await _nachhol.EintragenAsync(new RwiNachholEintrag
+        {
+            Richtung = "ab",
+            VerhaeltnisGuid = VerhaeltnisKennung.ChatTeilnehmer(gespraechId),
+            KnotenGuid = KnotenKennung.Konto(kontoId),
+            Rolle = "teilnehmer",
+            VerhaeltnisArt = "graph",
+            Bezug = "chat_teilnehmer",
+            Bezeichnung = "Gesprächsteilnehmer",
+            TraegerGuid = KnotenKennung.Gespraech(gespraechId),
+            AngelegtAm = jetzt
+        });
+        await NachholenAsync(cancellationToken: cancellationToken);
+    }
+
+    /// <summary>
+    /// Reiht das Verhältnis <c>chat_zu</c> (Art 19, MYS-13-07) ein: Träger = Gesprächsknoten,
+    /// Mitglied = öffentlicher Beitragsknoten (RWI-Kennung des Beitrags). Ohne Bezug kein Verhältnis.
+    /// </summary>
+    public async Task EinreihenChatZuAsync(
+        Guid gespraechId,
+        Guid beitragRwiKennung,
+        CancellationToken cancellationToken = default)
+    {
+        if (_verhaeltnisse is null || _knotenNachhol is null)
+        {
+            return;
+        }
+
+        if (gespraechId == Guid.Empty || beitragRwiKennung == Guid.Empty)
+        {
+            return;
+        }
+
+        var jetzt = DateTimeOffset.UtcNow;
+        await GespraechKnotenSichernAsync(gespraechId, jetzt);
+        await _nachhol.EintragenAsync(new RwiNachholEintrag
+        {
+            Richtung = "an",
+            VerhaeltnisGuid = VerhaeltnisKennung.ChatZu(gespraechId),
+            KnotenGuid = beitragRwiKennung,
+            Rolle = "beitrag",
+            VerhaeltnisArt = "graph",
+            Bezug = "chat_zu",
+            Bezeichnung = "Gespräch zu Beitrag",
+            TraegerGuid = KnotenKennung.Gespraech(gespraechId),
+            AngelegtAm = jetzt
+        });
+        await NachholenAsync(cancellationToken: cancellationToken);
+    }
+
+    /// <summary>Reiht das Austragen des Verhältnisses <c>chat_zu</c> ein.</summary>
+    public async Task EinreihenChatZuWiderrufAsync(
+        Guid gespraechId,
+        Guid beitragRwiKennung,
+        CancellationToken cancellationToken = default)
+    {
+        if (_verhaeltnisse is null || _knotenNachhol is null)
+        {
+            return;
+        }
+
+        if (gespraechId == Guid.Empty || beitragRwiKennung == Guid.Empty)
+        {
+            return;
+        }
+
+        var jetzt = DateTimeOffset.UtcNow;
+        await _nachhol.EintragenAsync(new RwiNachholEintrag
+        {
+            Richtung = "ab",
+            VerhaeltnisGuid = VerhaeltnisKennung.ChatZu(gespraechId),
+            KnotenGuid = beitragRwiKennung,
+            Rolle = "beitrag",
+            VerhaeltnisArt = "graph",
+            Bezug = "chat_zu",
+            Bezeichnung = "Gespräch zu Beitrag",
+            TraegerGuid = KnotenKennung.Gespraech(gespraechId),
+            AngelegtAm = jetzt
+        });
+        await NachholenAsync(cancellationToken: cancellationToken);
+    }
+
+    private static (Guid Klein, Guid Gross) Sortiert(Guid a, Guid b)
+    {
+        var sa = a.ToString("D");
+        var sb = b.ToString("D");
+        return string.CompareOrdinal(sa, sb) <= 0 ? (a, b) : (b, a);
+    }
+
+    private async Task KontoKnotenSichernAsync(Guid kontoId, DateTimeOffset jetzt)
+    {
+        await _knotenNachhol!.EintragenAsync(new RwiKnotenNachholEintrag
+        {
+            KnotenGuid = KnotenKennung.Konto(kontoId),
+            Quelle = "mys",
+            Schluessel = "konto:" + kontoId.ToString("D"),
+            Sichtbarkeit = "geschlossen",
+            AngelegtAm = jetzt
+        });
+    }
+
+    private async Task GespraechKnotenSichernAsync(Guid gespraechId, DateTimeOffset jetzt)
+    {
+        await _knotenNachhol!.EintragenAsync(new RwiKnotenNachholEintrag
+        {
+            KnotenGuid = KnotenKennung.Gespraech(gespraechId),
+            Quelle = "mys",
+            Schluessel = "gespraech:" + gespraechId.ToString("D"),
+            Sichtbarkeit = "geschlossen",
+            AngelegtAm = jetzt
+        });
+    }
+
+    /// <summary>
     /// Arbeitet offene Einträge der Reihe nach ab: zuerst die offenen Knotenzeilen, dann die
     /// Verhältniszeilen. Bei <c>an</c> wird zuerst angehängt; meldet der RWI
     /// <c>NichtGefunden</c>, wird das Verhältnis einmal angelegt und erneut angehängt.

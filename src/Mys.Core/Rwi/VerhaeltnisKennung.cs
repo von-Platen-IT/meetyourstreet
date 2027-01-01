@@ -32,6 +32,31 @@ public static class VerhaeltnisKennung
     public static Guid MitgliedVon(Guid gruppeId)
         => Bilden("verhaeltnis:mitglied_von:" + gruppeId.ToString("D"));
 
+    /// <summary>
+    /// Kennung des symmetrischen Kontakt-Verhältnisses (MYS-13-07, Art 22, E-MYS-195):
+    /// Schlüssel sortiert, damit die Kennung unabhängig von der Richtung gleich ist.
+    /// </summary>
+    public static Guid Kontakt(Guid kontoA, Guid kontoB)
+    {
+        var a = kontoA.ToString("D");
+        var b = kontoB.ToString("D");
+        return string.CompareOrdinal(a, b) <= 0
+            ? Bilden("verhaeltnis:kontakt:" + a + ":" + b)
+            : Bilden("verhaeltnis:kontakt:" + b + ":" + a);
+    }
+
+    /// <summary>Kennung des Blockiert-Verhältnisses (MYS-13-07, Art 23): Sperrer → Gesperrter.</summary>
+    public static Guid Blockiert(Guid sperrerKontoId, Guid gesperrtesKontoId)
+        => Bilden("verhaeltnis:blockiert:" + sperrerKontoId.ToString("D") + ":" + gesperrtesKontoId.ToString("D"));
+
+    /// <summary>Kennung des Gesprächsteilnehmer-Verhältnisses (MYS-13-07, Art 17).</summary>
+    public static Guid ChatTeilnehmer(Guid gespraechId)
+        => Bilden("verhaeltnis:chat_teilnehmer:" + gespraechId.ToString("D"));
+
+    /// <summary>Kennung des Gespräch-zu-Beitrag-Verhältnisses (MYS-13-07, Art 19).</summary>
+    public static Guid ChatZu(Guid gespraechId)
+        => Bilden("verhaeltnis:chat_zu:" + gespraechId.ToString("D"));
+
     private static Guid Bilden(string schluessel)
         => Uuid5.Bilden(Kennung.Namensraum, KennungAnwendung + schluessel);
 }

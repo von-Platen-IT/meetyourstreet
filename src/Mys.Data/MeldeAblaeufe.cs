@@ -155,15 +155,18 @@ public sealed class SperreAblaeufe
     private readonly SperreRepository _sperren;
     private readonly BeitragRepository? _beitraege;
     private readonly KontoRepository? _konten;
+    private readonly RwiVerhaeltnisAblaeufe? _verhaeltnisse;
 
     public SperreAblaeufe(
         SperreRepository sperren,
         BeitragRepository? beitraege = null,
-        KontoRepository? konten = null)
+        KontoRepository? konten = null,
+        RwiVerhaeltnisAblaeufe? verhaeltnisse = null)
     {
         _sperren = sperren;
         _beitraege = beitraege;
         _konten = konten;
+        _verhaeltnisse = verhaeltnisse;
     }
 
     /// <summary>
@@ -259,6 +262,7 @@ public sealed class SperreAblaeufe
             GesperrtesKontoId = gesperrtesKontoId,
             ErstelltAm = jetzt ?? DateTimeOffset.UtcNow
         });
+        await RwiBlockiertAsync(sperrerKontoId, gesperrtesKontoId);
         return new SperreAblaufErgebnis(SperreAblaufStatus.Erfolg, id);
     }
 
@@ -280,6 +284,11 @@ public sealed class SperreAblaeufe
         }
 
         var gesetzt = await _sperren.AufhebenAsync(sperreId, jetzt ?? DateTimeOffset.UtcNow);
+        if (gesetzt)
+        {
+            await RwiBlockiertWiderrufAsync(sperre.SperrerKontoId, sperre.GesperrtesKontoId);
+        }
+
         return new SperreAblaufErgebnis(
             gesetzt ? SperreAblaufStatus.Erfolg : SperreAblaufStatus.Abgewiesen, sperreId);
     }
@@ -287,4 +296,38 @@ public sealed class SperreAblaeufe
     /// <summary>Prueft, ob zwischen zwei Konten eine aktive Sperre in eine Richtung besteht.</summary>
     public Task<bool> IstBlockiertAsync(Guid vonKontoId, Guid anKontoId) =>
         _sperren.IstBlockiertAsync(vonKontoId, anKontoId);
+
+    private async Task RwiBlockiertAsync(Guid sperrerKontoId, Guid gesperrtesKontoId)
+    {
+        if (_verhaeltnisse is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _verhaeltnisse.EinreihenBlockiertAsync(sperrerKontoId, gesperrtesKontoId);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // RWI-Ausfall ist unschädlich; die Nachhol-Liste holt das Verhältnis nach.
+        }
+    }
+
+    private async Task RwiBlockiertWiderrufAsync(Guid sperrerKontoId, Guid gesperrtesKontoId)
+    {
+        if (_verhaeltnisse is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _verhaeltnisse.EinreihenBlockiertWiderrufAsync(sperrerKontoId, gesperrtesKontoId);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // RWI-Ausfall ist unschädlich.
+        }
+    }
 }

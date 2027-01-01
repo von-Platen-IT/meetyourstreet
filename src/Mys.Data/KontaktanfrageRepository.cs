@@ -18,6 +18,17 @@ public sealed class KontaktanfrageEintrag
     public string? Hinweis { get; set; }
 }
 
+/// <summary>Ein Kontakt aus einer beidseitig angenommenen Kontaktanfrage (MYS-13-07, § 60).</summary>
+public sealed class KontaktEintrag
+{
+    public Guid KontoId { get; set; }
+    public string? Anzeigename { get; set; }
+    public string? OrtName { get; set; }
+    public Guid? GespraechId { get; set; }
+    public bool Gesperrt { get; set; }
+    public bool GesperrtVonGegenueber { get; set; }
+}
+
 public sealed class KontaktanfrageRepository
 {
     private readonly MysDb _db;
@@ -85,6 +96,74 @@ public sealed class KontaktanfrageRepository
             ORDER BY erstellt_am DESC, kontaktanfrage_id DESC;
             """, new { Konto = kontoId });
         return liste.ToList();
+    }
+
+    /// <summary>
+    /// Kontaktliste (MYS-13-07, datastructure.md § 60): angenommene Kontaktanfragen in beiden
+    /// Richtungen, je Zeile das Gegenüber, Ort, vorhandenes Einzelgespraech und Sperrzustand.
+    /// Sortiert nach Anzeigename, dann Konto-Kennung; liefert bis <paramref name="limit"/> Zeilen.
+    /// </summary>
+    public async Task<IReadOnlyList<KontaktEintrag>> KontakteAsync(Guid kontoId, int limit)
+    {
+        using var connection = _db.Oeffne();
+        var liste = await connection.QueryAsync<KontaktEintrag>(
+            """
+            SELECT k.konto_id, k.anzeigename, o.name AS ort_name,
+                   (SELECT g.gespraech_id FROM gespraech g
+                    WHERE g.kontaktanfrage_id = ka.kontaktanfrage_id
+                      AND g.zustand <> 'geloescht'
+                    LIMIT 1) AS gespraech_id,
+                   EXISTS (SELECT 1 FROM sperre s
+                           WHERE s.sperrer_konto_id = @Konto
+                             AND s.gesperrtes_konto_id = k.konto_id
+                             AND s.gueltig_bis IS NULL) AS gesperrt,
+                   EXISTS (SELECT 1 FROM sperre s
+                           WHERE s.sperrer_konto_id = k.konto_id
+                             AND s.gesperrtes_konto_id = @Konto
+                             AND s.gueltig_bis IS NULL) AS gesperrt_von_gegenueber
+            FROM kontaktanfrage ka
+            JOIN konto k ON k.konto_id = ka.an_konto_id
+            LEFT JOIN ort o ON o.ort_id = k.ort_id
+            WHERE ka.zustand = 'angenommen' AND ka.von_konto_id = @Konto
+            UNION ALL
+            SELECT k.konto_id, k.anzeigename, o.name AS ort_name,
+                   (SELECT g.gespraech_id FROM gespraech g
+                    WHERE g.kontaktanfrage_id = ka.kontaktanfrage_id
+                      AND g.zustand <> 'geloescht'
+                    LIMIT 1) AS gespraech_id,
+                   EXISTS (SELECT 1 FROM sperre s
+                           WHERE s.sperrer_konto_id = @Konto
+                             AND s.gesperrtes_konto_id = k.konto_id
+                             AND s.gueltig_bis IS NULL) AS gesperrt,
+                   EXISTS (SELECT 1 FROM sperre s
+                           WHERE s.sperrer_konto_id = k.konto_id
+                             AND s.gesperrtes_konto_id = @Konto
+                             AND s.gueltig_bis IS NULL) AS gesperrt_von_gegenueber
+            FROM kontaktanfrage ka
+            JOIN konto k ON k.konto_id = ka.von_konto_id
+            LEFT JOIN ort o ON o.ort_id = k.ort_id
+            WHERE ka.zustand = 'angenommen' AND ka.an_konto_id = @Konto
+            ORDER BY anzeigename, konto_id
+            LIMIT @Limit;
+            """, new { Konto = kontoId, Limit = limit });
+        return liste.ToList();
+    }
+
+    /// <summary>
+    /// Angenommene Kontaktanfrage zwischen zwei Konten in beliebiger Richtung, neueste zuerst.
+    /// </summary>
+    public async Task<KontaktanfrageEintrag?> AngenommeneZwischenAsync(Guid kontoA, Guid kontoB)
+    {
+        using var connection = _db.Oeffne();
+        return await connection.QueryFirstOrDefaultAsync<KontaktanfrageEintrag>(
+            """
+            SELECT * FROM kontaktanfrage
+            WHERE zustand = 'angenommen'
+              AND ((von_konto_id = @A AND an_konto_id = @B)
+                OR (von_konto_id = @B AND an_konto_id = @A))
+            ORDER BY erstellt_am DESC, kontaktanfrage_id DESC
+            LIMIT 1;
+            """, new { A = kontoA, B = kontoB });
     }
 
     /// <summary>Offene Anfrage je (von, an, bezug); leerer Bezug wird wie ein Wert behandelt.</summary>

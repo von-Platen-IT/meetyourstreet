@@ -35,24 +35,136 @@ public sealed record NachrichtLeseErgebnis(
     NachrichtAblaufStatus Status,
     IReadOnlyList<NachrichtEintrag> Nachrichten);
 
+/// <summary>Ergebnis der Kontaktliste samt <c>hatMehr</c> (MYS-13-07, § 60).</summary>
+public sealed record KontaktListeErgebnis(
+    IReadOnlyList<KontaktEintrag> Kontakte,
+    bool HatMehr);
+
 /// <summary>
-/// Kontaktanfragen nach M23 (datastructure.md Teil 4 § 37-38; E-MYS-20, E-MYS-21).
-/// Kein Endpunkt, kein SignalR, kein RWI-Aufruf.
+/// Kontaktanfragen nach M23 (datastructure.md Teil 4 § 37-38; E-MYS-20, E-MYS-21) und die
+/// Kontaktliste (MYS-13-07, § 60). RWI-Verhältnisse werden über
+/// <see cref="RwiVerhaeltnisAblaeufe"/> nachgehalten; ein RWI-Ausfall ist unschädlich.
 /// </summary>
 public sealed class KontaktAblaeufe
 {
     private readonly KontaktanfrageRepository _anfragen;
     private readonly GespraechRepository _gespraeche;
     private readonly SperreRepository? _sperren;
+    private readonly RwiVerhaeltnisAblaeufe? _verhaeltnisse;
+    private readonly BeitragRepository? _beitraege;
 
     public KontaktAblaeufe(
         KontaktanfrageRepository anfragen,
         GespraechRepository gespraeche,
-        SperreRepository? sperren = null)
+        SperreRepository? sperren = null,
+        RwiVerhaeltnisAblaeufe? verhaeltnisse = null,
+        BeitragRepository? beitraege = null)
     {
         _anfragen = anfragen;
         _gespraeche = gespraeche;
         _sperren = sperren;
+        _verhaeltnisse = verhaeltnisse;
+        _beitraege = beitraege;
+    }
+
+    /// <summary>
+    /// Kontaktliste (MYS-13-07, § 60): angenommene Kontaktanfragen in beiden Richtungen.
+    /// <paramref name="limit"/> wird auf 1..200 begrenzt (Standard 100).
+    /// </summary>
+    public async Task<KontaktListeErgebnis> KontakteAsync(Guid kontoId, int? limit = null)
+    {
+        if (kontoId == Guid.Empty)
+        {
+            return new KontaktListeErgebnis(Array.Empty<KontaktEintrag>(), false);
+        }
+
+        var grenze = Math.Clamp(limit ?? 100, 1, 200);
+        var zeilen = await _anfragen.KontakteAsync(kontoId, grenze + 1);
+        var hatMehr = zeilen.Count > grenze;
+        var liste = hatMehr ? zeilen.Take(grenze).ToList() : zeilen.ToList();
+        return new KontaktListeErgebnis(liste, hatMehr);
+    }
+
+    /// <summary>
+    /// Öffnet das Einzelgespräch zu einem angenommenen Kontakt (MYS-13-07, Teil B.2):
+    /// vorhandenes Gespräch zurückgeben, sonst anlegen (idempotent). Aktive Sperre → Blockiert,
+    /// kein angenommener Kontakt → NichtGefunden.
+    /// </summary>
+    public async Task<KontaktAblaufErgebnis> GespraechOeffnenAsync(
+        Guid kontoId,
+        Guid gegenueberKontoId,
+        DateTimeOffset? jetzt = null)
+    {
+        if (kontoId == Guid.Empty || gegenueberKontoId == Guid.Empty || kontoId == gegenueberKontoId)
+        {
+            return new KontaktAblaufErgebnis(KontaktAblaufStatus.Abgewiesen);
+        }
+
+        if (_sperren is not null && await _sperren.IstBlockiertAsync(kontoId, gegenueberKontoId))
+        {
+            return new KontaktAblaufErgebnis(KontaktAblaufStatus.Blockiert);
+        }
+
+        var anfrage = await _anfragen.AngenommeneZwischenAsync(kontoId, gegenueberKontoId);
+        if (anfrage is null)
+        {
+            return new KontaktAblaufErgebnis(KontaktAblaufStatus.NichtGefunden);
+        }
+
+        var vorhanden = await _gespraeche.ZuKontaktanfrageAsync(anfrage.KontaktanfrageId);
+        if (vorhanden is not null && vorhanden.Zustand != PrivatRegeln.GespraechGeloescht)
+        {
+            return new KontaktAblaufErgebnis(
+                KontaktAblaufStatus.Erfolg, anfrage.KontaktanfrageId, vorhanden.GespraechId, Neu: false);
+        }
+
+        var zeitpunkt = jetzt ?? DateTimeOffset.UtcNow;
+        Guid gespraechId;
+        try
+        {
+            using var connection = _anfragen.Db.Oeffne();
+            using var transaction = connection.BeginTransaction();
+            gespraechId = await _gespraeche.AnlegenAsync(new GespraechEintrag
+            {
+                Art = PrivatRegeln.GespraechArtEinzel,
+                KontaktanfrageId = anfrage.KontaktanfrageId,
+                Zustand = PrivatRegeln.GespraechAktiv,
+                ErstelltAm = zeitpunkt
+            }, connection, transaction);
+
+            await _gespraeche.TeilnehmerAnlegenAsync(new GespraechTeilnehmerEintrag
+            {
+                GespraechId = gespraechId,
+                KontoId = anfrage.VonKontoId,
+                Rolle = PrivatRegeln.RolleMitglied,
+                GueltigVon = zeitpunkt
+            }, connection, transaction);
+
+            await _gespraeche.TeilnehmerAnlegenAsync(new GespraechTeilnehmerEintrag
+            {
+                GespraechId = gespraechId,
+                KontoId = anfrage.AnKontoId,
+                Rolle = PrivatRegeln.RolleMitglied,
+                GueltigVon = zeitpunkt
+            }, connection, transaction);
+
+            transaction.Commit();
+        }
+        catch (Npgsql.PostgresException ex) when (ex.SqlState == Npgsql.PostgresErrorCodes.UniqueViolation)
+        {
+            var nachgeholt = await _gespraeche.ZuKontaktanfrageAsync(anfrage.KontaktanfrageId);
+            if (nachgeholt is null)
+            {
+                return new KontaktAblaufErgebnis(KontaktAblaufStatus.Konflikt, anfrage.KontaktanfrageId);
+            }
+
+            return new KontaktAblaufErgebnis(
+                KontaktAblaufStatus.Erfolg, anfrage.KontaktanfrageId, nachgeholt.GespraechId, Neu: false);
+        }
+
+        await RwiGespraechAngelegtAsync(gespraechId, anfrage);
+        return new KontaktAblaufErgebnis(
+            KontaktAblaufStatus.Erfolg, anfrage.KontaktanfrageId, gespraechId, Neu: true);
     }
 
     /// <summary>
@@ -169,6 +281,7 @@ public sealed class KontaktAblaeufe
         }, connection, transaction);
 
         transaction.Commit();
+        await RwiKontaktAngenommenAsync(anfrage, gespraechId);
         return new KontaktAblaufErgebnis(
             KontaktAblaufStatus.Erfolg, kontaktanfrageId, gespraechId, Neu: true);
     }
@@ -268,8 +381,94 @@ public sealed class KontaktAblaeufe
         await _gespraeche.TeilnehmerBeendenAlleAsync(gespraechId, zeitpunkt, connection, transaction);
 
         transaction.Commit();
+        var anfrage = await _anfragen.LesenAsync(gespraech.KontaktanfrageId.Value);
+        if (anfrage is not null)
+        {
+            await RwiKontaktBeendetAsync(anfrage, gespraechId);
+        }
+
         return new KontaktAblaufErgebnis(
             KontaktAblaufStatus.Erfolg, gespraech.KontaktanfrageId, gespraechId);
+    }
+
+    private async Task RwiKontaktAngenommenAsync(KontaktanfrageEintrag anfrage, Guid gespraechId)
+    {
+        if (_verhaeltnisse is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _verhaeltnisse.EinreihenKontaktAsync(anfrage.VonKontoId, anfrage.AnKontoId);
+            await _verhaeltnisse.EinreihenChatTeilnehmerAsync(gespraechId, anfrage.VonKontoId);
+            await _verhaeltnisse.EinreihenChatTeilnehmerAsync(gespraechId, anfrage.AnKontoId);
+            if (anfrage.BezugBeitragId is Guid beitragId && _beitraege is not null)
+            {
+                var beitrag = await _beitraege.LesenAsync(beitragId);
+                if (beitrag is not null && Guid.TryParse(beitrag.RwiKennung, out var beitragKennung))
+                {
+                    await _verhaeltnisse.EinreihenChatZuAsync(gespraechId, beitragKennung);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // RWI-Ausfall ist unschädlich; die Nachhol-Liste holt das Verhältnis nach.
+        }
+    }
+
+    private async Task RwiKontaktBeendetAsync(KontaktanfrageEintrag anfrage, Guid gespraechId)
+    {
+        if (_verhaeltnisse is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _verhaeltnisse.EinreihenKontaktWiderrufAsync(anfrage.VonKontoId, anfrage.AnKontoId);
+            await _verhaeltnisse.EinreihenChatTeilnehmerWiderrufAsync(gespraechId, anfrage.VonKontoId);
+            await _verhaeltnisse.EinreihenChatTeilnehmerWiderrufAsync(gespraechId, anfrage.AnKontoId);
+            if (anfrage.BezugBeitragId is Guid beitragId && _beitraege is not null)
+            {
+                var beitrag = await _beitraege.LesenAsync(beitragId);
+                if (beitrag is not null && Guid.TryParse(beitrag.RwiKennung, out var beitragKennung))
+                {
+                    await _verhaeltnisse.EinreihenChatZuWiderrufAsync(gespraechId, beitragKennung);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // RWI-Ausfall ist unschädlich.
+        }
+    }
+
+    private async Task RwiGespraechAngelegtAsync(Guid gespraechId, KontaktanfrageEintrag anfrage)
+    {
+        if (_verhaeltnisse is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _verhaeltnisse.EinreihenChatTeilnehmerAsync(gespraechId, anfrage.VonKontoId);
+            await _verhaeltnisse.EinreihenChatTeilnehmerAsync(gespraechId, anfrage.AnKontoId);
+            if (anfrage.BezugBeitragId is Guid beitragId && _beitraege is not null)
+            {
+                var beitrag = await _beitraege.LesenAsync(beitragId);
+                if (beitrag is not null && Guid.TryParse(beitrag.RwiKennung, out var beitragKennung))
+                {
+                    await _verhaeltnisse.EinreihenChatZuAsync(gespraechId, beitragKennung);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // RWI-Ausfall ist unschädlich.
+        }
     }
 }
 

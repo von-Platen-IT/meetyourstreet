@@ -357,6 +357,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_kontaktanfrage_offen
 -- Suchwege (datastructure.md § 45).
 CREATE INDEX IF NOT EXISTS ix_kontaktanfrage_an ON kontaktanfrage (an_konto_id, zustand, erstellt_am, kontaktanfrage_id);
 CREATE INDEX IF NOT EXISTS ix_kontaktanfrage_von ON kontaktanfrage (von_konto_id, zustand, erstellt_am, kontaktanfrage_id);
+-- Kontaktliste (MYS-13-07, datastructure.md § 60): angenommene Anfragen je Richtung.
+CREATE INDEX IF NOT EXISTS ix_kontaktanfrage_angenommen ON kontaktanfrage (von_konto_id, an_konto_id) WHERE zustand = 'angenommen';
 
 -- ---------------------------------------------------------------------------
 -- initiative und initiative_mitglied (datastructure.md Teil 4 § 40; M33, M37)
