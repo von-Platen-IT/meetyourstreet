@@ -1222,7 +1222,7 @@ public class OberflaecheTests
         await using var app = new TestAnwendung(ConnectionString());
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v24';", sw);
+        Assert.Contains("var FASSUNG = 'v25';", sw);
     }
 
     [Fact]
@@ -1571,7 +1571,7 @@ public class OberflaecheTests
 
         var sw = await app.Client.GetStringAsync("/sw.js");
         Assert.Contains("kontaktanfragen.js", sw);
-        Assert.Contains("var FASSUNG = 'v24';", sw);
+        Assert.Contains("var FASSUNG = 'v25';", sw);
     }
 
     [Fact]
@@ -1603,7 +1603,7 @@ public class OberflaecheTests
 
         var sw = await app.Client.GetStringAsync("/sw.js");
         Assert.Contains("blockierungen.js", sw);
-        Assert.Contains("var FASSUNG = 'v24';", sw);
+        Assert.Contains("var FASSUNG = 'v25';", sw);
 
         var konto = await app.Client.GetStringAsync("/konto.html");
         Assert.Contains("./blockierungen.html", konto);
@@ -1623,7 +1623,7 @@ public class OberflaecheTests
         Assert.Contains("kreis: this.bearbeitenKreis", skript);
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v24';", sw);
+        Assert.Contains("var FASSUNG = 'v25';", sw);
     }
 
     [Fact]
@@ -1637,5 +1637,28 @@ public class OberflaecheTests
         var appJs = await app.Client.GetStringAsync("/app.js");
         Assert.Contains("/ungelesen", appJs);
         Assert.Contains("/gelesen", appJs);
+    }
+
+    [Fact]
+    public async Task LeihangeboteInDerNachbarschaftshilfe()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var html = await app.Client.GetStringAsync("/");
+        Assert.Contains("Fähigkeiten und Leihangebote", html);
+        Assert.Contains("bereich === 'hilfe'", html);
+
+        var appJs = await app.Client.GetStringAsync("/app.js");
+        Assert.Contains("/leihangebote", appJs);
+
+        var schreibenHtml = await app.Client.GetStringAsync("/schreiben.html");
+        Assert.Contains("Leihangebot", schreibenHtml);
+
+        var schreibenJs = await app.Client.GetStringAsync("/schreiben.js");
+        var beitragAufruf = schreibenJs.IndexOf("'/beitraege'", StringComparison.Ordinal);
+        var leihAufruf = schreibenJs.IndexOf("/leihangebot", StringComparison.Ordinal);
+        Assert.True(beitragAufruf >= 0, "Beitragsaufruf fehlt.");
+        Assert.True(leihAufruf > beitragAufruf, "Leihangebot-Aufruf muss nach dem Beitragsaufruf stehen.");
+        Assert.Contains("Das Leihangebot konnte nicht gespeichert werden.", schreibenJs);
     }
 }

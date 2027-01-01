@@ -260,6 +260,44 @@
       </section>
 
       <section aria-live="polite">
+        <section x-show="bereich === 'hilfe' && konto" aria-label="Fähigkeiten und Leihangebote" class="mb-3">
+          <h2 class="h5">Fähigkeiten und Leihangebote</h2>
+          <p class="small text-body-secondary">Nachbarn, die etwas können oder verleihen. Kontakt über den Beitrag.</p>
+          <div class="d-flex flex-wrap gap-2 mb-2">
+            <input type="search" class="form-control flex-fill" x-model="leihSuche"
+                   @keydown.enter="leihangeboteLaden()" aria-label="Angebote durchsuchen">
+            <button type="button" class="btn btn-outline-secondary" @click="leihangeboteLaden()">Suchen</button>
+            <button type="button" class="btn btn-outline-secondary"
+                    :class="leihArt === '' ? 'active' : ''" @click="leihArt = ''; leihangeboteLaden()">Alle</button>
+            <button type="button" class="btn btn-outline-secondary"
+                    :class="leihArt === 'faehigkeit' ? 'active' : ''" @click="leihArt = 'faehigkeit'; leihangeboteLaden()">Fähigkeiten</button>
+            <button type="button" class="btn btn-outline-secondary"
+                    :class="leihArt === 'leihe' ? 'active' : ''" @click="leihArt = 'leihe'; leihangeboteLaden()">Leihen</button>
+            <button type="button" class="btn btn-outline-secondary"
+                    @click="leihSuche = ''; leihArt = ''; leihangeboteLaden()">Zurücksetzen</button>
+          </div>
+          <p class="text-body-secondary" x-show="leihZustand === 'laedt'">Angebote werden geladen …</p>
+          <p class="text-body-secondary" x-show="leihZustand === 'leer'"
+             x-text="leihSuche.trim() ? 'Kein Angebot zu diesem Stichwort.' : 'Noch keine Angebote in deiner Nachbarschaft.'"></p>
+          <div class="alert alert-danger" role="alert" x-show="leihZustand === 'fehler'">
+            <p class="mb-1">Die Angebote konnten nicht geladen werden.</p>
+            <button type="button" class="btn btn-outline-danger" @click="leihangeboteLaden()">Erneut versuchen</button>
+          </div>
+          <ul class="list-group" x-show="leihZustand === 'gefuellt'">
+            <template x-for="a in leihangebote" :key="a.leihangebotId">
+              <li class="list-group-item">
+                <div class="d-flex flex-wrap gap-2 small text-body-secondary">
+                  <span class="badge text-bg-light" x-text="a.art === 'leihe' ? 'Leihe' : 'Fähigkeit'"></span>
+                  <span x-text="a.anzeigename"></span>
+                  <span x-text="zeitText(a.angebotenAm)"></span>
+                </div>
+                <p class="mb-1"><strong x-text="a.gegenstand"></strong></p>
+                <a class="btn btn-link p-0" :href="'./beitrag.html?id=' + encodeURIComponent(a.beitragId)">Beitrag öffnen</a>
+              </li>
+            </template>
+          </ul>
+        </section>
+
         <p class="text-body-secondary" x-show="zustand === 'laedt'">Beiträge werden geladen …</p>
 
         <div class="alert alert-danger" role="alert" x-show="zustand === 'fehler'">

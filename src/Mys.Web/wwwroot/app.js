@@ -381,6 +381,11 @@
         streifen: null,
         ungelesenAmOrt: 0,
         ungelesenSeit: null,
+        leihangebote: [],
+        leihSuche: '',
+        leihArt: '',
+        leihZustand: 'aus',
+        leihFehler: '',
 
         bereichLesen() {
           var wert = '';
@@ -423,6 +428,7 @@
           this.bereichSetzen();
           await this.metaLaden();
           await this.kontoLaden();
+          await this.leihangeboteLaden();
           if (this.konto) {
             await this.nachrichtenLaden();
             await this.hinweiseLaden();
@@ -840,6 +846,55 @@
           }
         },
 
+        async leihangeboteLaden() {
+          if (!this.konto || !this.ort) {
+            this.leihangebote = [];
+            this.leihZustand = 'aus';
+            this.leihFehler = '';
+            return;
+          }
+          this.leihZustand = 'laedt';
+          this.leihFehler = '';
+          try {
+            var parameter = new URLSearchParams();
+            parameter.set('ort', this.ort.ort_id);
+            var suche = (this.leihSuche || '').trim();
+            if (suche.length > 80) {
+              suche = suche.slice(0, 80);
+            }
+            if (suche.length > 0) {
+              parameter.set('suche', suche);
+            }
+            if (this.leihArt === 'faehigkeit' || this.leihArt === 'leihe') {
+              parameter.set('art', this.leihArt);
+            }
+            var antwort = await fetch(Mys.API_BASIS + '/leihangebote?' + parameter.toString(), {
+              credentials: 'same-origin',
+              headers: { 'Accept': 'application/json' }
+            });
+            if (antwort.status === 401) {
+              this.leihangebote = [];
+              this.leihZustand = 'aus';
+              return;
+            }
+            if (!antwort.ok) {
+              this.leihangebote = [];
+              this.leihZustand = 'fehler';
+              var fehler = await Mys.fehlerAus(antwort);
+              this.leihFehler = fehler.text;
+              return;
+            }
+            var daten = await antwort.json();
+            var liste = Array.isArray(daten) ? daten : [];
+            this.leihangebote = liste;
+            this.leihZustand = liste.length ? 'gefuellt' : 'leer';
+          } catch (e) {
+            this.leihangebote = [];
+            this.leihZustand = 'fehler';
+            this.leihFehler = 'Die Angebote konnten nicht geladen werden.';
+          }
+        },
+
         async ladeUngelesen() {
           if (!this.ort || !this.konto) {
             this.ungelesenAmOrt = 0;
@@ -897,6 +952,7 @@
           this.nachbarnGeladen = false;
           await this.beitraegeLaden(true);
           await this.ladeUngelesen();
+          await this.leihangeboteLaden();
         },
 
         async zumEigenenOrt() {
