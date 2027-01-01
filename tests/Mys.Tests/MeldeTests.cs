@@ -241,8 +241,8 @@ public class MeldeTests
     public async Task EigeneSperrenListetNurEigeneAktiveAbsteigendMitAnzeigename()
     {
         var (ortId, a, _, _, _) = await VorbereitenAsync();
-        var b = await KontoAnlegenAsync(ortId, "bernd@example.de", "Bernd");
-        var c = await KontoAnlegenAsync(ortId, "carla@example.de", "Carla");
+        var b = await KontoAnlegenAsync(ortId, "bernd2@example.de", "Bernd");
+        var c = await KontoAnlegenAsync(ortId, "carla2@example.de", "Carla");
         var d = await KontoAnlegenAsync(ortId, "dora@example.de", "Dora");
 
         var db = new MysDb(ConnectionString());
