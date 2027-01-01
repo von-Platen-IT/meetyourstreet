@@ -268,7 +268,7 @@ public class OberflaecheTests
         Assert.Contains("Termin", html);
         Assert.Contains("Warnung", html);
         Assert.Contains("Verloren/Gefunden", html);
-        Assert.Contains("Öffentlich für alle", html);
+        Assert.Contains("Öffentlich — mit der Adresse auch außerhalb lesbar.", html);
         Assert.Contains("Senden", html);
         Assert.DoesNotContain("Aushang", html);
 
@@ -1261,7 +1261,7 @@ public class OberflaecheTests
         Assert.Contains("Art:", html);
         Assert.Contains("Ort:", html);
         Assert.Contains("Zeit:", html);
-        Assert.Contains("Empfängerkreis:", html);
+        Assert.Contains("Reichweite:", html);
         Assert.Contains("Keine Angabe", html);
         Assert.Contains("Standard", html);
         Assert.DoesNotContain(">Speichern<", html);
