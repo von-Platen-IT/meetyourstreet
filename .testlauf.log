@@ -1,1 +1,201 @@
 Ausführen von Tests von /home/bernd/webprojects/mys/tests/Mys.Tests/bin/Release/net10.0/Mys.Tests.dll (net10.0|x64)
+[+0/x0/?0] Mys.Tests.dll (net10.0|x64)(2s)
+
+[+6/x0/?0] Mys.Tests.dll (net10.0|x64)(5s)
+
+[+8/x0/?0] Mys.Tests.dll (net10.0|x64)(8s)
+
+[+9/x0/?0] Mys.Tests.dll (net10.0|x64)(11s)
+
+[+10/x0/?0] Mys.Tests.dll (net10.0|x64)(14s)
+
+[+11/x0/?0] Mys.Tests.dll (net10.0|x64)(17s)
+
+[+12/x0/?0] Mys.Tests.dll (net10.0|x64)(20s)
+
+[+14/x0/?0] Mys.Tests.dll (net10.0|x64)(23s)
+
+[+15/x0/?0] Mys.Tests.dll (net10.0|x64)(26s)
+
+[+18/x0/?0] Mys.Tests.dll (net10.0|x64)(29s)
+
+[+19/x0/?0] Mys.Tests.dll (net10.0|x64)(32s)
+
+[+21/x0/?0] Mys.Tests.dll (net10.0|x64)(35s)
+
+[+22/x0/?0] Mys.Tests.dll (net10.0|x64)(38s)
+
+[+25/x0/?0] Mys.Tests.dll (net10.0|x64)(41s)
+
+[+27/x0/?0] Mys.Tests.dll (net10.0|x64)(44s)
+
+[+29/x0/?0] Mys.Tests.dll (net10.0|x64)(47s)
+
+[+31/x0/?0] Mys.Tests.dll (net10.0|x64)(50s)
+
+[+32/x0/?0] Mys.Tests.dll (net10.0|x64)(53s)
+
+[+35/x0/?0] Mys.Tests.dll (net10.0|x64)(56s)
+
+[+38/x0/?0] Mys.Tests.dll (net10.0|x64)(59s)
+
+[+41/x0/?0] Mys.Tests.dll (net10.0|x64)(1m 02s)
+
+[+43/x0/?0] Mys.Tests.dll (net10.0|x64)(1m 05s)
+
+[+44/x0/?0] Mys.Tests.dll (net10.0|x64)(1m 08s)
+
+[+45/x0/?0] Mys.Tests.dll (net10.0|x64)(1m 11s)
+
+[+47/x0/?0] Mys.Tests.dll (net10.0|x64)(1m 14s)
+
+[+48/x0/?0] Mys.Tests.dll (net10.0|x64)(1m 17s)
+
+[+50/x0/?0] Mys.Tests.dll (net10.0|x64)(1m 20s)
+
+[+52/x0/?0] Mys.Tests.dll (net10.0|x64)(1m 23s)
+
+[+54/x0/?0] Mys.Tests.dll (net10.0|x64)(1m 26s)
+
+[+58/x0/?0] Mys.Tests.dll (net10.0|x64)(1m 29s)
+
+[+62/x0/?0] Mys.Tests.dll (net10.0|x64)(1m 32s)
+
+[+67/x0/?0] Mys.Tests.dll (net10.0|x64)(1m 35s)
+
+[+71/x0/?0] Mys.Tests.dll (net10.0|x64)(1m 38s)
+
+[+73/x0/?0] Mys.Tests.dll (net10.0|x64)(1m 41s)
+
+[+75/x0/?0] Mys.Tests.dll (net10.0|x64)(1m 44s)
+
+[+77/x0/?0] Mys.Tests.dll (net10.0|x64)(1m 47s)
+
+[+79/x0/?0] Mys.Tests.dll (net10.0|x64)(1m 50s)
+
+[+81/x0/?0] Mys.Tests.dll (net10.0|x64)(1m 53s)
+
+[+82/x0/?0] Mys.Tests.dll (net10.0|x64)(1m 56s)
+
+[+84/x0/?0] Mys.Tests.dll (net10.0|x64)(1m 59s)
+
+[+86/x0/?0] Mys.Tests.dll (net10.0|x64)(2m 02s)
+
+[+88/x0/?0] Mys.Tests.dll (net10.0|x64)(2m 05s)
+
+[+90/x0/?0] Mys.Tests.dll (net10.0|x64)(2m 08s)
+
+[+92/x0/?0] Mys.Tests.dll (net10.0|x64)(2m 11s)
+
+[+94/x0/?0] Mys.Tests.dll (net10.0|x64)(2m 14s)
+
+[+103/x0/?0] Mys.Tests.dll (net10.0|x64)(2m 17s)
+
+[+109/x0/?0] Mys.Tests.dll (net10.0|x64)(2m 20s)
+
+[+111/x0/?0] Mys.Tests.dll (net10.0|x64)(2m 23s)
+
+[+112/x0/?0] Mys.Tests.dll (net10.0|x64)(2m 26s)
+
+[+114/x0/?0] Mys.Tests.dll (net10.0|x64)(2m 29s)
+
+[+117/x0/?0] Mys.Tests.dll (net10.0|x64)(2m 32s)
+
+[+119/x0/?0] Mys.Tests.dll (net10.0|x64)(2m 35s)
+
+[+120/x0/?0] Mys.Tests.dll (net10.0|x64)(2m 38s)
+
+[+124/x0/?0] Mys.Tests.dll (net10.0|x64)(2m 41s)
+
+[+131/x0/?0] Mys.Tests.dll (net10.0|x64)(2m 44s)
+
+[+139/x0/?0] Mys.Tests.dll (net10.0|x64)(2m 47s)
+
+[+140/x0/?0] Mys.Tests.dll (net10.0|x64)(2m 50s)
+
+[+142/x0/?0] Mys.Tests.dll (net10.0|x64)(2m 53s)
+
+[+145/x0/?0] Mys.Tests.dll (net10.0|x64)(2m 56s)
+
+[+150/x0/?0] Mys.Tests.dll (net10.0|x64)(2m 59s)
+
+[+153/x0/?0] Mys.Tests.dll (net10.0|x64)(3m 02s)
+
+[+155/x0/?0] Mys.Tests.dll (net10.0|x64)(3m 05s)
+
+[+158/x0/?0] Mys.Tests.dll (net10.0|x64)(3m 08s)
+
+[+163/x0/?0] Mys.Tests.dll (net10.0|x64)(3m 11s)
+
+[+174/x0/?0] Mys.Tests.dll (net10.0|x64)(3m 14s)
+
+[+176/x0/?0] Mys.Tests.dll (net10.0|x64)(3m 17s)
+
+[+179/x0/?0] Mys.Tests.dll (net10.0|x64)(3m 20s)
+
+[+181/x0/?0] Mys.Tests.dll (net10.0|x64)(3m 23s)
+
+[+182/x0/?0] Mys.Tests.dll (net10.0|x64)(3m 26s)
+
+[+184/x0/?0] Mys.Tests.dll (net10.0|x64)(3m 29s)
+
+[+186/x0/?0] Mys.Tests.dll (net10.0|x64)(3m 32s)
+
+[+188/x0/?0] Mys.Tests.dll (net10.0|x64)(3m 35s)
+
+[+193/x0/?0] Mys.Tests.dll (net10.0|x64)(3m 38s)
+
+[+198/x0/?0] Mys.Tests.dll (net10.0|x64)(3m 41s)
+
+[+203/x0/?0] Mys.Tests.dll (net10.0|x64)(3m 44s)
+
+[+208/x0/?0] Mys.Tests.dll (net10.0|x64)(3m 47s)
+
+[+209/x0/?0] Mys.Tests.dll (net10.0|x64)(3m 50s)
+
+[+212/x0/?0] Mys.Tests.dll (net10.0|x64)(3m 53s)
+
+[+217/x0/?0] Mys.Tests.dll (net10.0|x64)(3m 56s)
+
+[+222/x0/?0] Mys.Tests.dll (net10.0|x64)(3m 59s)
+
+[+229/x0/?0] Mys.Tests.dll (net10.0|x64)(4m 02s)
+
+[+231/x0/?0] Mys.Tests.dll (net10.0|x64)(4m 05s)
+
+[+233/x0/?0] Mys.Tests.dll (net10.0|x64)(4m 08s)
+
+[+235/x0/?0] Mys.Tests.dll (net10.0|x64)(4m 11s)
+
+[+236/x0/?0] Mys.Tests.dll (net10.0|x64)(4m 14s)
+
+[+238/x0/?0] Mys.Tests.dll (net10.0|x64)(4m 17s)
+
+[+239/x0/?0] Mys.Tests.dll (net10.0|x64)(4m 20s)
+
+[+241/x0/?0] Mys.Tests.dll (net10.0|x64)(4m 23s)
+
+[+243/x0/?0] Mys.Tests.dll (net10.0|x64)(4m 26s)
+
+[+244/x0/?0] Mys.Tests.dll (net10.0|x64)(4m 29s)
+
+[+246/x0/?0] Mys.Tests.dll (net10.0|x64)(4m 32s)
+
+[+247/x0/?0] Mys.Tests.dll (net10.0|x64)(4m 35s)
+
+[+249/x0/?0] Mys.Tests.dll (net10.0|x64)(4m 38s)
+
+[+250/x0/?0] Mys.Tests.dll (net10.0|x64)(4m 41s)
+
+[+252/x0/?0] Mys.Tests.dll (net10.0|x64)(4m 44s)
+
+[+253/x0/?0] Mys.Tests.dll (net10.0|x64)(4m 47s)
+
+[+255/x0/?0] Mys.Tests.dll (net10.0|x64)(4m 50s)
+
+[+257/x0/?0] Mys.Tests.dll (net10.0|x64)(4m 53s)
+
+[+258/x0/?0] Mys.Tests.dll (net10.0|x64)(4m 56s)
+
+[+260/x0/?0] Mys.Tests.dll (net10.0|x64)(4m 59s)
+
