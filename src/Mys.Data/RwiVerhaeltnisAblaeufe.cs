@@ -197,7 +197,7 @@ public sealed class RwiVerhaeltnisAblaeufe
         IReadOnlyList<string> hashtags,
         CancellationToken cancellationToken = default)
     {
-        if (_verhaeltnisse is null)
+        if (_verhaeltnisse is null || _knotenNachhol is null)
         {
             return;
         }

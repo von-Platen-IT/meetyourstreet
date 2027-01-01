@@ -4,7 +4,7 @@ namespace ItKuemmerer.MeetYourStreet.Core.Rwi;
 
 /// <summary>
 /// Rechnet die Kennungen der RWI-Verhältnisse aus mys nach Z4:
-/// <c>UUIDv5(Kennung.Namensraum, "anwendung:mys|verhaeltnis:<art>:<bezug>")</c>.
+/// <c>UUIDv5(Kennung.Namensraum, "anwendung:mys|verhaeltnis:ART:BEZUG")</c>.
 /// <c>Kennung.AusAnwendung</c> fehlt im eingebundenen Paket 0.1.0; deshalb rechnet mys die UUIDv5
 /// selbst, mit derselben Rechnung wie das RWI-Paket (gemeinsam in <see cref="Uuid5"/>).
 /// </summary>

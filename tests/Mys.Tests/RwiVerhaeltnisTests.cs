@@ -28,21 +28,34 @@ public class RwiVerhaeltnisTests
         private readonly Func<RwiVerhaeltnis, RwiVerhaeltnisErgebnis>? _verhaeltnisAntwort;
         private readonly Func<RwiMitglied, RwiVerhaeltnisErgebnis>? _anhaengenAntwort;
         private readonly Func<RwiMitglied, RwiVerhaeltnisErgebnis>? _austragenAntwort;
+        private readonly Func<RwiKnoten, RwiVerhaeltnisErgebnis>? _knotenAntwort;
 
         public TestRwiVerhaeltnisse(
             Func<RwiVerhaeltnis, RwiVerhaeltnisErgebnis>? verhaeltnisAntwort = null,
             Func<RwiMitglied, RwiVerhaeltnisErgebnis>? anhaengenAntwort = null,
-            Func<RwiMitglied, RwiVerhaeltnisErgebnis>? austragenAntwort = null)
+            Func<RwiMitglied, RwiVerhaeltnisErgebnis>? austragenAntwort = null,
+            Func<RwiKnoten, RwiVerhaeltnisErgebnis>? knotenAntwort = null)
         {
             _verhaeltnisAntwort = verhaeltnisAntwort;
             _anhaengenAntwort = anhaengenAntwort;
             _austragenAntwort = austragenAntwort;
+            _knotenAntwort = knotenAntwort;
         }
 
         public List<RwiVerhaeltnis> Verhaeltnisse { get; } = new();
         public List<RwiMitglied> Angehaengt { get; } = new();
         public List<RwiMitglied> Ausgetragen { get; } = new();
+        public List<RwiKnoten> Knoten { get; } = new();
         public List<string> Reihenfolge { get; } = new();
+
+        public Task<RwiVerhaeltnisErgebnis> KnotenSichernAsync(
+            RwiKnoten knoten,
+            CancellationToken cancellationToken = default)
+        {
+            Knoten.Add(knoten);
+            Reihenfolge.Add("knoten");
+            return Task.FromResult(_knotenAntwort?.Invoke(knoten) ?? RwiVerhaeltnisErgebnis.Neu);
+        }
 
         public Task<RwiVerhaeltnisErgebnis> VerhaeltnisAnlegenAsync(
             RwiVerhaeltnis verhaeltnis,
