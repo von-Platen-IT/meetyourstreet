@@ -1,38 +1,37 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-12-23
+Kennung: MYS-12-24
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-12-23 · Eine Antwort auf deinen Beitrag — „Neue Antworten auf deine Beiträge“
+## WP-12-24 · Jemand möchte dich kontaktieren — „Neue Kontaktanfragen“
 
 Rolle: **eine Abfrage, ein Antwortfeld, eine Anzeige, Prüffälle, Doku.** Kein neuer Endpunkt, keine Spalte, keine Tabelle, keine Migration.
-Grundlage: `db/mys-schema.sql` (`beitrag` Z. 257 ff., Felder `elternbeitrag_id`, `zustand`, `veroeffentlicht_am`); `datastructure.md` § 29/31; `uistructure.md` § 19.9; `docs/01-mys-schnittstelle.md` (`GET /benachrichtigungen`, Z. 46); `README.md` § 1.8; `docs/entscheidungen.md` **E-MYS-167**.
+Grundlage: `db/mys-schema.sql` (`kontaktanfrage` Z. 333 ff., Felder `von_konto_id`, `an_konto_id`, `zustand`, `erstellt_am`); `src/Mys.Data/KontaktanfrageRepository.cs` (`EigeneOffeneAsync` Z. 77 ff.); `datastructure.md` § 31; `uistructure.md` § 19.9; `docs/01-mys-schnittstelle.md` (`GET /benachrichtigungen`, Z. 46); `README.md` § 1.8; `docs/entscheidungen.md` **E-MYS-168**.
 `docs/entscheidungen.md`, `AUFTRAG.md` und `BERICHT.md` sind **nicht** Teil des Pakets.
 
 ### Ausgangslage (vorher lesen, im Bericht mit Zeilen belegen)
-1. `BenachrichtigungAblaeufe.BenachrichtigungenLesenAsync` (`src/Mys.Data/BenachrichtigungAblaeufe.cs`) berechnet nach `MYS-12-22` vier Gruppen in fester Reihenfolge: `nachrichten`, `erinnerungen`, `absagen`, `neuigkeiten`. Schwelle ist `konto.benachrichtigungen_gesehen_am`, sonst `konto.erstellt_am`. Datensätze `BenachrichtigungZeile` (`art`, `anzahl`, `titel`, `zeit`) und `BenachrichtigungListe`.
-2. Antworten auf einen Beitrag sind **keine eigene Tabelle**: sie stehen in `beitrag` mit `elternbeitrag_id` auf den Elternbeitrag (`db/mys-schema.sql` Z. 269; Index `ix_beitrag_antworten` Z. 308). `PinnwandAblaeufe` und `BeitragVerlaufAblaeufe` lesen sie bereits so.
-3. Wer auf einen eigenen Beitrag antwortet, erfährt es heute **nicht** gezielt: die Antwort erscheint höchstens als eine von vielen unter „Neue Beiträge in deiner Nachbarschaft“. Wer nicht täglich die eigene Beitragsseite öffnet, verpasst die Antwort auf seine Frage.
+1. `BenachrichtigungAblaeufe.BenachrichtigungenLesenAsync` (`src/Mys.Data/BenachrichtigungAblaeufe.cs` Z. 76 ff.) berechnet nach `MYS-12-23` fünf Gruppen in fester Reihenfolge: `nachrichten` (Z. 103 ff.), `antworten` (Z. 118 ff., Hilfsklasse `AntwortTreffer` Z. 70), `erinnerungen`, `absagen`, `neuigkeiten`. Schwelle ist `konto.benachrichtigungen_gesehen_am`, sonst `konto.erstellt_am`. Datensätze `BenachrichtigungZeile` (`art`, `anzahl`, `titel`, `zeit`) und `BenachrichtigungListe` (Feld `antworten` Z. 26).
+2. Eine Kontaktanfrage steht in `kontaktanfrage` mit `zustand = 'offen'` (`db/mys-schema.sql` Z. 338), gerichtet an `an_konto_id`, mit `erstellt_am`. `KontaktanfrageRepository.EigeneOffeneAsync(kontoId)` (Z. 77 ff.) liefert alle offenen Anfragen **in beide Richtungen** als `KontaktanfrageEintrag` (`AnKontoId`, `VonKontoId`, `ErstelltAm`, `Zustand`).
+3. Wer eine Anfrage bekommt, erfährt es heute nur auf der Konto-Seite (`GET /api/mys/v1/kontaktanfragen`, `src/Mys.Web/KontaktEndpunkte.cs` Z. 287). Die Hinweiszeile der Startseite meldet sie nicht — dieselbe Lücke, die `MYS-12-23` für Antworten geschlossen hat.
 
 ### Umsetzung
-1. **Abfrage (`src/Mys.Data/BenachrichtigungAblaeufe.cs`):** in `BenachrichtigungenLesenAsync` eine fünfte, **berechnete** Gruppe `antworten` ermitteln, **nach** `nachrichten` und **vor** `erinnerungen`:
-   `SELECT a.beitrag_id, a.veroeffentlicht_am FROM beitrag a JOIN beitrag e ON e.beitrag_id = a.elternbeitrag_id WHERE e.verfasser_konto_id = @KontoId AND a.verfasser_konto_id IS NOT NULL AND a.verfasser_konto_id <> @KontoId AND a.zustand = 'veroeffentlicht' AND a.veroeffentlicht_am > @Schwelle AND e.zustand = 'veroeffentlicht' AND NOT EXISTS (…ausblenden wie in `PinnwandAsync`/`Absagen`, bezogen auf **a**.beitrag_id…) ORDER BY a.veroeffentlicht_am DESC`.
-   `@Schwelle` = vorhandene Schwelle. Verdichtung zu **höchstens einer** Zeile: `art = "antwort"`, `titel = "Neue Antworten auf deine Beiträge"`, `anzahl` = Anzahl der Treffer, `zeit` = **jüngste** Antwort (`treffer[0].VeroeffentlichtAm`). Eigene kleine Hilfsklasse `AntwortTreffer` (`BeitragId`, `VeroeffentlichtAm`) neben `ErinnerungTreffer`. Eine eigene Abfrage, kein Umbau der vier vorhandenen Gruppen. **Kein** Filter auf `sperre`, Reichweite oder `kreis`: die Antwort steht unter dem eigenen Beitrag (gleiche Begründung wie E-MYS-165/166); Lesbarkeit (`veroeffentlicht`, nicht ausgeblendet) bleibt Bedingung. Antworten auf Antworten (tiefere Ebenen) zählen **nicht** — nur die direkte Antwort auf den eigenen Beitrag.
-2. **Antwortform:** `BenachrichtigungListe` bekommt das Feld `antworten` (JsonPropertyName `"antworten"`) **zwischen** `nachrichten` und `erinnerungen`; `gesamt` = Summe der `anzahl` aller fünf Listen; der leere Rückweg (Konto unbekannt) bleibt fünf Listen. `gesehen_am`, `nachrichten`, `erinnerungen`, `absagen`, `neuigkeiten` unverändert.
-3. **Anzeige (`src/Mys.Web/wwwroot/index.html`, Hinweisbalken):** ein weiteres `<template x-if="hinweise.antworten.length > 0">` **zwischen** dem Nachrichten- und dem Erinnerungen-Template, Text nach dem vorhandenen Muster (`titel + ' (' + anzahl + ')'`). Nur `index.html`; `app.js` bleibt unberührt. `index.html` steht **nicht** in der Positivliste `sw.js` — bleibt `FASSUNG = 'v20'`. Wird doch eine gelistete Datei geändert, `FASSUNG` erhöhen (E-MYS-127).
-4. **Doku:** `uistructure.md` § 19.9 (feste Reihenfolge: Nachrichten, **Antworten**, Erinnerungen, Absagen, Neuigkeiten; Antworten sieht nur, wessen eigener Beitrag beantwortet wurde, seit dem Lesestand), `docs/01-mys-schnittstelle.md` Z. 46 (Feld `antworten`, `art = "antwort"`, `gesamt` über fünf Listen), `datastructure.md` § 29 (ein Satz: die Antwortgruppe ist berechnet, kein Schreibweg; Grundlage `beitrag.elternbeitrag_id`, Lesestand als Schwelle), `README.md` § 1.8 (Paketliste `12-23`, Satz „eine Antwort auf den eigenen Beitrag wird gemeldet“).
-5. **Doku-Häppchen (im selben Paket):** in `uistructure.md` UI-02 einen Eintrag „eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-23)“ mit `sha256sum` von `index.html` **nach** dieser Änderung und dem Stand `sw.js` Fassung `v20` samt Prüfsumme. Fassungen der vier Dokumente fortschreiben.
+1. **Abfrage (`src/Mys.Data/BenachrichtigungAblaeufe.cs`):** in `BenachrichtigungenLesenAsync` eine sechste, **berechnete** Gruppe `anfragen` ermitteln, **nach** `nachrichten` und **vor** `antworten`:
+   `var offene = new KontaktanfrageRepository(_db).EigeneOffeneAsync(kontoId);` danach im Dienst filtern auf `f.AnKontoId == kontoId` (nur **eingehende** Anfragen) und `f.ErstelltAm > schwelle`; Sortierung absteigend nach `ErstelltAm`. Keine neue Abfrage, keine neue Methode im Repository — die vorhandene wiederverwenden (`KontaktanfrageRepository` wird mit `new …(_db)` erzeugt, wie in `KontaktEndpunkte.cs`; keine Registrierung ändern).
+   Verdichtung zu **höchstens einer** Zeile: `art = "anfrage"`, `titel = "Neue Kontaktanfragen"`, `anzahl` = Anzahl der Treffer, `zeit` = **jüngste** Anfrage. Ausgehende offene Anfragen (`VonKontoId == kontoId`) zählen **nicht**. Kein Filter auf `sperre`, Reichweite oder `kreis` (dieselbe Begründung wie E-MYS-165/166/167); die Anfrage ist an mein Konto gerichtet.
+2. **Antwortform (`src/Mys.Data/BenachrichtigungAblaeufe.cs`):** `BenachrichtigungListe` bekommt das Feld `anfragen` (JsonPropertyName `"anfragen"`) **zwischen** `nachrichten` und `antworten`; `gesamt` = Summe der `anzahl` aller **sechs** Listen; der leere Rückweg (Konto unbekannt) bleibt sechs Listen. `gesehen_am`, `nachrichten`, `antworten`, `erinnerungen`, `absagen`, `neuigkeiten` unverändert.
+3. **Anzeige (`src/Mys.Web/wwwroot/index.html`, Hinweisbalken):** ein weiteres `<template x-if="hinweise.anfragen.length > 0">` **zwischen** dem Nachrichten- und dem Antworten-Template, Text nach dem vorhandenen Muster (`titel + ' (' + anzahl + ')'`). Nur `index.html`; `app.js` bleibt unberührt. `index.html` steht **nicht** in der Positivliste `sw.js` — bleibt `FASSUNG = 'v20'`. Wird doch eine gelistete Datei geändert, `FASSUNG` erhöhen (E-MYS-127).
+4. **Doku:** `uistructure.md` § 19.9 (feste Reihenfolge: Nachrichten, **Kontaktanfragen**, Antworten, Erinnerungen, Absagen, Neuigkeiten; Anfragen sieht nur, wer Empfänger einer offenen Anfrage ist, seit dem Lesestand), `docs/01-mys-schnittstelle.md` Z. 46 (Feld `anfragen`, `art = "anfrage"`, `gesamt` über sechs Listen), `datastructure.md` § 31 (ein Satz: die Anfragegruppe ist berechnet, kein Schreibweg; Grundlage `kontaktanfrage` mit `zustand = 'offen'` und `an_konto_id`, Lesestand als Schwelle), `README.md` § 1.8 (Paketliste `12-24`, Satz „eine offene Kontaktanfrage wird gemeldet“).
+5. **Doku-Häppchen (im selben Paket):** in `uistructure.md` UI-02 einen Eintrag „eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-24)“ mit `sha256sum` von `index.html` **nach** dieser Änderung und dem Stand `sw.js` Fassung `v20` samt Prüfsumme. Fassungen der vier Dokumente fortschreiben.
 
 ### Prüffälle (in `tests/Mys.Tests/BenachrichtigungTests.cs` ergänzen, Muster dort; keine neue Tabelle, die Aufräum-Blöcke bleiben unverändert)
-(a) Antwort eines anderen Kontos auf meinen Beitrag, veröffentlicht **nach** der Schwelle → `antworten` enthält genau eine Zeile mit `art = "antwort"`, `anzahl = 1`, `titel = "Neue Antworten auf deine Beiträge"`, und `gesamt` zählt sie mit.
-(b) Meine **eigene** Antwort auf meinen Beitrag → keine Antwortzeile.
-(c) Antwort **vor** der Schwelle (`veroeffentlicht_am` älter als `benachrichtigungen_gesehen_am`) → keine Antwortzeile.
-(d) Antwort auf einen **fremden** Beitrag → keine Antwortzeile.
-(e) Antwort **ausgeblendet** (Moderationsentscheidung `ausblenden`) **oder** Elternteil nicht `veroeffentlicht` → keine Antwortzeile.
-(f) Zwei Antworten verschiedener Konten auf zwei eigene Beiträge → **eine** Zeile mit `anzahl = 2`, `zeit` = jüngste Antwort.
-(g) `ReihenfolgeNachrichtenAbsagenNeuigkeiten` erweitern: `nachrichten` < `antworten` < `erinnerungen` < `absagen` < `neuigkeiten` (Rohreihenfolge der JSON-Felder).
-Hilfsmittel: `BeitragAnlegenAsync` um einen optionalen Parameter `Guid? elternbeitragId = null` erweitern (das Feld `ElternbeitragId` trägt `BeitragEintrag` bereits); bestehende Aufrufe bleiben gültig.
+(a) Fremdes Konto stellt eine Kontaktanfrage an mich, `erstellt_am` **nach** der Schwelle → `anfragen` enthält genau eine Zeile mit `art = "anfrage"`, `anzahl = 1`, `titel = "Neue Kontaktanfragen"`, und `gesamt` zählt sie mit.
+(b) **Meine eigene ausgehende** Anfrage (ich bin `von_konto_id`) → keine Anfragezeile.
+(c) Anfrage **vor** der Schwelle (`erstellt_am` älter als `benachrichtigungen_gesehen_am`) → keine Anfragezeile.
+(d) Anfrage in anderem Zustand (`angenommen`, `abgelehnt`, `zurueckgezogen`) → keine Anfragezeile.
+(e) Zwei offene Anfragen verschiedener Konten → **eine** Zeile mit `anzahl = 2`, `zeit` = jüngste Anfrage.
+(f) `ReihenfolgeNachrichtenAbsagenNeuigkeiten` erweitern: `nachrichten` < `anfragen` < `antworten` < `erinnerungen` < `absagen` < `neuigkeiten` (Rohreihenfolge der JSON-Felder).
+Hilfsmittel: für (a)–(e) die Anfrage direkt per SQL einfügen (`INSERT INTO kontaktanfrage (von_konto_id, an_konto_id, zustand, erstellt_am) VALUES (…)`) — es gibt keinen zweckfreien Weg über die Oberfläche, und der Endpunkt prüft Rechte, die hier nicht der Prüfgegenstand sind. Die Konten mit `RegistriereUndMeldeAnAsync` anlegen.
 
 ### Abnahme
 - `dotnet build Mys.slnx -c Release` ohne Warnung und Fehler.

@@ -5,8 +5,9 @@ namespace ItKuemmerer.MeetYourStreet.Data;
 
 /// <summary>
 /// Eine verdichtete Benachrichtigungszeile (E-MYS-160, WP-12-16; E-MYS-165, WP-12-21;
-/// E-MYS-166, WP-12-22; E-MYS-167, WP-12-23). <c>art</c> ist <c>"nachricht"</c>,
-/// <c>"antwort"</c>, <c>"erinnerung"</c>, <c>"absage"</c> oder <c>"neuigkeit"</c>.
+/// E-MYS-166, WP-12-22; E-MYS-167, WP-12-23; E-MYS-168, WP-12-24). <c>art</c> ist
+/// <c>"nachricht"</c>, <c>"anfrage"</c>, <c>"antwort"</c>, <c>"erinnerung"</c>,
+/// <c>"absage"</c> oder <c>"neuigkeit"</c>.
 /// </summary>
 public sealed record BenachrichtigungZeile(
     [property: JsonPropertyName("art")] string Art,
@@ -16,13 +17,14 @@ public sealed record BenachrichtigungZeile(
 
 /// <summary>
 /// Antwort der Benachrichtigungsliste (E-MYS-160, WP-12-16; E-MYS-165, WP-12-21;
-/// E-MYS-166, WP-12-22; E-MYS-167, WP-12-23). Die Reihenfolge ist strukturell:
-/// <c>nachrichten</c> vor <c>antworten</c> vor <c>erinnerungen</c> vor <c>absagen</c>
-/// vor <c>neuigkeiten</c>, im Dienst festgelegt.
+/// E-MYS-166, WP-12-22; E-MYS-167, WP-12-23; E-MYS-168, WP-12-24). Die Reihenfolge ist
+/// strukturell: <c>nachrichten</c> vor <c>anfragen</c> vor <c>antworten</c> vor
+/// <c>erinnerungen</c> vor <c>absagen</c> vor <c>neuigkeiten</c>, im Dienst festgelegt.
 /// </summary>
 public sealed record BenachrichtigungListe(
     [property: JsonPropertyName("gesehen_am")] DateTimeOffset? GesehenAm,
     [property: JsonPropertyName("nachrichten")] IReadOnlyList<BenachrichtigungZeile> Nachrichten,
+    [property: JsonPropertyName("anfragen")] IReadOnlyList<BenachrichtigungZeile> Anfragen,
     [property: JsonPropertyName("antworten")] IReadOnlyList<BenachrichtigungZeile> Antworten,
     [property: JsonPropertyName("erinnerungen")] IReadOnlyList<BenachrichtigungZeile> Erinnerungen,
     [property: JsonPropertyName("absagen")] IReadOnlyList<BenachrichtigungZeile> Absagen,
@@ -95,7 +97,8 @@ public sealed class BenachrichtigungAblaeufe
         {
             return new BenachrichtigungListe(null, Array.Empty<BenachrichtigungZeile>(),
                 Array.Empty<BenachrichtigungZeile>(), Array.Empty<BenachrichtigungZeile>(),
-                Array.Empty<BenachrichtigungZeile>(), Array.Empty<BenachrichtigungZeile>(), 0);
+                Array.Empty<BenachrichtigungZeile>(), Array.Empty<BenachrichtigungZeile>(),
+                Array.Empty<BenachrichtigungZeile>(), 0);
         }
 
         var schwelle = stand.BenachrichtigungenGesehenAm ?? stand.ErstelltAm;
@@ -113,6 +116,19 @@ public sealed class BenachrichtigungAblaeufe
                 .Max();
             nachrichten.Add(new BenachrichtigungZeile(
                 "nachricht", summe, "Neue Nachrichten", letzte));
+        }
+
+        var anfragen = new List<BenachrichtigungZeile>();
+        var offeneAnfragen = await new KontaktanfrageRepository(_db).EigeneOffeneAsync(kontoId);
+        var eingehendeAnfragen = offeneAnfragen
+            .Where(f => f.AnKontoId == kontoId && f.ErstelltAm > schwelle)
+            .OrderByDescending(f => f.ErstelltAm)
+            .ToList();
+        if (eingehendeAnfragen.Count > 0)
+        {
+            anfragen.Add(new BenachrichtigungZeile(
+                "anfrage", eingehendeAnfragen.Count, "Neue Kontaktanfragen",
+                eingehendeAnfragen[0].ErstelltAm));
         }
 
         var antworten = new List<BenachrichtigungZeile>();
@@ -240,12 +256,12 @@ public sealed class BenachrichtigungAblaeufe
             }
         }
 
-        var gesamt = nachrichten.Sum(z => z.Anzahl) + antworten.Sum(z => z.Anzahl)
-            + erinnerungen.Sum(z => z.Anzahl) + absagen.Sum(z => z.Anzahl)
-            + neuigkeiten.Sum(z => z.Anzahl);
+        var gesamt = nachrichten.Sum(z => z.Anzahl) + anfragen.Sum(z => z.Anzahl)
+            + antworten.Sum(z => z.Anzahl) + erinnerungen.Sum(z => z.Anzahl)
+            + absagen.Sum(z => z.Anzahl) + neuigkeiten.Sum(z => z.Anzahl);
         return new BenachrichtigungListe(
-            stand.BenachrichtigungenGesehenAm, nachrichten, antworten, erinnerungen, absagen,
-            neuigkeiten, gesamt);
+            stand.BenachrichtigungenGesehenAm, nachrichten, anfragen, antworten, erinnerungen,
+            absagen, neuigkeiten, gesamt);
     }
 
     public async Task GesehenMarkierenAsync(
