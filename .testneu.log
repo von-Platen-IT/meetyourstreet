@@ -1,0 +1,434 @@
+Ausführen von Tests von /home/bernd/webprojects/mys/tests/Mys.Tests/bin/Release/net10.0/Mys.Tests.dll (net10.0|x64)
+[+0/x0/?0] Mys.Tests.dll (net10.0|x64)(2s)
+
+fehlerhaft ItKuemmerer.MeetYourStreet.Tests.UngelesenOrtEndpunktTests.GelesenSetztNieZurueckUndUnbekannterOrt404 (2s 815ms)
+  von /home/bernd/webprojects/mys/tests/Mys.Tests/bin/Release/net10.0/Mys.Tests.dll (net10.0|x64)
+  Assert.Equal() Failure: Values differ
+  Expected: 2027-01-01T12:24:09.6352527Z
+  Actual:   2027-01-01T12:24:09.6352520Z
+    um ItKuemmerer.MeetYourStreet.Tests.UngelesenOrtEndpunktTests.GelesenSetztNieZurueckUndUnbekannterOrt404() in /home/bernd/webprojects/mys/tests/Mys.Tests/UngelesenOrtEndpunktTests.cs:400
+    um ItKuemmerer.MeetYourStreet.Tests.UngelesenOrtEndpunktTests.GelesenSetztNieZurueckUndUnbekannterOrt404() in /home/bernd/webprojects/mys/tests/Mys.Tests/UngelesenOrtEndpunktTests.cs:400
+    um ItKuemmerer.MeetYourStreet.Tests.UngelesenOrtEndpunktTests.GelesenSetztNieZurueckUndUnbekannterOrt404() in /home/bernd/webprojects/mys/tests/Mys.Tests/UngelesenOrtEndpunktTests.cs:405
+    um ItKuemmerer.MeetYourStreet.Tests.UngelesenOrtEndpunktTests.GelesenSetztNieZurueckUndUnbekannterOrt404() in /home/bernd/webprojects/mys/tests/Mys.Tests/UngelesenOrtEndpunktTests.cs:405
+    --- End of stack trace from previous location ---
+[+0/x1/?0] Mys.Tests.dll (net10.0|x64)(5s)
+
+[+3/x1/?0] Mys.Tests.dll (net10.0|x64)(8s)
+
+[+4/x1/?0] Mys.Tests.dll (net10.0|x64)(11s)
+
+/home/bernd/webprojects/mys/tests/Mys.Tests/bin/Release/net10.0/Mys.Tests.dll (net10.0|x64) fehlerhaft mit 1 Fehler(n) (11s 580ms)
+Exitcode: 2
+  Standardausgabe: info: Microsoft.Hosting.Lifetime[0]
+        Application started. Press Ctrl+C to shut down.
+  info: Microsoft.Hosting.Lifetime[0]
+        Hosting environment: Testing
+  info: Microsoft.Hosting.Lifetime[0]
+        Content root path: /home/bernd/webprojects/mys/src/Mys.Api
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 POST http://localhost/api/mys/v1/konto/registrierung - application/json;+charset=utf-8 -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: POST /api/mys/v1/konto/registrierung => RegistrierungAsync'
+  info: Microsoft.AspNetCore.Http.Result.JsonResult[1]
+        Setting HTTP status code 201.
+  info: Microsoft.AspNetCore.Http.Result.JsonResult[3]
+        Writing value of type 'RegistrierungAntwort' as Json.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: POST /api/mys/v1/konto/registrierung => RegistrierungAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 POST http://localhost/api/mys/v1/konto/registrierung - 201 - application/json;+charset=utf-8 754.1093ms
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 POST http://localhost/api/mys/v1/konto/bestaetigung - application/json;+charset=utf-8 -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: POST /api/mys/v1/konto/bestaetigung => BestaetigungAsync'
+  info: Microsoft.AspNetCore.Http.Result.NoContentResult[1]
+        Setting HTTP status code 204.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: POST /api/mys/v1/konto/bestaetigung => BestaetigungAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 POST http://localhost/api/mys/v1/konto/bestaetigung - 204 - - 51.8985ms
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 POST http://localhost/api/mys/v1/konto/anmeldung - application/json;+charset=utf-8 -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: POST /api/mys/v1/konto/anmeldung => AnmeldungAsync'
+  info: Microsoft.AspNetCore.Http.Result.OkObjectResult[1]
+        Setting HTTP status code 200.
+  info: Microsoft.AspNetCore.Http.Result.OkObjectResult[3]
+        Writing value of type 'AnmeldungAntwort' as Json.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: POST /api/mys/v1/konto/anmeldung => AnmeldungAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 POST http://localhost/api/mys/v1/konto/anmeldung - 200 - application/json;+charset=utf-8 190.7537ms
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 POST http://localhost/api/mys/v1/orte/01a2d0fe-2a2c-7d45-8d90-9ce1d4c79f3d/gelesen - - -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: POST /api/mys/v1/orte/{ortId:guid}/gelesen => GelesenAsync'
+  info: Microsoft.AspNetCore.Http.Result.NoContentResult[1]
+        Setting HTTP status code 204.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: POST /api/mys/v1/orte/{ortId:guid}/gelesen => GelesenAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 POST http://localhost/api/mys/v1/orte/01a2d0fe-2a2c-7d45-8d90-9ce1d4c79f3d/gelesen - 204 - - 27.1629ms
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 POST http://localhost/api/mys/v1/orte/01a2d0fe-2a2c-7d45-8d90-9ce1d4c79f3d/gelesen - - -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: POST /api/mys/v1/orte/{ortId:guid}/gelesen => GelesenAsync'
+  info: Microsoft.AspNetCore.Http.Result.NoContentResult[1]
+        Setting HTTP status code 204.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: POST /api/mys/v1/orte/{ortId:guid}/gelesen => GelesenAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 POST http://localhost/api/mys/v1/orte/01a2d0fe-2a2c-7d45-8d90-9ce1d4c79f3d/gelesen - 204 - - 6.9683ms
+  info: Microsoft.Hosting.Lifetime[0]
+        Application is shutting down...
+  info: Microsoft.Hosting.Lifetime[0]
+        Application started. Press Ctrl+C to shut down.
+  info: Microsoft.Hosting.Lifetime[0]
+        Hosting environment: Testing
+  info: Microsoft.Hosting.Lifetime[0]
+        Content root path: /home/bernd/webprojects/mys/src/Mys.Api
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 POST http://localhost/api/mys/v1/konto/registrierung - application/json;+charset=utf-8 -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: POST /api/mys/v1/konto/registrierung => RegistrierungAsync'
+  info: Microsoft.AspNetCore.Http.Result.JsonResult[1]
+        Setting HTTP status code 201.
+  info: Microsoft.AspNetCore.Http.Result.JsonResult[3]
+        Writing value of type 'RegistrierungAntwort' as Json.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: POST /api/mys/v1/konto/registrierung => RegistrierungAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 POST http://localhost/api/mys/v1/konto/registrierung - 201 - application/json;+charset=utf-8 595.6481ms
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 POST http://localhost/api/mys/v1/konto/bestaetigung - application/json;+charset=utf-8 -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: POST /api/mys/v1/konto/bestaetigung => BestaetigungAsync'
+  info: Microsoft.AspNetCore.Http.Result.NoContentResult[1]
+        Setting HTTP status code 204.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: POST /api/mys/v1/konto/bestaetigung => BestaetigungAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 POST http://localhost/api/mys/v1/konto/bestaetigung - 204 - - 12.7406ms
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 POST http://localhost/api/mys/v1/konto/anmeldung - application/json;+charset=utf-8 -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: POST /api/mys/v1/konto/anmeldung => AnmeldungAsync'
+  info: Microsoft.AspNetCore.Http.Result.OkObjectResult[1]
+        Setting HTTP status code 200.
+  info: Microsoft.AspNetCore.Http.Result.OkObjectResult[3]
+        Writing value of type 'AnmeldungAntwort' as Json.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: POST /api/mys/v1/konto/anmeldung => AnmeldungAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 POST http://localhost/api/mys/v1/konto/anmeldung - 200 - application/json;+charset=utf-8 162.1381ms
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 POST http://localhost/api/mys/v1/konto/registrierung - application/json;+charset=utf-8 -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: POST /api/mys/v1/konto/registrierung => RegistrierungAsync'
+  info: Microsoft.AspNetCore.Http.Result.JsonResult[1]
+        Setting HTTP status code 201.
+  info: Microsoft.AspNetCore.Http.Result.JsonResult[3]
+        Writing value of type 'RegistrierungAntwort' as Json.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: POST /api/mys/v1/konto/registrierung => RegistrierungAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 POST http://localhost/api/mys/v1/konto/registrierung - 201 - application/json;+charset=utf-8 187.6297ms
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 POST http://localhost/api/mys/v1/konto/bestaetigung - application/json;+charset=utf-8 -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: POST /api/mys/v1/konto/bestaetigung => BestaetigungAsync'
+  info: Microsoft.AspNetCore.Http.Result.NoContentResult[1]
+        Setting HTTP status code 204.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: POST /api/mys/v1/konto/bestaetigung => BestaetigungAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 POST http://localhost/api/mys/v1/konto/bestaetigung - 204 - - 8.4171ms
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 POST http://localhost/api/mys/v1/konto/anmeldung - application/json;+charset=utf-8 -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: POST /api/mys/v1/konto/anmeldung => AnmeldungAsync'
+  info: Microsoft.AspNetCore.Http.Result.OkObjectResult[1]
+        Setting HTTP status code 200.
+  info: Microsoft.AspNetCore.Http.Result.OkObjectResult[3]
+        Writing value of type 'AnmeldungAntwort' as Json.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: POST /api/mys/v1/konto/anmeldung => AnmeldungAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 POST http://localhost/api/mys/v1/konto/anmeldung - 200 - application/json;+charset=utf-8 104.4998ms
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 GET http://localhost/api/mys/v1/orte/01a2d0fe-340b-7694-b453-ec6593b56a1b/ungelesen - - -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: GET /api/mys/v1/orte/{ortId:guid}/ungelesen => UngelesenAsync'
+  info: Microsoft.AspNetCore.Http.Result.JsonResult[1]
+        Setting HTTP status code 200.
+  info: Microsoft.AspNetCore.Http.Result.JsonResult[3]
+        Writing value of type 'UngelesenAntwort' as Json.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: GET /api/mys/v1/orte/{ortId:guid}/ungelesen => UngelesenAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 GET http://localhost/api/mys/v1/orte/01a2d0fe-340b-7694-b453-ec6593b56a1b/ungelesen - 200 - application/json;+charset=utf-8 46.4139ms
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 GET http://localhost/api/mys/v1/orte/01a2d0fe-340b-7694-b453-ec6593b56a1b/ungelesen - - -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: GET /api/mys/v1/orte/{ortId:guid}/ungelesen => UngelesenAsync'
+  info: Microsoft.AspNetCore.Http.Result.JsonResult[1]
+        Setting HTTP status code 200.
+  info: Microsoft.AspNetCore.Http.Result.JsonResult[3]
+        Writing value of type 'UngelesenAntwort' as Json.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: GET /api/mys/v1/orte/{ortId:guid}/ungelesen => UngelesenAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 GET http://localhost/api/mys/v1/orte/01a2d0fe-340b-7694-b453-ec6593b56a1b/ungelesen - 200 - application/json;+charset=utf-8 8.5830ms
+  info: Microsoft.Hosting.Lifetime[0]
+        Application is shutting down...
+  info: Microsoft.Hosting.Lifetime[0]
+        Application started. Press Ctrl+C to shut down.
+  info: Microsoft.Hosting.Lifetime[0]
+        Hosting environment: Testing
+  info: Microsoft.Hosting.Lifetime[0]
+        Content root path: /home/bernd/webprojects/mys/src/Mys.Api
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 GET http://localhost/api/mys/v1/orte/01a2d0fe-3b99-7b6c-9def-825903c1073d/ungelesen - - -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: GET /api/mys/v1/orte/{ortId:guid}/ungelesen => UngelesenAsync'
+  info: Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult[1]
+        Setting HTTP status code 401.
+  info: Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult[3]
+        Writing value of type 'ProblemDetails' as Json.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: GET /api/mys/v1/orte/{ortId:guid}/ungelesen => UngelesenAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 GET http://localhost/api/mys/v1/orte/01a2d0fe-3b99-7b6c-9def-825903c1073d/ungelesen - 401 - application/problem+json 386.1523ms
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 POST http://localhost/api/mys/v1/orte/01a2d0fe-3b99-7b6c-9def-825903c1073d/gelesen - - -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: POST /api/mys/v1/orte/{ortId:guid}/gelesen => GelesenAsync'
+  info: Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult[1]
+        Setting HTTP status code 401.
+  info: Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult[3]
+        Writing value of type 'ProblemDetails' as Json.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: POST /api/mys/v1/orte/{ortId:guid}/gelesen => GelesenAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 POST http://localhost/api/mys/v1/orte/01a2d0fe-3b99-7b6c-9def-825903c1073d/gelesen - 401 - application/problem+json 4.0054ms
+  info: Microsoft.Hosting.Lifetime[0]
+        Application is shutting down...
+  info: Microsoft.Hosting.Lifetime[0]
+        Application started. Press Ctrl+C to shut down.
+  info: Microsoft.Hosting.Lifetime[0]
+        Hosting environment: Testing
+  info: Microsoft.Hosting.Lifetime[0]
+        Content root path: /home/bernd/webprojects/mys/src/Mys.Api
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 POST http://localhost/api/mys/v1/konto/registrierung - application/json;+charset=utf-8 -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: POST /api/mys/v1/konto/registrierung => RegistrierungAsync'
+  info: Microsoft.AspNetCore.Http.Result.JsonResult[1]
+        Setting HTTP status code 201.
+  info: Microsoft.AspNetCore.Http.Result.JsonResult[3]
+        Writing value of type 'RegistrierungAntwort' as Json.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: POST /api/mys/v1/konto/registrierung => RegistrierungAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 POST http://localhost/api/mys/v1/konto/registrierung - 201 - application/json;+charset=utf-8 577.0798ms
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 POST http://localhost/api/mys/v1/konto/bestaetigung - application/json;+charset=utf-8 -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: POST /api/mys/v1/konto/bestaetigung => BestaetigungAsync'
+  info: Microsoft.AspNetCore.Http.Result.NoContentResult[1]
+        Setting HTTP status code 204.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: POST /api/mys/v1/konto/bestaetigung => BestaetigungAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 POST http://localhost/api/mys/v1/konto/bestaetigung - 204 - - 11.1586ms
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 POST http://localhost/api/mys/v1/konto/anmeldung - application/json;+charset=utf-8 -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: POST /api/mys/v1/konto/anmeldung => AnmeldungAsync'
+  info: Microsoft.AspNetCore.Http.Result.OkObjectResult[1]
+        Setting HTTP status code 200.
+  info: Microsoft.AspNetCore.Http.Result.OkObjectResult[3]
+        Writing value of type 'AnmeldungAntwort' as Json.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: POST /api/mys/v1/konto/anmeldung => AnmeldungAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 POST http://localhost/api/mys/v1/konto/anmeldung - 200 - application/json;+charset=utf-8 149.4238ms
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 GET http://localhost/api/mys/v1/orte/01a2d0fe-4055-7b99-8a1b-adac1a17bd27/ungelesen - - -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: GET /api/mys/v1/orte/{ortId:guid}/ungelesen => UngelesenAsync'
+  info: Microsoft.AspNetCore.Http.Result.JsonResult[1]
+        Setting HTTP status code 200.
+  info: Microsoft.AspNetCore.Http.Result.JsonResult[3]
+        Writing value of type 'UngelesenAntwort' as Json.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: GET /api/mys/v1/orte/{ortId:guid}/ungelesen => UngelesenAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 GET http://localhost/api/mys/v1/orte/01a2d0fe-4055-7b99-8a1b-adac1a17bd27/ungelesen - 200 - application/json;+charset=utf-8 10.4486ms
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 POST http://localhost/api/mys/v1/orte/01a2d0fe-4055-7b99-8a1b-adac1a17bd27/gelesen - - -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: POST /api/mys/v1/orte/{ortId:guid}/gelesen => GelesenAsync'
+  info: Microsoft.AspNetCore.Http.Result.NoContentResult[1]
+        Setting HTTP status code 204.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: POST /api/mys/v1/orte/{ortId:guid}/gelesen => GelesenAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 POST http://localhost/api/mys/v1/orte/01a2d0fe-4055-7b99-8a1b-adac1a17bd27/gelesen - 204 - - 8.2804ms
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 GET http://localhost/api/mys/v1/orte/01a2d0fe-4055-7b99-8a1b-adac1a17bd27/ungelesen - - -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: GET /api/mys/v1/orte/{ortId:guid}/ungelesen => UngelesenAsync'
+  info: Microsoft.AspNetCore.Http.Result.JsonResult[1]
+        Setting HTTP status code 200.
+  info: Microsoft.AspNetCore.Http.Result.JsonResult[3]
+        Writing value of type 'UngelesenAntwort' as Json.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: GET /api/mys/v1/orte/{ortId:guid}/ungelesen => UngelesenAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 GET http://localhost/api/mys/v1/orte/01a2d0fe-4055-7b99-8a1b-adac1a17bd27/ungelesen - 200 - application/json;+charset=utf-8 9.9798ms
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 GET http://localhost/api/mys/v1/orte/01a2d0fe-4055-7b99-8a1b-adac1a17bd27/ungelesen - - -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: GET /api/mys/v1/orte/{ortId:guid}/ungelesen => UngelesenAsync'
+  info: Microsoft.AspNetCore.Http.Result.JsonResult[1]
+        Setting HTTP status code 200.
+  info: Microsoft.AspNetCore.Http.Result.JsonResult[3]
+        Writing value of type 'UngelesenAntwort' as Json.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: GET /api/mys/v1/orte/{ortId:guid}/ungelesen => UngelesenAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 GET http://localhost/api/mys/v1/orte/01a2d0fe-4055-7b99-8a1b-adac1a17bd27/ungelesen - 200 - application/json;+charset=utf-8 9.3564ms
+  info: Microsoft.Hosting.Lifetime[0]
+        Application is shutting down...
+  info: Microsoft.Hosting.Lifetime[0]
+        Application started. Press Ctrl+C to shut down.
+  info: Microsoft.Hosting.Lifetime[0]
+        Hosting environment: Testing
+  info: Microsoft.Hosting.Lifetime[0]
+        Content root path: /home/bernd/webprojects/mys/src/Mys.Api
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 POST http://localhost/api/mys/v1/konto/registrierung - application/json;+charset=utf-8 -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: POST /api/mys/v1/konto/registrierung => RegistrierungAsync'
+  info: Microsoft.AspNetCore.Http.Result.JsonResult[1]
+        Setting HTTP status code 201.
+  info: Microsoft.AspNetCore.Http.Result.JsonResult[3]
+        Writing value of type 'RegistrierungAntwort' as Json.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: POST /api/mys/v1/konto/registrierung => RegistrierungAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 POST http://localhost/api/mys/v1/konto/registrierung - 201 - application/json;+charset=utf-8 637.8631ms
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 POST http://localhost/api/mys/v1/konto/bestaetigung - application/json;+charset=utf-8 -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: POST /api/mys/v1/konto/bestaetigung => BestaetigungAsync'
+  info: Microsoft.AspNetCore.Http.Result.NoContentResult[1]
+        Setting HTTP status code 204.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: POST /api/mys/v1/konto/bestaetigung => BestaetigungAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 POST http://localhost/api/mys/v1/konto/bestaetigung - 204 - - 10.9266ms
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 POST http://localhost/api/mys/v1/konto/anmeldung - application/json;+charset=utf-8 -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: POST /api/mys/v1/konto/anmeldung => AnmeldungAsync'
+  info: Microsoft.AspNetCore.Http.Result.OkObjectResult[1]
+        Setting HTTP status code 200.
+  info: Microsoft.AspNetCore.Http.Result.OkObjectResult[3]
+        Writing value of type 'AnmeldungAntwort' as Json.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: POST /api/mys/v1/konto/anmeldung => AnmeldungAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 POST http://localhost/api/mys/v1/konto/anmeldung - 200 - application/json;+charset=utf-8 165.5267ms
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 POST http://localhost/api/mys/v1/konto/registrierung - application/json;+charset=utf-8 -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: POST /api/mys/v1/konto/registrierung => RegistrierungAsync'
+  info: Microsoft.AspNetCore.Http.Result.JsonResult[1]
+        Setting HTTP status code 201.
+  info: Microsoft.AspNetCore.Http.Result.JsonResult[3]
+        Writing value of type 'RegistrierungAntwort' as Json.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: POST /api/mys/v1/konto/registrierung => RegistrierungAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 POST http://localhost/api/mys/v1/konto/registrierung - 201 - application/json;+charset=utf-8 171.9751ms
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 POST http://localhost/api/mys/v1/konto/bestaetigung - application/json;+charset=utf-8 -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: POST /api/mys/v1/konto/bestaetigung => BestaetigungAsync'
+  info: Microsoft.AspNetCore.Http.Result.NoContentResult[1]
+        Setting HTTP status code 204.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: POST /api/mys/v1/konto/bestaetigung => BestaetigungAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 POST http://localhost/api/mys/v1/konto/bestaetigung - 204 - - 5.9846ms
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 POST http://localhost/api/mys/v1/konto/anmeldung - application/json;+charset=utf-8 -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: POST /api/mys/v1/konto/anmeldung => AnmeldungAsync'
+  info: Microsoft.AspNetCore.Http.Result.OkObjectResult[1]
+        Setting HTTP status code 200.
+  info: Microsoft.AspNetCore.Http.Result.OkObjectResult[3]
+        Writing value of type 'AnmeldungAntwort' as Json.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: POST /api/mys/v1/konto/anmeldung => AnmeldungAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 POST http://localhost/api/mys/v1/konto/anmeldung - 200 - application/json;+charset=utf-8 170.6399ms
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 POST http://localhost/api/mys/v1/konto/registrierung - application/json;+charset=utf-8 -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: POST /api/mys/v1/konto/registrierung => RegistrierungAsync'
+  info: Microsoft.AspNetCore.Http.Result.JsonResult[1]
+        Setting HTTP status code 201.
+  info: Microsoft.AspNetCore.Http.Result.JsonResult[3]
+        Writing value of type 'RegistrierungAntwort' as Json.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: POST /api/mys/v1/konto/registrierung => RegistrierungAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 POST http://localhost/api/mys/v1/konto/registrierung - 201 - application/json;+charset=utf-8 181.8173ms
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 POST http://localhost/api/mys/v1/konto/bestaetigung - application/json;+charset=utf-8 -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: POST /api/mys/v1/konto/bestaetigung => BestaetigungAsync'
+  info: Microsoft.AspNetCore.Http.Result.NoContentResult[1]
+        Setting HTTP status code 204.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: POST /api/mys/v1/konto/bestaetigung => BestaetigungAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 POST http://localhost/api/mys/v1/konto/bestaetigung - 204 - - 6.9034ms
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 POST http://localhost/api/mys/v1/konto/anmeldung - application/json;+charset=utf-8 -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: POST /api/mys/v1/konto/anmeldung => AnmeldungAsync'
+  info: Microsoft.AspNetCore.Http.Result.OkObjectResult[1]
+        Setting HTTP status code 200.
+  info: Microsoft.AspNetCore.Http.Result.OkObjectResult[3]
+        Writing value of type 'AnmeldungAntwort' as Json.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: POST /api/mys/v1/konto/anmeldung => AnmeldungAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 POST http://localhost/api/mys/v1/konto/anmeldung - 200 - application/json;+charset=utf-8 171.5581ms
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+        Request starting HTTP/1.1 GET http://localhost/api/mys/v1/orte/01a2d0fe-469c-70bf-b0f2-73ba51f9dfe3/ungelesen - - -
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+        Executing endpoint 'HTTP: GET /api/mys/v1/orte/{ortId:guid}/ungelesen => UngelesenAsync'
+  info: Microsoft.AspNetCore.Http.Result.JsonResult[1]
+        Setting HTTP status code 200.
+  info: Microsoft.AspNetCore.Http.Result.JsonResult[3]
+        Writing value of type 'UngelesenAntwort' as Json.
+  info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+        Executed endpoint 'HTTP: GET /api/mys/v1/orte/{ortId:guid}/ungelesen => UngelesenAsync'
+  info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+        Request finished HTTP/1.1 GET http://localhost/api/mys/v1/orte/01a2d0fe-469c-70bf-b0f2-73ba51f9dfe3/ungelesen - 200 - application/json;+charset=utf-8 6.8062ms
+  info: Microsoft.Hosting.Lifetime[0]
+        Application is shutting down...
+  
+
+Testlaufzusammenfassung: Fehler!
+  gesamt: 5
+  fehlgeschlagen: 1
+  erfolgreich: 4
+  übersprungen: 0
+  Dauer: 12s 064ms
+Test run completed with non-success exit code: 2. At least one test failed. See: https://aka.ms/testingplatform/exitcodes

@@ -31,7 +31,7 @@ public sealed class OrtLesestandRepository
     {
         using var connection = _db.Oeffne();
 
-        var seit = await connection.QuerySingleOrDefaultAsync<DateTimeOffset?>(
+        var seitRoh = await connection.QuerySingleOrDefaultAsync<DateTime?>(
             new CommandDefinition(
                 """
                 SELECT zuletzt_gelesen_am FROM ort_lesestand
@@ -39,6 +39,9 @@ public sealed class OrtLesestandRepository
                 """,
                 new { KontoId = kontoId, OrtId = ortId },
                 cancellationToken: cancellationToken));
+        DateTimeOffset? seit = seitRoh is null
+            ? null
+            : new DateTimeOffset(DateTime.SpecifyKind(seitRoh.Value, DateTimeKind.Utc));
 
         var anzahl = await connection.ExecuteScalarAsync<int>(
             new CommandDefinition(

@@ -384,7 +384,9 @@ public class UngelesenOrtEndpunktTests
         var (annaId, annaCookie) = await RegistriereUndMeldeAnAsync(app, ortA, "anna@example.de", "Anna");
 
         // (f) POST zweimal hintereinander -> beide 204; GREATEST haelt den groesseren Wert.
-        var zukunft = DateTimeOffset.UtcNow.AddHours(1);
+        // PostgreSQL speichert timestamptz in Mikrosekunden; auf Mikrosekunden abschneiden.
+        var zukunftRoh = DateTimeOffset.UtcNow.AddHours(1);
+        var zukunft = new DateTimeOffset(zukunftRoh.Ticks - (zukunftRoh.Ticks % 10), TimeSpan.Zero);
         var repository = new OrtLesestandRepository(Db());
         Assert.True(await repository.AlsGelesenAsync(annaId, ortA, zukunft));
 
@@ -394,10 +396,10 @@ public class UngelesenOrtEndpunktTests
         await using (var pruef = new NpgsqlConnection(ConnectionString()))
         {
             await pruef.OpenAsync();
-            var gespeichert = await pruef.ExecuteScalarAsync<DateTimeOffset>(
+            var gespeichert = await pruef.ExecuteScalarAsync<DateTime>(
                 "SELECT zuletzt_gelesen_am FROM ort_lesestand WHERE konto_id = @KontoId AND ort_id = @OrtId;",
                 new { KontoId = annaId, OrtId = ortA });
-            Assert.Equal(zukunft, gespeichert);
+            Assert.Equal(zukunft.UtcDateTime, DateTime.SpecifyKind(gespeichert, DateTimeKind.Utc));
         }
 
         // (g) GET mit unbekannter ortId -> 404.
