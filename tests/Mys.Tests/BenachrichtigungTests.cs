@@ -138,7 +138,8 @@ public class BenachrichtigungTests
         Guid ortId,
         Guid kontoId,
         string text,
-        DateTimeOffset veroeffentlichtAm)
+        DateTimeOffset veroeffentlichtAm,
+        Guid? elternbeitragId = null)
     {
         var repository = new BeitragRepository(Db());
         return await repository.SichernAsync(new BeitragEintrag
@@ -148,6 +149,7 @@ public class BenachrichtigungTests
             Art = "Nachricht",
             Kreis = "nachbarschaft",
             Text = text,
+            ElternbeitragId = elternbeitragId,
             IdempotenzSchluessel = Guid.NewGuid().ToString(),
             Zustand = BeitragRegeln.ZustandVeroeffentlicht,
             VeroeffentlichungsStatus = BeitragRegeln.VeroeffentlichungsStatusVeroeffentlicht,
@@ -645,6 +647,9 @@ public class BenachrichtigungTests
         await ZusageAnlegenAsync(erinnerungBeitragId, berndId);
         await BeitragAnlegenAsync(ortId, annaId, "Neuer Beitrag seit gestern.", jetzt.AddHours(-1));
         await UngeleseneNachrichtAnlegenAsync(berndId, annaId, jetzt.AddHours(-1));
+        var eigenerBeitragId = await BeitragAnlegenAsync(ortId, berndId, "Meine Frage.", jetzt.AddDays(-2));
+        await BeitragAnlegenAsync(ortId, annaId, "Antwort auf deine Frage.", jetzt.AddHours(-1),
+            elternbeitragId: eigenerBeitragId);
 
         var antwort = await app.Client.SendAsync(MitCookie(
             HttpMethod.Get, $"{Basis}/benachrichtigungen", berndCookie));
@@ -654,19 +659,203 @@ public class BenachrichtigungTests
         using var dokument = JsonDocument.Parse(roh);
         var wurzel = dokument.RootElement;
         Assert.Single(wurzel.GetProperty("nachrichten").EnumerateArray());
+        Assert.Single(wurzel.GetProperty("antworten").EnumerateArray());
         Assert.Single(wurzel.GetProperty("erinnerungen").EnumerateArray());
         Assert.Single(wurzel.GetProperty("absagen").EnumerateArray());
         Assert.Single(wurzel.GetProperty("neuigkeiten").EnumerateArray());
-        Assert.Equal(4, wurzel.GetProperty("gesamt").GetInt32());
+        Assert.Equal(5, wurzel.GetProperty("gesamt").GetInt32());
 
         var indexNachrichten = roh.IndexOf("\"nachrichten\"", StringComparison.Ordinal);
+        var indexAntworten = roh.IndexOf("\"antworten\"", StringComparison.Ordinal);
         var indexErinnerungen = roh.IndexOf("\"erinnerungen\"", StringComparison.Ordinal);
         var indexAbsagen = roh.IndexOf("\"absagen\"", StringComparison.Ordinal);
         var indexNeuigkeiten = roh.IndexOf("\"neuigkeiten\"", StringComparison.Ordinal);
-        Assert.True(indexNachrichten >= 0 && indexErinnerungen >= 0 && indexAbsagen >= 0 && indexNeuigkeiten >= 0);
-        Assert.True(indexNachrichten < indexErinnerungen, "nachrichten muss vor erinnerungen stehen.");
+        Assert.True(indexNachrichten >= 0 && indexAntworten >= 0 && indexErinnerungen >= 0
+            && indexAbsagen >= 0 && indexNeuigkeiten >= 0);
+        Assert.True(indexNachrichten < indexAntworten, "nachrichten muss vor antworten stehen.");
+        Assert.True(indexAntworten < indexErinnerungen, "antworten muss vor erinnerungen stehen.");
         Assert.True(indexErinnerungen < indexAbsagen, "erinnerungen muss vor absagen stehen.");
         Assert.True(indexAbsagen < indexNeuigkeiten, "absagen muss vor neuigkeiten stehen.");
+    }
+
+    [Fact]
+    public async Task AntwortAufEigenenBeitragErgibtAntwortZeile()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (annaId, _) = await RegistriereUndMeldeAnAsync(app, ortId, "anna@example.de", "Anna");
+        var (berndId, berndCookie) = await RegistriereUndMeldeAnAsync(app, ortId, "bernd@example.de", "Bernd");
+
+        var jetzt = DateTimeOffset.UtcNow;
+        await KontoErstelltAmSetzenAsync(berndId, jetzt.AddDays(-1));
+        var eigenerBeitragId = await BeitragAnlegenAsync(ortId, berndId, "Meine Frage.", jetzt.AddDays(-2));
+        await BeitragAnlegenAsync(ortId, annaId, "Antwort auf deine Frage.", jetzt.AddHours(-1),
+            elternbeitragId: eigenerBeitragId);
+
+        var antwort = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/benachrichtigungen", berndCookie));
+        Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
+
+        using var dokument = JsonDocument.Parse(await antwort.Content.ReadAsStringAsync());
+        var wurzel = dokument.RootElement;
+        var antworten = wurzel.GetProperty("antworten").EnumerateArray().ToList();
+        Assert.Single(antworten);
+        Assert.Equal("antwort", antworten[0].GetProperty("art").GetString());
+        Assert.Equal(1, antworten[0].GetProperty("anzahl").GetInt32());
+        Assert.Equal("Neue Antworten auf deine Beiträge", antworten[0].GetProperty("titel").GetString());
+        Assert.Equal(1, wurzel.GetProperty("gesamt").GetInt32());
+    }
+
+    [Fact]
+    public async Task EigeneAntwortAufEigenenBeitragErgibtKeineAntwortZeile()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (berndId, berndCookie) = await RegistriereUndMeldeAnAsync(app, ortId, "bernd@example.de", "Bernd");
+
+        var jetzt = DateTimeOffset.UtcNow;
+        await KontoErstelltAmSetzenAsync(berndId, jetzt.AddDays(-1));
+        var eigenerBeitragId = await BeitragAnlegenAsync(ortId, berndId, "Meine Frage.", jetzt.AddDays(-2));
+        await BeitragAnlegenAsync(ortId, berndId, "Nachtrag von mir.", jetzt.AddHours(-1),
+            elternbeitragId: eigenerBeitragId);
+
+        var antwort = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/benachrichtigungen", berndCookie));
+        Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
+
+        using var dokument = JsonDocument.Parse(await antwort.Content.ReadAsStringAsync());
+        Assert.Empty(dokument.RootElement.GetProperty("antworten").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task AntwortVorDerSchwelleErgibtKeineAntwortZeile()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (annaId, _) = await RegistriereUndMeldeAnAsync(app, ortId, "anna@example.de", "Anna");
+        var (berndId, berndCookie) = await RegistriereUndMeldeAnAsync(app, ortId, "bernd@example.de", "Bernd");
+
+        var jetzt = DateTimeOffset.UtcNow;
+        await KontoErstelltAmSetzenAsync(berndId, jetzt.AddDays(-2));
+        await GesehenAmSetzenAsync(berndId, jetzt.AddHours(-2));
+        var eigenerBeitragId = await BeitragAnlegenAsync(ortId, berndId, "Meine Frage.", jetzt.AddDays(-2));
+        await BeitragAnlegenAsync(ortId, annaId, "Alte Antwort.", jetzt.AddHours(-3),
+            elternbeitragId: eigenerBeitragId);
+
+        var antwort = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/benachrichtigungen", berndCookie));
+        Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
+
+        using var dokument = JsonDocument.Parse(await antwort.Content.ReadAsStringAsync());
+        Assert.Empty(dokument.RootElement.GetProperty("antworten").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task AntwortAufFremdenBeitragErgibtKeineAntwortZeile()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (annaId, _) = await RegistriereUndMeldeAnAsync(app, ortId, "anna@example.de", "Anna");
+        var (berndId, berndCookie) = await RegistriereUndMeldeAnAsync(app, ortId, "bernd@example.de", "Bernd");
+
+        var jetzt = DateTimeOffset.UtcNow;
+        await KontoErstelltAmSetzenAsync(berndId, jetzt.AddDays(-1));
+        var fremderBeitragId = await BeitragAnlegenAsync(ortId, annaId, "Fremde Frage.", jetzt.AddDays(-2));
+        await BeitragAnlegenAsync(ortId, annaId, "Antwort auf fremde Frage.", jetzt.AddHours(-1),
+            elternbeitragId: fremderBeitragId);
+
+        var antwort = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/benachrichtigungen", berndCookie));
+        Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
+
+        using var dokument = JsonDocument.Parse(await antwort.Content.ReadAsStringAsync());
+        Assert.Empty(dokument.RootElement.GetProperty("antworten").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task AusgeblendeteOderNichtVeroeffentlichteAntwortErgibtKeineAntwortZeile()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (annaId, _) = await RegistriereUndMeldeAnAsync(app, ortId, "anna@example.de", "Anna");
+        var (berndId, berndCookie) = await RegistriereUndMeldeAnAsync(app, ortId, "bernd@example.de", "Bernd");
+
+        var jetzt = DateTimeOffset.UtcNow;
+        await KontoErstelltAmSetzenAsync(berndId, jetzt.AddDays(-1));
+
+        var ausgeblendetElternId = await BeitragAnlegenAsync(ortId, berndId, "Meine Frage.", jetzt.AddDays(-2));
+        var ausgeblendetAntwortId = await BeitragAnlegenAsync(ortId, annaId, "Ausgeblendete Antwort.",
+            jetzt.AddHours(-1), elternbeitragId: ausgeblendetElternId);
+        await BeitragAusblendenAsync(ausgeblendetAntwortId, annaId, annaId);
+
+        var entwurfElternId = await BeitragAnlegenAsync(ortId, berndId, "Meine zweite Frage.", jetzt.AddDays(-2));
+        await BeitragAnlegenAsync(ortId, annaId, "Antwort auf Entwurf.", jetzt.AddHours(-1),
+            elternbeitragId: entwurfElternId);
+        await BeitragZustandSetzenAsync(entwurfElternId, "entwurf");
+
+        var antwort = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/benachrichtigungen", berndCookie));
+        Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
+
+        using var dokument = JsonDocument.Parse(await antwort.Content.ReadAsStringAsync());
+        Assert.Empty(dokument.RootElement.GetProperty("antworten").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task ZweiAntwortenErgebenEineZeileMitAnzahlZweiUndJuengsterZeit()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (annaId, _) = await RegistriereUndMeldeAnAsync(app, ortId, "anna@example.de", "Anna");
+        var (claraId, _) = await RegistriereUndMeldeAnAsync(app, ortId, "clara@example.de", "Clara");
+        var (berndId, berndCookie) = await RegistriereUndMeldeAnAsync(app, ortId, "bernd@example.de", "Bernd");
+
+        var jetzt = DateTimeOffset.UtcNow;
+        await KontoErstelltAmSetzenAsync(berndId, jetzt.AddDays(-1));
+        var ersteFrageId = await BeitragAnlegenAsync(ortId, berndId, "Erste Frage.", jetzt.AddDays(-2));
+        var zweiteFrageId = await BeitragAnlegenAsync(ortId, berndId, "Zweite Frage.", jetzt.AddDays(-2));
+        await BeitragAnlegenAsync(ortId, annaId, "Erste Antwort.", jetzt.AddHours(-2),
+            elternbeitragId: ersteFrageId);
+        var juengste = jetzt.AddHours(-1);
+        await BeitragAnlegenAsync(ortId, claraId, "Zweite Antwort.", juengste,
+            elternbeitragId: zweiteFrageId);
+
+        var antwort = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/benachrichtigungen", berndCookie));
+        Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
+
+        using var dokument = JsonDocument.Parse(await antwort.Content.ReadAsStringAsync());
+        var wurzel = dokument.RootElement;
+        var antworten = wurzel.GetProperty("antworten").EnumerateArray().ToList();
+        Assert.Single(antworten);
+        Assert.Equal(2, antworten[0].GetProperty("anzahl").GetInt32());
+        var zeit = antworten[0].GetProperty("zeit").GetDateTimeOffset();
+        Assert.Equal(juengste, zeit, TimeSpan.FromSeconds(1));
+        Assert.Equal(2, wurzel.GetProperty("gesamt").GetInt32());
     }
 
     [Fact]
