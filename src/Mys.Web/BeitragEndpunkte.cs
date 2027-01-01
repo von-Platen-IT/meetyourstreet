@@ -190,7 +190,7 @@ public static class BeitragEndpunkte
 
             return Results.Json(
                 new BeitragAnlegenAntwort(
-                    ergebnis.BeitragId.Value,
+                    ergebnis.BeitragId!.Value,
                     gelesen?.Zustand ?? BeitragRegeln.ZustandVeroeffentlicht,
                     gelesen?.VeroeffentlichtAm,
                     gelesen?.Kreis ?? "nachbarschaft"),
@@ -263,7 +263,7 @@ public static class BeitragEndpunkte
 
             return Results.Json(
                 new BeitragAntwortAntwort(
-                    ergebnis.BeitragId.Value,
+                    ergebnis.BeitragId!.Value,
                     gelesen?.ElternbeitragId ?? beitragId,
                     gelesen?.Zustand ?? BeitragRegeln.ZustandVeroeffentlicht,
                     gelesen?.VeroeffentlichtAm,
