@@ -17,6 +17,8 @@ public sealed record MeldungAntwort(Guid MeldungId);
 
 public sealed record SperreAntwort(Guid SperreId);
 
+public sealed record SperreListenAntwort(Guid SperreId, string? Anzeigename, DateTimeOffset ErstelltAm);
+
 public sealed record MeldungEintragAntwort(
     Guid MeldungId,
     Guid MelderKontoId,
@@ -52,6 +54,8 @@ public static class MeldeEndpunkte
         gruppe.MapPost("/meldungen", MeldenAsync)
             .AddEndpointFilter<SitzungFilter>();
         gruppe.MapPost("/sperren", SperrenAsync)
+            .AddEndpointFilter<SitzungFilter>();
+        gruppe.MapGet("/sperren", EigeneSperrenAsync)
             .AddEndpointFilter<SitzungFilter>();
         gruppe.MapDelete("/sperren/{sperreId:guid}", AufhebenAsync)
             .AddEndpointFilter<SitzungFilter>();
@@ -167,6 +171,24 @@ public static class MeldeEndpunkte
             return Results.Json(
                 new SperreAntwort(ergebnis.SperreId!.Value),
                 statusCode: StatusCodes.Status201Created);
+        });
+    }
+
+    private static async Task<IResult> EigeneSperrenAsync(
+        HttpContext http,
+        MysDb db,
+        CancellationToken cancellationToken)
+    {
+        return await FuehreAus(http, async () =>
+        {
+            var kontext = SitzungKontextAus(http);
+            var ablaeufe = new SperreAblaeufe(
+                new SperreRepository(db), null, new KontoRepository(db));
+            var liste = await ablaeufe.EigeneAsync(kontext.Konto.KontoId);
+            return Results.Ok(liste.Select(e => new SperreListenAntwort(
+                e.Sperre.SperreId,
+                e.Anzeigename,
+                e.Sperre.ErstelltAm)).ToList());
         });
     }
 

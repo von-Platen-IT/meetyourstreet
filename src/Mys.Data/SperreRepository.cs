@@ -90,6 +90,26 @@ public sealed class SperreRepository
             """, new { Von = vonKontoId, An = anKontoId });
     }
 
+    /// <summary>
+    /// Eigene aktive Sperren, absteigend nach erstellt_am (WP-12-26).
+    /// Aktiv heisst: nicht aufgehoben und gueltig_bis leer oder in der Zukunft.
+    /// </summary>
+    public async Task<IReadOnlyList<SperreEintrag>> EigeneAktiveAsync(
+        Guid sperrerKontoId,
+        DateTimeOffset? jetzt = null)
+    {
+        using var connection = _db.Oeffne();
+        var liste = await connection.QueryAsync<SperreEintrag>(
+            """
+            SELECT * FROM sperre
+            WHERE sperrer_konto_id = @Sperrer
+              AND aufgehoben_am IS NULL
+              AND (gueltig_bis IS NULL OR gueltig_bis > @Jetzt)
+            ORDER BY erstellt_am DESC, sperre_id DESC;
+            """, new { Sperrer = sperrerKontoId, Jetzt = jetzt ?? DateTimeOffset.UtcNow });
+        return liste.ToList();
+    }
+
     /// <summary>Hebt eine aktive Sperre auf: setzt gueltig_bis und aufgehoben_am.</summary>
     public async Task<bool> AufhebenAsync(Guid sperreId, DateTimeOffset zeitpunkt)
     {

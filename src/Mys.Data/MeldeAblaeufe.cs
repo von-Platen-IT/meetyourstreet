@@ -26,6 +26,11 @@ public sealed record SperreAblaufErgebnis(
     SperreAblaufStatus Status,
     Guid? SperreId = null);
 
+/// <summary>Eine eigene aktive Sperre samt Anzeigename der Gegenseite (WP-12-26).</summary>
+public sealed record SperreListenEintrag(
+    SperreEintrag Sperre,
+    string? Anzeigename);
+
 /// <summary>
 /// Meldungen nach M25 (datastructure.md Teil 4 § 43; E-MYS-23).
 /// Kein Endpunkt, kein SignalR, kein RWI-Aufruf; kein oeffentlicher Weg zu Melder oder Grund.
@@ -149,11 +154,50 @@ public sealed class SperreAblaeufe
 {
     private readonly SperreRepository _sperren;
     private readonly BeitragRepository? _beitraege;
+    private readonly KontoRepository? _konten;
 
-    public SperreAblaeufe(SperreRepository sperren, BeitragRepository? beitraege = null)
+    public SperreAblaeufe(
+        SperreRepository sperren,
+        BeitragRepository? beitraege = null,
+        KontoRepository? konten = null)
     {
         _sperren = sperren;
         _beitraege = beitraege;
+        _konten = konten;
+    }
+
+    /// <summary>
+    /// Eigene aktive Sperren, absteigend nach erstellt_am, mit Anzeigename der Gegenseite
+    /// (WP-12-26). Keine Konto-Kennung in der Antwort; kein fremder Eintrag.
+    /// </summary>
+    public async Task<IReadOnlyList<SperreListenEintrag>> EigeneAsync(
+        Guid sperrerKontoId,
+        DateTimeOffset? jetzt = null)
+    {
+        if (sperrerKontoId == Guid.Empty)
+        {
+            return Array.Empty<SperreListenEintrag>();
+        }
+
+        var liste = await _sperren.EigeneAktiveAsync(sperrerKontoId, jetzt);
+        var eintraege = new List<SperreListenEintrag>(liste.Count);
+        foreach (var sperre in liste)
+        {
+            eintraege.Add(new SperreListenEintrag(sperre, await AnzeigenameAsync(sperre.GesperrtesKontoId)));
+        }
+
+        return eintraege;
+    }
+
+    private async Task<string?> AnzeigenameAsync(Guid kontoId)
+    {
+        if (_konten is null || kontoId == Guid.Empty)
+        {
+            return null;
+        }
+
+        var konto = await _konten.LadenAsync(kontoId);
+        return konto?.Anzeigename;
     }
 
     /// <summary>
