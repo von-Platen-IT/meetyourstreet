@@ -1099,3 +1099,20 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 | `zuletzt_gelesen_am` | Zeitpunkt | nicht leer | Stand des Lesens | UTC; wird nur vorwärts gesetzt |
 
 **Schlüssel und Eindeutigkeit:** Primärschlüssel `(konto_id, ort_id)` — höchstens eine Zeile je Konto und Ort. **Herkunft:** `POST /api/mys/v1/orte/{ort_id}/gelesen` setzt `zuletzt_gelesen_am` per `INSERT … ON CONFLICT DO UPDATE` mit `GREATEST(ort_lesestand.zuletzt_gelesen_am, EXCLUDED.zuletzt_gelesen_am)` — der Stand wird **nie zurückgesetzt**. **Zählregel:** `GET /api/mys/v1/orte/{ort_id}/ungelesen` zählt veröffentlichte Beiträge des Ortes mit `veroeffentlicht_am > zuletzt_gelesen_am` (ohne Lesestand: alle) **mit** Ausblendung (aktive Moderationsentscheidung `ausblenden`), Sperre (blockierter Verfasser) und Reichweite (E-MYS-158: fremder Ort nur `nachbarschaft`). Ohne diese drei Filter wäre die Zahl eine Falschauskunft. **Rechte:** nur das eigene Konto liest und setzt; kein Kontoparameter im Pfad. **Abgrenzung:** kein Zugriffsschutz, kein RWI-Aufruf, keine Spalte in `beitrag`, `konto` oder `ort`.
+
+## 58. Tabelle `leihangebot` — Fähigkeiten und Leihangebote (Stufe 2, E-MYS-175)
+
+**Zweck:** Strukturierte Ergänzung an einem Beitrag für Fähigkeiten und Leihangebote (M40, Stufe 2). Der öffentliche Knoten bleibt der Beitrag (E-MYS-153); die Tabelle trägt nur die Angebotsangaben und den Stand.
+
+| Spalte | Fachlicher Typ | Schlüssel / Null | Bedeutung | Regel |
+|---|---|---|---|---|
+| `leihangebot_id` | UUIDv7 | Primärschlüssel, nicht leer | Kennung des Angebots | Vorgabewert `uuidv7()` |
+| `beitrag_id` | UUIDv7 | eindeutig, nicht leer | Beitrag, an dem das Angebot hängt | Fremdverweis auf `beitrag`; höchstens ein Angebot je Beitrag |
+| `anbietende_konto_id` | UUIDv7 | nicht leer | anbietende Person | Fremdverweis auf `konto`; wird nie in Antworten gezeigt |
+| `art` | Text | nicht leer | Art des Angebots | `faehigkeit` oder `leihe` |
+| `gegenstand` | Text | nicht leer | Gegenstand oder Fähigkeit | 3 bis 80 Zeichen (nach `Trim()`) |
+| `stand` | Text | nicht leer | Zustand des Angebots | `angeboten` oder `zurueckgezogen` |
+| `angeboten_am` | Zeitpunkt | nicht leer | Zeitpunkt des Angebots | UTC |
+| `zurueckgezogen_am` | Zeitpunkt | leer erlaubt | Zeitpunkt der Rücknahme | bei `zurueckgezogen` gesetzt |
+
+**Schlüssel und Eindeutigkeit:** Primärschlüssel `leihangebot_id`; `beitrag_id` ist eindeutig — ein zweiter Anlegeversuch zum selben Beitrag liefert die bestehende Zeile (`ON CONFLICT (beitrag_id) DO NOTHING`). Index `ix_leihangebot_offen` auf `(stand, angeboten_am DESC, leihangebot_id)` für die offene Liste. **Herkunft:** `POST /api/mys/v1/beitraege/{beitrag_id}/leihangebot` legt an (nur eigener, veröffentlichter Beitrag); `DELETE /api/mys/v1/leihangebote/{leihangebot_id}` zieht zurück (nur eigenes, idempotent); `GET /api/mys/v1/leihangebote` listet offene Angebote mit Ausblendung (aktive Moderationsentscheidung `ausblenden`) und Sperre (blockierter Verfasser, Sicht des aufrufenden Kontos) wie in der Pinnwand (E-MYS-158). **Rechte:** gültige Sitzung; Schreibwege erfordern eine bestätigte Ortszugehörigkeit (`DarfSchreiben`); Antworten tragen keine fremde Konto-Kennung, nur den Anzeigenamen (Rückfall „Unbekannt"). **Abgrenzung:** keine Verfügbarkeitsliste, keine Anschrift, kein RWI-Aufruf, keine Spalte in `beitrag`, `konto` oder `ort`.

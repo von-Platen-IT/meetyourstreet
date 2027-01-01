@@ -569,6 +569,25 @@ CREATE UNIQUE INDEX ux_zusage_beitrag_konto ON zusage (beitrag_id, konto_id);
 CREATE INDEX ix_zusage_beitrag ON zusage (beitrag_id, zustand, konto_id);
 
 -- ---------------------------------------------------------------------------
+-- leihangebot: Faehigkeiten und Leihangebote (datastructure.md § 58; M40, E-MYS-175)
+-- ---------------------------------------------------------------------------
+CREATE TABLE leihangebot (
+    leihangebot_id        uuid PRIMARY KEY DEFAULT uuidv7(),
+    beitrag_id            uuid NOT NULL UNIQUE REFERENCES beitrag (beitrag_id),
+    anbietende_konto_id   uuid NOT NULL REFERENCES konto (konto_id),
+    art                   text NOT NULL CHECK (art IN ('faehigkeit', 'leihe')),
+    gegenstand            text NOT NULL CHECK (char_length(gegenstand) BETWEEN 3 AND 80),
+    stand                 text NOT NULL CHECK (stand IN ('angeboten', 'zurueckgezogen')),
+    angeboten_am          timestamptz NOT NULL,
+    zurueckgezogen_am     timestamptz,
+    -- Bei zurueckgezogen ist zurueckgezogen_am gesetzt.
+    CHECK (stand <> 'zurueckgezogen' OR zurueckgezogen_am IS NOT NULL)
+);
+
+-- Suchweg: offene Leihangebote, neueste zuerst (datastructure.md § 58).
+CREATE INDEX ix_leihangebot_offen ON leihangebot (stand, angeboten_am DESC, leihangebot_id);
+
+-- ---------------------------------------------------------------------------
 -- termin: oeffentlicher Ortskalender (datastructure.md Teil 3 § 29; M35, E-MYS-41)
 -- ---------------------------------------------------------------------------
 CREATE TABLE termin (
