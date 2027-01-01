@@ -1,6 +1,6 @@
 # MeetYourStreet · uistructure.md
 
-**Fassung:** 0.49 · **Stand:** 01.01.2027 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
+**Fassung:** 0.50 · **Stand:** 01.01.2027 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
 
 **Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3, A4, A6, A8, A9, A10 und A11 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
 
@@ -1138,7 +1138,7 @@ Zielbild Stufe 2.5 (E-MYS-182). Umgesetzt in `MYS-13-04`.
 
 ## 21. A14 Ortstreffpunkt — Detail
 
-Zielbild Stufe 2.5 (E-MYS-181, E-MYS-183). Umgesetzt in `MYS-13-04`.
+Zielbild Stufe 2.5 (E-MYS-181, E-MYS-183). Umgesetzt in `MYS-13-04`; Relevanz-Satz, Filter und Stichwortsuche umgesetzt in `MYS-13-05`.
 
 ### 21.1 Zweck und Zugriff
 
@@ -1149,9 +1149,9 @@ Zielbild Stufe 2.5 (E-MYS-181, E-MYS-183). Umgesetzt in `MYS-13-04`.
 ### 21.2 Bedienteile mit sichtbarem Text
 
 1. **Kopf:** Ort („Orsbeck") · Zustand (mys/RWI) · Hell/Dunkel.
-2. **Relevanz-Satz:** `[VOR]` (E-MYS-192, folgt mit `13-05`).
-3. **Liste:** je Zeile Art-Abzeichen, Zeit, Anzeigename (Verweis auf `/person/<verfasser_konto_id>`, nur wenn die Kennung in der Antwort steht), Textanfang mit anklickbaren Hashtags, Verweis `/beitrag.html?id=…`; „Ältere laden" über das Keyset. Die Liste sortiert bis `13-05` neueste zuerst.
-4. **Filter:** nach Art, Zeitraum und Thema; Stichwortsuche wie A2 — `[VOR]` (E-MYS-192, folgt mit `13-05`).
+2. **Relevanz-Satz:** sichtbarer Text über der Liste, wörtlich: „Zuerst, was in den letzten 24 Stunden kam. Danach die meistgelesenen Beiträge, dann die von gut vernetzten Nachbarn, dann die neuesten." (ein Satz, kein Zähler, keine Zahl). Umgesetzt in `MYS-13-05`.
+3. **Liste:** je Zeile Art-Abzeichen, Zeit, Anzeigename (Verweis auf `/person/<verfasser_konto_id>`, nur wenn die Kennung in der Antwort steht), Textanfang mit anklickbaren Hashtags, Verweis `/beitrag.html?id=…`; geladen über `ordnung=relevanz` und `seite` (0-basiert), „Weitere laden" erhöht `seite` um 1 und hört bei `hatMehr = false` auf; ein Filterwechsel setzt `seite` auf 0. Umgesetzt in `MYS-13-05`.
+4. **Filter:** Filterpanel wie A2 mit denselben sichtbaren Beschriftungen: „Zeitachse" (Alle Zeiträume, Heute, Letzte 7 Tage, Zeitraum mit „Von"/„Bis", Älter) und „Art" (Mehrfachauswahl, Beschriftung über `artLabel`); sie wirken über die vorhandenen Parameter `art`, `von`, `bis`. Stichwortsuche wie A2: „Stichwort", Knopf „Suchen", Knopf „Filter zurücksetzen", Aufruf `GET /api/mys/v1/suche?q=…&ort_id=…` mit demselben `von`/`bis`; Treffer in derselben Zeilendarstellung; Zustände „Suche läuft …", Fehlersatz mit Code, leerer Satz. Umgesetzt in `MYS-13-05`.
 5. **Verlautbarungen:** Zeilen mit `treffpunktart = nur_ort` tragen sichtbar die Kennzeichnung „Nur auf dem Ortstreffpunkt".
 6. **Verweis „Beitrag schreiben":** führt zu A4 mit Vorauswahl (`schreiben.html?nur_ort=1`); nur sichtbar, wenn die Sitzung schreiben darf (E-MYS-183).
 
@@ -1166,13 +1166,13 @@ Zielbild Stufe 2.5 (E-MYS-181, E-MYS-183). Umgesetzt in `MYS-13-04`.
 
 ### 21.4 Abnahmepunkte
 
-- Die Reihenfolge folgt den vier Stufen aus E-MYS-181 und ist sichtbar erklärt — `[VOR]` (E-MYS-192, folgt mit `13-05`).
-- Eine Lesung wird nur für angemeldete Konten gezählt, je Konto und Beitrag einmal; die eigene Lesung des Verfassers zählt nicht — `[VOR]` (E-MYS-192, folgt mit `13-05`).
+- Die Reihenfolge folgt den vier Stufen aus E-MYS-181 und ist sichtbar erklärt. Umgesetzt in `MYS-13-05`.
+- Eine Lesung wird nur für angemeldete Konten gezählt, je Konto und Beitrag einmal; die eigene Lesung des Verfassers zählt nicht. Umgesetzt in `MYS-13-05`.
 - Verlautbarungen sind gekennzeichnet und bleiben über die Adresse öffentlich lesbar.
 
 ### 21.5 Gegenproben
 
-1. **Doppelte Lesung:** Zweimaliges Öffnen desselben Beitrags durch dasselbe Konto zählt nur eine Lesung — `[VOR]` (E-MYS-192, folgt mit `13-05`).
+1. **Doppelte Lesung:** Zweimaliges Öffnen desselben Beitrags durch dasselbe Konto zählt nur eine Lesung. Umgesetzt in `MYS-13-05`.
 2. **Verlautbarung:** Ein Beitrag mit `treffpunktart = nur_ort` erscheint auf A14, fehlt auf A13, bleibt aber als Gast über die Adresse lesbar.
 
 ## 22. A15 Thementreffpunkt — Detail
@@ -1250,3 +1250,5 @@ Zielbild Stufe 2.5 (E-MYS-185). Umgesetzt in `MYS-13-06`.
 
 1. **Doppelter Name:** Eine zweite öffentliche Gruppe mit demselben Namen wird vor dem Anlegen abgewiesen; eine private Gruppe darf denselben Namen tragen.
 2. **Beitreten/Verlassen:** „Beitreten" nimmt in die Mitgliederliste auf, „Verlassen" entfernt; die Mitgliedschaft geht als geschlossenes RWI-Verhältnis hinaus (E-MYS-178).
+
+**Änderungsprotokoll:** 0.50 · 01.01.2027 — `MYS-13-05`: A14 Relevanz-Satz, Filter „Zeitachse"/„Art" und Stichwortsuche ohne `[VOR]`, „Umgesetzt in `MYS-13-05`", Abnahmepunkte 21.4 und Gegenprobe 21.5.1 ohne `[VOR]`, Satz „Die Liste sortiert bis `13-05` neueste zuerst" gestrichen.

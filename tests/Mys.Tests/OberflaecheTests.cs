@@ -262,7 +262,7 @@ public class OberflaecheTests
 
         // sw.js: Fassung erhoeht, thema.html/thema.js in der Positivliste.
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v28';", sw);
+        Assert.Contains("var FASSUNG = 'v29';", sw);
         Assert.Contains("'thema.html'", sw);
         Assert.Contains("'thema.js'", sw);
 
@@ -540,7 +540,7 @@ public class OberflaecheTests
     private static async Task SchemaAnwendenAsync(NpgsqlConnection connection)
     {
         await connection.ExecuteAsync(
-                        "DROP TABLE IF EXISTS konto_voreinstellung CASCADE; DROP TABLE IF EXISTS ort_lesestand CASCADE; DROP TABLE IF EXISTS weiterleitung, terminwahl_stimme, terminwahl_vorschlag, termin_freigabe, terminwahl, termin, anlege_schutz, moderationsentscheidung, meldung, sperre, nachricht, gespraech_teilnehmer, gespraech, initiative_mitglied, initiative, kontaktanfrage, hilfegesuch, zusage, leihangebot, beitrag_hashtag, beitrag_lesung, hashtag, beitrag, konto_extern, konto_rolle, rolle, rwi_knoten_nachhol, rwi_nachhol, sitzung, konto_bestaetigung, konto, ort_quelle, ort_nachbar, ort_plz, ort CASCADE;");
+                        "DROP TABLE IF EXISTS konto_verbundenheit, konto_voreinstellung CASCADE; DROP TABLE IF EXISTS ort_lesestand CASCADE; DROP TABLE IF EXISTS weiterleitung, terminwahl_stimme, terminwahl_vorschlag, termin_freigabe, terminwahl, termin, anlege_schutz, moderationsentscheidung, meldung, sperre, nachricht, gespraech_teilnehmer, gespraech, initiative_mitglied, initiative, kontaktanfrage, hilfegesuch, zusage, leihangebot, beitrag_hashtag, beitrag_lesung, hashtag, beitrag, konto_extern, konto_rolle, rolle, rwi_knoten_nachhol, rwi_nachhol, sitzung, konto_bestaetigung, konto, ort_quelle, ort_nachbar, ort_plz, ort CASCADE;");
         await connection.ExecuteAsync("DROP FUNCTION IF EXISTS mys_ort_plz_land_pruefen() CASCADE;");
         await connection.ExecuteAsync(Schema());
     }
@@ -1276,7 +1276,7 @@ public class OberflaecheTests
         await using var app = new TestAnwendung(ConnectionString());
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v28';", sw);
+        Assert.Contains("var FASSUNG = 'v29';", sw);
     }
 
     [Fact]
@@ -1625,7 +1625,7 @@ public class OberflaecheTests
 
         var sw = await app.Client.GetStringAsync("/sw.js");
         Assert.Contains("kontaktanfragen.js", sw);
-        Assert.Contains("var FASSUNG = 'v28';", sw);
+        Assert.Contains("var FASSUNG = 'v29';", sw);
     }
 
     [Fact]
@@ -1657,7 +1657,7 @@ public class OberflaecheTests
 
         var sw = await app.Client.GetStringAsync("/sw.js");
         Assert.Contains("blockierungen.js", sw);
-        Assert.Contains("var FASSUNG = 'v28';", sw);
+        Assert.Contains("var FASSUNG = 'v29';", sw);
 
         var konto = await app.Client.GetStringAsync("/konto.html");
         Assert.Contains("./blockierungen.html", konto);
@@ -1677,7 +1677,7 @@ public class OberflaecheTests
         Assert.Contains("kreis: this.bearbeitenKreis", skript);
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v28';", sw);
+        Assert.Contains("var FASSUNG = 'v29';", sw);
     }
 
     [Fact]
@@ -1782,7 +1782,7 @@ public class OberflaecheTests
 
         // sw.js: Fassung erhöht, neue Dateien in der Positivliste.
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v28';", sw);
+        Assert.Contains("var FASSUNG = 'v29';", sw);
         Assert.Contains("'person.html'", sw);
         Assert.Contains("'person.js'", sw);
         Assert.Contains("'ort.html'", sw);
@@ -1792,5 +1792,53 @@ public class OberflaecheTests
         var startHtml = await app.Client.GetStringAsync("/");
         Assert.Contains("Ortstreffpunkt", startHtml);
         Assert.Contains("./ort.html", startHtml);
+    }
+
+    [Fact]
+    public async Task OrtstreffpunktRelevanzFilterStichwortsucheUndLesungsaufruf()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var ortHtml = await app.Client.GetStringAsync("/ort.html");
+        Assert.Contains(
+            "Zuerst, was in den letzten 24 Stunden kam. Danach die meistgelesenen Beiträge, dann die von gut vernetzten Nachbarn, dann die neuesten.",
+            ortHtml);
+        Assert.Contains("Zeitachse", ortHtml);
+        Assert.Contains("Alle Zeiträume", ortHtml);
+        Assert.Contains("Letzte 7 Tage", ortHtml);
+        Assert.Contains("Älter", ortHtml);
+        Assert.Contains(">Art<", ortHtml);
+        Assert.Contains("Stichwort", ortHtml);
+        Assert.Contains("Suchen", ortHtml);
+        Assert.Contains("Filter zurücksetzen", ortHtml);
+        Assert.Contains("Suche läuft …", ortHtml);
+        Assert.Contains("Weitere laden", ortHtml);
+        Assert.Contains("Nur auf dem Ortstreffpunkt", ortHtml);
+        Assert.DoesNotContain("Ältere laden", ortHtml);
+
+        var ortJs = await app.Client.GetStringAsync("/ort.js");
+        Assert.Contains("ordnung", ortJs);
+        Assert.Contains("'relevanz'", ortJs);
+        Assert.Contains("seite", ortJs);
+        Assert.Contains("hatMehr", ortJs);
+        Assert.Contains("weitereLaden", ortJs);
+        Assert.Contains("/suche?q=", ortJs);
+        Assert.Contains("artLabel", ortJs);
+        Assert.Contains("zeitraumBerechnen", ortJs);
+        Assert.DoesNotContain("innerHTML", ortJs, StringComparison.Ordinal);
+
+        // Lesung zaehlt beim Oeffnen der Beitragsseite, nicht in Listen.
+        var beitragJs = await app.Client.GetStringAsync("/beitrag.js");
+        Assert.Contains("/lesung", beitragJs);
+        Assert.Contains("lesungVermerken", beitragJs);
+        Assert.Contains("verfasser_konto_id", beitragJs);
+        foreach (var liste in new[] { "/app.js", "/ort.js", "/thema.js", "/person.js" })
+        {
+            var skript = await app.Client.GetStringAsync(liste);
+            Assert.DoesNotContain("/lesung", skript, StringComparison.Ordinal);
+        }
+
+        var sw = await app.Client.GetStringAsync("/sw.js");
+        Assert.Contains("var FASSUNG = 'v29';", sw);
     }
 }

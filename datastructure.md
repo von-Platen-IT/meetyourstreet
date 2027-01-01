@@ -1,6 +1,6 @@
 # MeetYourStreet · datastructure.md
 
-**Fassung:** 0.29 · **Stand:** 01.01.2027 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
+**Fassung:** 0.30 · **Stand:** 01.01.2027 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
 
 **Geltungsbereich:** WP-00b, Teil 1 (Ortskatalog und geografische Zuordnung) und Teil 2 (Konten, Anmeldung, Sitzungen und Ortszuordnung). Weitere Teile (Aushänge, Gespräche und Initiativen) folgen in eigenen Durchgängen. Kein SQL, keine Migration, keine Programmierung.
 
@@ -1119,7 +1119,7 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 
 ## 59. Treffpunkte, Hashtags, Lesungen, Gruppen (Stufe 2.5)
 
-**Gebaut mit `MYS-13-02`:** 59.1 (ohne `ueberschrift`), 59.2 und 59.3. **Gebaut mit `MYS-13-03`:** Leseendpunkt `GET /api/mys/v1/themen/{tag}` auf 59.2. **Gebaut mit `MYS-13-04`:** die beiden Leseendpunkte `GET /api/mys/v1/personen/{kontoId}/beitraege` und `GET /api/mys/v1/personen/{kontoId}` auf 59.1 (ohne Datenbankänderung). **Vertrag; umgesetzt in MYS-13-02 (Daten und Dienst), 13-03 (Thementreffpunkt), 13-04 (persönlicher Treffpunkt, Ortstreffpunkt), 13-05 … 13-06 (Oberfläche), 13-07 (Kontakte), 13-08 (Radius, Nachzug).** Zielbild in der Sprache der vorhandenen Abschnitte; kein SQL, das schon gebaut wäre. Grundlage: E-MYS-178 … 185.
+**Gebaut mit `MYS-13-02`:** 59.1 (ohne `ueberschrift`), 59.2 und 59.3. **Gebaut mit `MYS-13-03`:** Leseendpunkt `GET /api/mys/v1/themen/{tag}` auf 59.2. **Gebaut mit `MYS-13-04`:** die beiden Leseendpunkte `GET /api/mys/v1/personen/{kontoId}/beitraege` und `GET /api/mys/v1/personen/{kontoId}` auf 59.1 (ohne Datenbankänderung). **Gebaut mit `MYS-13-05`:** 59.7 (`konto_verbundenheit`) und die Relevanzliste auf 59.3. **Vertrag; umgesetzt in MYS-13-02 (Daten und Dienst), 13-03 (Thementreffpunkt), 13-04 (persönlicher Treffpunkt, Ortstreffpunkt), 13-05 (Relevanz, Lesungen, Filter), 13-06 (Gruppe), 13-07 (Kontakte), 13-08 (Radius, Nachzug).** Zielbild in der Sprache der vorhandenen Abschnitte; kein SQL, das schon gebaut wäre. Grundlage: E-MYS-178 … 185.
 
 ### 59.1 `beitrag` — Treffpunktart
 
@@ -1136,6 +1136,7 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 ### 59.3 `beitrag_lesung`
 
 - `beitrag_lesung(beitrag_id, konto_id, gelesen_am, PRIMARY KEY (beitrag_id, konto_id))`, Index `ix_beitrag_lesung_beitrag` auf `(beitrag_id)`; Zähler = `COUNT(*)`, keine Zählspalte (E-MYS-180). Gebaut mit `MYS-13-02`.
+- **Auslöser:** `POST /api/mys/v1/beitraege/{beitrag_id}/lesung` wird beim **Öffnen der Beitragsseite** ausgelöst (`beitrag.js`, nur angemeldet und nicht der eigene Beitrag, genau einmal je Seitenaufruf); in Listen wird nicht gezählt (MYS-13-05).
 
 ### 59.4 `gruppe` und `gruppe_mitglied`
 
@@ -1167,3 +1168,12 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 ### 59.6 Hinweis
 
 `rwi_nachhol` bleibt die Nachhol-Liste; Inhalte gehen nie hinaus (E-MYS-178).
+
+### 59.7 `konto_verbundenheit`
+
+- `konto_verbundenheit(konto_id uuid PRIMARY KEY REFERENCES konto(konto_id) ON DELETE CASCADE, verbindungen integer NOT NULL DEFAULT 0 CHECK (verbindungen >= 0), stand_am timestamptz NOT NULL)`. Gebaut mit `MYS-13-05`.
+- **Herkunft:** Spiegel aus `verbindungen` des RWI-Knotens (`GET /api/v1/rwi/{guid}` mit `X-Rwi-Schluessel`, Kennung `KnotenKennung.Konto(kontoId)`), keine eigene Wahrheit, keine Zählspalte am Beitrag. Bei einer Relevanz-Anfrage werden die Verfasser der gelieferten Seite (höchstens 20 verschiedene) einmal je Anfrage nachgeschlagen und per Upsert auf `konto_id` mit `stand_am = jetzt` geschrieben; höchstens 20 Abrufe je Relevanzseite, 1 s Zeitgrenze je Abruf, keine Wiederholungsschleife.
+- **Ausfall:** Ausfall, `401`, `403`, `404`, fremde oder unlesbare Antwort ⇒ der gespeicherte Wert bleibt (Vorgabe `0`); der Leser bekommt keinen Fehler. Die Sortierung läuft mit `LEFT JOIN konto_verbundenheit` und `COALESCE(verbindungen, 0)`.
+- **Verwendung:** dritte Stufe der Relevanzreihenfolge auf A14 (E-MYS-181); kein Zugriffsschutz, keine Auswertung über die Zahl hinaus.
+
+**Änderungsprotokoll:** 0.30 · 01.01.2027 — `MYS-13-05`: neuer Unterabschnitt 59.7 `konto_verbundenheit` (Spalten, Herkunft als Spiegel aus `verbindungen` des RWI-Knotens, höchstens 20 Abrufe je Relevanzseite, Ausfall ⇒ gespeicherter Wert), Verweis bei 59.3 auf den Auslöser „Öffnen der Beitragsseite".

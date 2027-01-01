@@ -1,6 +1,6 @@
 # MeetYourStreet (mys) — Pflichtenheft
 
-**Fassung:** 0.34 · **Stand:** 01.01.2027 · **Verfasser:** Hermes Agent für Bernd von Platen
+**Fassung:** 0.35 · **Stand:** 01.01.2027 · **Verfasser:** Hermes Agent für Bernd von Platen
 
 **Neu: Veröffentlichungsreihenfolge (E29), RWI-Ausfall, Gruppenleitung, Verfasserzuordnung (E30)** – §§ 3.5, 5.3–5.5, M01, M33, E25, E29, E30. Für Zoo Code: [Arbeitsvertrag](AGENTS.md) → [Auftrag je Durchgang](VORAB-PLAN.md) → [Prüfplan](plans/06-echtzeit-pwa.md). Planungsstand, noch keine Implementierung.
 
@@ -261,7 +261,8 @@ gebaut ist, ist mit `[VOR]` gekennzeichnet. Die Oberfläche regelt das Zielbild 
 Die Stufe-2.5-Pakete (E-MYS-178 … 185): **13-01** Doku (gebaut), **13-02** Daten und Dienst
 (gebaut), **13-02A** RWI-Knoten und Verhältnisse `verfasser`, `standort_von`, `thema` (gebaut),
 **13-03** Thementreffpunkt (gebaut), **13-04** persönlicher Treffpunkt und Ortstreffpunkt (gebaut),
-**13-05 … 13-06** Oberfläche (Relevanz, Lesungen, Filter, Gruppe), **13-07** Kontakte, **13-08** Radius und Nachzug. `[VOR]`
+**13-05** Relevanz, Lesungen, Filter und Stichwortsuche auf A14 (gebaut), **13-06** Gruppe,
+**13-07** Kontakte, **13-08** Radius und Nachzug. `[VOR]`
 
 ---
 
@@ -1011,9 +1012,9 @@ Die Stufe-2-Funktionen folgen dem Leitbild aus § 1.8 (E-MYS-144). Die ersten Pa
 **Stufe 2.5 — Treffpunkte, Relevanz, Gruppen, private Beziehungen im RWI (WP-13, E-MYS-178 … 185):**
 **13-01** Doku (gebaut), **13-02** Daten und Dienst (gebaut), **13-02A** RWI-Knoten und Verhältnisse
 `verfasser`, `standort_von`, `thema` (gebaut), **13-03** Thementreffpunkt (gebaut), **13-04**
-persönlicher Treffpunkt und Ortstreffpunkt (gebaut), **13-05 … 13-06** Oberfläche (Relevanz,
-Lesungen, Filter, Gruppe), **13-07** Kontakte, **13-08** Radius und Nachzug. Das **Grundgerüst** sind
-13-01 … 13-05. `[VOR]`
+persönlicher Treffpunkt und Ortstreffpunkt (gebaut), **13-05** Relevanz, Lesungen, Filter und
+Stichwortsuche auf A14 (gebaut), **13-06** Gruppe, **13-07** Kontakte, **13-08** Radius und Nachzug.
+Das **Grundgerüst** sind 13-01 … 13-05. `[VOR]`
 
 | Nr. | Prio | Funktion | Akzeptanzkriterium |
 |---|---|---|---|
@@ -1299,6 +1300,8 @@ Ehrlich benannt, damit es beim Weiterarbeiten nicht als fertig gelesen wird:
 ---
 
 ## 14. Änderungsprotokoll
+
+**0.35 · 01.01.2027** — `MYS-13-05`: Relevanzsortierung `ordnung=relevanz` mit Seiten (`seite`, `hatMehr`), Tabelle `konto_verbundenheit` als Spiegel der RWI-Verbindungszahl, `KnotenLesenAsync` in `IRwiVerhaeltnisse`, Relevanz-Satz, Filter „Zeitachse"/„Art" und Stichwortsuche auf A14, Lesungsaufruf in `beitrag.js`, `sw.js` `v29`; Paketliste 13-05 (§§ 1.8, 7.3).
 
 **0.34 · 01.01.2027** — `MYS-13-04`: Persönlicher Treffpunkt `GET /api/mys/v1/personen/{kontoId}/beitraege`, Konto-Kopf `GET /api/mys/v1/personen/{kontoId}`, `verfasser_konto_id` am Einzelbeitrag, Seiten `/person/<konto-kennung>` und `ort.html`, Schalter „Nur auf dem Ortstreffpunkt veröffentlichen" im Composer, Kennzeichnung der Verlautbarung, Nav-Eintrag „Ortstreffpunkt"; Paketliste 13-04 (§§ 1.8, 7.3).
 
