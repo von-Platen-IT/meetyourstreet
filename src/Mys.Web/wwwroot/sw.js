@@ -6,7 +6,7 @@
    Regel (E-MYS-127): Bei jeder Aenderung an einer gelisteten Programmdatei
    FASSUNG erhoehen; sonst liefert der Browser die alten Dateien aus. */
 
-var FASSUNG = 'v12';
+var FASSUNG = 'v13';
 var SPEICHER_PRAEFIX = 'mys-app-';
 var CACHE_NAME = SPEICHER_PRAEFIX + FASSUNG;
 

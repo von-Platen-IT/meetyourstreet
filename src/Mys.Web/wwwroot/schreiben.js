@@ -11,6 +11,8 @@
         konto: null,
         ort: null,
         art: 'nicht_bestimmt',
+        bereich: '',
+        zurueckAdresse: './',
         text: '',
         zeit: '',
         laeuft: false,
@@ -39,6 +41,8 @@
           this.dunkel = Mys.leseThema() === 'dark';
           Mys.setzeThema(this.dunkel ? 'dark' : 'light');
           this.ort = Mys.leseOrt();
+          this.bereich = this.bereichLesen();
+          this.zurueckAdresse = this.zurueckSetzen();
           await this.metaLaden();
           await this.kontoLaden();
           if (this.darfSchreiben() && this.ort && this.ort.ort_id) {
@@ -47,6 +51,31 @@
           if (this.darfSchreiben()) {
             await this.voreinstellungenLaden();
           }
+        },
+
+        bereichLesen() {
+          var wert = new URLSearchParams(window.location.search).get('bereich');
+          return wert === 'hilfe' || wert === 'aktiv' ? wert : '';
+        },
+
+        bereichArt() {
+          if (this.bereich === 'hilfe') {
+            return 'Gesuch';
+          }
+          if (this.bereich === 'aktiv') {
+            return 'Frage';
+          }
+          return '';
+        },
+
+        zurueckSetzen() {
+          if (this.bereich === 'hilfe') {
+            return './index.html?bereich=hilfe';
+          }
+          if (this.bereich === 'aktiv') {
+            return './index.html?bereich=aktiv';
+          }
+          return './';
         },
 
         async metaLaden() {
@@ -107,7 +136,7 @@
         },
 
         voreinstellungenAnwenden() {
-          this.art = this.voreinstellungen.art || 'nicht_bestimmt';
+          this.art = this.bereichArt() || this.voreinstellungen.art || 'nicht_bestimmt';
           this.ortAuswahlVorbelegenAusId(this.voreinstellungen.ortId);
           this.zeit = this.zeitAusVoreinstellung(this.voreinstellungen.zeitVon);
         },
@@ -116,7 +145,7 @@
           if (this.voreinstellungenAktiv) {
             this.voreinstellungenAnwenden();
           } else {
-            this.art = 'nicht_bestimmt';
+            this.art = this.bereichArt() || 'nicht_bestimmt';
             this.zeit = '';
             this.ortAuswahlZuruecksetzen();
           }

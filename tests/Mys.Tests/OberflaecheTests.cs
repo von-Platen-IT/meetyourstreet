@@ -1210,12 +1210,12 @@ public class OberflaecheTests
     }
 
     [Fact]
-    public async Task SwFassungIstV12()
+    public async Task SwFassungIstV13()
     {
         await using var app = new TestAnwendung(ConnectionString());
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v12';", sw);
+        Assert.Contains("var FASSUNG = 'v13';", sw);
     }
 
     [Fact]
@@ -1480,5 +1480,33 @@ public class OberflaecheTests
         Assert.Contains("'Frage', 'Termin'", skript);
         Assert.Contains("this.gewaehlteArten = this.bereichArten();", skript);
         Assert.DoesNotContain("this.gewaehlteArten = [];", skript);
+    }
+
+    [Fact]
+    public async Task SchreibenKnopfFuehrtMitBereichZuA4()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var html = await app.Client.GetStringAsync("/");
+        Assert.Contains("schreiben.html?bereich=hilfe", html);
+        Assert.Contains("schreiben.html?bereich=aktiv", html);
+    }
+
+    [Fact]
+    public async Task SchreibseiteKenntBereichsartUndRueckweg()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var skript = await app.Client.GetStringAsync("/schreiben.js");
+        Assert.Contains("bereichLesen", skript);
+        Assert.Contains("bereichArt", skript);
+        Assert.Contains("'Gesuch'", skript);
+        Assert.Contains("'Frage'", skript);
+        Assert.Contains("this.bereichArt() || this.voreinstellungen.art", skript);
+        Assert.Contains("zurueckAdresse", skript);
+
+        var html = await app.Client.GetStringAsync("/schreiben.html");
+        Assert.Contains(":href=\"zurueckAdresse\"", html);
+        Assert.DoesNotContain("href=\"./\"", html);
     }
 }

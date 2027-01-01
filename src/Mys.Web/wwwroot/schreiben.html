@@ -20,7 +20,7 @@
     <header class="border-bottom">
       <div class="container py-2">
         <div class="d-flex flex-wrap align-items-center gap-2">
-          <a class="btn btn-outline-secondary" href="./">Zurück zur Nachbarschaft</a>
+          <a class="btn btn-outline-secondary" :href="zurueckAdresse">Zurück zur Nachbarschaft</a>
           <h1 class="h4 mb-0">Beitrag schreiben</h1>
           <span class="badge text-bg-secondary" x-text="ort ? ort.name : 'Ort wählen'"></span>
           <span class="badge" :class="meta.mys ? 'text-bg-success' : 'text-bg-danger'"
