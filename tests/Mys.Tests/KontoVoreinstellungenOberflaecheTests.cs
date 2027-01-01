@@ -141,7 +141,7 @@ public class KontoVoreinstellungenOberflaecheTests
 
         var skript = await app.Client.GetStringAsync("/sw.js");
 
-        Assert.Contains("var FASSUNG = 'v18';", skript);
+        Assert.Contains("var FASSUNG = 'v19';", skript);
     }
 
     [Fact]

@@ -25,7 +25,22 @@ public sealed record BeitragVerlaufKopf(
     [property: JsonPropertyName("geoLat")] double? GeoLat,
     [property: JsonPropertyName("geoLon")] double? GeoLon,
     [property: JsonPropertyName("zeitpunktAm")] string? ZeitpunktAm,
-    [property: JsonPropertyName("kreis")] string Kreis);
+    [property: JsonPropertyName("kreis")] string Kreis,
+    [property: JsonPropertyName("termin")] BeitragTerminKopf? Termin);
+
+/// <summary>
+/// Der Termin zu einem Terminbeitrag im Verlaufskopf (uistructure.md A11/A3; E-MYS-162).
+/// Nur lesend; <c>null</c> bei allen anderen Beitragsarten.
+/// </summary>
+public sealed record BeitragTerminKopf(
+    [property: JsonPropertyName("termin_id")] Guid TerminId,
+    [property: JsonPropertyName("beginn_am")] string BeginnAm,
+    [property: JsonPropertyName("ende_am")] string EndeAm,
+    [property: JsonPropertyName("ganztaegig")] bool Ganztaegig,
+    [property: JsonPropertyName("zeitzone")] string Zeitzone,
+    [property: JsonPropertyName("zustand")] string Zustand,
+    [property: JsonPropertyName("abgesagt_am")] string? AbgesagtAm,
+    [property: JsonPropertyName("absage_grund")] string? AbsageGrund);
 
 /// <summary>
 /// Eine Antwort im Verlauf (README.md § 7.2 M08; uistructure.md § 5; E-MYS-55).
@@ -63,17 +78,20 @@ public sealed class BeitragVerlaufAblaeufe
     private readonly KontoRepository _konten;
     private readonly OrtRepository _orte;
     private readonly InitiativeRepository _initiativen;
+    private readonly TerminRepository _termine;
 
     public BeitragVerlaufAblaeufe(
         BeitragRepository beitraege,
         KontoRepository konten,
         OrtRepository orte,
-        InitiativeRepository initiativen)
+        InitiativeRepository initiativen,
+        TerminRepository termine)
     {
         _beitraege = beitraege;
         _konten = konten;
         _orte = orte;
         _initiativen = initiativen;
+        _termine = termine;
     }
 
     /// <summary>
@@ -113,6 +131,24 @@ public sealed class BeitragVerlaufAblaeufe
             && leser != Guid.Empty
             && kopf.VerfasserKontoId == leser;
 
+        BeitragTerminKopf? terminKopf = null;
+        if (string.Equals(kopf.Art, "Termin", StringComparison.Ordinal))
+        {
+            var termin = await _termine.LesenJeBeitragAsync(kopf.BeitragId);
+            if (termin is not null)
+            {
+                terminKopf = new BeitragTerminKopf(
+                    termin.TerminId,
+                    Zeitpunkt.AlsUtcText(termin.BeginnAm) ?? string.Empty,
+                    Zeitpunkt.AlsUtcText(termin.EndeAm) ?? string.Empty,
+                    termin.Ganztaegig,
+                    termin.Zeitzone,
+                    termin.Zustand,
+                    Zeitpunkt.AlsUtcText(termin.AbgesagtAm),
+                    termin.AbsageGrund);
+            }
+        }
+
         var kopfZeile = new BeitragVerlaufKopf(
             kopf.BeitragId,
             kopf.Art,
@@ -131,7 +167,8 @@ public sealed class BeitragVerlaufAblaeufe
             kopf.GeoLat,
             kopf.GeoLon,
             Zeitpunkt.AlsUtcText(kopf.ZeitpunktAm),
-            kopf.Kreis);
+            kopf.Kreis,
+            terminKopf);
 
         var antworten = new List<BeitragVerlaufAntwort>(verlauf.Antworten.Count);
         foreach (var eintrag in verlauf.Antworten)

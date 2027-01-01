@@ -24,6 +24,7 @@ public static class DependencyInjection
         services.AddSingleton<BeitragRepository>();
         services.AddSingleton<GespraechRepository>();
         services.AddSingleton<InitiativeRepository>();
+        services.AddSingleton<TerminRepository>();
         services.AddSingleton<PinnwandAblaeufe>();
         services.AddSingleton<BeitragVerlaufAblaeufe>();
         services.AddSingleton<IVersandNaht, KeinVersandNaht>();

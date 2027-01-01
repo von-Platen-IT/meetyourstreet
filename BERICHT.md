@@ -1,7 +1,7 @@
 # Rückmeldung von Zoo Code
 
 Kennung: MYS-12-18
-Status: AUSSTEHEND
+Status: IN_ARBEIT
 
 ## Auftrag
 

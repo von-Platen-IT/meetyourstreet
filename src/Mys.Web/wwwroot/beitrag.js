@@ -90,6 +90,11 @@
         blockierenFehlerText: '',
         blockierenFehlerCode: '',
         sperreId: '',
+        absageOffen: false,
+        absageGrund: '',
+        absageLaeuft: false,
+        absageFehlerText: '',
+        absageFehlerCode: '',
         echtzeitLaeuft: false,
         echtzeitAusstehend: false,
 
@@ -263,6 +268,82 @@
 
         eigenerBeitrag() {
           return !!(this.beitrag && this.beitrag.eigener_beitrag === true);
+        },
+
+        terminAbgesagt() {
+          return !!(this.beitrag && this.beitrag.termin && this.beitrag.termin.zustand === 'abgesagt');
+        },
+
+        darfTerminAbsagen() {
+          return !!(this.beitrag
+            && this.beitrag.eigener_beitrag === true
+            && this.beitrag.termin
+            && this.beitrag.termin.zustand !== 'abgesagt');
+        },
+
+        terminZeitraumText() {
+          var t = this.beitrag && this.beitrag.termin;
+          if (!t) {
+            return '';
+          }
+          if (t.ganztaegig === true) {
+            return 'Ganztägig';
+          }
+          return Mys.zeitText(t.beginn_am) + ' bis ' + Mys.zeitText(t.ende_am);
+        },
+
+        absageOeffnen() {
+          this.absageOffen = true;
+          this.absageFehlerText = '';
+          this.absageFehlerCode = '';
+        },
+
+        absageAbbrechen() {
+          this.absageOffen = false;
+          this.absageFehlerText = '';
+          this.absageFehlerCode = '';
+        },
+
+        async terminAbsagen() {
+          if (this.absageLaeuft || !this.beitrag || !this.beitrag.termin) {
+            return;
+          }
+          this.absageLaeuft = true;
+          this.absageFehlerText = '';
+          this.absageFehlerCode = '';
+          try {
+            var terminId = this.beitrag.termin.termin_id;
+            var antwort = await fetch(
+              Mys.API_BASIS + '/termine/' + encodeURIComponent(terminId) + '/absagen',
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({ absage_grund: (this.absageGrund || '').trim() })
+              });
+            if (antwort.status === 200) {
+              this.absageOffen = false;
+              await this.verlaufLaden(true);
+              return;
+            }
+            if (antwort.status === 401) {
+              window.location.assign('./anmelden.html');
+              return;
+            }
+            if (antwort.status === 400 || antwort.status === 403 || antwort.status === 404) {
+              var fehler = await Mys.fehlerAus(antwort);
+              this.absageFehlerText = fehler.text;
+              this.absageFehlerCode = fehler.code;
+              return;
+            }
+            var sonstiger = await Mys.fehlerAus(antwort);
+            this.absageFehlerText = sonstiger.text;
+            this.absageFehlerCode = sonstiger.code;
+          } catch (e) {
+            this.absageFehlerText = 'Die Absage konnte nicht gesendet werden. Bitte prüfe deine Verbindung und versuche es noch einmal.';
+            this.absageFehlerCode = 'netz';
+          } finally {
+            this.absageLaeuft = false;
+          }
         },
 
         darfBlockieren() {
