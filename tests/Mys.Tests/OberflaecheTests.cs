@@ -866,7 +866,8 @@ public class OberflaecheTests
         Assert.Contains("Öffentlich sichtbar wird nur der Beitrag; die Gruppe bleibt intern.", beitragHtml);
         Assert.Contains("initiative_titel", beitragHtml);
         Assert.Contains("/initiative.html?id=", beitragHtml);
-        Assert.Contains("Danke <span class=\"small\">(folgt)</span>", beitragHtml);
+        Assert.Contains("dankeUmschalten()", beitragHtml);
+        Assert.DoesNotContain("(folgt)", beitragHtml);
 
         var beitragJs = await app.Client.GetStringAsync("/beitrag.js");
         Assert.Contains("'/initiativen'", beitragJs);
@@ -892,7 +893,8 @@ public class OberflaecheTests
         Assert.Contains("beitrag.initiative_id", beitragHtml);
         Assert.Contains("beitrag.initiative_mitglied", beitragHtml);
         Assert.Contains("beitrittUmschalten()", beitragHtml);
-        Assert.Contains("Danke <span class=\"small\">(folgt)</span>", beitragHtml);
+        Assert.Contains("dankeUmschalten()", beitragHtml);
+        Assert.DoesNotContain("(folgt)", beitragHtml);
         Assert.DoesNotContain("disabled aria-disabled=\"true\">Beitritt", beitragHtml);
 
         var beitragJs = await app.Client.GetStringAsync("/beitrag.js");
