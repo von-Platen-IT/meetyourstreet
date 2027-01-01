@@ -316,8 +316,10 @@ public class BenachrichtigungTests
         var meldungId = Guid.NewGuid();
         await connection.ExecuteAsync(
             """
-            INSERT INTO meldung (meldung_id, melder_konto_id, ziel_art, ziel_id, grund, zustand, erstellt_am)
-            VALUES (@MeldungId, @Melder, 'beitrag', @BeitragId, 'Test', 'entschieden', @Jetzt);
+            INSERT INTO meldung (meldung_id, melder_konto_id, ziel_art, ziel_id, grund, zustand,
+                                 erstellt_am, entscheidung, entschieden_von_konto_id, entschieden_am)
+            VALUES (@MeldungId, @Melder, 'beitrag', @BeitragId, 'Test', 'entschieden',
+                    @Jetzt, 'ausblenden', @Moderator, @Jetzt);
             INSERT INTO moderationsentscheidung (entscheidung_id, meldung_id, moderator_konto_id,
                                                  entscheidung, begruendung, erstellt_am)
             VALUES (@EntscheidungId, @MeldungId, @Moderator, 'ausblenden', 'Test', @Jetzt);
@@ -485,7 +487,7 @@ public class BenachrichtigungTests
 
         var jetzt = DateTimeOffset.UtcNow;
         await KontoErstelltAmSetzenAsync(berndId, jetzt.AddDays(-1));
-        var beitragId = await BeitragAnlegenAsync(ortId, annaId, "Termin.", jetzt.AddHours(-2));
+        var beitragId = await BeitragAnlegenAsync(ortId, annaId, "Termin mit Sommerfest.", jetzt.AddDays(-2));
         await TerminAnlegenAsync(beitragId, ortId, "Sommerfest", jetzt.AddHours(-1));
         await ZusageAnlegenAsync(beitragId, berndId);
 
@@ -517,7 +519,7 @@ public class BenachrichtigungTests
 
         var jetzt = DateTimeOffset.UtcNow;
         await KontoErstelltAmSetzenAsync(berndId, jetzt.AddDays(-1));
-        var beitragId = await BeitragAnlegenAsync(ortId, annaId, "Termin.", jetzt.AddHours(-2));
+        var beitragId = await BeitragAnlegenAsync(ortId, annaId, "Termin mit Sommerfest.", jetzt.AddDays(-2));
         await TerminAnlegenAsync(beitragId, ortId, "Sommerfest", jetzt.AddHours(-1), zustand: "geplant");
         await ZusageAnlegenAsync(beitragId, berndId);
 
@@ -545,7 +547,7 @@ public class BenachrichtigungTests
 
         var jetzt = DateTimeOffset.UtcNow;
         await KontoErstelltAmSetzenAsync(berndId, jetzt.AddHours(-2));
-        var beitragId = await BeitragAnlegenAsync(ortId, annaId, "Termin.", jetzt.AddHours(-4));
+        var beitragId = await BeitragAnlegenAsync(ortId, annaId, "Termin mit Sommerfest.", jetzt.AddHours(-4));
         await TerminAnlegenAsync(beitragId, ortId, "Sommerfest", jetzt.AddHours(-3));
         await ZusageAnlegenAsync(beitragId, berndId);
 
@@ -571,7 +573,7 @@ public class BenachrichtigungTests
 
         var jetzt = DateTimeOffset.UtcNow;
         await KontoErstelltAmSetzenAsync(berndId, jetzt.AddDays(-1));
-        var beitragId = await BeitragAnlegenAsync(ortId, annaId, "Termin.", jetzt.AddHours(-2));
+        var beitragId = await BeitragAnlegenAsync(ortId, annaId, "Termin mit Sommerfest.", jetzt.AddDays(-2));
         await TerminAnlegenAsync(beitragId, ortId, "Sommerfest", jetzt.AddHours(-1));
         await ZusageAnlegenAsync(beitragId, berndId, zustand: "zurueckgezogen");
 
@@ -597,10 +599,10 @@ public class BenachrichtigungTests
 
         var jetzt = DateTimeOffset.UtcNow;
         await KontoErstelltAmSetzenAsync(berndId, jetzt.AddDays(-1));
-        var beitragId = await BeitragAnlegenAsync(ortId, annaId, "Termin.", jetzt.AddHours(-2));
+        var beitragId = await BeitragAnlegenAsync(ortId, annaId, "Termin mit Sommerfest.", jetzt.AddDays(-2));
         await TerminAnlegenAsync(beitragId, ortId, "Sommerfest", jetzt.AddHours(-1));
         await ZusageAnlegenAsync(beitragId, berndId);
-        await BeitragAnlegenAsync(ortId, annaId, "Neuer Beitrag.", jetzt.AddHours(-1));
+        await BeitragAnlegenAsync(ortId, annaId, "Neuer Beitrag seit gestern.", jetzt.AddHours(-1));
         await UngeleseneNachrichtAnlegenAsync(berndId, annaId, jetzt.AddHours(-1));
 
         var antwort = await app.Client.SendAsync(MitCookie(
@@ -638,12 +640,12 @@ public class BenachrichtigungTests
         var jetzt = DateTimeOffset.UtcNow;
         await KontoErstelltAmSetzenAsync(berndId, jetzt.AddDays(-1));
 
-        var ausgeblendetId = await BeitragAnlegenAsync(ortId, annaId, "Ausgeblendet.", jetzt.AddHours(-2));
+        var ausgeblendetId = await BeitragAnlegenAsync(ortId, annaId, "Ausgeblendeter Beitrag.", jetzt.AddDays(-2));
         await TerminAnlegenAsync(ausgeblendetId, ortId, "Ausgeblendet", jetzt.AddHours(-1));
         await ZusageAnlegenAsync(ausgeblendetId, berndId);
         await BeitragAusblendenAsync(ausgeblendetId, annaId, annaId);
 
-        var entwurfId = await BeitragAnlegenAsync(ortId, annaId, "Entwurf.", jetzt.AddHours(-2));
+        var entwurfId = await BeitragAnlegenAsync(ortId, annaId, "Entwurf eines Beitrags.", jetzt.AddDays(-2));
         await TerminAnlegenAsync(entwurfId, ortId, "Entwurf", jetzt.AddHours(-1));
         await ZusageAnlegenAsync(entwurfId, berndId);
         await BeitragZustandSetzenAsync(entwurfId, "entwurf");
