@@ -133,7 +133,7 @@ public sealed class PinnwandAblaeufe
 
         var jetzt = DateTimeOffset.UtcNow;
         var eintraege = await _beitraege.RelevanzAsync(
-            ortId, seite, limit + 1, leserKontoId, arten, von, bis, jetzt);
+            ortId, seite * limit, limit + 1, leserKontoId, arten, von, bis, jetzt);
 
         var hatMehr = eintraege.Count > limit;
         var geliefert = hatMehr ? eintraege.Take(limit).ToList() : eintraege.ToList();

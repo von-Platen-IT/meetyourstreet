@@ -415,7 +415,7 @@ public class RelevanzTests
 
         var jetzt = DateTimeOffset.UtcNow;
         var vonAnna = await BeitragAnlegenAsync(ortId, annaId, "Aelterer Beitrag von Anna.", jetzt.AddHours(-48));
-        var vonBernd = await BeitragAnlegenAsync(ortId, berndId, "Aelterer Beitrag von Bernd.", jetzt.AddHours(-48));
+        var vonBernd = await BeitragAnlegenAsync(ortId, berndId, "Aelterer Beitrag von Bernd.", jetzt.AddHours(-49));
 
         // Kein gespeicherter Wert, RWI-Ausfall: Vorgabe 0, Reihenfolge nach Zeit (Anna neuer).
         app.Verhaeltnisse.Antwort = _ => new RwiKnotenStand(RwiKnotenStandArt.Ausfall, 0);

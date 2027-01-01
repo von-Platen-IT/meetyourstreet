@@ -656,12 +656,12 @@ public sealed class BeitragRepository
     /// des Verfassers absteigend (<c>LEFT JOIN konto_verbundenheit</c>, <c>COALESCE(…, 0)</c>),
     /// (4) <c>veroeffentlicht_am</c> absteigend, zuletzt <c>beitrag_id</c> absteigend. Keine
     /// Zufallskomponente, keine Gewichtung. Seitenweise ueber <c>LIMIT</c>/<c>OFFSET</c>
-    /// (<paramref name="seite"/> 0-basiert); der Aufrufer liest <c>limit + 1</c> Zeilen fuer
-    /// <c>hatMehr</c>.
+    /// (<paramref name="offset"/> = Zeilenoffset der Seite); der Aufrufer liest <c>limit + 1</c>
+    /// Zeilen fuer <c>hatMehr</c>.
     /// </summary>
     public async Task<IReadOnlyList<BeitragEintrag>> RelevanzAsync(
         Guid ortId,
-        int seite,
+        int offset,
         int limit,
         Guid? leserKontoId = null,
         IReadOnlyList<string>? arten = null,
@@ -669,9 +669,9 @@ public sealed class BeitragRepository
         DateTimeOffset? bis = null,
         DateTimeOffset? jetzt = null)
     {
-        if (seite < 0)
+        if (offset < 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(seite));
+            throw new ArgumentOutOfRangeException(nameof(offset));
         }
 
         if (limit <= 0)
@@ -729,7 +729,7 @@ public sealed class BeitragRepository
         {
             OrtId = ortId,
             Limit = limit,
-            Offset = seite * limit,
+            Offset = offset,
             LeserKontoId = leserKontoId,
             Arten = artenArray,
             Von = von,
