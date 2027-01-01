@@ -276,6 +276,13 @@
 
         zeitText(iso) {
           return Mys.zeitText(iso);
+        },
+
+        zeitraumText(t) {
+          if (t && t.ganztaegig === true) {
+            return 'Ganztägig';
+          }
+          return 'bis ' + Mys.zeitText(t ? t.ende_am : '');
         }
       };
     });

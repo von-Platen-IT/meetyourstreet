@@ -31,6 +31,38 @@ public static class TerminRegeln
         ende > beginn;
 
     /// <summary>
+    /// Ganztags-Regel (datastructure.md § 29, BEITRAG-07, E-MYS-161): Bei ganztaegig liegt der
+    /// Beginn in der Zeitzone genau auf 00:00 und das Ende genau auf 00:00 des folgenden
+    /// Kalendertags; die Tageslaenge darf 23, 24 oder 25 Stunden betragen (Zeitumstellung).
+    /// Ungueltige Zeitzone ergibt false ohne Ausnahme.
+    /// </summary>
+    public static bool IstGanztagsZeitraumGueltig(
+        DateTimeOffset beginn, DateTimeOffset ende, string? zeitzone)
+    {
+        if (!IstZeitzoneGueltig(zeitzone))
+        {
+            return false;
+        }
+
+        var tz = TimeZoneInfo.FindSystemTimeZoneById(zeitzone!);
+        var beginnLokal = TimeZoneInfo.ConvertTime(beginn, tz);
+        var endeLokal = TimeZoneInfo.ConvertTime(ende, tz);
+
+        if (beginnLokal.TimeOfDay != TimeSpan.Zero || endeLokal.TimeOfDay != TimeSpan.Zero)
+        {
+            return false;
+        }
+
+        if (endeLokal.Date != beginnLokal.Date.AddDays(1))
+        {
+            return false;
+        }
+
+        var dauer = ende - beginn;
+        return dauer >= TimeSpan.FromHours(23) && dauer <= TimeSpan.FromHours(25);
+    }
+
+    /// <summary>
     /// IANA-Zeitzone, nicht leer und ueber TimeZoneInfo aufloesbar; ungueltig ergibt false ohne Ausnahme.
     /// </summary>
     public static bool IstZeitzoneGueltig(string? zeitzone)

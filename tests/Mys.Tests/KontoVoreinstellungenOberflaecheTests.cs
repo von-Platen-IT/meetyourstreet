@@ -135,13 +135,13 @@ public class KontoVoreinstellungenOberflaecheTests
     }
 
     [Fact]
-    public async Task ServiceWorkerTraegtFassungV17()
+    public async Task ServiceWorkerTraegtFassungV18()
     {
         await using var app = new TestAnwendung(ConnectionString());
 
         var skript = await app.Client.GetStringAsync("/sw.js");
 
-        Assert.Contains("var FASSUNG = 'v17';", skript);
+        Assert.Contains("var FASSUNG = 'v18';", skript);
     }
 
     [Fact]

@@ -150,6 +150,27 @@
                   @click="aushangSenden()">Senden</button>
         </div>
 
+        <div class="mt-2" x-show="art === 'Termin'">
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label" for="termin-beginn">Beginn</label>
+              <input id="termin-beginn" type="datetime-local" class="form-control" x-model="terminBeginn"
+                     :disabled="!darfSchreiben() || laeuft">
+            </div>
+            <div class="col-6">
+              <label class="form-label" for="termin-ende">Ende</label>
+              <input id="termin-ende" type="datetime-local" class="form-control" x-model="terminEnde"
+                     :disabled="!darfSchreiben() || laeuft">
+            </div>
+          </div>
+          <div class="form-check mt-2">
+            <input class="form-check-input" type="checkbox" id="termin-ganztaegig" x-model="terminGanztaegig"
+                   :disabled="!darfSchreiben() || laeuft">
+            <label class="form-check-label" for="termin-ganztaegig">Ganztägig</label>
+          </div>
+          <p class="small text-body-secondary mt-1 mb-0">Beginn und Ende sind Pflicht.</p>
+        </div>
+
         <p class="text-body-secondary mt-2 mb-0" role="status" x-show="laeuft">Wird gespeichert …</p>
 
         <div class="mt-2" x-show="editorOffen">

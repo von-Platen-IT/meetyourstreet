@@ -147,7 +147,7 @@
                       <li class="list-group-item" x-show="!nurKostenlos || t.kostenlos === true">
                         <div class="d-flex flex-wrap gap-2 small text-body-secondary">
                           <span x-text="zeitText(t.beginn_am)"></span>
-                          <span x-text="'bis ' + zeitText(t.ende_am)"></span>
+                          <span x-text="zeitraumText(t)"></span>
                           <span class="badge text-bg-success" x-show="t.kostenlos === true">kostenlos</span>
                           <span class="badge text-bg-danger" x-show="istAbgesagt(t)">Abgesagt</span>
                         </div>

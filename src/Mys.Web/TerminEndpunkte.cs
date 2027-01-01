@@ -189,6 +189,18 @@ public static class TerminEndpunkte
                     "Dem Konto ist kein Ort zugeordnet.");
             }
 
+            if ((anfrage?.Ganztaegig ?? false)
+                && anfrage?.BeginnAm is not null
+                && anfrage?.EndeAm is not null
+                && TerminRegeln.IstZeitzoneGueltig(anfrage.Zeitzone)
+                && !TerminRegeln.IstGanztagsZeitraumGueltig(
+                    anfrage.BeginnAm.Value, anfrage.EndeAm.Value, anfrage.Zeitzone))
+            {
+                return ProblemHelfer.Fehler(
+                    http, 400, "eingabe", "Ungueltige Eingabe",
+                    "Bei einem ganztägigen Termin müssen Beginn und Ende auf Mitternacht in der Zeitzone des Termins liegen.");
+            }
+
             var ergebnis = await TerminAblaeufeAus(db, beitragAblaeufe).AnlegenAsync(
                 kontext.Konto.KontoId,
                 kontext.Konto.OrtId.Value,

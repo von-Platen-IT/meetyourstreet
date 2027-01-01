@@ -1,6 +1,6 @@
 # MeetYourStreet · datastructure.md
 
-**Fassung:** 0.17 · **Stand:** 01.01.2027 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
+**Fassung:** 0.18 · **Stand:** 01.01.2027 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
 
 **Geltungsbereich:** WP-00b, Teil 1 (Ortskatalog und geografische Zuordnung) und Teil 2 (Konten, Anmeldung, Sitzungen und Ortszuordnung). Weitere Teile (Aushänge, Gespräche und Initiativen) folgen in eigenen Durchgängen. Kein SQL, keine Migration, keine Programmierung.
 
@@ -566,7 +566,7 @@ Dieser Teil definiert öffentliche Beiträge, Antworten, Themen, Hilfegesuche un
 | `beginn_am` | Zeitpunkt | nicht leer | Beginn in UTC | getrennt von `veroeffentlicht_am` |
 | `ende_am` | Zeitpunkt | nicht leer | Ende in UTC | muss nach `beginn_am` liegen |
 | `zeitzone` | Text | nicht leer | IANA-Zeitzone (z. B. `Europe/Berlin`) | für Anzeige und Zeitraumgrenzen in Ortszeit |
-| `ganztaegig` | Wahrheitswert | nicht leer | ganztägiger Termin | Beginn/Ende in Ortszeit auslegen |
+| `ganztaegig` | Wahrheitswert | nicht leer | ganztägiger Termin | bei `ganztaegig` Beginn 00:00 und Ende 00:00 des Folgetags in `zeitzone` (23–25 h, `TerminRegeln.IstGanztagsZeitraumGueltig`, BEITRAG-07) |
 | `kostenlos` | Wahrheitswert | leer erlaubt | Eintritt kostenlos | optional (M35) |
 | `veranstalter` | Text | leer erlaubt | Verein oder Einrichtung | optional (M35) |
 | `sichtbarkeit` | Text | nicht leer | `intern` oder `oeffentlich` | öffentliche Termine erscheinen im Ortskalender |
@@ -656,7 +656,7 @@ Dieser Teil definiert öffentliche Beiträge, Antworten, Themen, Hilfegesuche un
 | BEITRAG-04 | Umfang der Bearbeitung (welche Felder, RWI-Sichtbarkeit) | `[OFF]` | Text änderbar; `beitrag_id` und `rwi_kennung` bleiben | WP-05 |
 | BEITRAG-05 | Wiederanlaufintervall bei RWI-Ausfall | `[VOR]` | Vorschlag: begrenzte Wiederholung mit wachsenden Abständen; kein dauerhaftes Abfragen | WP-05 |
 | BEITRAG-06 | Ein oder mehrere Themen je Beitrag | `[ENT]` | erledigt durch E-MYS-139 (Thema entfällt in Stufe 1) | — |
-| BEITRAG-07 | Ganztägige Termine und Sommerzeit | `[VOR]` | Vorschlag: `ganztaegig` in Ortszeit auslegen; IANA-Zeitzone prüfen | WP-05 |
+| BEITRAG-07 | Ganztägige Termine und Sommerzeit | `[ENT]` | `ganztaegig` wird in Ortszeit ausgelegt: Beginn 00:00 und Ende 00:00 des Folgetags in der IANA-Zeitzone, Tageslänge 23–25 h (E-MYS-161, `TerminRegeln.IstGanztagsZeitraumGueltig`) | — |
 | BEITRAG-08 | Verknüpfung zur späteren Initiative | `[VOR]` | Vorschlag: eigene Initiativenkennung mit Bezug zum Ursprungsbeitrag (`initiative.ursprung_beitrag_id`); Beitrag bleibt unverändert | WP-05c |
 | IDEMPOTENZ-01 | Wiederholungsschutz nach Entfernen der Verfasserzuordnung | `[ENT]` | Zufällige, global eindeutige Anlegekennung. Ab Widerruf oder Löschung zunächst 24 Stunden Schutz, danach automatische Bereinigung. Kein Text und kein Kontobezug im Nachweis (§ 26). | Umsetzung WP-05 |
 
@@ -664,7 +664,7 @@ Dieser Teil definiert öffentliche Beiträge, Antworten, Themen, Hilfegesuche un
 
 - Jede Spalte der Tabellen `beitrag`, `hilfegesuch`, `termin` ist einzeln beschrieben.
 - Je Bereich ein Beispiel und ein Gegenbeispiel vorhanden.
-- BEITRAG-01 und IDEMPOTENZ-01 sind entschieden; BEITRAG-02 bis BEITRAG-04 sind offen (`[OFF]`); BEITRAG-05 bis BEITRAG-08 sind Vorschläge (`[VOR]`).
+- BEITRAG-01, BEITRAG-06, BEITRAG-07 und IDEMPOTENZ-01 sind entschieden; BEITRAG-02 bis BEITRAG-04 sind offen (`[OFF]`); BEITRAG-05 und BEITRAG-08 sind Vorschläge (`[VOR]`).
 - Veröffentlichungsreihenfolge E29, Datenschutz E30, stabile Kennungen, Idempotenz, RWI-Ausfall, Bearbeitung, Löschung, Widerruf, chronologische Sortierung, Keyset-Nachladen, Trennung von Veröffentlichungszeit und Terminzeit, Zeitzonen und spätere Initiative sind berücksichtigt.
 - Keine privaten Nachrichten und keine Gruppen modelliert.
 - Kein SQL, keine Migration, keine Programmierung.

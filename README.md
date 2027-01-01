@@ -1,6 +1,6 @@
 # MeetYourStreet (mys) — Pflichtenheft
 
-**Fassung:** 0.22 · **Stand:** 01.01.2027 · **Verfasser:** Hermes Agent für Bernd von Platen
+**Fassung:** 0.23 · **Stand:** 01.01.2027 · **Verfasser:** Hermes Agent für Bernd von Platen
 
 **Neu: Veröffentlichungsreihenfolge (E29), RWI-Ausfall, Gruppenleitung, Verfasserzuordnung (E30)** – §§ 3.5, 5.3–5.5, M01, M33, E25, E29, E30. Für Zoo Code: [Arbeitsvertrag](AGENTS.md) → [Auftrag je Durchgang](VORAB-PLAN.md) → [Prüfplan](plans/06-echtzeit-pwa.md). Planungsstand, noch keine Implementierung.
 
@@ -212,7 +212,8 @@ Kommunikationsplattform mit Chat-Gefühl. Drei Grundsätze tragen die Stufe-2-Ob
 3. **Erst Menschen, dann Region.** Die Start-Übersicht **„Für dich"** zeigt oben neue Nachrichten und
    Unterhaltungen, darunter regionale Neuigkeiten (Heimatort und Nachbarorte). Benachrichtigungen
    folgen derselben Reihenfolge. (Start gebaut mit `MYS-12-04`; Benachrichtigungen gebaut mit
-   `MYS-12-16`, E-MYS-160)
+   `MYS-12-16`, E-MYS-160) Termine aus dem Composer werden als Kalendereintrag angelegt, ganztägig
+   in Ortszeit (gebaut mit `MYS-12-17`).
 
 **Wortwahl der Oberfläche:** „Beitrag" (öffentlich), „Nachricht" (geschlossen), „Unterhaltung"
 (Chat), „Nachbarschaft"/„Neuigkeiten" (statt „Pinnwand"). „Aushang" und „Pinnwand" sind
@@ -227,7 +228,8 @@ Oberfläche („Aushang" → „Beitrag") (gebaut), **12-06A** RWI-Anbindung Stu
 **12-08** A6-Seite ‚Meine Voreinstellungen' (gebaut), **12-09** Vertragsschluss (gebaut), **12-10**
 Doku-Nachlauf (gebaut), **12-11** Bereichsleiste (gebaut), **12-12** Schreiben kennt den Bereich
 (gebaut), **12-13** „Danke" ohne Zähler (gebaut), **12-14** Reichweite (gebaut), **12-15**
-Reichweite sichtbar (gebaut), **12-16** Benachrichtigungen (gebaut). Was noch nicht
+Reichweite sichtbar (gebaut), **12-16** Benachrichtigungen (gebaut), **12-17** Termine aus dem
+Composer, ganztägig in Ortszeit (gebaut). Was noch nicht
 gebaut ist, ist mit `[VOR]` gekennzeichnet. Die Oberfläche regelt das Zielbild in `uistructure.md`
 (A12 „Für dich", A4-Zielbild, A6-Voreinstellungen).
 

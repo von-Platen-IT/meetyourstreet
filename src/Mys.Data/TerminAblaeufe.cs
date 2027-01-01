@@ -102,6 +102,12 @@ public sealed class TerminAblaeufe
             return new TerminAnlegenErgebnis(null, null, false, TerminAblaufFehler.Eingabe);
         }
 
+        if (ganztaegig
+            && !TerminRegeln.IstGanztagsZeitraumGueltig(beginn.Value, ende.Value, zeitzone))
+        {
+            return new TerminAnlegenErgebnis(null, null, false, TerminAblaufFehler.Eingabe);
+        }
+
         if (!TerminRegeln.IstSichtbarkeitGueltig(sichtbarkeit))
         {
             return new TerminAnlegenErgebnis(null, null, false, TerminAblaufFehler.Eingabe);
@@ -241,6 +247,12 @@ public sealed class TerminAblaeufe
         }
 
         if (!TerminRegeln.IstZeitzoneGueltig(zeitzone))
+        {
+            return new TerminBearbeitenErgebnis(null, false, TerminAblaufFehler.Eingabe);
+        }
+
+        if (ganztaegig
+            && !TerminRegeln.IstGanztagsZeitraumGueltig(beginn.Value, ende.Value, zeitzone))
         {
             return new TerminBearbeitenErgebnis(null, false, TerminAblaufFehler.Eingabe);
         }

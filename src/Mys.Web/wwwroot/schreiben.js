@@ -15,6 +15,9 @@
         zurueckAdresse: './',
         text: '',
         zeit: '',
+        terminBeginn: '',
+        terminEnde: '',
+        terminGanztaegig: false,
         laeuft: false,
         erfolg: false,
         erfolgId: '',
@@ -386,6 +389,55 @@
             + hex[10] + hex[11] + hex[12] + hex[13] + hex[14] + hex[15];
         },
 
+        terminTitel(text) {
+          var absaetze = text.split(/\n\s*\n/);
+          var erster = (absaetze[0] || '').trim();
+          if (!erster) {
+            erster = text.trim();
+          }
+          return erster.slice(0, 200);
+        },
+
+        terminKoerperBauen(text) {
+          var beginn = new Date(this.terminBeginn);
+          var ende = new Date(this.terminEnde);
+          if (isNaN(beginn.getTime()) || isNaN(ende.getTime())) {
+            return null;
+          }
+          var ganztaegig = !!this.terminGanztaegig;
+          var beginnIso;
+          var endeIso;
+          if (ganztaegig) {
+            var tag = new Date(beginn.getFullYear(), beginn.getMonth(), beginn.getDate(), 0, 0, 0);
+            var folgetag = new Date(beginn.getFullYear(), beginn.getMonth(), beginn.getDate() + 1, 0, 0, 0);
+            beginnIso = tag.toISOString();
+            endeIso = folgetag.toISOString();
+          } else {
+            beginnIso = beginn.toISOString();
+            endeIso = ende.toISOString();
+          }
+          var zeitzone = 'Europe/Berlin';
+          try {
+            var zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            if (zone) {
+              zeitzone = zone;
+            }
+          } catch (e) {
+            zeitzone = 'Europe/Berlin';
+          }
+          var ortId = this.ortIdAusAuswahl() || (this.konto && this.konto.ort_id) || null;
+          return {
+            ort_id: ortId,
+            titel: this.terminTitel(text),
+            beschreibung: text,
+            beginn_am: beginnIso,
+            ende_am: endeIso,
+            zeitzone: zeitzone,
+            ganztaegig: ganztaegig,
+            sichtbarkeit: 'oeffentlich'
+          };
+        },
+
         async aushangSenden() {
           if (!this.darfSchreiben() || this.laeuft) {
             return;
@@ -405,6 +457,25 @@
             this.fehlerCode = '400';
             return;
           }
+          var istTermin = this.art === 'Termin';
+          var terminKoerper = null;
+          if (istTermin) {
+            if (!this.terminBeginn || !this.terminEnde) {
+              this.erfolg = false;
+              this.ausfall = false;
+              this.fehlerText = 'Bitte gib Beginn und Ende an.';
+              this.fehlerCode = '400';
+              return;
+            }
+            terminKoerper = this.terminKoerperBauen(text);
+            if (!terminKoerper) {
+              this.erfolg = false;
+              this.ausfall = false;
+              this.fehlerText = 'Bitte gib Beginn und Ende an.';
+              this.fehlerCode = '400';
+              return;
+            }
+          }
           if (!this.schluessel) {
             this.schluessel = this.schluesselErzeugen();
           }
@@ -423,29 +494,39 @@
           this.text = '';
           this.fokusInsTextfeld();
           try {
-            var koerper = {
-              text: text,
-              art: this.art || 'nicht_bestimmt',
-              idempotenz_schluessel: this.schluessel
-            };
-            var ort = this.ortKoerper();
-            if (ort) {
-              koerper.ort = ort;
+            var antwort;
+            if (istTermin) {
+              terminKoerper.idempotenz_schluessel = this.schluessel;
+              antwort = await fetch(Mys.API_BASIS + '/termine', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify(terminKoerper)
+              });
+            } else {
+              var koerper = {
+                text: text,
+                art: this.art || 'nicht_bestimmt',
+                idempotenz_schluessel: this.schluessel
+              };
+              var ort = this.ortKoerper();
+              if (ort) {
+                koerper.ort = ort;
+              }
+              var zeitpunkt = Mys.lokalZuIso(this.zeit);
+              if (zeitpunkt) {
+                koerper.zeitpunktAm = zeitpunkt;
+              }
+              antwort = await fetch(Mys.API_BASIS + '/beitraege', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify(koerper)
+              });
             }
-            var zeitpunkt = Mys.lokalZuIso(this.zeit);
-            if (zeitpunkt) {
-              koerper.zeitpunktAm = zeitpunkt;
-            }
-            var antwort = await fetch(Mys.API_BASIS + '/beitraege', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-              body: JSON.stringify(koerper)
-            });
             if (antwort.status === 201 || antwort.status === 200) {
               var daten = await antwort.json();
               this.schluessel = null;
               this.formularZuruecksetzen();
-              if (daten && daten.zustand === 'veroeffentlicht') {
+              if (istTermin || (daten && daten.zustand === 'veroeffentlicht')) {
                 this.erfolgId = daten.beitrag_id || '';
                 this.erfolg = true;
                 this.bestaetigung = { text: text, beitragId: daten.beitrag_id || '' };
