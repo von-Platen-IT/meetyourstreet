@@ -44,6 +44,26 @@ public sealed record RwiKnoten(
     string Schluessel,
     string Sichtbarkeit);
 
+/// <summary>Ergebnisart des lesenden Knotenabrufs (MYS-13-05, E-MYS-181).</summary>
+public enum RwiKnotenStandArt
+{
+    /// <summary>200 mit lesbarer Verbindungszahl.</summary>
+    Gefunden,
+
+    /// <summary>404: Knoten unbekannt.</summary>
+    NichtGefunden,
+
+    /// <summary>Kein Netz, Zeitüberschreitung, 401/403 oder unlesbare Antwort.</summary>
+    Ausfall
+}
+
+/// <summary>
+/// Gelesener Knotenstand (MYS-13-05): nur die abgeleitete Zahl der RWI-Verhältnisse,
+/// keine Inhalte. Bei <see cref="RwiKnotenStandArt.Ausfall"/> und
+/// <see cref="RwiKnotenStandArt.NichtGefunden"/> ist <c>Verbindungen</c> 0 und ungenutzt.
+/// </summary>
+public sealed record RwiKnotenStand(RwiKnotenStandArt Art, int Verbindungen);
+
 /// <summary>
 /// Schreibnaht für RWI-Verhältnisse (E-MYS-140/141/150). Der Kern kennt weder Datenbank noch
 /// Oberfläche; die HTTP-Umsetzung liegt in Mys.Web. Kein Feld überträgt Inhalte.
@@ -64,5 +84,14 @@ public interface IRwiVerhaeltnisse
 
     Task<RwiVerhaeltnisErgebnis> MitgliedAustragenAsync(
         RwiMitglied mitglied,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Liest den Knotenstand (MYS-13-05): <c>GET /api/v1/rwi/{guid}</c>, rein lesend, nur die
+    /// Kennung geht hinaus. Wirft nicht; Ausfall, 401, 403, 404 und unlesbare Antworten
+    /// ergeben <see cref="RwiKnotenStandArt.Ausfall"/> bzw. <see cref="RwiKnotenStandArt.NichtGefunden"/>.
+    /// </summary>
+    Task<RwiKnotenStand> KnotenLesenAsync(
+        Guid kennung,
         CancellationToken cancellationToken = default);
 }

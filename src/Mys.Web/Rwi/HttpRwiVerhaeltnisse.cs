@@ -177,6 +177,55 @@ internal sealed class HttpRwiVerhaeltnisse : IRwiVerhaeltnisse
         }
     }
 
+    public async Task<RwiKnotenStand> KnotenLesenAsync(
+        Guid kennung,
+        CancellationToken cancellationToken = default)
+    {
+        // MYS-13-05: 1 s Zeitgrenze je Abruf, keine Wiederholungsschleife, rein lesend.
+        using var frist = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        frist.CancelAfter(TimeSpan.FromSeconds(1));
+        try
+        {
+            using var antwort = await SendeAsync(
+                HttpMethod.Get,
+                "api/v1/rwi/" + kennung.ToString("D"),
+                null,
+                frist.Token);
+
+            if (antwort.StatusCode == HttpStatusCode.NotFound)
+            {
+                return new RwiKnotenStand(RwiKnotenStandArt.NichtGefunden, 0);
+            }
+
+            if (antwort.StatusCode != HttpStatusCode.OK)
+            {
+                return new RwiKnotenStand(RwiKnotenStandArt.Ausfall, 0);
+            }
+
+            var json = await antwort.Content.ReadAsStringAsync(frist.Token);
+            using var dokument = JsonDocument.Parse(json);
+            if (dokument.RootElement.ValueKind != JsonValueKind.Object
+                || !dokument.RootElement.TryGetProperty("verbindungen", out var zahl)
+                || zahl.ValueKind != JsonValueKind.Number
+                || !zahl.TryGetInt32(out var verbindungen)
+                || verbindungen < 0)
+            {
+                return new RwiKnotenStand(RwiKnotenStandArt.Ausfall, 0);
+            }
+
+            return new RwiKnotenStand(RwiKnotenStandArt.Gefunden, verbindungen);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            // Zeitgrenze, kein Netz, unlesbare Antwort: der gespeicherte Wert bleibt.
+            return new RwiKnotenStand(RwiKnotenStandArt.Ausfall, 0);
+        }
+    }
+
     private async Task<HttpResponseMessage> SendeAsync(
         HttpMethod methode,
         string pfad,

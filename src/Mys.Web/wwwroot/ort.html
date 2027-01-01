@@ -68,6 +68,96 @@
         <a class="btn btn-primary" x-show="darfSchreiben()" :href="schreibenLink()">Beitrag schreiben</a>
       </div>
 
+      <section class="card mb-3" x-show="ort">
+        <div class="card-body">
+          <h2 class="h5">Filter</h2>
+          <div class="row g-2 align-items-end">
+            <div class="col-12 col-md-4">
+              <label class="form-label" for="zeitachse">Zeitachse</label>
+              <select id="zeitachse" class="form-select" x-model="zeitachse" @change="filterAnwenden()">
+                <option value="alle">Alle Zeiträume</option>
+                <option value="heute">Heute</option>
+                <option value="7tage">Letzte 7 Tage</option>
+                <option value="zeitraum">Zeitraum</option>
+                <option value="aelter">Älter</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-3" x-show="zeitachse === 'zeitraum'">
+              <label class="form-label" for="von">Von</label>
+              <input id="von" type="date" class="form-control" x-model="vonDatum" @change="filterAnwenden()">
+            </div>
+            <div class="col-6 col-md-3" x-show="zeitachse === 'zeitraum'">
+              <label class="form-label" for="bis">Bis</label>
+              <input id="bis" type="date" class="form-control" x-model="bisDatum" @change="filterAnwenden()">
+            </div>
+            <div class="col-12 col-md-5">
+              <span class="form-label d-block">Art</span>
+              <div class="d-flex flex-wrap gap-2">
+                <template x-for="(art, index) in arten" :key="art">
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" :id="'art-' + index"
+                           :value="art" x-model="gewaehlteArten" @change="filterAnwenden()">
+                    <label class="form-check-label" :for="'art-' + index" x-text="artLabel(art)"></label>
+                  </div>
+                </template>
+                <span class="text-body-secondary small" x-show="arten.length === 0">
+                  Arten erscheinen, sobald Beiträge geladen sind.
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card mb-3" x-show="ort">
+        <div class="card-body">
+          <h2 class="h5">Stichwortsuche</h2>
+          <form class="row g-2 align-items-end" @submit.prevent="stichwortSuchen()">
+            <div class="col-12 col-sm-8">
+              <label class="form-label" for="stichwort">Stichwort</label>
+              <input id="stichwort" type="text" class="form-control" x-model="stichwort"
+                     minlength="2" maxlength="100" autocomplete="off"
+                     placeholder="z. B. Leiter">
+            </div>
+            <div class="col-12 col-sm-4 d-flex gap-2">
+              <button type="submit" class="btn btn-primary flex-fill">Suchen</button>
+              <button type="button" class="btn btn-outline-secondary"
+                      @click="sucheZuruecksetzen()">Filter zurücksetzen</button>
+            </div>
+          </form>
+          <p class="text-body-secondary mt-2 mb-0" role="status" x-show="sucheZustand === 'laedt'">
+            Suche läuft …
+          </p>
+          <div class="alert alert-danger mt-2" role="alert" x-show="sucheZustand === 'fehler'">
+            <p class="mb-1" x-text="sucheFehlerText"></p>
+            <p class="small mb-0" x-text="sucheFehlerCode ? 'Technischer Code: ' + sucheFehlerCode : ''"></p>
+          </div>
+          <p class="text-body-secondary mt-2 mb-0" role="status" x-show="sucheZustand === 'leer'">
+            Zu diesem Stichwort gibt es in diesem Ort und Zeitraum keinen Beitrag.
+          </p>
+          <ul class="list-group mt-2" x-show="sucheZustand === 'gefuellt'">
+            <template x-for="t in sucheTreffer" :key="t.beitrag_id">
+              <li class="list-group-item">
+                <div class="d-flex flex-wrap gap-2 small text-body-secondary">
+                  <span class="badge text-bg-light" x-show="artAbzeichen(t.art)" x-text="artAbzeichen(t.art)"></span>
+                  <span x-text="zeitText(t.veroeffentlicht_am)"></span>
+                  <span x-text="t.anzeigename || 'Unbekannt'"></span>
+                  <span x-show="ortZeile(t)" x-text="ortZeile(t)"></span>
+                  <span x-show="zeitZeile(t.zeitpunktAm)" x-text="zeitZeile(t.zeitpunktAm)"></span>
+                </div>
+                <div class="small" x-show="t.treffpunktart === 'nur_ort'">
+                  <span class="badge text-bg-secondary">Nur auf dem Ortstreffpunkt</span>
+                </div>
+                <p class="mb-1 beitrag-text" x-hashtagtext="textAnfang(t.text)"></p>
+                <a class="btn btn-link p-0" :href="beitragLink(t.beitrag_id)">
+                  Beitrag öffnen
+                </a>
+              </li>
+            </template>
+          </ul>
+        </div>
+      </section>
+
       <section aria-live="polite" x-show="ort">
         <p class="text-body-secondary" x-show="zustand === 'laedt'">Beiträge werden geladen …</p>
 
@@ -82,6 +172,7 @@
         </div>
 
         <div x-show="zustand === 'gefuellt'">
+          <p class="text-body-secondary">Zuerst, was in den letzten 24 Stunden kam. Danach die meistgelesenen Beiträge, dann die von gut vernetzten Nachbarn, dann die neuesten.</p>
           <ul class="list-group">
             <template x-for="b in beitraege" :key="b.beitrag_id">
               <li class="list-group-item">
@@ -108,7 +199,7 @@
             </template>
           </ul>
           <div class="d-grid mt-3" x-show="hatMehr">
-            <button type="button" class="btn btn-outline-primary" @click="aeltereLaden()">Ältere laden</button>
+            <button type="button" class="btn btn-outline-primary" @click="weitereLaden()">Weitere laden</button>
           </div>
         </div>
       </section>

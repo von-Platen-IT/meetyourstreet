@@ -83,6 +83,11 @@ public class RwiVerhaeltnisTests
             Reihenfolge.Add("austragen");
             return Task.FromResult(_austragenAntwort?.Invoke(mitglied) ?? RwiVerhaeltnisErgebnis.Vorhanden);
         }
+
+        public Task<RwiKnotenStand> KnotenLesenAsync(
+            Guid kennung,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult(new RwiKnotenStand(RwiKnotenStandArt.Ausfall, 0));
     }
 
     private sealed class RwiZugriffDoppel : IRwiZugriff

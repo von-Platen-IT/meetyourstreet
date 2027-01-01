@@ -1,4 +1,4 @@
-/* MeetYourStreet · A14 Ortstreffpunkt (MYS-13-04, E-MYS-181/183).
+/* MeetYourStreet · A14 Ortstreffpunkt (MYS-13-04, MYS-13-05, E-MYS-181/183/192).
    Der Browser zeigt und schickt nur; Regeln und Rechte prueft der Dienst.
    Kein Einfuegen von Fremdtext als Auszeichnung, keine absoluten Adressen. */
 (function () {
@@ -28,7 +28,7 @@
         heimatort: null,
         ort: null,
         beitraege: [],
-        vor: null,
+        seite: 0,
         hatMehr: false,
         zustand: 'laedt',
         fehlerText: '',
@@ -37,6 +37,16 @@
         suchWert: '',
         suchErgebnis: [],
         suchFehler: '',
+        arten: [],
+        gewaehlteArten: [],
+        zeitachse: 'alle',
+        vonDatum: '',
+        bisDatum: '',
+        stichwort: '',
+        sucheZustand: 'aus',
+        sucheTreffer: [],
+        sucheFehlerText: '',
+        sucheFehlerCode: '',
 
         async init() {
           this.dunkel = Mys.leseThema() === 'dark';
@@ -137,16 +147,24 @@
           }
           if (neu) {
             this.beitraege = [];
-            this.vor = null;
+            this.seite = 0;
             this.hatMehr = false;
             this.zustand = 'laedt';
           }
           var parameter = new URLSearchParams();
           parameter.set('ort_id', this.ort.ort_id);
+          parameter.set('ordnung', 'relevanz');
+          parameter.set('seite', String(this.seite));
           parameter.set('limit', '20');
-          if (!neu && this.vor) {
-            parameter.set('vor_veroeffentlicht_am', this.vor.veroeffentlicht_am);
-            parameter.set('vor_beitrag_id', this.vor.beitrag_id);
+          for (var i = 0; i < this.gewaehlteArten.length; i++) {
+            parameter.append('art', this.gewaehlteArten[i]);
+          }
+          var zeitraum = this.zeitraumBerechnen();
+          if (zeitraum.von) {
+            parameter.set('von', zeitraum.von);
+          }
+          if (zeitraum.bis) {
+            parameter.set('bis', zeitraum.bis);
           }
           try {
             var antwort = await fetch(
@@ -162,14 +180,107 @@
             var daten = await antwort.json();
             var neue = Array.isArray(daten.beitraege) ? daten.beitraege : [];
             this.beitraege = neu ? neue : this.beitraege.concat(neue);
-            this.vor = daten.vor || null;
-            this.hatMehr = daten.vor !== null && daten.vor !== undefined;
+            this.hatMehr = daten.hatMehr === true;
+            this.artenSammeln(neue);
             this.zustand = this.beitraege.length === 0 ? 'leer' : 'gefuellt';
           } catch (e) {
             this.fehlerText = 'Die Beiträge konnten nicht geladen werden. Bitte prüfe deine Verbindung und versuche es noch einmal.';
             this.fehlerCode = 'netz';
             this.zustand = 'fehler';
           }
+        },
+
+        artenSammeln(beitraege) {
+          for (var i = 0; i < beitraege.length; i++) {
+            var art = beitraege[i].art;
+            if (typeof art === 'string' && art.length > 0 && this.arten.indexOf(art) === -1) {
+              this.arten.push(art);
+            }
+          }
+          if (this.arten.indexOf('nicht_bestimmt') === -1) {
+            this.arten.push('nicht_bestimmt');
+          }
+          this.arten.sort();
+        },
+
+        zeitraumBerechnen() {
+          var jetzt = new Date();
+          if (this.zeitachse === 'heute') {
+            return { von: Mys.alsIso(Mys.tagBeginn(jetzt)), bis: Mys.alsIso(Mys.tagEnde(jetzt)) };
+          }
+          if (this.zeitachse === '7tage') {
+            var start = Mys.tagBeginn(jetzt);
+            start.setDate(start.getDate() - 6);
+            return { von: Mys.alsIso(start), bis: Mys.alsIso(Mys.tagEnde(jetzt)) };
+          }
+          if (this.zeitachse === 'zeitraum') {
+            var von = this.vonDatum ? new Date(this.vonDatum + 'T00:00:00') : null;
+            var bis = this.bisDatum ? new Date(this.bisDatum + 'T00:00:00') : null;
+            if (bis) {
+              bis.setDate(bis.getDate() + 1);
+            }
+            return { von: Mys.alsIso(von), bis: Mys.alsIso(bis) };
+          }
+          if (this.zeitachse === 'aelter') {
+            return { von: null, bis: Mys.alsIso(Mys.tagBeginn(jetzt)) };
+          }
+          return { von: null, bis: null };
+        },
+
+        filterAnwenden() {
+          this.seite = 0;
+          this.beitraegeLaden(true);
+        },
+
+        async stichwortSuchen() {
+          if (!this.ort) {
+            return;
+          }
+          var q = (this.stichwort || '').trim();
+          if (q.length < 2 || q.length > 100) {
+            this.sucheZustand = 'fehler';
+            this.sucheFehlerText = 'Bitte gib ein Stichwort mit mindestens 2 und höchstens 100 Zeichen ein.';
+            this.sucheFehlerCode = '400';
+            return;
+          }
+          var zeitraum = this.zeitraumBerechnen();
+          var adresse = Mys.API_BASIS + '/suche?q=' + encodeURIComponent(q)
+            + '&ort_id=' + encodeURIComponent(this.ort.ort_id);
+          if (zeitraum.von) {
+            adresse += '&von=' + encodeURIComponent(zeitraum.von);
+          }
+          if (zeitraum.bis) {
+            adresse += '&bis=' + encodeURIComponent(zeitraum.bis);
+          }
+          this.sucheZustand = 'laedt';
+          this.sucheTreffer = [];
+          this.sucheFehlerText = '';
+          this.sucheFehlerCode = '';
+          try {
+            var antwort = await fetch(adresse, { headers: { 'Accept': 'application/json' } });
+            if (!antwort.ok) {
+              var fehler = await Mys.fehlerAus(antwort);
+              this.sucheFehlerText = fehler.text;
+              this.sucheFehlerCode = fehler.code;
+              this.sucheZustand = 'fehler';
+              return;
+            }
+            var daten = await antwort.json();
+            this.sucheTreffer = Array.isArray(daten.treffer) ? daten.treffer : [];
+            this.sucheZustand = this.sucheTreffer.length === 0 ? 'leer' : 'gefuellt';
+          } catch (e) {
+            this.sucheFehlerText = 'Die Suche hat gerade nicht geklappt. Bitte prüfe deine Verbindung und versuche es noch einmal.';
+            this.sucheFehlerCode = 'netz';
+            this.sucheZustand = 'fehler';
+          }
+        },
+
+        sucheZuruecksetzen() {
+          this.stichwort = '';
+          this.sucheTreffer = [];
+          this.sucheFehlerText = '';
+          this.sucheFehlerCode = '';
+          this.sucheZustand = 'aus';
         },
 
         async erneutVersuchen() {
@@ -181,10 +292,11 @@
           }
         },
 
-        async aeltereLaden() {
-          if (!this.vor) {
+        async weitereLaden() {
+          if (!this.hatMehr) {
             return;
           }
+          this.seite = this.seite + 1;
           await this.beitraegeLaden(false);
         },
 
@@ -269,6 +381,10 @@
 
         artAbzeichen(art) {
           return Mys.artAbzeichen(art);
+        },
+
+        artLabel(art) {
+          return art === 'nicht_bestimmt' ? 'nicht bestimmt' : art;
         },
 
         ortZeile(beitrag) {

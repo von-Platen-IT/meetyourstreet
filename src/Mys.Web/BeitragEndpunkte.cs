@@ -59,7 +59,9 @@ public sealed record PinnwandVor(
 
 public sealed record PinnwandAntwort(
     [property: JsonPropertyName("beitraege")] IReadOnlyList<PinnwandZeile> Beitraege,
-    [property: JsonPropertyName("vor")] PinnwandVor? Vor);
+    [property: JsonPropertyName("vor")] PinnwandVor? Vor,
+    [property: JsonPropertyName("seite")] int Seite,
+    [property: JsonPropertyName("hatMehr")] bool HatMehr);
 
 public sealed record SucheAntwort(
     [property: JsonPropertyName("treffer")] IReadOnlyList<PinnwandZeile> Treffer);
@@ -600,6 +602,20 @@ public static class BeitragEndpunkte
                     "ort_id fehlt oder ist ungueltig.");
             }
 
+            // Ordnung (MYS-13-05, E-MYS-181): "neu" (Vorgabe, Keyset) oder "relevanz" (Seiten).
+            var ordnung = http.Request.Query["ordnung"].ToString();
+            if (string.IsNullOrWhiteSpace(ordnung))
+            {
+                ordnung = "neu";
+            }
+
+            if (ordnung is not ("neu" or "relevanz"))
+            {
+                return ProblemHelfer.Fehler(
+                    http, 400, "eingabe", "Ungueltige Eingabe",
+                    "ordnung muss neu oder relevanz sein.");
+            }
+
             var limit = 20;
             var limitWert = http.Request.Query["limit"].ToString();
             if (!string.IsNullOrWhiteSpace(limitWert))
@@ -613,6 +629,27 @@ public static class BeitragEndpunkte
                 }
             }
 
+            var seiteWert = http.Request.Query["seite"].ToString();
+            var hatSeite = !string.IsNullOrWhiteSpace(seiteWert);
+            var seite = 0;
+            if (hatSeite)
+            {
+                if (!int.TryParse(seiteWert, NumberStyles.Integer, CultureInfo.InvariantCulture, out seite)
+                    || seite < 0 || seite > 200)
+                {
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "seite muss zwischen 0 und 200 liegen.");
+                }
+            }
+
+            if (ordnung == "neu" && hatSeite)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 400, "eingabe", "Ungueltige Eingabe",
+                    "seite ist nur mit ordnung=relevanz gueltig.");
+            }
+
             var vorAmWert = http.Request.Query["vor_veroeffentlicht_am"].ToString();
             var vorIdWert = http.Request.Query["vor_beitrag_id"].ToString();
             var hatVorAm = !string.IsNullOrWhiteSpace(vorAmWert);
@@ -622,6 +659,13 @@ public static class BeitragEndpunkte
                 return ProblemHelfer.Fehler(
                     http, 400, "eingabe", "Ungueltige Eingabe",
                     "vor_veroeffentlicht_am und vor_beitrag_id sind nur gemeinsam gueltig.");
+            }
+
+            if (ordnung == "relevanz" && (hatVorAm || hatVorId))
+            {
+                return ProblemHelfer.Fehler(
+                    http, 400, "eingabe", "Ungueltige Eingabe",
+                    "vor_veroeffentlicht_am und vor_beitrag_id sind nur mit ordnung=neu gueltig.");
             }
 
             DateTimeOffset? vorAm = null;
@@ -702,6 +746,18 @@ public static class BeitragEndpunkte
             }
 
             var leserKontoId = await OptionaleKontoIdAsync(http, db);
+
+            if (ordnung == "relevanz")
+            {
+                var relevanz = await pinnwand.RelevanzLesenAsync(
+                    ortId, seite, limit, leserKontoId,
+                    arten.Count > 0 ? arten : null, von, bis, cancellationToken);
+
+                return Results.Json(
+                    new PinnwandAntwort(relevanz.Beitraege, null, seite, relevanz.HatMehr),
+                    statusCode: StatusCodes.Status200OK);
+            }
+
             var ergebnis = await pinnwand.PinnwandLesenAsync(
                 ortId, limit, vorAm, vorId, leserKontoId,
                 arten.Count > 0 ? arten : null, von, bis, cancellationToken);
@@ -712,7 +768,7 @@ public static class BeitragEndpunkte
                 : null;
 
             return Results.Json(
-                new PinnwandAntwort(ergebnis.Beitraege, vor),
+                new PinnwandAntwort(ergebnis.Beitraege, vor, 0, vor is not null),
                 statusCode: StatusCodes.Status200OK);
         });
     }

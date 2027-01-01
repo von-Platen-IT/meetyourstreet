@@ -65,6 +65,11 @@ public class TreffpunkteRwiTests
             Reihenfolge.Add("austragen");
             return Task.FromResult(Erreichbar ? RwiVerhaeltnisErgebnis.Vorhanden : RwiVerhaeltnisErgebnis.Ausfall);
         }
+
+        public Task<RwiKnotenStand> KnotenLesenAsync(
+            Guid kennung,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult(new RwiKnotenStand(RwiKnotenStandArt.Ausfall, 0));
     }
 
     private sealed class RwiZugriffDoppel : IRwiZugriff

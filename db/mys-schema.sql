@@ -810,4 +810,15 @@ CREATE TABLE IF NOT EXISTS beitrag_lesung (
 
 CREATE INDEX IF NOT EXISTS ix_beitrag_lesung_beitrag ON beitrag_lesung (beitrag_id);
 
+-- ---------------------------------------------------------------------------
+-- WP-13-05: konto_verbundenheit — Spiegel der RWI-Verbindungszahl je Konto
+-- (datastructure.md § 59.7, E-MYS-181). Keine eigene Wahrheit, keine
+-- Zählspalte am Beitrag; Ausfall des RWI laesst den gespeicherten Wert stehen.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS konto_verbundenheit (
+    konto_id      uuid PRIMARY KEY REFERENCES konto (konto_id) ON DELETE CASCADE,
+    verbindungen  integer NOT NULL DEFAULT 0 CHECK (verbindungen >= 0),
+    stand_am      timestamptz NOT NULL
+);
+
 COMMIT;

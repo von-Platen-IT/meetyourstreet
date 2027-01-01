@@ -650,6 +650,96 @@ public sealed class BeitragRepository
     }
 
     /// <summary>
+    /// Relevanzliste des Ortstreffpunkts (MYS-13-05, E-MYS-181, uistructure.md A14): dieselben
+    /// Filter und Sichtbarkeitsregeln wie <see cref="PinnwandAsync"/>, aber vier feste Stufen:
+    /// (1) Beitraege der letzten 24 Stunden zuerst, (2) Lesungen absteigend, (3) Verbundenheit
+    /// des Verfassers absteigend (<c>LEFT JOIN konto_verbundenheit</c>, <c>COALESCE(…, 0)</c>),
+    /// (4) <c>veroeffentlicht_am</c> absteigend, zuletzt <c>beitrag_id</c> absteigend. Keine
+    /// Zufallskomponente, keine Gewichtung. Seitenweise ueber <c>LIMIT</c>/<c>OFFSET</c>
+    /// (<paramref name="seite"/> 0-basiert); der Aufrufer liest <c>limit + 1</c> Zeilen fuer
+    /// <c>hatMehr</c>.
+    /// </summary>
+    public async Task<IReadOnlyList<BeitragEintrag>> RelevanzAsync(
+        Guid ortId,
+        int seite,
+        int limit,
+        Guid? leserKontoId = null,
+        IReadOnlyList<string>? arten = null,
+        DateTimeOffset? von = null,
+        DateTimeOffset? bis = null,
+        DateTimeOffset? jetzt = null)
+    {
+        if (seite < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(seite));
+        }
+
+        if (limit <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(limit));
+        }
+
+        var artenArray = arten is { Count: > 0 } ? arten.ToArray() : null;
+        var jetztWert = jetzt ?? DateTimeOffset.UtcNow;
+
+        using var connection = _db.Oeffne();
+        var zeilen = await connection.QueryAsync<BeitragEintrag>(
+            """
+            SELECT b.*,
+                   (SELECT COUNT(*) FROM beitrag_lesung bl WHERE bl.beitrag_id = b.beitrag_id) AS lesungen,
+                   (SELECT COALESCE(array_agg(h.tag ORDER BY h.tag), ARRAY[]::text[])
+                    FROM beitrag_hashtag bh
+                    JOIN hashtag h ON h.hashtag_id = bh.hashtag_id
+                    WHERE bh.beitrag_id = b.beitrag_id) AS hashtags
+            FROM beitrag b
+            LEFT JOIN konto_verbundenheit kv ON kv.konto_id = b.verfasser_konto_id
+            WHERE b.ort_id = @OrtId AND b.zustand = 'veroeffentlicht'
+              AND (CAST(@Arten AS text[]) IS NULL OR b.art = ANY(@Arten))
+              AND (CAST(@Von AS timestamptz) IS NULL OR b.veroeffentlicht_am >= @Von)
+              AND (CAST(@Bis AS timestamptz) IS NULL OR b.veroeffentlicht_am < @Bis)
+              AND NOT EXISTS (
+                  SELECT 1 FROM moderationsentscheidung me
+                  JOIN meldung m ON m.meldung_id = me.meldung_id
+                  WHERE me.entscheidung = 'ausblenden'
+                    AND me.gueltig_bis IS NULL
+                    AND m.ziel_art = 'beitrag'
+                    AND m.ziel_id = b.beitrag_id
+              )
+              AND (CAST(@LeserKontoId AS uuid) IS NULL OR NOT EXISTS (
+                  SELECT 1 FROM sperre s
+                  WHERE s.sperrer_konto_id = @LeserKontoId
+                    AND s.gesperrtes_konto_id = b.verfasser_konto_id
+                    AND s.gueltig_bis IS NULL
+              ))
+              -- Reichweite (E-MYS-158): wie in PinnwandAsync.
+              AND (CAST(@LeserKontoId AS uuid) IS NULL
+                  OR b.kreis = 'nachbarschaft'
+                  OR EXISTS (
+                      SELECT 1 FROM konto k
+                      WHERE k.konto_id = @LeserKontoId
+                        AND (k.ort_id IS NULL OR k.ort_id = b.ort_id)
+                  ))
+            ORDER BY (b.veroeffentlicht_am >= @Jetzt - interval '24 hours') DESC,
+                     lesungen DESC,
+                     COALESCE(kv.verbindungen, 0) DESC,
+                     b.veroeffentlicht_am DESC,
+                     b.beitrag_id DESC
+            LIMIT @Limit OFFSET @Offset;
+            """, new
+        {
+            OrtId = ortId,
+            Limit = limit,
+            Offset = seite * limit,
+            LeserKontoId = leserKontoId,
+            Arten = artenArray,
+            Von = von,
+            Bis = bis,
+            Jetzt = jetztWert
+        });
+        return zeilen.AsList();
+    }
+
+    /// <summary>
     /// Stichwortsuche in der eigenen Ablage (M18, README § 7.2; E-MYS-90): nur veroeffentlichte
     /// Beitraege des Ortes, Teilzeichenkette im Text ohne Beachtung der Gross-/Kleinschreibung,
     /// neueste zuerst (dieselbe feste Sortierung wie die Pinnwand), hoechstens <paramref name="limit"/>

@@ -1,174 +1,134 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-13-04
+Kennung: MYS-13-05
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-13-04 · Persönlicher Treffpunkt (A13) + Ortstreffpunkt (A14) + Verlautbarung
+## WP-13-05 · Relevanzsortierung, Lesungszählung im Betrieb, Filter und Stichwortsuche auf A14
 
-Rolle: **Code (Dienst, Oberfläche, Prüfungen, Doku).** Keine Änderung an `~/webprojects/rwi` — dieses
-Paket löst keinen RWI-Aufruf aus. **Keine Datenbankänderung:** `beitrag.treffpunktart` steht seit
-`MYS-13-02` (`datastructure.md` § 59.1), `treffpunktart` wird schon in `PinnwandZeile`
-(`src/Mys.Data/PinnwandAblaeufe.cs:21`) und im Beitragskopf (`BeitragVerlaufAblaeufe.cs:29`) geliefert
-und beim Anlegen geprüft (`BeitragRegeln.IstTreffpunktart`, `BeitragAblaeufe.cs:97`). Also: **keine
-neue Tabelle, keine neue Spalte**, kein `ueberschrift` (`[VOR]`), keine `beitrag_lesung`-Nutzung
-(Lesungen/Relevanz kommen mit `13-05`), keine KI-Hashtags, keine Gruppen, keine Kontakte, keine
-Kartenansicht, kein neues NuGet-Paket, keine neue Bibliothek.
-Keine Rückfrage an den Betreiber; wo der Auftrag eine Lücke lässt, selbst entscheiden und im Bericht als
-`[ENT]` mit Begründung nennen.
-Grundlage: `uistructure.md` § 20 / A13 und § 21 / A14, `datastructure.md` § 59.1, E-MYS-181/182/183,
-Bernds Papier „Sichtbarkeit der Beiträge" (Verlautbarung, persönlicher Treffpunkt).
+Rolle: **Code (Dienst, Oberfläche, Prüfungen, Doku).** Keine Änderung an `~/webprojects/rwi`; kein
+RWI-Auftrag nötig (der Vertrag 2.5 steht, `verbindungen` ist seit `RWI-12-2` im Knotenabruf).
+**Eine neue Tabelle** (`konto_verbundenheit`) — keine zweite. Kein neues NuGet-Paket, keine neue
+Bibliothek, keine KI, keine Gruppen, keine Kontakte, keine Karten, keine Änderung an A2 (`app.js`)
+oder an `person.html` (A13 bleibt chronologisch).
+Keine Rückfrage an den Betreiber; wo der Auftrag eine Lücke lässt, selbst entscheiden und im Bericht
+als `[ENT]` mit Begründung nennen.
+Grundlage: `uistructure.md` § 21 / A14, `datastructure.md` § 59, E-MYS-180/181/192, Bernds Papier
+„Sichtbarkeit der Beiträge“.
 
-`MYS-13-03` ist abgenommen (566 Prüfungen grün). **Zwei Sätze der A13/A14-Zielbilder sind mit diesem
-Paket bewusst noch nicht erfüllt** und werden in der Doku als `[VOR]` geführt: der Verweis „Antworten"
-(E-MYS-191) und die Relevanz-Reihenfolge samt Lesungszählung auf A14 (E-MYS-192, kommt mit `13-05`).
+**Ausgangslage (belegt, nicht neu zu bauen):**
+`POST /api/mys/v1/beitraege/{beitrag_id}/lesung` steht seit `MYS-13-02`
+(`src/Mys.Web/BeitragEndpunkte.cs:140`); `GET /api/mys/v1/beitraege` kann bereits `ort_id`, `art`
+(mehrfach), `von`, `bis`, `limit` und das Keyset (`PinnwandAsync`, `src/Mys.Web/BeitragEndpunkte.cs:585`)
+und sortiert heute `veroeffentlicht_am DESC`. `ort.html`/`ort.js` zeigen die Liste neueste zuerst,
+ohne Relevanz-Satz, ohne Filter, ohne Stichwortsuche. **Die Oberfläche ruft den Lesungsendpunkt
+nirgends auf** (`grep -rn "lesung" src/Mys.Web/wwwroot/*.js` → kein Treffer); genau das schließt
+dieses Paket.
 
-## 1. Leseendpunkt persönlicher Treffpunkt (`src/Mys.Web/BeitragEndpunkte.cs`, `src/Mys.Data/BeitragRepository.cs`)
+## Teil A · Dienst
 
-`GET /api/mys/v1/personen/{kontoId:guid}/beitraege` — öffentlich lesbar wie `GET /api/mys/v1/beitraege`
-(eine vorhandene Sitzung verstärkt nur den Sperrfilter, ist aber nicht Pflicht; E-MYS-51).
-Abfrageparameter: `limit` 1–50, Vorgabe 20; Keyset `vor_veroeffentlicht_am` und `vor_beitrag_id`, nur
-gemeinsam gültig (wie `GET /beitraege`).
+1. **`ordnung` an `GET /api/mys/v1/beitraege`:** Werte `neu` (Vorgabe, bisheriges Verhalten mit
+   Keyset) und `relevanz`. Jeder andere Wert → `400` `eingabe`.
+2. **Reihenfolge bei `ordnung=relevanz`** in der SQL-Abfrage, vier Stufen nach E-MYS-181:
+   (1) Beiträge der letzten 24 Stunden (`veroeffentlicht_am >= jetzt - interval '24 hours'`, als
+   erstes Sortierfeld absteigend), (2) `lesungen` absteigend, (3) Verbundenheit des Verfassers
+   absteigend, (4) `veroeffentlicht_am` absteigend, zuletzt `beitrag_id` absteigend. Keine
+   Zufallskomponente, kein `random()`, keine Gewichtung.
+3. **Seiten statt Keyset:** `ordnung=relevanz` nutzt `seite` (0-basiert, `0`…`200`, Vorgabe `0`) und
+   überliest `limit` wie bisher (1–50, Vorgabe 20). `vor_veroeffentlicht_am`/`vor_beitrag_id`
+   zusammen mit `ordnung=relevanz` → `400`; `seite` zusammen mit `ordnung=neu` → `400`.
+   Die Antwort trägt zusätzlich `seite` (Zahl) und `hatMehr` (Wahrheitswert) — **additive** Felder,
+   `beitraege` und `vor` bleiben; bei `relevanz` ist `vor` `null`.
+4. **Neue Tabelle `konto_verbundenheit`** in `db/mys-schema.sql` (im Abschnitt der 13-02-Tabellen,
+   mit `IF NOT EXISTS` wie die Nachbarn):
+   `konto_id uuid PRIMARY KEY REFERENCES konto(konto_id) ON DELETE CASCADE`,
+   `verbindungen integer NOT NULL DEFAULT 0 CHECK (verbindungen >= 0)`,
+   `stand_am timestamptz NOT NULL`. Keine Zählspalte am Beitrag, kein zweiter Wert.
+   Das ist ein **Spiegel** des abgeleiteten RWI-Werts, keine eigene Wahrheit (`datastructure.md` § 59).
+5. **Frischhalten des Spiegels:** bei einer Relevanz-Anfrage die Verfasser der **ersten Seite**
+   (höchstens 20 verschiedene) einmal je Anfrage nachschlagen und das Ergebnis in die Tabelle
+   schreiben (Upsert auf `konto_id`, `stand_am = jetzt`).
+   - Aufruf: `GET {RwiAdresse}/api/v1/rwi/{guid}` mit der Kopfzeile `X-Rwi-Schluessel` (Schlüssel
+     wie in `src/Mys.Web/Rwi/HttpRwiVerhaeltnisse.cs`), Kennung aus `KnotenKennung.Konto(kontoId)`.
+   - Neue Methode `Task<RwiKnotenStand> KnotenLesenAsync(Guid kennung, CancellationToken)` in
+     **`IRwiVerhaeltnisse`** (nicht in `IRwiZugriff`: dessen vier neue Methoden trafen damals 92
+     Fundstellen in 15 Prüfdateien — dieselbe Falle nicht wieder aufmachen). Ergebnisart
+     `RwiKnotenStand(RwiKnotenStandArt Art, int Verbindungen)` mit `Gefunden` | `NichtGefunden` |
+     `Ausfall`; HTTP-Umsetzung in `src/Mys.Web/Rwi/HttpRwiVerhaeltnisse.cs`.
+   - Grenzen: 1 s Zeitgrenze je Abruf, höchstens 20 Abrufe je Anfrage, keine Wiederholungsschleife.
+     Ausfall, `401`, `403`, `404`, fremde oder unlesbare Antwort ⇒ der gespeicherte Wert bleibt
+     (Vorgabe `0`), der Leser bekommt **keinen** Fehler, keine Ausnahme, kein 500; die Sortierung
+     läuft mit `LEFT JOIN konto_verbundenheit` und `COALESCE(verbindungen, 0)` weiter.
+   - Der Abruf ist rein lesend und überträgt keine Inhalte (nur die Knotenkennung).
+6. **Lesung**: der Dienst bleibt unverändert; gezählt wird beim Öffnen der Beitragsseite (Teil B).
 
-Regeln:
+## Teil B · Oberfläche A14 (`ort.html`, `ort.js`)
 
-- Nur `b.zustand = 'veroeffentlicht'`, nur `b.verfasser_konto_id = @KontoId` **und nur
-  `b.treffpunktart = 'persoenlich_und_ort'`** — Verlautbarungen (`nur_ort`) erscheinen hier **nicht**
-  (A13, E-MYS-182/183). Der Filter steht in der SQL-Abfrage, nicht in der Oberfläche.
-- Ausblendung (aktive Moderationsentscheidung `ausblenden`) und Sperre (blockierter Verfasser aus Sicht
-  des aufrufenden Kontos) gelten immer. **Keine** Reichweitenprüfung nach E-MYS-158: A13 hat keinen
-  Ortsbezug des Lesers, der Verfasser ist der Ort der Seite.
-- Sortierung neueste zuerst, Keyset über `(veroeffentlicht_am, beitrag_id)`, kein Offset.
-- Antwort `{beitraege, vor, hatMehr}`; Zeilen in derselben Form wie `GET /beitraege` (`PinnwandZeile`,
-  inklusive `treffpunktart`), `hatMehr` über `limit + 1`.
-- Unbekannte Konto-Kennung → **200** mit leerer Liste (wie beim Thementreffpunkt: „noch keine Beiträge"
-  ist der ehrliche Zustand). Leere oder unbrauchbare Kennung in der Adresse → **404** durch die
-  Routenbindung; `limit`/Keyset fehlerhaft → **400**.
-- Nur Lesen: kein Schreibvorgang in einem GET, kein SignalR, kein RWI-Aufruf.
+7. **Relevanz-Satz** als sichtbarer Text über der Liste, wörtlich:
+   „Zuerst, was in den letzten 24 Stunden kam. Danach die meistgelesenen Beiträge, dann die von gut
+   vernetzten Nachbarn, dann die neuesten." (ein Satz, kein Zähler, keine Zahl).
+8. **Liste** über `ordnung=relevanz`; „Weitere laden" erhöht `seite` um 1 (kein Keyset) und hört bei
+   `hatMehr = false` auf; ein Filterwechsel setzt `seite` auf 0. Die Zeilendarstellung bleibt wie in
+   `MYS-13-04` (Art-Abzeichen, Zeit, Anzeigename als Verweis, Textanfang, Kennzeichnung
+   „Nur auf dem Ortstreffpunkt").
+9. **Filterpanel wie A2** mit denselben sichtbaren Beschriftungen: „Zeitachse" (Alle Zeiträume,
+   Heute, Letzte 7 Tage, Zeitraum mit „Von"/„Bis", Älter) und „Art" (Mehrfachauswahl, Beschriftung
+   über `artLabel`). Sie wirken über die **vorhandenen** Parameter `art`, `von`, `bis` von
+   `GET /api/mys/v1/beitraege`; jede Änderung lädt die erste Seite neu.
+10. **Stichwortsuche wie A2**: „Stichwort", Knopf „Suchen", Knopf „Filter zurücksetzen"; Aufruf
+    `GET /api/mys/v1/suche?q=…&ort_id=…` mit demselben `von`/`bis` aus der Zeitachse; Treffer in
+    derselben Zeilendarstellung; Zustände „Suche läuft …", Fehlersatz mit Code, leerer Satz.
+11. **Lesung zählt beim Öffnen der Beitragsseite:** in `beitrag.js` nach erfolgreichem Laden des
+    Beitrags, nur wenn `konto` vorhanden und der Beitrag **nicht** der eigene ist
+    (`verfasser_konto_id` ≠ `konto.konto_id`), genau ein
+    `POST /api/mys/v1/beitraege/{beitrag_id}/lesung` je Seitenaufruf, ohne Rückmeldung; `401`, `404`
+    und Netzfehler still verwerfen. **In Listen wird nicht gezählt** (kein Aufruf in `app.js`,
+    `ort.js`, `thema.js`, `person.js`).
+12. `sw.js`: `FASSUNG` `v28` → `v29`.
 
-## 2. Kopf des persönlichen Treffpunkts (`GET /api/mys/v1/personen/{kontoId:guid}`)
+## Teil C · Prüfungen und Doku
 
-Neuer, rein lesender Endpunkt für den Kopf von A13. Antwort **nur**:
-`{konto_id, anzeigename, ort_name}` (Heimatort-Name aus `ort`, `null` wenn kein Ort gesetzt).
-Kein `email`, kein `zustand`, keine weiteren Felder — A13 zeigt Anzeigename und Heimatort.
-Unbekanntes Konto oder `zustand = 'geloescht'` → **404**; sonst **200**. Kein Schreibweg, kein RWI.
+13. Neue Prüfdatei `tests/Mys.Tests/RelevanzTests.cs` mit mindestens diesen Fällen:
+    (a) die vier Stufen in der richtigen Reihenfolge — vier Beiträge, die sich genau in **einer**
+    Stufe unterscheiden (24-Stunden-Grenze gegen Lesungen: ein älterer Beitrag mit vielen Lesungen
+    steht hinter einem frischen mit null); (b) Seiten über `seite` ohne Doppel und ohne Lücke, letzte
+    Seite `hatMehr = false`; (c) `vor_*` + `ordnung=relevanz` → `400` und `seite` + `ordnung=neu` →
+    `400`, unbekannte `ordnung` → `400`; (d) Ausfall der RWI-Naht ⇒ `200`, Sortierung mit
+    gespeichertem Wert `0`; (e) `konto_verbundenheit` wird bei Erfolg geschrieben und beim zweiten
+    Abruf überschrieben (Upsert, keine zweite Zeile); (f) Ausblendung und Sperre gelten auch bei
+    `ordnung=relevanz`; (g) `art`- und `von`/`bis`-Filter zusammen mit `ordnung=relevanz`.
+14. Oberflächenprüfung in `tests/Mys.Tests/OberflaecheTests.cs`: `ort.html` enthält den Relevanz-Satz
+    wörtlich, die Beschriftungen „Zeitachse", „Art", „Stichwort"; `beitrag.js` enthält den
+    Lesungsaufruf; `v29`. `EigenePfade` und `PwaOfflineTests` wie in `MYS-13-04` nachziehen.
+15. **Aufräum-Blöcke:** die neue Tabelle `konto_verbundenheit` in **jeden** Aufräum-Block
+    (`DROP … CASCADE`) der Testdateien aufnehmen; die Liste ist dupliziert, die Tests laufen seriell
+    in einer Prüf-DB. Selbstprüfung im Bericht nennen:
+    `grep -l "DROP[[:space:]]*TABLE IF EXISTS" tests/Mys.Tests/*.cs | wc -l` vorher **59**, nachher
+    **60**, und `grep -l "DROP[[:space:]]*TABLE IF EXISTS.*konto_verbundenheit" tests/Mys.Tests/*.cs | wc -l`
+    = **60**.
+16. Doku (jede Datei mit eigener Fassungsnummer +0.01 und Änderungsprotokoll-Eintrag):
+    - `uistructure.md` A14: Relevanz-Satz und Filter ohne `[VOR]`, „Umgesetzt in `MYS-13-05`",
+      Abnahmepunkte 21.4 und Gegenprobe 21.5.1 (doppelte Lesung) ohne `[VOR]`; Satz „Die Liste
+      sortiert bis `13-05` neueste zuerst" streichen; Filterpunkt 21.2.4 auf die gebauten
+      Beschriftungen ziehen.
+    - `datastructure.md` § 59: neue Tabelle `konto_verbundenheit` als eigener Unterabschnitt
+      (Spalten, Herkunft „Spiegel aus `verbindungen` des RWI-Knotens, höchstens 20 Abrufe je
+      Relevanzseite, Ausfall ⇒ gespeicherter Wert"), Verweis bei 59.3 (Lesung) auf den Auslöser
+      „Öffnen der Beitragsseite".
+    - `docs/01-mys-schnittstelle.md`: Vorgang „Relevanzliste" (`ordnung`, `seite`, `hatMehr`,
+      `400`-Fälle, ein lesender RWI-Abruf je Verfasser der ersten Seite, Ausfall unschädlich) und
+      beim Lesungsvorgang der Satz, wer ihn auslöst.
+    - `README.md`: Paketliste (§§ 1.8, 7.3) `13-05` als gebaut, Änderungsprotokoll.
 
-## 3. Kennung des Verfassers am Einzelbeitrag
+## Abnahme
 
-`beitrag.html` soll den Anzeigenamen auf `/person/<konto-kennung>` verlinken. Der Beitragskopf
-(`BeitragVerlaufAblaeufe.BeitragVerlauf`) trägt die Kennung noch nicht. Ergänze **ein** Feld
-`verfasser_konto_id` (GUID, `null` bei gelöschtem/entferntem Verfasser) an der bestehenden Antwort von
-`GET /api/mys/v1/beitraege/{beitragId}`. Keine weiteren Felder, keine Änderung an den Listenzeilen
-(dort steht der Anzeigename; die Liste braucht keine Kennung).
+- `dotnet build Mys.slnx`: 0 Warnungen, 0 Fehler.
+- Voller Prüflauf gegen eine **frische eigene** Prüfdatenbank (`mys_test_h<HHMM>`, Port 5435,
+  Passwort per `ALTER USER` aus `~/.mys-db-pw`, kein `DROP DATABASE`): grün, Vorher-Zahl **571**.
+- Bericht nennt: neue Prüfungen, Aufräum-Blöcke vorher/nachher, Belegzeilen für die drei
+  Kernstellen (Relevanz-SQL, RWI-Knotenabruf, Lesungsaufruf in `beitrag.js`), und dass
+  `~/webprojects/rwi` unberührt blieb.
 
-## 4. Oberfläche
-
-### 4.1 Neue Seite `person.html` + `person.js` (A13, `/person/<konto-kennung>`)
-
-Muster `thema.html`/`thema.js` (Alpine für die Bindungen, eigenes JS für Laden und Zustand); keine neue
-Bibliothek, kein `innerHTML` mit fremdem Text. Auslieferung in `src/Mys.Web/Oberflaeche.cs` **wie
-`/thema/<tag>`**: eine GET-Adresse `/person/<kennung>` ohne weiteren Schrägstrich liefert `person.html`;
-`person.html` nutzt `../`-Pfade und setzt `window.MYS_PFADBASIS`.
-
-1. **Kopf:** Anzeigename · Heimatort (fehlt der Ort, entfällt der Punkt) · Zustand („mys/RWI" wie auf den
-   anderen Seiten) · Hell/Dunkel.
-2. **Liste:** dieselben Zeilen wie der Thementreffpunkt (Art-Abzeichen nur bei `art ≠ nicht_bestimmt`,
-   Zeit, Anzeigename, Textanfang, Verweis `/beitrag.html?id=…`), „Ältere laden" über das Keyset.
-3. **Verweis „Alle Beiträge des Ortes":** führt zu `ort.html?ort_id=<Heimatort>`; ohne Heimatort wird der
-   Verweis **ausgeblendet**.
-4. **Zustände:** leer → „Noch keine Beiträge."; Gast → Liste lesbar, kein Zwang zu einem Konto; Fehler →
-   Satz in einfacher Sprache mit Vorschlag und „Erneut versuchen".
-5. Der Verweis „Antworten" aus `uistructure.md` § 20.2 wird **nicht** gebaut (E-MYS-191); die Doku führt
-   ihn als `[VOR]`.
-
-### 4.2 Neue Seite `ort.html` + `ort.js` (A14, Ortstreffpunkt)
-
-1. **Kopf:** Ortsname · Zustand · Hell/Dunkel. Ohne bekannten Ort (kein `ort_id` im Speicher, keine
-   Sitzung mit Heimatort) zeigt die Seite „Ort wählen" mit demselben Ortsspeicher wie A2
-   (`localStorage`, bei gültiger Sitzung der Heimatort aus `GET /konto`).
-2. **Liste:** `GET /api/mys/v1/beitraege?ort_id=…` mit `PinnwandZeile`-Feldern, „Ältere laden" über das
-   Keyset; je Zeile Art-Abzeichen, Zeit, Anzeigename (Verweis auf `/person/<verfasser_konto_id>`, nur
-   wenn die Kennung in der Antwort steht), Textanfang mit anklickbaren Hashtags (`x-hashtagtext` aus
-   `app.js`), Verweis `/beitrag.html?id=…`.
-3. **Verlautbarungen:** Zeilen mit `treffpunktart = 'nur_ort'` tragen sichtbar die Kennzeichnung
-   „Nur auf dem Ortstreffpunkt". Kein weiterer Unterschied.
-4. **Verweis „Beitrag schreiben":** führt zu `schreiben.html?nur_ort=1` (Vorauswahl des Schalters aus
-   4.3). Er ist nur sichtbar, wenn die Sitzung schreiben darf (wie auf A2).
-5. **Zustände:** leer → „Noch keine Beiträge in diesem Ort."; Gast → Liste lesbar; Fehler → Satz in
-   einfacher Sprache mit Vorschlag und „Erneut versuchen".
-6. **Noch nicht in diesem Paket:** Relevanz-Satz und Relevanz-Reihenfolge (E-MYS-181), Lesungszählung
-   beim Öffnen, Filter nach Art/Zeitraum/Thema (alle `13-05`, E-MYS-192). Die Liste bleibt bis dahin
-   neueste zuerst — wie `GET /beitraege` heute sortiert.
-
-### 4.3 Composer `schreiben.html`/`schreiben.js` (A4, Verlautbarung)
-
-- Neuer Schalter (Checkbox) mit sichtbarem Text **„Nur auf dem Ortstreffpunkt veröffentlichen"**,
-  darunter der ehrliche Hinweis: „Bleibt über die Adresse öffentlich lesbar — nur nicht auf deinem
-  persönlichen Treffpunkt."
-- Ist der Schalter gesetzt, sendet der Anlegevorgang `treffpunktart: "nur_ort"`, sonst
-  `"persoenlich_und_ort"`. Das Feld gehört in **jeden** Anlegeweg des Composers, den es heute gibt
-  (Beitrag und Termin), damit kein Weg die Vorgabe stillschweigend verliert; steht in einem Weg schon
-  `treffpunktart`, bleibt es unverändert.
-- Vorauswahl: `schreiben.html?nur_ort=1` setzt den Schalter beim Laden. Die vorhandene
-  Konto-Voreinstellung (`konto_voreinstellung`) wird davon **nicht** verändert.
-- `beitrag.html`: eine Verlautbarung trägt ebenfalls die Kennzeichnung „Nur auf dem Ortstreffpunkt"; der
-  Anzeigename verlinkt auf `/person/<verfasser_konto_id>` (Feld aus Abschnitt 3).
-
-### 4.4 Verweise und Ablage
-
-- `index.html`: in der Bereichsleiste ein Eintrag **„Ortstreffpunkt"** auf `./ort.html` (neben
-  „Veranstaltungen"); der Name ist neu, „Pinnwand" bleibt gestrichen.
-- `sw.js`: `FASSUNG` erhöhen und `person.html`, `person.js`, `ort.html`, `ort.js` in die Positivliste
-  aufnehmen (ohne erhöhte Fassung erreicht die Korrektur den Nutzer nie).
-
-## 5. Prüfungen
-
-- Neu `tests/Mys.Tests/PersonTreffpunktTests.cs` (Muster `ThemenEndpunktTests.cs`, echte Sitzung über
-  `RegistriereUeberEndpunktAsync`/`MitCookie`, `PinnwandEndpunktTests.SchemaAnwendenAsync` für das
-  Schema — **kein eigener DROP-Block**): Beitrag mit `nur_ort` fehlt in
-  `/personen/{id}/beitraege`, steht aber in `GET /beitraege?ort_id=`; fremdes Konto sieht nur dessen
-  Beiträge; Gast ohne Sitzung liest; Ausblendung und Sperre wirken; Keyset ohne Doppeleinträge;
-  `limit` 0/51 → 400; unbekannte Kennung → 200 leer; `GET /personen/{id}` → 200 mit **genau**
-  `konto_id`/`anzeigename`/`ort_name` (kein `email`), unbekannt → 404; `verfasser_konto_id` im
-  Einzelbeitrag stimmt.
-- Oberflächenprüfung (Muster `OberflaecheTests.cs`): `person.html`/`person.js`/`ort.html`/`ort.js` in der
-  `sw.js`-Positivliste, Fassung erhöht, `/person/<kennung>` liefert `person.html`, sichtbarer Text des
-  Schalters „Nur auf dem Ortstreffpunkt veröffentlichen" und der Kennzeichnung „Nur auf dem
-  Ortstreffpunkt", leere Meldungen beider Seiten, `?nur_ort=1` setzt die Vorauswahl,
-  `PwaOfflineTests` um die neuen HTML-Seiten ergänzen (bewusste Ausnahmen wie `thema.html`).
-- **Keine neue Tabelle** → die Aufräum-Blöcke bleiben **59 Dateien**; zähle vorher/nachher und nenne
-  beide Zahlen.
-
-## 6. Doku (Pflicht, E-MYS-142)
-
-- `uistructure.md`: **A13** (§ 20) und **A14** (§ 21) ohne `[VOR]` in der Überschrift, „Umgesetzt in
-  `MYS-13-04`"; Bedienteile/Abnahmepunkte an das Gebaute anpassen; in A13 den Verweis „Antworten" als
-  `[VOR]` (E-MYS-191) und in A14 Relevanz-Satz, Lesungszählung und Filter als `[VOR]` mit Verweis auf
-  `13-05` (E-MYS-192) kennzeichnen. In der Übersichtstabelle (Zeilen 108–111) die Spalte „Stufe" auf den
-  gebauten Stand ziehen — **A15 steht dort fälschlich noch auf „2.5 (geplant)"** und ist mit `13-03`
-  gebaut; Fassungszeile.
-- `datastructure.md`: § 59.1 — `ueberschrift` bleibt `[VOR]`; Herkunft der beiden neuen Leseendpunkte
-  („gelesen von `GET /api/mys/v1/personen/{kontoId}/beitraege`", „`GET /api/mys/v1/personen/{kontoId}`")
-  ergänzen, im Kopf von § 59 `13-04` als gebaut nennen; Fassungszeile.
-- `docs/01-mys-schnittstelle.md`: zwei neue Vorgänge (persönlicher Treffpunkt, Konto-Kopf) mit
-  Parametern, Antwortform (`hatMehr`, `konto_id`/`anzeigename`/`ort_name`), Fehlerfällen und dem Satz,
-  dass Ausblendung und Sperre immer gelten; beim Einzelbeitrag `verfasser_konto_id` nachtragen; § 10
-  Hinweis „rein lesend, kein RWI"; Fassungszeile.
-- `README.md`: § 1.8 und § 7.3 Paketliste um `13-04` (gebaut) ergänzen; Fassungszeile und
-  Änderungsprotokoll.
-
-## 7. Grenzen
-
-Nicht in diesem Paket: Lesungen, Relevanzsortierung, Filter und Stichwortsuche auf A14 (13-05), Gruppen
-(13-06), Kontakte/Blockierung im RWI (13-07), Radius und Bestandsnachzug (13-08), `ueberschrift`,
-KI-Hashtags, Kartenansicht, Änderungen an `~/webprojects/rwi`, Änderungen an `db/mys-schema.sql`
-(nichts Neues nötig).
-
-## 8. Abnahme
-
-`dotnet build Mys.slnx` **0 Warnungen, 0 Fehler**; voller Lauf gegen eine **frische eigene** Prüfdatenbank
-(Port 5435, Passwort vorher per `ALTER USER` aus `~/.mys-db-pw`, je Lauf neue Datenbank, kein
-`DROP DATABASE`). Der Bericht nennt: Aufräum-Blöcke vorher/nachher (59/59), Prüfungen
-gesamt/fehlgeschlagen/übersprungen, jede geänderte Datei mit drei Sätzen, die Belegzeilen für die beiden
-Endpunkte, die zwei Seiten, den Schalter im Composer und die Kennzeichnung der Verlautbarung, und
-ausdrücklich, dass `~/webprojects/rwi` sowie `db/mys-schema.sql` unberührt sind.
+**Nicht Teil des Pakets:** Gruppen (`13-06`), Kontakte/Blockierung im RWI (`13-07`), RWI-Nachzug und
+Radius-Einstellung (`13-08`), Karten, Medien, KI-Hashtags, Änderungen an A2 oder A13, Nachbesserung
+der E-MYS-Doppelnummern.

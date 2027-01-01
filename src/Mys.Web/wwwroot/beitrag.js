@@ -109,6 +109,7 @@
         leihangebotFehlerCode: '',
         echtzeitLaeuft: false,
         echtzeitAusstehend: false,
+        lesungGemerkt: false,
 
         async init() {
           this.dunkel = Mys.leseThema() === 'dark';
@@ -217,6 +218,7 @@
               return;
             }
             this.zustand = 'gefuellt';
+            await this.lesungVermerken();
             await this.zusagelisteLaden();
           } catch (e) {
             this.fehlerText = 'Der Beitrag konnte nicht geladen werden. Bitte prüfe deine Verbindung und versuche es noch einmal.';
@@ -229,6 +231,26 @@
           this.fehlerText = 'Diesen Beitrag gibt es nicht oder er ist nicht mehr sichtbar.';
           this.fehlerCode = 'nicht_gefunden';
           this.zustand = 'unbekannt';
+        },
+
+        async lesungVermerken() {
+          // MYS-13-05, E-MYS-180: genau eine Lesung je Seitenaufruf, nur angemeldet und nie
+          // fuer den eigenen Beitrag; 401, 404 und Netzfehler werden still verworfen.
+          if (this.lesungGemerkt || !this.konto || !this.beitrag) {
+            return;
+          }
+          if (!this.beitrag.verfasser_konto_id
+            || this.beitrag.verfasser_konto_id === this.konto.konto_id) {
+            return;
+          }
+          this.lesungGemerkt = true;
+          try {
+            await fetch(
+              Mys.API_BASIS + '/beitraege/' + encodeURIComponent(this.beitragId) + '/lesung',
+              { method: 'POST', headers: { 'Accept': 'application/json' } });
+          } catch (e) {
+            /* still verwerfen */
+          }
         },
 
         async erneutVersuchen() {
