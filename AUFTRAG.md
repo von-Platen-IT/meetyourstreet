@@ -1,40 +1,39 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-12-24
+Kennung: MYS-12-25
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-12-24 · Jemand möchte dich kontaktieren — „Neue Kontaktanfragen“
+## WP-12-25 · Kontaktanfrage annehmen oder ablehnen — eigene Seite
 
-Rolle: **eine Abfrage, ein Antwortfeld, eine Anzeige, Prüffälle, Doku.** Kein neuer Endpunkt, keine Spalte, keine Tabelle, keine Migration.
-Grundlage: `db/mys-schema.sql` (`kontaktanfrage` Z. 333 ff., Felder `von_konto_id`, `an_konto_id`, `zustand`, `erstellt_am`); `src/Mys.Data/KontaktanfrageRepository.cs` (`EigeneOffeneAsync` Z. 77 ff.); `datastructure.md` § 31; `uistructure.md` § 19.9; `docs/01-mys-schnittstelle.md` (`GET /benachrichtigungen`, Z. 46); `README.md` § 1.8; `docs/entscheidungen.md` **E-MYS-168**.
+Rolle: **eine Seite, ein Skript, ein Link in der Hinweiszeile, ein Knopf im Gesprächskopf, Prüffälle, Doku.** Kein neuer Endpunkt, keine Spalte, keine Tabelle, keine Migration, kein RWI-Aufruf.
+Grundlage: `src/Mys.Web/KontaktEndpunkte.cs` (Z. 78–86 Routen, `AnnehmenAsync` liefert `200 { kontaktanfrageId, gespraechId }`); `docs/01-mys-schnittstelle.md` Z. 40–44; `uistructure.md` § 19.9; `README.md` § 1.8; `docs/entscheidungen.md` **E-MYS-169**.
 `docs/entscheidungen.md`, `AUFTRAG.md` und `BERICHT.md` sind **nicht** Teil des Pakets.
 
 ### Ausgangslage (vorher lesen, im Bericht mit Zeilen belegen)
-1. `BenachrichtigungAblaeufe.BenachrichtigungenLesenAsync` (`src/Mys.Data/BenachrichtigungAblaeufe.cs` Z. 76 ff.) berechnet nach `MYS-12-23` fünf Gruppen in fester Reihenfolge: `nachrichten` (Z. 103 ff.), `antworten` (Z. 118 ff., Hilfsklasse `AntwortTreffer` Z. 70), `erinnerungen`, `absagen`, `neuigkeiten`. Schwelle ist `konto.benachrichtigungen_gesehen_am`, sonst `konto.erstellt_am`. Datensätze `BenachrichtigungZeile` (`art`, `anzahl`, `titel`, `zeit`) und `BenachrichtigungListe` (Feld `antworten` Z. 26).
-2. Eine Kontaktanfrage steht in `kontaktanfrage` mit `zustand = 'offen'` (`db/mys-schema.sql` Z. 338), gerichtet an `an_konto_id`, mit `erstellt_am`. `KontaktanfrageRepository.EigeneOffeneAsync(kontoId)` (Z. 77 ff.) liefert alle offenen Anfragen **in beide Richtungen** als `KontaktanfrageEintrag` (`AnKontoId`, `VonKontoId`, `ErstelltAm`, `Zustand`).
-3. Wer eine Anfrage bekommt, erfährt es heute nur auf der Konto-Seite (`GET /api/mys/v1/kontaktanfragen`, `src/Mys.Web/KontaktEndpunkte.cs` Z. 287). Die Hinweiszeile der Startseite meldet sie nicht — dieselbe Lücke, die `MYS-12-23` für Antworten geschlossen hat.
+1. Die Wege sind fertig: `POST /api/mys/v1/kontaktanfragen/{id}/annehmen` → `200 { kontaktanfrageId, gespraechId }`, `…/ablehnen` und `…/zurueckziehen` → `200`, alle drei nur für die berechtigte Seite; `GET /api/mys/v1/kontaktanfragen` → `200` mit den eigenen offenen Anfragen samt `gegenueberAnzeigename`; alle vier verlangen bestätigte Ortszugehörigkeit (`403 nicht_bestaetigt`).
+2. In der Oberfläche fehlt der Weg vollständig — Nachweis: `grep -rin "kontaktanfrage" src/Mys.Web/wwwroot/*.html src/Mys.Web/wwwroot/*.js` findet nichts. Wer angeschrieben wird, sieht „Neue Kontaktanfragen (1)" im Hinweisbalken (MYS-12-24) und kann nichts tun; es entsteht kein Gespräch.
+3. Muster für eine Seite: `gespraeche.html`/`gespraeche.js` und `konto.html`/`konto.js` (Alpine `x-data`, `fetch` mit `credentials: 'same-origin'`, Zustände lädt/leer/fehler/gefuellt, Rückweg `./`). Die eigene Konto-Kennung liefert `GET /api/mys/v1/konto` im Feld `konto_id`.
 
 ### Umsetzung
-1. **Abfrage (`src/Mys.Data/BenachrichtigungAblaeufe.cs`):** in `BenachrichtigungenLesenAsync` eine sechste, **berechnete** Gruppe `anfragen` ermitteln, **nach** `nachrichten` und **vor** `antworten`:
-   `var offene = new KontaktanfrageRepository(_db).EigeneOffeneAsync(kontoId);` danach im Dienst filtern auf `f.AnKontoId == kontoId` (nur **eingehende** Anfragen) und `f.ErstelltAm > schwelle`; Sortierung absteigend nach `ErstelltAm`. Keine neue Abfrage, keine neue Methode im Repository — die vorhandene wiederverwenden (`KontaktanfrageRepository` wird mit `new …(_db)` erzeugt, wie in `KontaktEndpunkte.cs`; keine Registrierung ändern).
-   Verdichtung zu **höchstens einer** Zeile: `art = "anfrage"`, `titel = "Neue Kontaktanfragen"`, `anzahl` = Anzahl der Treffer, `zeit` = **jüngste** Anfrage. Ausgehende offene Anfragen (`VonKontoId == kontoId`) zählen **nicht**. Kein Filter auf `sperre`, Reichweite oder `kreis` (dieselbe Begründung wie E-MYS-165/166/167); die Anfrage ist an mein Konto gerichtet.
-2. **Antwortform (`src/Mys.Data/BenachrichtigungAblaeufe.cs`):** `BenachrichtigungListe` bekommt das Feld `anfragen` (JsonPropertyName `"anfragen"`) **zwischen** `nachrichten` und `antworten`; `gesamt` = Summe der `anzahl` aller **sechs** Listen; der leere Rückweg (Konto unbekannt) bleibt sechs Listen. `gesehen_am`, `nachrichten`, `antworten`, `erinnerungen`, `absagen`, `neuigkeiten` unverändert.
-3. **Anzeige (`src/Mys.Web/wwwroot/index.html`, Hinweisbalken):** ein weiteres `<template x-if="hinweise.anfragen.length > 0">` **zwischen** dem Nachrichten- und dem Antworten-Template, Text nach dem vorhandenen Muster (`titel + ' (' + anzahl + ')'`). Nur `index.html`; `app.js` bleibt unberührt. `index.html` steht **nicht** in der Positivliste `sw.js` — bleibt `FASSUNG = 'v20'`. Wird doch eine gelistete Datei geändert, `FASSUNG` erhöhen (E-MYS-127).
-4. **Doku:** `uistructure.md` § 19.9 (feste Reihenfolge: Nachrichten, **Kontaktanfragen**, Antworten, Erinnerungen, Absagen, Neuigkeiten; Anfragen sieht nur, wer Empfänger einer offenen Anfrage ist, seit dem Lesestand), `docs/01-mys-schnittstelle.md` Z. 46 (Feld `anfragen`, `art = "anfrage"`, `gesamt` über sechs Listen), `datastructure.md` § 31 (ein Satz: die Anfragegruppe ist berechnet, kein Schreibweg; Grundlage `kontaktanfrage` mit `zustand = 'offen'` und `an_konto_id`, Lesestand als Schwelle), `README.md` § 1.8 (Paketliste `12-24`, Satz „eine offene Kontaktanfrage wird gemeldet“).
-5. **Doku-Häppchen (im selben Paket):** in `uistructure.md` UI-02 einen Eintrag „eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-24)“ mit `sha256sum` von `index.html` **nach** dieser Änderung und dem Stand `sw.js` Fassung `v20` samt Prüfsumme. Fassungen der vier Dokumente fortschreiben.
+1. **Neue Seite** `src/Mys.Web/wwwroot/kontaktanfragen.html`: Aufbau wie `gespraeche.html` (gleicher Kopf, Rückweg `./`, `h1` „Kontaktanfragen“), Alpine-Bereich mit drei Zuständen und zwei Listen:
+   - **„An dich“** (eingehend): je Zeile `gegenueberAnzeigename` (leer → „Unbekannt“), `erstelltAm` in Ortszeit (`toLocaleString('de-DE')`), zwei Knöpfe **„Annehmen“** und **„Ablehnen“**.
+   - **„Von dir“** (ausgehend): je Zeile Name, Zeit, ein Knopf **„Zurückziehen“**.
+   - **Leer:** „Keine offenen Kontaktanfragen.“ **Fehler:** Satz mit „Erneut versuchen“. `401` → `./anmelden.html`, `403 nicht_bestaetigt` → Hinweis „Deine Ortszugehörigkeit ist noch nicht bestätigt.“ mit Link `./konto.html`.
+   - **Kein freier Text, kein Eingabefeld** (E-MYS-65): vor der Annahme wird nichts geschrieben.
+2. **Neues Skript** `src/Mys.Web/wwwroot/kontaktanfragen.js` (Muster `gespraeche.js`): lädt `GET /api/mys/v1/konto` (`konto_id`) und `GET /api/mys/v1/kontaktanfragen`, teilt nach `vonKontoId == konto_id` in ausgehend („Von dir“) und eingehend („An dich“), sortiert je Liste absteigend nach `erstelltAm`. Die Knöpfe senden `POST …/{id}/annehmen` bzw. `/ablehnen` bzw. `/zurueckziehen` mit leerem Rumpf, sind während des Aufrufs `disabled`; danach Liste neu laden. Bei `annehmen` mit `gespraechId` in der Antwort **direkt weiterleiten** auf `./gespraeche.html?gespraech=<gespraechId>` — der Chat ist das Ziel der Annahme. Bei `ablehnen`/`zurueckziehen` Meldung „Erledigt.“ und die Zeile verschwindet.
+3. **`src/Mys.Web/wwwroot/index.html`:** in der Anfragen-`<template>` des Hinweisbalkens wird das `<span>` zu `<a class="link-primary" href="./kontaktanfragen.html" x-text="…" …>`; Text und Reihenfolge unverändert, **nur dieser eine Block**, keine andere Gruppe wird Link.
+4. **`src/Mys.Web/wwwroot/gespraeche.html`:** im Kopf neben dem `h1` ein kleiner Knopf „Kontaktanfragen“ auf `./kontaktanfragen.html` (Rückweg zu offenen Anfragen auch ohne Hinweiszeile). `gespraeche.js` bleibt unberührt.
+5. **`src/Mys.Web/wwwroot/sw.js`:** `kontaktanfragen.js` in `POSITIVLISTE` aufnehmen (alphabetisch nach `konto.js`) und `FASSUNG` von `v20` auf **`v21`** erhöhen (E-MYS-127). `kontaktanfragen.html` wird **nicht** gelistet (keine Ansichtsseiten).
+6. **Doku:** `uistructure.md` neue Untersektion **§ 19.10 Kontaktanfragen** (Zweck, Zugriff, Reihenfolge, Zustände, Rechte: nur der Empfänger nimmt an, nur der Absender zieht zurück, kein freier Text) und UI-02-Eintrag „eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-25)“ mit `sha256sum` von `kontaktanfragen.html`, `kontaktanfragen.js`, `index.html`, `gespraeche.html` und `sw.js` Fassung `v21`; `docs/01-mys-schnittstelle.md` Z. 40–44 um den Oberflächenweg `kontaktanfragen.html` ergänzen (kein Feld geändert); `README.md` § 1.8 Paketliste `12-25` („eine Kontaktanfrage lässt sich annehmen oder ablehnen“), Fassungen der drei Dokumente fortschreiben; **`datastructure.md` bleibt unverändert** (keine Datenänderung) — das im Bericht ausdrücklich festhalten.
 
-### Prüffälle (in `tests/Mys.Tests/BenachrichtigungTests.cs` ergänzen, Muster dort; keine neue Tabelle, die Aufräum-Blöcke bleiben unverändert)
-(a) Fremdes Konto stellt eine Kontaktanfrage an mich, `erstellt_am` **nach** der Schwelle → `anfragen` enthält genau eine Zeile mit `art = "anfrage"`, `anzahl = 1`, `titel = "Neue Kontaktanfragen"`, und `gesamt` zählt sie mit.
-(b) **Meine eigene ausgehende** Anfrage (ich bin `von_konto_id`) → keine Anfragezeile.
-(c) Anfrage **vor** der Schwelle (`erstellt_am` älter als `benachrichtigungen_gesehen_am`) → keine Anfragezeile.
-(d) Anfrage in anderem Zustand (`angenommen`, `abgelehnt`, `zurueckgezogen`) → keine Anfragezeile.
-(e) Zwei offene Anfragen verschiedener Konten → **eine** Zeile mit `anzahl = 2`, `zeit` = jüngste Anfrage.
-(f) `ReihenfolgeNachrichtenAbsagenNeuigkeiten` erweitern: `nachrichten` < `anfragen` < `antworten` < `erinnerungen` < `absagen` < `neuigkeiten` (Rohreihenfolge der JSON-Felder).
-Hilfsmittel: für (a)–(e) die Anfrage direkt per SQL einfügen (`INSERT INTO kontaktanfrage (von_konto_id, an_konto_id, zustand, erstellt_am) VALUES (…)`) — es gibt keinen zweckfreien Weg über die Oberfläche, und der Endpunkt prüft Rechte, die hier nicht der Prüfgegenstand sind. Die Konten mit `RegistriereUndMeldeAnAsync` anlegen.
+### Prüffälle (`tests/Mys.Tests/OberflaecheTests.cs`, Muster dort; keine neue Tabelle, Aufräum-Blöcke unverändert)
+(a) `GET /kontaktanfragen.html` → `200`, enthält „Kontaktanfragen“, „Annehmen“, „Ablehnen“, „Zurückziehen“, „Keine offenen Kontaktanfragen“.
+(b) `GET /kontaktanfragen.js` → `200`; `GET /sw.js` enthält `kontaktanfragen.js` und `FASSUNG = 'v21'`.
+(c) `index.html` und `gespraeche.html` enthalten den Link `./kontaktanfragen.html`.
 
 ### Abnahme
 - `dotnet build Mys.slnx -c Release` ohne Warnung und Fehler.
-- Voller Prüflauf mit **frischer eigener** Prüfdatenbank (Port 5435), Zahl im Bericht; die neuen Fälle müssen grün sein.
+- Voller Prüflauf mit **frischer eigener** Prüfdatenbank (Port 5435), Zahl im Bericht; die neuen Fälle grün.
 - Kein neuer Endpunkt, keine Spalte, keine Tabelle, keine Migration, keine Änderung unter `src/Mys.Core/Rwi/`, kein RWI-Aufruf, kein `scripts/`-Eingriff.
-- Im Bericht: Zeilenangaben zu Abfrage, Antwortform, Template, Doku und Prüffällen; die selbst gerechneten `sha256sum`-Werte.
+- Im Bericht: Zeilenangaben zu Seite, Skript, beiden Links, `sw.js` und Doku; die selbst gerechneten `sha256sum`-Werte.
