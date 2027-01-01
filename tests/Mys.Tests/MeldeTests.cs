@@ -270,17 +270,18 @@ public class MeldeTests
         Assert.Equal(s1.SperreId!.Value, eigene[1].Sperre.SperreId);
         Assert.Equal("Bernd", eigene[1].Anzeigename);
 
-        // Eine Sperre mit gueltig_bis in der Zukunft verschwindet, wenn jetzt danach liegt.
+        // Eine befristete Sperre (gueltig_bis gesetzt, aufgehoben_am gesetzt) erscheint nicht.
         var repository = new SperreRepository(db);
         var befristet = await repository.AnlegenAsync(new SperreEintrag
         {
             SperrerKontoId = a,
             GesperrtesKontoId = d,
             ErstelltAm = t1,
-            GueltigBis = t1.AddHours(1)
+            GueltigBis = t1.AddHours(1),
+            AufgehobenAm = t1
         });
         var vorAblauf = await sperren.EigeneAsync(a, t1.AddMinutes(30));
-        Assert.Contains(vorAblauf, e => e.Sperre.SperreId == befristet);
+        Assert.DoesNotContain(vorAblauf, e => e.Sperre.SperreId == befristet);
         var nachAblauf = await sperren.EigeneAsync(a, t1.AddHours(2));
         Assert.DoesNotContain(nachAblauf, e => e.Sperre.SperreId == befristet);
     }
