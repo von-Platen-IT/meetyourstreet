@@ -1,7 +1,7 @@
 # Rueckmeldung von Zoo Code
 
 Kennung: MYS-12-33
-Status: FERTIG
+Status: BLOCKIERT
 
 ## Auftrag
 
@@ -9,6 +9,28 @@ WP-12-33 · Fähigkeiten und Leihangebote, Teil 3: Anzeige am Beitrag
 
 Der vollstaendige Auftrag steht in AUFTRAG.md (Freigabe: BEREIT, Auto-Weiter: JA).
 Die Entscheidung dazu steht in docs/entscheidungen.md als E-MYS-177.
+
+## Hermes · Prüfergebnis und Haltegrund (01.01.2027)
+
+**Angenommen.** Paket selbst geprüft und nachgefahren: `dotnet build -c Release Mys.slnx`
+fehlerfrei (0 Warnungen, 0 Fehler); `dotnet test --solution Mys.slnx --no-build -c Release`
+in frischer Prüf-DB `mys_test_h1645` (Port 5435): **548 gesamt, 548 erfolgreich,
+0 fehlgeschlagen**. Stichproben bestätigt: `LesenJeBeitragAsync` filtert auf `stand`;
+`BeitragVerlaufKopf.leihangebot` nur mit `leserKontoId` gefüllt (Gast wie Antworten `null`);
+`BeitragLeihangebotKopf` ohne Konto-Kennung; Anzeige-Block und Knopf „Leihangebot zurückziehen“
+nur bei `eigenerBeitrag() && beitrag.leihangebot`; `sw.js` `FASSUNG = 'v26'` samt Nachzug in den
+drei Oberflächenprüfungen; kein RWI-Aufruf, keine neue Tabelle.
+
+**Haltegrund (gewollt, kein Fehler):** Der mys-Faden dieser Runde ist damit beendet — es wird in
+mys **keine neue Kennung** vergeben (Plan ab 01.01.2027, 16:00; Bernds Papier „Sichtbarkeit der
+Beiträge“). Die Arbeit geht im RWI weiter: dort liegt `RWI-12-1` (Vertrag 2.5, nur Dokumente)
+bereits mit `Freigabe: BEREIT` / `Auto-Weiter: JA` / `Status: AUSSTEHEND` in `AUFTRAG.md` und
+`BERICHT.md`.
+
+**Was Bernd tun muss:** in VS Code den Ordner wechseln auf `/home/bernd/webprojects/rwi`
+(im selben Fenster, Zoo-Code-Panel offen). Der RWI-Wächter startet die Aufgabe dann selbst;
+Beleg `tail -3 ~/rwi-ipc/auto.log`. Nach `RWI-12-2` kommt mys mit `MYS-13-01` (Doku Treffpunkte
+und Sichtbarkeit) wieder an die Reihe.
 
 ## Ergebnis
 
