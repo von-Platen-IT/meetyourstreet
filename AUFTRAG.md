@@ -1,81 +1,88 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-12-15
+Kennung: MYS-12-16
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-12-15 · Reichweite sichtbar machen: `kreis` in Liste, Suche und Verlauf
+## WP-12-16 · Benachrichtigungen: Hinweiszeile „Neu seit deinem letzten Besuch" in fester Reihenfolge
 
-Rolle: **Antwortfelder zuerst, Oberfläche, Prüffälle, Doku-Buchhaltung.** Kein Schema, kein neuer
-Endpunkt, keine Migration.
-Grundlage: `datastructure.md` § 55; `docs/01-mys-schnittstelle.md`; `uistructure.md` A4/A8;
-`docs/entscheidungen.md` **E-MYS-159** — diese Datei und `AUFTRAG.md` sind **nicht** Teil des Pakets.
+Rolle: **eine Schemaänderung, Datenweg, zwei Endpunkte, Oberfläche, Prüffälle, Doku.**
+Grundlage: `uistructure.md` § 19.9 (Z. 1043) und § 19; `datastructure.md` konto-Abschnitt;
+`docs/01-mys-schnittstelle.md`; `docs/entscheidungen.md` **E-MYS-160** — diese Datei und
+`AUFTRAG.md`/`docs/entscheidungen.md` sind **nicht** Teil des Pakets.
 
 ### Ausgangslage (im Bericht mit Zeilen belegen)
-1. `beitrag.kreis` ist seit `MYS-12-14` gebaut (`db/mys-schema.sql` Z. 261) und wird beim Anlegen
-   gesetzt (`src/Mys.Data/BeitragRepository.cs` Z. 96, Hilfsmethode Z. 168). Die Leseabfragen
-   liefern die Spalte bereits mit (`SELECT b.*` in `PinnwandAsync`, `SELECT *` in `LesenAsync`) —
-   `BeitragEintrag.Kreis` (`src/Mys.Data/BeitragEintrag.cs` Z. 11) ist also gefüllt.
-2. Die **Antwortdatensätze** tragen das Feld aber nicht: `PinnwandZeile`
-   (`src/Mys.Data/PinnwandAblaeufe.cs` Z. 9–19) und `BeitragVerlaufKopf`
-   (`src/Mys.Data/BeitragVerlaufAblaeufe.cs` Z. 10–27). Nur die POST-Antworten in
-   `src/Mys.Web/BeitragEndpunkte.cs` kennen `kreis`.
-3. `src/Mys.Web/wwwroot/beitrag.html` Z. 157 behauptet statisch
-   „Empfängerkreis: **Öffentlich für alle**" — ein Stufe-1-Rest, der nach dem neuen Wort „Reichweite"
-   und nach dem neuen Feld falsch klingt: er sagt weder, welche Reichweite der Beitrag hat, noch dass
-   die Adresse offen bleibt.
-4. `src/Mys.Web/wwwroot/gespraeche.html` Z. 176 sagt „Empfängerkreis" für die Teilnehmer eines
-   **Gesprächs**. Das ist kein Beitrag; das Wort gehört dort nicht mehr hin, wenn es für Beiträge
-   „Reichweite" heißt.
+1. `konto` (`db/mys-schema.sql` Z. 127–160) hat kein Feld für „zuletzt gesehen". Die Start-Übersicht
+   (A12, `uistructure.md` § 19) zeigt Bestand, aber keinen Hinweis darauf, was **seit dem letzten
+   Besuch** neu ist; § 19.9 führt Benachrichtigungen als `[VOR]` mit fester Reihenfolge.
+2. Ungelesene Nachrichten gibt es bereits: `GespraechRepository.EigeneAktiveAsync` (Z. 182) liefert
+   je Gespräch `ungelesen` (Z. 197), ausgegeben über `GET /api/mys/v1/gespraeche`
+   (`src/Mys.Web/KontaktEndpunkte.cs` Z. 88).
+3. Beiträge lassen sich ab einem Zeitpunkt lesen: `PinnwandAblaeufe.PinnwandLesenAsync(...)` nimmt
+   `DateTimeOffset? von` (Z. 58–67).
+4. `src/Mys.Web/wwwroot/app.js` lädt die Nachrichten in `nachrichtenLaden()` (Z. 434 ff.) und filtert
+   `ungelesen > 0` (Z. 452). `index.html` Z. 58 ff. beginnt den Hauptbereich mit Block 1.
 
-### Entscheidung (E-MYS-159, genau so umsetzen)
-1. **Antwortfelder:** `PinnwandZeile` und `BeitragVerlaufKopf` bekommen je ein Feld
-   `[property: JsonPropertyName("kreis")] string Kreis` — gefüllt aus `BeitragEintrag.Kreis` an
-   **allen** zwei Konstruktionsstellen (`PinnwandAblaeufe.cs` Z. 86 und
-   `BeitragEndpunkte.cs` Z. 702 für die Suche; `BeitragVerlaufAblaeufe.cs` für den Kopf). Kein neuer
-   Endpunkt, kein Pflichtparameter, kein Schema.
-2. **Beitragsseite:** `beitrag.html` Z. 157 wird „Reichweite: **…**" mit gebundenem Text und dem
-   festen Zusatz „Mit der Adresse auch außerhalb lesbar."; `beitrag.js` bekommt eine Methode
-   `kreisText()` (`heimatort` → „Mein Ort", `nachbarschaft` → „Mein Ort und Nachbarorte", sonst
-   „Mein Ort und Nachbarorte"). Die Zeile bleibt eine Anzeige, keine Auswahl, kein `disabled`.
-3. **Gespräche:** `gespraeche.html` Z. 176 „Empfängerkreis" → **„Teilnehmerkreis"**. Inhalt und
-   Bindung (`empfaengerkreisText()`) bleiben unverändert.
-4. **`sw.js`:** `var FASSUNG = 'v15';` → `'v16';` (Z. 9); Fassungsprüfungen in
-   `tests/Mys.Tests/OberflaecheTests.cs`, `VerlaufOberflaecheTests.cs`,
-   `KontoVoreinstellungenOberflaecheTests.cs` mitziehen (Methodennamen `…V15` → `…V16`).
-5. **Prüffälle** in einer neuen Datei `tests/Mys.Tests/ReichweiteAnzeigeTests.cs` (mindestens drei):
-   a) `GET /api/mys/v1/beitraege?ort_id=…` liefert je Zeile das Feld `kreis` mit dem gespeicherten
-      Wert (ein `heimatort`- und ein `nachbarschaft`-Beitrag in derselben Antwort);
-   b) `GET /api/mys/v1/beitraege/{id}` (Verlaufskopf) liefert `kreis`;
-   c) die Suche (`GET /api/mys/v1/suche?…`) liefert `kreis` ebenfalls.
-   Aufbau wie `tests/Mys.Tests/ReichweiteTests.cs` (Testanwendung, Testkonten, `SchemaAnwendenAsync`);
-   **keine neue Tabelle** — also kein neuer Aufräum-Block.
-6. **Doku:** `docs/01-mys-schnittstelle.md` — Antwortfelder `kreis` bei Pinnwand, Suche und
-   Einzelbeitrag/Verlauf nachtragen (Fassung hoch). `datastructure.md` § 55/56 — Satz, dass `kreis`
-   in Liste, Suche und Verlauf mitgeliefert wird (Fassung hoch). `uistructure.md` — A4 (Beitragsseite
-   zeigt die Reichweite) und A8 („Teilnehmerkreis") mit „gebaut mit `MYS-12-15`", Prüfsummen in UI-02
-   ergänzen (`beitrag.html`, `beitrag.js`, `gespraeche.html`, `sw.js` Fassung `v16`), Fassung hoch.
-   `README.md` § 1.8 Paketliste um `12-15` „Reichweite sichtbar" (gebaut), Fassung hoch.
+### Entscheidung (E-MYS-160, genau so umsetzen)
+1. **Schema:** `konto` bekommt `benachrichtigungen_gesehen_am timestamptz` (leer erlaubt), direkt
+   nach `zuletzt_angemeldet_am` (`db/mys-schema.sql` Z. 144). **Keine neue Tabelle** → kein neuer
+   Aufräum-Block in `tests/Mys.Tests/*.cs`. Bei Kontolöschung wird die Spalte mit geleert
+   (`datastructure.md` Löschfolge im konto-Abschnitt ergänzen).
+2. **Datenweg:** neue Datei `src/Mys.Data/BenachrichtigungAblaeufe.cs` mit
+   - `record BenachrichtigungZeile(art, anzahl, titel, zeit)` (JSON-Namen `art`, `anzahl`, `titel`,
+     `zeit`; `art` ist `"nachricht"` oder `"neuigkeit"`),
+   - `record BenachrichtigungListe(gesehen_am, nachrichten, neuigkeiten, gesamt)` (JSON-Namen
+     `gesehen_am`, `nachrichten`, `neuigkeiten`, `gesamt`),
+   - `BenachrichtigungenLesenAsync(Guid kontoId, DateTimeOffset jetzt)`:
+     Schwelle = `benachrichtigungen_gesehen_am`, sonst `erstellt_am` des Kontos (ein frisches Konto
+     wird nicht mit Altem überschwemmt). `nachrichten` = die Gespräche aus
+     `EigeneAktiveAsync` mit `ungelesen > 0`, verdichtet zu **einer** Zeile (Art `nachricht`,
+     `anzahl` = Summe der ungelesenen, `titel` = „Neue Nachrichten", `zeit` = Zeitpunkt der letzten
+     Nachricht, falls der Übersichtsdatensatz ihn führt, sonst `null`). `neuigkeiten` =
+     `PinnwandLesenAsync(ort des Kontos, 50, null, null, kontoId, von: Schwelle)`, gefiltert auf
+     `veroeffentlicht_am > Schwelle`, verdichtet zu **einer** Zeile (Art `neuigkeit`, `anzahl`,
+     `titel` = „Neue Beiträge in deiner Nachbarschaft", `zeit` = jüngster). `gesamt` = Summe beider
+     `anzahl`. Reihenfolge ist **strukturell**: `nachrichten` steht vor `neuigkeiten`, im Dienst
+     festgelegt, nicht im Browser.
+   - `GesehenMarkierenAsync(Guid kontoId, DateTimeOffset jetzt)` → setzt die Spalte.
+3. **Endpunkte:** neue Datei `src/Mys.Web/BenachrichtigungEndpunkte.cs` mit `Map`, eingetragen in
+   `src/Mys.Web/DependencyInjection.cs` neben Z. 60 (`BenachrichtigungEndpunkte.Map(endpoints);`):
+   `GET /api/mys/v1/benachrichtigungen` (Sitzung Pflicht, sonst **401**; Ort aus dem Konto, kein
+   Parameter) und `POST /api/mys/v1/benachrichtigungen/gesehen` → **204**. Keine Gastvariante.
+4. **Oberfläche:** `index.html` über Block 1 eine Hinweiszeile (nur angemeldet, nur wenn
+   `hinweise.gesamt > 0`): „Neu seit deinem letzten Besuch:" + **zuerst** Nachrichten, **dann**
+   Neuigkeiten (Wortlaut aus `hinweise.nachrichten[0].titel`/`.anzahl` und
+   `hinweise.neuigkeiten[0].titel`/`.anzahl`), daneben Knopf „Als gelesen markieren". In `app.js`
+   `hinweiseLaden()` (in `init()` nach `nachrichtenLaden()` aufrufen, nur wenn `konto`) und
+   `hinweiseGelesenMarkieren()` (POST, danach neu laden). Kein Badge, kein Zähler im Kopf.
+5. **`sw.js`:** `FASSUNG = 'v16'` → `'v17'` (Z. 9); Fassungsprüfungen in `tests/Mys.Tests/` mitziehen.
+6. **Prüffälle** in neuer Datei `tests/Mys.Tests/BenachrichtigungTests.cs` (mindestens vier), Aufbau
+   wie `tests/Mys.Tests/ReichweiteAnzeigeTests.cs`: (a) ohne Sitzung 401; (b) Konto mit einer
+   ungelesenen Nachricht und einem neuen Beitrag → beide Listen gefüllt, `gesamt` = Summe,
+   `nachrichten` vor `neuigkeiten`; (c) ein Beitrag **vor** der Schwelle erscheint nicht;
+   (d) `POST …/gesehen` → 204, danach `gesamt` = 0 und `gesehen_am` gesetzt.
+7. **Doku:** `datastructure.md` (Spalte im konto-Abschnitt + Löschfolge, Fassung hoch),
+   `docs/01-mys-schnittstelle.md` (beide Endpunkte, Antwortfelder, Fassung hoch), `uistructure.md`
+   § 19.9 „gebaut mit `MYS-12-16`" + UI-02 (`index.html`, `app.js`, `sw.js` Fassung `v17`),
+   `README.md` § 1.8 Punkt 3 („Benachrichtigungen gebaut") und Paketliste um `12-16`, Fassung hoch.
 
 ### Erlaubte Dateien (nur diese)
-`src/Mys.Data/PinnwandAblaeufe.cs`, `src/Mys.Data/BeitragVerlaufAblaeufe.cs`,
-`src/Mys.Web/BeitragEndpunkte.cs`, `src/Mys.Web/wwwroot/beitrag.html`,
-`src/Mys.Web/wwwroot/beitrag.js`, `src/Mys.Web/wwwroot/gespraeche.html`,
-`src/Mys.Web/wwwroot/sw.js`, `tests/Mys.Tests/ReichweiteAnzeigeTests.cs` (neu),
-`tests/Mys.Tests/OberflaecheTests.cs`, `tests/Mys.Tests/VerlaufOberflaecheTests.cs`,
+`db/mys-schema.sql`, `src/Mys.Data/BenachrichtigungAblaeufe.cs` (neu),
+`src/Mys.Web/BenachrichtigungEndpunkte.cs` (neu), `src/Mys.Web/DependencyInjection.cs`,
+`src/Mys.Web/wwwroot/index.html`, `src/Mys.Web/wwwroot/app.js`, `src/Mys.Web/wwwroot/sw.js`,
+`tests/Mys.Tests/BenachrichtigungTests.cs` (neu), `tests/Mys.Tests/OberflaecheTests.cs`,
 `tests/Mys.Tests/KontoVoreinstellungenOberflaecheTests.cs`, `datastructure.md`, `uistructure.md`,
 `README.md`, `docs/01-mys-schnittstelle.md`, `BERICHT.md`.
-**Nicht anfassen:** `docs/entscheidungen.md`, `AUFTRAG.md`, `db/mys-schema.sql`, alles unter
-`src/Mys.Core/Rwi/`, `scripts/`.
+**Nicht anfassen:** `docs/entscheidungen.md`, `AUFTRAG.md`, alles unter `src/Mys.Core/Rwi/`,
+`scripts/`, `src/Mys.Web/BeitragEndpunkte.cs`, `src/Mys.Data/GespraechRepository.cs` (nur lesen).
 
 ### Prüfungen (im Bericht mit Zahlen)
 - `dotnet build Mys.slnx` (0 Warnungen, 0 Fehler).
 - Voller Lauf mit **eigener frischer** Prüfdatenbank (`CREATE DATABASE mys_test_… OWNER mys`,
-  `ALTER USER mys PASSWORD` vorher, `MYS_TEST_CONNECTION=…` Port 5435) — Ausgangslage **458**,
-  danach 458 + neue Fälle, 0 fehlgeschlagen.
-- `grep`-Belege: `kreis` in `PinnwandZeile`, in `BeitragVerlaufKopf`, an den zwei
-  Konstruktionsstellen; `FASSUNG = 'v16'`; Gegenproben
-  `grep -rn "v15" src/Mys.Web/wwwroot/sw.js tests/Mys.Tests/*.cs` → kein Treffer,
-  `grep -rn "Empfängerkreis" src/Mys.Web/wwwroot/` → kein Treffer,
-  `grep -n "kreisText" src/Mys.Web/wwwroot/beitrag.js` → Treffer.
+  `ALTER USER mys PASSWORD` vorher, `MYS_TEST_CONNECTION=…` Port 5435) — Ausgangslage **461**,
+  danach 461 + neue Fälle, 0 fehlgeschlagen. Neue Tabellen gibt es nicht; die Spalte kommt über
+  `db/mys-schema.sql` in die Prüfdatenbank.
+- `grep`-Belege: `benachrichtigungen_gesehen_am` in `db/mys-schema.sql` und `datastructure.md`;
+  `FASSUNG = 'v17'`; Gegenprobe `grep -rn "v16" src/Mys.Web/wwwroot/sw.js tests/Mys.Tests/*.cs` →
+  kein Treffer; `BenachrichtigungEndpunkte.Map` in `DependencyInjection.cs`.
 - Prüfsummen in UI-02 selbst nachrechnen (`sha256sum`) und im Bericht nennen.
