@@ -111,6 +111,9 @@
         <template x-if="hinweise.nachrichten.length > 0">
           <span x-text="hinweise.nachrichten[0].titel + ' (' + hinweise.nachrichten[0].anzahl + ')'"></span>
         </template>
+        <template x-if="hinweise.erinnerungen.length > 0">
+          <span x-text="hinweise.erinnerungen[0].titel + ' (' + hinweise.erinnerungen[0].anzahl + ')'"></span>
+        </template>
         <template x-if="hinweise.absagen.length > 0">
           <span x-text="hinweise.absagen[0].titel + ' (' + hinweise.absagen[0].anzahl + ')'"></span>
         </template>

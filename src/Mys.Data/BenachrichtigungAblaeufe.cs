@@ -4,8 +4,9 @@ using Dapper;
 namespace ItKuemmerer.MeetYourStreet.Data;
 
 /// <summary>
-/// Eine verdichtete Benachrichtigungszeile (E-MYS-160, WP-12-16; E-MYS-165, WP-12-21).
-/// <c>art</c> ist <c>"nachricht"</c>, <c>"absage"</c> oder <c>"neuigkeit"</c>.
+/// Eine verdichtete Benachrichtigungszeile (E-MYS-160, WP-12-16; E-MYS-165, WP-12-21;
+/// E-MYS-166, WP-12-22). <c>art</c> ist <c>"nachricht"</c>, <c>"erinnerung"</c>,
+/// <c>"absage"</c> oder <c>"neuigkeit"</c>.
 /// </summary>
 public sealed record BenachrichtigungZeile(
     [property: JsonPropertyName("art")] string Art,
@@ -14,13 +15,14 @@ public sealed record BenachrichtigungZeile(
     [property: JsonPropertyName("zeit")] DateTimeOffset? Zeit);
 
 /// <summary>
-/// Antwort der Benachrichtigungsliste (E-MYS-160, WP-12-16; E-MYS-165, WP-12-21). Die
-/// Reihenfolge ist strukturell: <c>nachrichten</c> vor <c>absagen</c> vor <c>neuigkeiten</c>,
-/// im Dienst festgelegt.
+/// Antwort der Benachrichtigungsliste (E-MYS-160, WP-12-16; E-MYS-165, WP-12-21;
+/// E-MYS-166, WP-12-22). Die Reihenfolge ist strukturell: <c>nachrichten</c> vor
+/// <c>erinnerungen</c> vor <c>absagen</c> vor <c>neuigkeiten</c>, im Dienst festgelegt.
 /// </summary>
 public sealed record BenachrichtigungListe(
     [property: JsonPropertyName("gesehen_am")] DateTimeOffset? GesehenAm,
     [property: JsonPropertyName("nachrichten")] IReadOnlyList<BenachrichtigungZeile> Nachrichten,
+    [property: JsonPropertyName("erinnerungen")] IReadOnlyList<BenachrichtigungZeile> Erinnerungen,
     [property: JsonPropertyName("absagen")] IReadOnlyList<BenachrichtigungZeile> Absagen,
     [property: JsonPropertyName("neuigkeiten")] IReadOnlyList<BenachrichtigungZeile> Neuigkeiten,
     [property: JsonPropertyName("gesamt")] int Gesamt);
@@ -57,6 +59,12 @@ public sealed class BenachrichtigungAblaeufe
         public DateTimeOffset AbgesagtAm { get; set; }
     }
 
+    private sealed class ErinnerungTreffer
+    {
+        public string Titel { get; set; } = string.Empty;
+        public DateTimeOffset BeginnAm { get; set; }
+    }
+
     public async Task<BenachrichtigungListe> BenachrichtigungenLesenAsync(
         Guid kontoId,
         DateTimeOffset jetzt,
@@ -78,7 +86,8 @@ public sealed class BenachrichtigungAblaeufe
         if (stand is null)
         {
             return new BenachrichtigungListe(null, Array.Empty<BenachrichtigungZeile>(),
-                Array.Empty<BenachrichtigungZeile>(), Array.Empty<BenachrichtigungZeile>(), 0);
+                Array.Empty<BenachrichtigungZeile>(), Array.Empty<BenachrichtigungZeile>(),
+                Array.Empty<BenachrichtigungZeile>(), 0);
         }
 
         var schwelle = stand.BenachrichtigungenGesehenAm ?? stand.ErstelltAm;
@@ -96,6 +105,42 @@ public sealed class BenachrichtigungAblaeufe
                 .Max();
             nachrichten.Add(new BenachrichtigungZeile(
                 "nachricht", summe, "Neue Nachrichten", letzte));
+        }
+
+        var erinnerungen = new List<BenachrichtigungZeile>();
+        using (var connection = _db.Oeffne())
+        {
+            var treffer = (await connection.QueryAsync<ErinnerungTreffer>(
+                new CommandDefinition(
+                    """
+                    SELECT t.titel, t.beginn_am
+                    FROM termin t
+                    JOIN beitrag b ON b.beitrag_id = t.beitrag_id
+                    JOIN zusage z ON z.beitrag_id = t.beitrag_id
+                    WHERE z.konto_id = @KontoId
+                      AND z.zustand = 'zugesagt'
+                      AND t.zustand IN ('geplant', 'bestaetigt')
+                      AND t.beginn_am > @Jetzt
+                      AND t.beginn_am <= @Jetzt + interval '24 hours'
+                      AND t.beginn_am - interval '24 hours' > @Schwelle
+                      AND b.zustand = 'veroeffentlicht'
+                      AND NOT EXISTS (
+                          SELECT 1 FROM moderationsentscheidung me
+                          JOIN meldung m ON m.meldung_id = me.meldung_id
+                          WHERE me.entscheidung = 'ausblenden'
+                            AND me.gueltig_bis IS NULL
+                            AND m.ziel_art = 'beitrag'
+                            AND m.ziel_id = b.beitrag_id
+                      )
+                    ORDER BY t.beginn_am ASC;
+                    """,
+                    new { KontoId = kontoId, Jetzt = jetzt, Schwelle = schwelle },
+                    cancellationToken: cancellationToken))).AsList();
+            if (treffer.Count > 0)
+            {
+                erinnerungen.Add(new BenachrichtigungZeile(
+                    "erinnerung", treffer.Count, "Termin steht bevor", treffer[0].BeginnAm));
+            }
         }
 
         var absagen = new List<BenachrichtigungZeile>();
@@ -152,10 +197,10 @@ public sealed class BenachrichtigungAblaeufe
             }
         }
 
-        var gesamt = nachrichten.Sum(z => z.Anzahl) + absagen.Sum(z => z.Anzahl)
-            + neuigkeiten.Sum(z => z.Anzahl);
+        var gesamt = nachrichten.Sum(z => z.Anzahl) + erinnerungen.Sum(z => z.Anzahl)
+            + absagen.Sum(z => z.Anzahl) + neuigkeiten.Sum(z => z.Anzahl);
         return new BenachrichtigungListe(
-            stand.BenachrichtigungenGesehenAm, nachrichten, absagen, neuigkeiten, gesamt);
+            stand.BenachrichtigungenGesehenAm, nachrichten, erinnerungen, absagen, neuigkeiten, gesamt);
     }
 
     public async Task GesehenMarkierenAsync(

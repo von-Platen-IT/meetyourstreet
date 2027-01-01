@@ -1,6 +1,6 @@
 # MeetYourStreet · datastructure.md
 
-**Fassung:** 0.21 · **Stand:** 01.01.2027 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
+**Fassung:** 0.22 · **Stand:** 01.01.2027 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
 
 **Geltungsbereich:** WP-00b, Teil 1 (Ortskatalog und geografische Zuordnung) und Teil 2 (Konten, Anmeldung, Sitzungen und Ortszuordnung). Weitere Teile (Aushänge, Gespräche und Initiativen) folgen in eigenen Durchgängen. Kein SQL, keine Migration, keine Programmierung.
 
@@ -620,6 +620,8 @@ Dieser Teil definiert öffentliche Beiträge, Antworten, Themen, Hilfegesuche un
 **Leseweg Termine (E-MYS-164):** `TerminRepository.ListeOeffentlicherAsync` liest `FROM termin t JOIN beitrag b ON b.beitrag_id = t.beitrag_id` und zeigt nur Termine veröffentlichter, nicht ausgeblendeter Beiträge; Sperre und Reichweite wirken wie in der Pinnwand (`b.kreis = 'nachbarschaft'`, wenn `b.ort_id` nicht der Heimatort des Lesers ist). Ein gelöschter Beitrag nimmt seinen Termin mit (§ 29).
 
 **Hinweis auf eine Absage (E-MYS-165):** Der Hinweis „Termin abgesagt“ in der Benachrichtigungsliste ist berechnet, kein Schreibweg; Grundlage sind `zusage` (`zustand = 'zugesagt'`) und `termin.abgesagt_am` (nach der Schwelle `konto.benachrichtigungen_gesehen_am`, sonst `konto.erstellt_am`).
+
+**Erinnerung vor dem Termin (E-MYS-166):** Der Hinweis „Termin steht bevor“ in der Benachrichtigungsliste ist berechnet, kein Schreibweg; Grundlage sind `zusage` (`zustand = 'zugesagt'`) und `termin.beginn_am` im Fenster der nächsten 24 Stunden, mit dem Lesestand als Schwelle (`konto.benachrichtigungen_gesehen_am`, sonst `konto.erstellt_am`).
 
 **Chronologische Sortierung:** Pinnwand nach `veroeffentlicht_am` absteigend, dann `beitrag_id` absteigend. Antworten nach `erstellt_am` aufsteigend, dann `beitrag_id` aufsteigend. Termine nach `beginn_am` aufsteigend, dann `termin_id` aufsteigend. Hilfegesuche nach `eroeffnet_am` absteigend, dann `hilfegesuch_id` absteigend.
 
