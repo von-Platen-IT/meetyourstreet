@@ -732,6 +732,87 @@ public sealed class BeitragRepository
     }
 
     /// <summary>
+    /// Thementreffpunkt (MYS-13-03, E-MYS-184, uistructure.md A15): veroeffentlichte Beitraege
+    /// mit dem normierten Tag <paramref name="tag"/>, neueste zuerst (dieselbe feste Sortierung
+    /// wie die Pinnwand). <paramref name="ortId"/> ist der Ortsfilter; <c>null</c> bedeutet
+    /// ortsuebergreifend (dann entfaellt auch die Reichweitenpruefung E-MYS-158). Ausblendung
+    /// und Sperre gelten immer. Keyset ueber (veroeffentlicht_am, beitrag_id), kein Offset.
+    /// </summary>
+    public async Task<IReadOnlyList<BeitragEintrag>> ThemenAsync(
+        string tag,
+        Guid? ortId,
+        DateTimeOffset? vorVeroeffentlichtAm,
+        Guid? vorBeitragId,
+        int limit,
+        Guid? leserKontoId = null)
+    {
+        if (string.IsNullOrWhiteSpace(tag))
+        {
+            throw new ArgumentException("Tag fehlt.", nameof(tag));
+        }
+
+        if (limit <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(limit));
+        }
+
+        using var connection = _db.Oeffne();
+        var treffer = await connection.QueryAsync<BeitragEintrag>(
+            """
+            SELECT b.*,
+                   (SELECT COUNT(*) FROM beitrag_lesung bl WHERE bl.beitrag_id = b.beitrag_id) AS lesungen,
+                   (SELECT COALESCE(array_agg(h2.tag ORDER BY h2.tag), ARRAY[]::text[])
+                    FROM beitrag_hashtag bh2
+                    JOIN hashtag h2 ON h2.hashtag_id = bh2.hashtag_id
+                    WHERE bh2.beitrag_id = b.beitrag_id) AS hashtags
+            FROM beitrag b
+            JOIN beitrag_hashtag bh ON bh.beitrag_id = b.beitrag_id
+            JOIN hashtag h ON h.hashtag_id = bh.hashtag_id
+            WHERE h.tag = @Tag
+              AND b.zustand = 'veroeffentlicht'
+              AND (CAST(@OrtId AS uuid) IS NULL OR b.ort_id = @OrtId)
+              AND (CAST(@VorAm AS timestamptz) IS NULL
+                   OR (b.veroeffentlicht_am, b.beitrag_id) < (@VorAm, @VorId))
+              AND NOT EXISTS (
+                  SELECT 1 FROM moderationsentscheidung me
+                  JOIN meldung m ON m.meldung_id = me.meldung_id
+                  WHERE me.entscheidung = 'ausblenden'
+                    AND me.gueltig_bis IS NULL
+                    AND m.ziel_art = 'beitrag'
+                    AND m.ziel_id = b.beitrag_id
+              )
+              AND (CAST(@LeserKontoId AS uuid) IS NULL OR NOT EXISTS (
+                  SELECT 1 FROM sperre s
+                  WHERE s.sperrer_konto_id = @LeserKontoId
+                    AND s.gesperrtes_konto_id = b.verfasser_konto_id
+                    AND s.gueltig_bis IS NULL
+              ))
+              -- Reichweite (E-MYS-158) nur bei gesetztem Ortsfilter: angemeldetes Konto sieht
+              -- in einem fremden Ort nur nachbarschaft-Beitraege; eigener Heimatort, Konten
+              -- ohne ort_id und Gaeste bleiben ungefiltert.
+              AND (CAST(@OrtId AS uuid) IS NULL
+                  OR CAST(@LeserKontoId AS uuid) IS NULL
+                  OR b.kreis = 'nachbarschaft'
+                  OR EXISTS (
+                      SELECT 1 FROM konto k
+                      WHERE k.konto_id = @LeserKontoId
+                        AND (k.ort_id IS NULL OR k.ort_id = b.ort_id)
+                  ))
+            ORDER BY b.veroeffentlicht_am DESC, b.beitrag_id DESC
+            LIMIT @Limit;
+            """, new
+        {
+            Tag = tag,
+            OrtId = ortId,
+            VorAm = vorVeroeffentlichtAm,
+            VorId = vorBeitragId,
+            Limit = limit,
+            LeserKontoId = leserKontoId
+        });
+        return treffer.AsList();
+    }
+
+    /// <summary>
     /// Setzt den Zustand nach den Uebergaengen aus datastructure.md § 30.
     /// Bei widerrufen/geloescht werden Text und Verfasserzuordnung geleert (M09, ZM5).
     /// </summary>

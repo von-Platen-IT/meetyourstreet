@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="de" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thema</title>
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../icons/icon-192.png" sizes="192x192">
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#0d6efd">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Thema">
+  <script>
+    /* Pfadbasis fuer die Seite /thema/<tag> (auch unter einem Unterpfad). */
+    (function () {
+      var p = window.location.pathname;
+      var i = p.lastIndexOf('/thema/');
+      if (i >= 0) {
+        window.MYS_PFADBASIS = p.substring(0, i + 1);
+      }
+    })();
+  </script>
+  <script src="../js/pwa.js" defer></script>
+  <link rel="stylesheet" href="../lib/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="../app.css">
+</head>
+<body>
+  <div x-data="thema" x-cloak>
+    <header class="border-bottom">
+      <div class="container py-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <a class="btn btn-outline-secondary" href="../">Zurück zur Nachbarschaft</a>
+          <h1 class="h4 mb-0" x-text="'Thema #' + (tag || '')">Thema</h1>
+          <span class="badge" :class="meta.mys ? 'text-bg-success' : 'text-bg-danger'"
+                x-text="meta.mys ? 'mys erreichbar' : 'mys nicht erreichbar'"></span>
+          <span class="badge" :class="meta.rwi ? 'text-bg-success' : 'text-bg-warning'"
+                x-text="meta.rwi ? 'RWI erreichbar' : 'RWI nicht erreichbar'"></span>
+          <button type="button" class="btn btn-outline-secondary ms-auto"
+                  @click="themaWechseln()" x-text="dunkel ? 'Hell' : 'Dunkel'"></button>
+        </div>
+        <div class="small text-body-secondary mt-1" x-show="konto"
+             x-text="konto ? 'Angemeldet als ' + (konto.anzeigename || '') : ''"></div>
+      </div>
+    </header>
+
+    <main class="container py-3">
+      <div class="alert alert-warning" role="status" x-show="meta && !meta.rwi">
+        Der Finder ist gerade nicht erreichbar. Bekannte Ortsbeiträge bleiben lesbar.
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3" x-show="ort">
+        <span class="small text-body-secondary">Anzeige:</span>
+        <div class="btn-group" role="group" aria-label="Anzeige">
+          <button type="button" class="btn btn-outline-primary"
+                  :class="nurOrt ? 'active' : ''"
+                  :aria-pressed="nurOrt ? 'true' : 'false'"
+                  @click="nurOrtWaehlen()">nur mein Ort</button>
+          <button type="button" class="btn btn-outline-primary"
+                  :class="!nurOrt ? 'active' : ''"
+                  :aria-pressed="!nurOrt ? 'true' : 'false'"
+                  @click="ueberallWaehlen()">überall</button>
+        </div>
+      </div>
+
+      <section aria-live="polite">
+        <p class="text-body-secondary" x-show="zustand === 'laedt'">Beiträge werden geladen …</p>
+
+        <div class="alert alert-danger" role="alert" x-show="zustand === 'fehler'">
+          <p class="mb-1" x-text="fehlerText"></p>
+          <p class="small mb-2" x-text="fehlerCode ? 'Technischer Code: ' + fehlerCode : ''"></p>
+          <button type="button" class="btn btn-outline-danger" @click="erneutVersuchen()">Erneut versuchen</button>
+        </div>
+
+        <div class="alert alert-secondary" role="status" x-show="zustand === 'leer'">
+          <p class="mb-0">Zu diesem Thema gibt es noch keine Beiträge.</p>
+        </div>
+
+        <div x-show="zustand === 'gefuellt'">
+          <ul class="list-group">
+            <template x-for="b in beitraege" :key="b.beitrag_id">
+              <li class="list-group-item">
+                <div class="d-flex flex-wrap gap-2 small text-body-secondary">
+                  <span class="badge text-bg-light" x-show="artAbzeichen(b.art)" x-text="artAbzeichen(b.art)"></span>
+                  <span x-text="zeitText(b.veroeffentlicht_am)"></span>
+                  <span x-text="b.anzeigename || 'Unbekannt'"></span>
+                  <span x-show="ortZeile(b)" x-text="ortZeile(b)"></span>
+                  <span x-show="zeitZeile(b.zeitpunktAm)" x-text="zeitZeile(b.zeitpunktAm)"></span>
+                </div>
+                <p class="mb-1 beitrag-text" x-hashtagtext="textAnfang(b.text)"></p>
+                <a class="btn btn-link p-0" :href="beitragLink(b.beitrag_id)">
+                  Beitrag öffnen
+                </a>
+              </li>
+            </template>
+          </ul>
+          <div class="d-grid mt-3" x-show="hatMehr">
+            <button type="button" class="btn btn-outline-primary" @click="aeltereLaden()">Ältere laden</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-top py-3">
+      <div class="container small text-body-secondary">Thema</div>
+    </footer>
+  </div>
+
+  <script src="../app.js" defer></script>
+  <script src="../thema.js" defer></script>
+  <script src="../lib/alpinejs/alpine.min.js" defer></script>
+</body>
+</html>

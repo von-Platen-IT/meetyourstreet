@@ -79,7 +79,7 @@
                 <span x-show="beitrag && zeitZeile(beitrag.zeitpunktAm)"
                       x-text="beitrag ? zeitZeile(beitrag.zeitpunktAm) : ''"></span>
               </div>
-              <p class="mb-1 beitrag-text" x-text="beitrag ? beitrag.text : ''"></p>
+              <p class="mb-1 beitrag-text" x-hashtagtext="beitrag ? beitrag.text : ''"></p>
               <p class="small text-body-secondary mt-1" x-show="beitrag && beitrag.initiative_titel">
                 Initiative:
                 <a x-show="beitrag && beitrag.initiative_id"
@@ -142,7 +142,7 @@
                       <span x-text="a.vorlaeufig ? 'wird gesendet …' : zeitText(a.veroeffentlicht_am)"></span>
                       <span x-show="a.bearbeitet_am">bearbeitet</span>
                     </div>
-                    <p class="mb-0 beitrag-text" x-text="a.text"></p>
+                    <p class="mb-0 beitrag-text" x-hashtagtext="a.text"></p>
                   </div>
                 </div>
               </template>

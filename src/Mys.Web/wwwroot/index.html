@@ -249,7 +249,7 @@
                   <span x-show="ortZeile(t)" x-text="ortZeile(t)"></span>
                   <span x-show="zeitZeile(t.zeitpunktAm)" x-text="zeitZeile(t.zeitpunktAm)"></span>
                 </div>
-                <p class="mb-1 beitrag-text" x-text="textAnfang(t.text)"></p>
+                <p class="mb-1 beitrag-text" x-hashtagtext="textAnfang(t.text)"></p>
                 <a class="btn btn-link p-0" :href="'./beitrag.html?id=' + encodeURIComponent(t.beitrag_id)">
                   Beitrag öffnen
                 </a>
@@ -324,7 +324,7 @@
                   <span x-show="ortZeile(b)" x-text="ortZeile(b)"></span>
                   <span x-show="zeitZeile(b.zeitpunktAm)" x-text="zeitZeile(b.zeitpunktAm)"></span>
                 </div>
-                <p class="mb-1 beitrag-text" x-text="textAnfang(b.text)"></p>
+                <p class="mb-1 beitrag-text" x-hashtagtext="textAnfang(b.text)"></p>
                 <a class="btn btn-link p-0" :href="'./beitrag.html?id=' + encodeURIComponent(b.beitrag_id)">
                   Beitrag öffnen
                 </a>

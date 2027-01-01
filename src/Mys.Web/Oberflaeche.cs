@@ -44,6 +44,7 @@ public static class MysOberflaeche
 
         // "/" liefert index.html ausdruecklich aus, statt sich auf die
         // Verzeichnisauflistung des Wirts-WebRootFileProviders zu verlassen.
+        // "/thema/<tag>" liefert die Seite thema.html aus (A15, MYS-13-03).
         app.Use(async (context, next) =>
         {
             var pfad = context.Request.Path.Value;
@@ -54,6 +55,21 @@ public static class MysOberflaeche
                 {
                     context.Response.ContentType = "text/html; charset=utf-8";
                     await context.Response.SendFileAsync(index);
+                    return;
+                }
+            }
+
+            if (HttpMethods.IsGet(context.Request.Method)
+                && pfad is not null
+                && pfad.StartsWith("/thema/", StringComparison.Ordinal)
+                && pfad.Length > "/thema/".Length
+                && pfad.IndexOf('/', "/thema/".Length) < 0)
+            {
+                var thema = provider.GetFileInfo("thema.html");
+                if (thema.Exists)
+                {
+                    context.Response.ContentType = "text/html; charset=utf-8";
+                    await context.Response.SendFileAsync(thema);
                     return;
                 }
             }

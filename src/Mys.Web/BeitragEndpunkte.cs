@@ -64,6 +64,12 @@ public sealed record PinnwandAntwort(
 public sealed record SucheAntwort(
     [property: JsonPropertyName("treffer")] IReadOnlyList<PinnwandZeile> Treffer);
 
+public sealed record ThemenAntwort(
+    [property: JsonPropertyName("beitraege")] IReadOnlyList<PinnwandZeile> Beitraege,
+    [property: JsonPropertyName("vor")] PinnwandVor? Vor,
+    [property: JsonPropertyName("tag")] string Tag,
+    [property: JsonPropertyName("hatMehr")] bool HatMehr);
+
 /// <summary>
 /// HTTP-Endpunkt fuer das Anlegen eines Aushangs (M06, E29; docs/01-mys-schnittstelle.md § 2).
 /// Basis /api/mys/v1. Die Rechtepruefung sitzt im Dienst (V4); die Kernregeln werden ueber
@@ -94,6 +100,11 @@ public static class BeitragEndpunkte
         // Stichwortsuche in der eigenen Ablage (M18, README § 7.2; E-MYS-90). Oeffentlich
         // lesbar wie die Pinnwand; kein RWI-Aufruf, kein SignalR.
         gruppe.MapGet("/suche", SucheAsync);
+
+        // Thementreffpunkt (MYS-13-03, E-MYS-184, uistructure.md A15). Oeffentlich lesbar wie
+        // die Pinnwand; eine vorhandene gueltige Sitzung verstaerkt nur den Sperrfilter.
+        // Nur Lesen: kein Schreibweg, kein SignalR, kein RWI-Aufruf.
+        gruppe.MapGet("/themen/{tag}", ThemenAsync);
 
         // Oeffentlicher Permalink samt Antwortverlauf (M07, M08; E-MYS-55). Kein Sitzungszwang;
         // eine vorhandene gueltige Sitzung verstaerkt nur die Ausblendung.
@@ -786,6 +797,129 @@ public static class BeitragEndpunkte
 
             return Results.Json(
                 new SucheAntwort(zeilen),
+                statusCode: StatusCodes.Status200OK);
+        });
+    }
+
+    private static async Task<IResult> ThemenAsync(
+        string tag,
+        HttpContext http,
+        MysDb db,
+        CancellationToken cancellationToken)
+    {
+        return await FuehreAus(http, async () =>
+        {
+            var normiert = HashtagRegeln.Normiere(tag);
+            if (normiert is null)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 400, "eingabe", "Ungueltige Eingabe",
+                    "tag fehlt oder ist ungueltig.");
+            }
+
+            var ueberallWert = http.Request.Query["ueberall"].ToString();
+            var ueberall = string.Equals(ueberallWert, "true", StringComparison.OrdinalIgnoreCase);
+
+            Guid? ortId = null;
+            if (!ueberall)
+            {
+                var ortWert = http.Request.Query["ort_id"].ToString();
+                if (string.IsNullOrWhiteSpace(ortWert)
+                    || !Guid.TryParse(ortWert, out var gelesenOrt)
+                    || gelesenOrt == Guid.Empty)
+                {
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "ort_id fehlt oder ist ungueltig.");
+                }
+
+                ortId = gelesenOrt;
+            }
+
+            var limit = 20;
+            var limitWert = http.Request.Query["limit"].ToString();
+            if (!string.IsNullOrWhiteSpace(limitWert))
+            {
+                if (!int.TryParse(limitWert, NumberStyles.Integer, CultureInfo.InvariantCulture, out limit)
+                    || limit < 1 || limit > 50)
+                {
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "limit muss zwischen 1 und 50 liegen.");
+                }
+            }
+
+            var vorAmWert = http.Request.Query["vor_veroeffentlicht_am"].ToString();
+            var vorIdWert = http.Request.Query["vor_beitrag_id"].ToString();
+            var hatVorAm = !string.IsNullOrWhiteSpace(vorAmWert);
+            var hatVorId = !string.IsNullOrWhiteSpace(vorIdWert);
+            if (hatVorAm != hatVorId)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 400, "eingabe", "Ungueltige Eingabe",
+                    "vor_veroeffentlicht_am und vor_beitrag_id sind nur gemeinsam gueltig.");
+            }
+
+            DateTimeOffset? vorAm = null;
+            Guid? vorId = null;
+            if (hatVorAm)
+            {
+                if (!DateTimeOffset.TryParse(
+                        vorAmWert, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var gelesenAm)
+                    || !Guid.TryParse(vorIdWert, out var gelesenId))
+                {
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "Das Keyset ist ungueltig.");
+                }
+
+                vorAm = gelesenAm;
+                vorId = gelesenId;
+            }
+
+            var leserKontoId = await OptionaleKontoIdAsync(http, db);
+            var eintraege = await new BeitragRepository(db).ThemenAsync(
+                normiert, ortId, vorAm, vorId, limit + 1, leserKontoId);
+
+            var hatMehr = eintraege.Count > limit;
+            var geliefert = hatMehr ? eintraege.Take(limit).ToList() : eintraege.ToList();
+
+            var konten = new KontoRepository(db);
+            var zeilen = new List<PinnwandZeile>(geliefert.Count);
+            foreach (var eintrag in geliefert)
+            {
+                string? anzeigename = null;
+                if (eintrag.VerfasserKontoId is Guid verfasserId && verfasserId != Guid.Empty)
+                {
+                    var konto = await konten.LadenAsync(verfasserId);
+                    anzeigename = konto?.Anzeigename;
+                }
+
+                zeilen.Add(new PinnwandZeile(
+                    eintrag.BeitragId,
+                    eintrag.Art,
+                    eintrag.Text,
+                    anzeigename,
+                    eintrag.VeroeffentlichtAm,
+                    eintrag.ElternbeitragId,
+                    eintrag.OrtNennung,
+                    eintrag.GeoLat,
+                    eintrag.GeoLon,
+                    Zeitpunkt.AlsUtcText(eintrag.ZeitpunktAm),
+                    eintrag.Kreis,
+                    eintrag.Treffpunktart,
+                    eintrag.Hashtags,
+                    eintrag.Lesungen));
+            }
+
+            var letzter = geliefert.Count > 0 ? geliefert[^1] : null;
+            var vor = letzter?.VeroeffentlichtAm is DateTimeOffset vorAmOut
+                && letzter.BeitragId is Guid vorIdOut
+                ? new PinnwandVor(vorAmOut, vorIdOut)
+                : null;
+
+            return Results.Json(
+                new ThemenAntwort(zeilen, vor, normiert, hatMehr),
                 statusCode: StatusCodes.Status200OK);
         });
     }

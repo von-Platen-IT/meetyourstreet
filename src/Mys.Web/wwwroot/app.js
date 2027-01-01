@@ -7,6 +7,9 @@
   var ORT_SCHLUESSEL = 'mys.ort';
   var THEMA_SCHLUESSEL = 'mys.thema';
   var PFADBASIS = (function () {
+    if (typeof window.MYS_PFADBASIS === 'string' && window.MYS_PFADBASIS.length > 0) {
+      return window.MYS_PFADBASIS;
+    }
     var p = window.location.pathname;
     return p.substring(0, p.lastIndexOf('/') + 1) || '/';
   })();
@@ -301,6 +304,72 @@
     };
   }
 
+  var TRENNZEICHEN = ',.;:!?()[]{}"\'„“–—';
+
+  function istTrennzeichen(zeichen) {
+    return /\s/.test(zeichen) || TRENNZEICHEN.indexOf(zeichen) >= 0;
+  }
+
+  /* Normierung wie HashtagRegeln.Normiere: nur Buchstaben und Ziffern, klein,
+     leer oder laenger als 50 Zeichen ist unbrauchbar. */
+  function normiereTag(wert) {
+    if (typeof wert !== 'string') {
+      return null;
+    }
+    var rest = wert.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
+    if (rest.length === 0 || rest.length > 50) {
+      return null;
+    }
+    return rest;
+  }
+
+  /* Setzt Text als Textknoten und haengt Verweise fuer #wort daneben. Kein HTML
+     aus Beitragstext (U3, XSS). Ein # mitten im Wort bleibt Text. */
+  function setzeTextMitHashtags(el, text) {
+    if (!el) {
+      return;
+    }
+    while (el.firstChild) {
+      el.removeChild(el.firstChild);
+    }
+    if (typeof text !== 'string' || text.length === 0) {
+      return;
+    }
+    var puffer = '';
+    function spuele() {
+      if (puffer.length > 0) {
+        el.appendChild(document.createTextNode(puffer));
+        puffer = '';
+      }
+    }
+    var i = 0;
+    var n = text.length;
+    while (i < n) {
+      var c = text.charAt(i);
+      if (c === '#' && (i === 0 || istTrennzeichen(text.charAt(i - 1)))) {
+        var start = i + 1;
+        var j = start;
+        while (j < n && !istTrennzeichen(text.charAt(j))) {
+          j++;
+        }
+        var roh = text.substring(start, j);
+        var norm = normiereTag(roh);
+        if (norm) {
+          spuele();
+          var a = document.createElement('a');
+          a.href = PFADBASIS + 'thema/' + encodeURIComponent(norm);
+          a.textContent = '#' + roh;
+          el.appendChild(a);
+          i = j;
+          continue;
+        }
+      }
+      puffer += c;
+      i++;
+    }
+    spuele();
+  }
+
   function fehlerAus(antwort) {
     return antwort.json().then(function (koerper) {
       var detail = koerper && typeof koerper.detail === 'string' ? koerper.detail : null;
@@ -319,7 +388,10 @@
 
   window.Mys = {
     API_BASIS: API_BASIS,
+    PFADBASIS: PFADBASIS,
     ART_NICHT_BESTIMMT: 'nicht_bestimmt',
+    normiereTag: normiereTag,
+    setzeTextMitHashtags: setzeTextMitHashtags,
     leseOrt: leseOrt,
     speichereOrt: speichereOrt,
     leseThema: leseThema,
@@ -341,6 +413,15 @@
   };
 
   document.addEventListener('alpine:init', function () {
+    Alpine.directive('hashtagtext', function (el, { expression }, { evaluateLater, effect }) {
+      var lies = evaluateLater(expression);
+      effect(function () {
+        lies(function (text) {
+          Mys.setzeTextMitHashtags(el, text);
+        });
+      });
+    });
+
     Alpine.data('nachbarschaft', function () {
       return {
         meta: { mys: true, rwi: true },

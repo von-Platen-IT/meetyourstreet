@@ -6,7 +6,7 @@
    Regel (E-MYS-127): Bei jeder Aenderung an einer gelisteten Programmdatei
    FASSUNG erhoehen; sonst liefert der Browser die alten Dateien aus. */
 
-var FASSUNG = 'v26';
+var FASSUNG = 'v27';
 var SPEICHER_PRAEFIX = 'mys-app-';
 var CACHE_NAME = SPEICHER_PRAEFIX + FASSUNG;
 
@@ -29,6 +29,8 @@ var POSITIVLISTE = [
   'manifest.webmanifest',
   'anmelden.js',
   'beitrag.js',
+  'thema.html',
+  'thema.js',
   'blockierungen.js',
   'gespraeche.js',
   'initiative.js',

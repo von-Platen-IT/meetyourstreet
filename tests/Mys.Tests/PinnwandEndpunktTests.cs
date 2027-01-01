@@ -114,7 +114,7 @@ public class PinnwandEndpunktTests
         return reader.ReadToEnd();
     }
 
-    private static async Task SchemaAnwendenAsync(NpgsqlConnection connection)
+    internal static async Task SchemaAnwendenAsync(NpgsqlConnection connection)
     {
         await connection.ExecuteAsync(
                         "DROP TABLE IF EXISTS konto_voreinstellung CASCADE; DROP TABLE IF EXISTS ort_lesestand CASCADE; DROP TABLE IF EXISTS weiterleitung, terminwahl_stimme, terminwahl_vorschlag, termin_freigabe, terminwahl, termin, anlege_schutz, moderationsentscheidung, meldung, sperre, nachricht, gespraech_teilnehmer, gespraech, initiative_mitglied, initiative, kontaktanfrage, hilfegesuch, zusage, leihangebot, beitrag_hashtag, beitrag_lesung, hashtag, beitrag, konto_extern, konto_rolle, rolle, rwi_knoten_nachhol, rwi_nachhol, sitzung, konto_bestaetigung, konto, ort_quelle, ort_nachbar, ort_plz, ort CASCADE;");
