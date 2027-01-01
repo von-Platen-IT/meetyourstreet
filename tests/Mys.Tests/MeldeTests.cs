@@ -55,14 +55,14 @@ public class MeldeTests
         });
     }
 
-    private static async Task<Guid> KontoAnlegenAsync(Guid ortId, string email)
+    private static async Task<Guid> KontoAnlegenAsync(Guid ortId, string email, string anzeigename = "Anna")
     {
         var repository = new KontoRepository(new MysDb(ConnectionString()));
         return await repository.AnlegenAsync(new KontoEintrag
         {
             Betriebsart = KontoRegeln.BetriebsartEigenstaendig,
             Email = email,
-            Anzeigename = "Anna",
+            Anzeigename = anzeigename,
             PasswortHash = PasswortHasher.Hashe("Geheim123!"),
             SicherheitsStempel = "stempel-1",
             OrtId = ortId,
@@ -235,6 +235,54 @@ public class MeldeTests
 
         var danach = await kontakt.StellenAsync(a, b, beitragId);
         Assert.Equal(KontaktAblaufStatus.Erfolg, danach.Status);
+    }
+
+    [Fact]
+    public async Task EigeneSperrenListetNurEigeneAktiveAbsteigendMitAnzeigename()
+    {
+        var (ortId, a, _, _, _) = await VorbereitenAsync();
+        var b = await KontoAnlegenAsync(ortId, "bernd@example.de", "Bernd");
+        var c = await KontoAnlegenAsync(ortId, "carla@example.de", "Carla");
+        var d = await KontoAnlegenAsync(ortId, "dora@example.de", "Dora");
+
+        var db = new MysDb(ConnectionString());
+        var sperren = new SperreAblaeufe(new SperreRepository(db), null, new KontoRepository(db));
+
+        var t1 = new DateTimeOffset(2027, 1, 1, 10, 0, 0, TimeSpan.Zero);
+        var t2 = t1.AddMinutes(5);
+        var s1 = await sperren.SperrenAsync(a, b, t1);
+        var s2 = await sperren.SperrenAsync(a, c, t2);
+        var s3 = await sperren.SperrenAsync(a, d, t1);
+        Assert.Equal(SperreAblaufStatus.Erfolg, s1.Status);
+        Assert.Equal(SperreAblaufStatus.Erfolg, s2.Status);
+        Assert.Equal(SperreAblaufStatus.Erfolg, s3.Status);
+
+        // Eine selbst aufgehobene Sperre und eine fremde Sperre zaehlen nicht.
+        var aufgehoben = await sperren.AufhebenAsync(s3.SperreId!.Value, a, t2);
+        Assert.Equal(SperreAblaufStatus.Erfolg, aufgehoben.Status);
+        var fremd = await sperren.SperrenAsync(b, c, t1);
+        Assert.Equal(SperreAblaufStatus.Erfolg, fremd.Status);
+
+        var eigene = await sperren.EigeneAsync(a);
+        Assert.Equal(2, eigene.Count);
+        Assert.Equal(s2.SperreId!.Value, eigene[0].Sperre.SperreId);
+        Assert.Equal("Carla", eigene[0].Anzeigename);
+        Assert.Equal(s1.SperreId!.Value, eigene[1].Sperre.SperreId);
+        Assert.Equal("Bernd", eigene[1].Anzeigename);
+
+        // Eine Sperre mit gueltig_bis in der Zukunft verschwindet, wenn jetzt danach liegt.
+        var repository = new SperreRepository(db);
+        var befristet = await repository.AnlegenAsync(new SperreEintrag
+        {
+            SperrerKontoId = a,
+            GesperrtesKontoId = d,
+            ErstelltAm = t1,
+            GueltigBis = t1.AddHours(1)
+        });
+        var vorAblauf = await sperren.EigeneAsync(a, t1.AddMinutes(30));
+        Assert.Contains(vorAblauf, e => e.Sperre.SperreId == befristet);
+        var nachAblauf = await sperren.EigeneAsync(a, t1.AddHours(2));
+        Assert.DoesNotContain(nachAblauf, e => e.Sperre.SperreId == befristet);
     }
 
     [Fact]

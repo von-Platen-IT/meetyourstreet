@@ -874,6 +874,8 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 
 **Blockieren:** Wirkt sofort gegen neue Anfragen, Einladungen und direkte Nachrichten. Im gemeinsamen Raum werden Beiträge des blockierten Kontos für die blockierende Person ausgeblendet; auf die verbleibende gemeinsame Sichtbarkeit wird hingewiesen (M25). Unberechtigte können weder Meldung noch meldende Person abrufen (M26).
 
+**Leseabfrage eigene Sperren (WP-12-26, keine Schemaänderung):** `SperreRepository.EigeneAktiveAsync` liest `sperre` mit `sperrer_konto_id = eigenes Konto`, `aufgehoben_am IS NULL` und (`gueltig_bis IS NULL` oder `gueltig_bis > jetzt`), absteigend nach `erstellt_am`, dann `sperre_id`; der Anzeigename der Gegenseite kommt aus `konto`. Keine neue Spalte, kein neuer Index.
+
 **Löschfolge:** Meldungen und Moderationsentscheidungen bleiben bis zur noch festzulegenden Löschfrist; Löschfristen sind offen (GESPRAECH-01, GESPRAECH-02). Bei Kontolöschung werden die Pflichtverweise `melder_konto_id`, `sperrer_konto_id`, `gesperrtes_konto_id` und `moderator_konto_id` pseudonymisiert, nicht geleert; die Zeilen bleiben für die Nachvollziehbarkeit.
 
 ## 44. Rechte, Sichtbarkeit und SignalR

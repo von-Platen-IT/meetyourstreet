@@ -133,6 +133,8 @@ public class OberflaecheTests
         "/gespraeche.js",
         "/kontaktanfragen.html",
         "/kontaktanfragen.js",
+        "/blockierungen.html",
+        "/blockierungen.js",
         "/termine.html",
         "/termine.js",
         "/terminwahl.html",
@@ -1220,7 +1222,7 @@ public class OberflaecheTests
         await using var app = new TestAnwendung(ConnectionString());
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v21';", sw);
+        Assert.Contains("var FASSUNG = 'v22';", sw);
     }
 
     [Fact]
@@ -1569,7 +1571,7 @@ public class OberflaecheTests
 
         var sw = await app.Client.GetStringAsync("/sw.js");
         Assert.Contains("kontaktanfragen.js", sw);
-        Assert.Contains("var FASSUNG = 'v21';", sw);
+        Assert.Contains("var FASSUNG = 'v22';", sw);
     }
 
     [Fact]
@@ -1582,5 +1584,28 @@ public class OberflaecheTests
 
         var gespraeche = await app.Client.GetStringAsync("/gespraeche.html");
         Assert.Contains("./kontaktanfragen.html", gespraeche);
+    }
+
+    [Fact]
+    public async Task BlockierungenSeiteSkriptSwUndKontoVerweis()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var seite = await app.Client.GetAsync("/blockierungen.html");
+        Assert.Equal(HttpStatusCode.OK, seite.StatusCode);
+        var html = await seite.Content.ReadAsStringAsync();
+        Assert.Contains("<h1 class=\"h4 mb-0\">Blockierte Personen</h1>", html);
+        Assert.Contains("Freigeben", html);
+        Assert.Contains("Du hast niemanden blockiert.", html);
+
+        var skript = await app.Client.GetAsync("/blockierungen.js");
+        Assert.Equal(HttpStatusCode.OK, skript.StatusCode);
+
+        var sw = await app.Client.GetStringAsync("/sw.js");
+        Assert.Contains("blockierungen.js", sw);
+        Assert.Contains("var FASSUNG = 'v22';", sw);
+
+        var konto = await app.Client.GetStringAsync("/konto.html");
+        Assert.Contains("./blockierungen.html", konto);
     }
 }

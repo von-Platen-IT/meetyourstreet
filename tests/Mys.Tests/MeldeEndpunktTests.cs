@@ -472,6 +472,75 @@ public class MeldeEndpunktTests
     }
 
     [Fact]
+    public async Task EigeneSperrenListetNurEigeneUndLaesstSichAufheben()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (_, cookieA) = await RegistriereUndMeldeAnAsync(app, ortId, "anna@example.de");
+        var (b, cookieB) = await RegistriereUndMeldeAnAsync(app, ortId, "bernd@example.de");
+        var (c, _) = await RegistriereUndMeldeAnAsync(app, ortId, "carla@example.de");
+
+        // Ohne Sitzung: 401.
+        var ohne = await app.Client.GetAsync($"{Basis}/sperren");
+        Assert.Equal(HttpStatusCode.Unauthorized, ohne.StatusCode);
+
+        // A sperrt B und C, B sperrt C.
+        var sperreAB = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/sperren", cookieA, new { blockiertesKontoId = b }));
+        Assert.Equal(HttpStatusCode.Created, sperreAB.StatusCode);
+        var sperreAC = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/sperren", cookieA, new { blockiertesKontoId = c }));
+        Assert.Equal(HttpStatusCode.Created, sperreAC.StatusCode);
+        var sperreBC = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/sperren", cookieB, new { blockiertesKontoId = c }));
+        Assert.Equal(HttpStatusCode.Created, sperreBC.StatusCode);
+
+        var liste = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/sperren", cookieA));
+        Assert.Equal(HttpStatusCode.OK, liste.StatusCode);
+        var json = await liste.Content.ReadAsStringAsync();
+        using var dokument = JsonDocument.Parse(json);
+        Assert.Equal(2, dokument.RootElement.GetArrayLength());
+        Assert.DoesNotContain("kontoId", json, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(b.ToString(), json);
+        Assert.DoesNotContain(c.ToString(), json);
+        var ersteId = dokument.RootElement[0].GetProperty("sperreId").GetGuid();
+        Assert.True(dokument.RootElement[0].TryGetProperty("anzeigename", out _));
+        Assert.True(dokument.RootElement[0].TryGetProperty("erstelltAm", out _));
+
+        // Aufheben der gelisteten Sperre: 204, danach ist die Liste leer.
+        var aufgehoben = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Delete, $"{Basis}/sperren/{ersteId}", cookieA));
+        Assert.Equal(HttpStatusCode.NoContent, aufgehoben.StatusCode);
+        var danach = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/sperren", cookieA));
+        var danachJson = await danach.Content.ReadAsStringAsync();
+        using var danachDokument = JsonDocument.Parse(danachJson);
+        Assert.Equal(1, danachDokument.RootElement.GetArrayLength());
+    }
+
+    [Fact]
+    public async Task EigeneSperrenOhneBestaetigteOrtszugehoerigkeitBleibt200()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (_, cookie) = await RegistriereUndMeldeAnAsync(
+            app, ortId, "neu@example.de", bestaetigt: false);
+
+        var liste = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/sperren", cookie));
+        Assert.Equal(HttpStatusCode.OK, liste.StatusCode);
+    }
+
+    [Fact]
     public void KeinRwiZugriffInMeldeEndpunktenUndSichtbarkeit()
     {
         foreach (var typ in new[] { typeof(MeldeEndpunkte), typeof(SichtbarkeitsAblaeufe) })
