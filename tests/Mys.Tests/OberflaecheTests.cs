@@ -1222,7 +1222,7 @@ public class OberflaecheTests
         await using var app = new TestAnwendung(ConnectionString());
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v23';", sw);
+        Assert.Contains("var FASSUNG = 'v24';", sw);
     }
 
     [Fact]
@@ -1571,7 +1571,7 @@ public class OberflaecheTests
 
         var sw = await app.Client.GetStringAsync("/sw.js");
         Assert.Contains("kontaktanfragen.js", sw);
-        Assert.Contains("var FASSUNG = 'v23';", sw);
+        Assert.Contains("var FASSUNG = 'v24';", sw);
     }
 
     [Fact]
@@ -1603,7 +1603,7 @@ public class OberflaecheTests
 
         var sw = await app.Client.GetStringAsync("/sw.js");
         Assert.Contains("blockierungen.js", sw);
-        Assert.Contains("var FASSUNG = 'v23';", sw);
+        Assert.Contains("var FASSUNG = 'v24';", sw);
 
         var konto = await app.Client.GetStringAsync("/konto.html");
         Assert.Contains("./blockierungen.html", konto);
@@ -1623,6 +1623,19 @@ public class OberflaecheTests
         Assert.Contains("kreis: this.bearbeitenKreis", skript);
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v23';", sw);
+        Assert.Contains("var FASSUNG = 'v24';", sw);
+    }
+
+    [Fact]
+    public async Task UngelesenAmOrtZeigtHinweisUndRuftDienst()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var html = await app.Client.GetStringAsync("/");
+        Assert.Contains("ungelesenAmOrt", html);
+
+        var appJs = await app.Client.GetStringAsync("/app.js");
+        Assert.Contains("/ungelesen", appJs);
+        Assert.Contains("/gelesen", appJs);
     }
 }

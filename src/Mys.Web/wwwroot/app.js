@@ -379,6 +379,8 @@
         abgleichTimer: null,
         neueBeitraege: false,
         streifen: null,
+        ungelesenAmOrt: 0,
+        ungelesenSeit: null,
 
         bereichLesen() {
           var wert = '';
@@ -427,6 +429,7 @@
           }
           if (this.ort) {
             await this.beitraegeLaden(true);
+            await this.ladeUngelesen();
           } else {
             this.zustand = 'ort_waehlen';
           }
@@ -565,6 +568,7 @@
           var self2 = this;
           this.beitraegeLaden(true).then(function () {
             self2.abgleichLaeuft = false;
+            self2.ladeUngelesen();
             if (self2.abgleichAusstehend) {
               self2.abgleichAusstehend = false;
               self2.abgleichLaden();
@@ -836,6 +840,49 @@
           }
         },
 
+        async ladeUngelesen() {
+          if (!this.ort || !this.konto) {
+            this.ungelesenAmOrt = 0;
+            this.ungelesenSeit = null;
+            return;
+          }
+          try {
+            var antwort = await fetch(Mys.API_BASIS + '/orte/' + encodeURIComponent(this.ort.ort_id) + '/ungelesen', {
+              credentials: 'same-origin',
+              headers: { 'Accept': 'application/json' }
+            });
+            if (!antwort.ok) {
+              this.ungelesenAmOrt = 0;
+              this.ungelesenSeit = null;
+              return;
+            }
+            var daten = await antwort.json();
+            this.ungelesenAmOrt = typeof daten.anzahl === 'number' ? daten.anzahl : 0;
+            this.ungelesenSeit = daten.seit || null;
+          } catch (e) {
+            this.ungelesenAmOrt = 0;
+            this.ungelesenSeit = null;
+          }
+        },
+
+        async alsGelesenMarkieren() {
+          if (!this.ort || !this.konto) {
+            return;
+          }
+          try {
+            var antwort = await fetch(Mys.API_BASIS + '/orte/' + encodeURIComponent(this.ort.ort_id) + '/gelesen', {
+              method: 'POST',
+              credentials: 'same-origin'
+            });
+            if (antwort.status === 204) {
+              this.ungelesenAmOrt = 0;
+              this.ungelesenSeit = new Date().toISOString();
+            }
+          } catch (e) {
+            // Zaehler ist Beiwerk, kein Fehlerbanner.
+          }
+        },
+
         async ortWaehlen(ort) {
           if (!ort || !ort.ort_id) {
             return;
@@ -849,6 +896,7 @@
           this.nachbarn = [];
           this.nachbarnGeladen = false;
           await this.beitraegeLaden(true);
+          await this.ladeUngelesen();
         },
 
         async zumEigenenOrt() {

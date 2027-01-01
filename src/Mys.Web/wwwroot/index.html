@@ -168,6 +168,12 @@
       <section class="card mb-3" x-show="ort">
         <div class="card-body">
           <h2 class="h5">Regionale Neuigkeiten</h2>
+          <template x-if="ungelesenAmOrt > 0">
+            <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2" role="status">
+              <span><span x-text="ungelesenAmOrt"></span> neue Beiträge seit deinem letzten Besuch in <span x-text="ort && ort.name"></span>.</span>
+              <button type="button" class="btn btn-sm btn-outline-primary" @click="alsGelesenMarkieren()">Alles als gelesen markieren</button>
+            </div>
+          </template>
           <h3 class="h6">Filter</h3>
           <div class="row g-2 align-items-end">
             <div class="col-12 col-md-4">
