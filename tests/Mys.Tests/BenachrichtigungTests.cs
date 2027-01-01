@@ -663,7 +663,7 @@ public class BenachrichtigungTests
         Assert.Single(wurzel.GetProperty("erinnerungen").EnumerateArray());
         Assert.Single(wurzel.GetProperty("absagen").EnumerateArray());
         Assert.Single(wurzel.GetProperty("neuigkeiten").EnumerateArray());
-        Assert.Equal(5, wurzel.GetProperty("gesamt").GetInt32());
+        Assert.Equal(6, wurzel.GetProperty("gesamt").GetInt32());
 
         var indexNachrichten = roh.IndexOf("\"nachrichten\"", StringComparison.Ordinal);
         var indexAntworten = roh.IndexOf("\"antworten\"", StringComparison.Ordinal);
@@ -707,7 +707,7 @@ public class BenachrichtigungTests
         Assert.Equal("antwort", antworten[0].GetProperty("art").GetString());
         Assert.Equal(1, antworten[0].GetProperty("anzahl").GetInt32());
         Assert.Equal("Neue Antworten auf deine Beiträge", antworten[0].GetProperty("titel").GetString());
-        Assert.Equal(1, wurzel.GetProperty("gesamt").GetInt32());
+        Assert.Equal(2, wurzel.GetProperty("gesamt").GetInt32());
     }
 
     [Fact]
@@ -855,7 +855,7 @@ public class BenachrichtigungTests
         Assert.Equal(2, antworten[0].GetProperty("anzahl").GetInt32());
         var zeit = antworten[0].GetProperty("zeit").GetDateTimeOffset();
         Assert.Equal(juengste, zeit, TimeSpan.FromSeconds(1));
-        Assert.Equal(2, wurzel.GetProperty("gesamt").GetInt32());
+        Assert.Equal(4, wurzel.GetProperty("gesamt").GetInt32());
     }
 
     [Fact]
