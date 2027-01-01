@@ -232,7 +232,8 @@ public class OberflaecheTests
         Assert.Equal(HttpStatusCode.OK, seite.StatusCode);
         var html = await seite.Content.ReadAsStringAsync();
         Assert.Contains("<textarea", html);
-        Assert.Contains("Öffentlich für alle", html);
+        Assert.Contains("Reichweite:", html);
+        Assert.Contains("Mit der Adresse auch außerhalb lesbar.", html);
         Assert.Contains("Antwort senden", html);
 
         var skript = await app.Client.GetStringAsync("/beitrag.js");

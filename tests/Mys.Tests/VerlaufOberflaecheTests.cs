@@ -96,7 +96,8 @@ public class VerlaufOberflaecheTests
         Assert.Contains("<textarea rows=\"1\"", html);
         Assert.Contains("aria-label=\"Antwort senden\"", html);
         Assert.DoesNotContain(">Antwort senden<", html);
-        Assert.Contains("Öffentlich für alle", html);
+        Assert.Contains("Reichweite:", html);
+        Assert.Contains("Mit der Adresse auch außerhalb lesbar.", html);
     }
 
     [Fact]
