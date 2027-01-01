@@ -30,7 +30,8 @@ public sealed record BeitragVerlaufKopf(
     [property: JsonPropertyName("hashtags")] IReadOnlyList<string> Hashtags,
     [property: JsonPropertyName("lesungen")] int Lesungen,
     [property: JsonPropertyName("termin")] BeitragTerminKopf? Termin,
-    [property: JsonPropertyName("leihangebot")] BeitragLeihangebotKopf? Leihangebot = null);
+    [property: JsonPropertyName("leihangebot")] BeitragLeihangebotKopf? Leihangebot = null,
+    [property: JsonPropertyName("verfasser_konto_id")] Guid? VerfasserKontoId = null);
 
 /// <summary>
 /// Der Termin zu einem Terminbeitrag im Verlaufskopf (uistructure.md A11/A3; E-MYS-162).
@@ -209,7 +210,8 @@ public sealed class BeitragVerlaufAblaeufe
             kopf.Hashtags,
             kopf.Lesungen,
             terminKopf,
-            leihangebotKopf);
+            leihangebotKopf,
+            kopf.VerfasserKontoId);
 
         var antworten = new List<BeitragVerlaufAntwort>(verlauf.Antworten.Count);
         foreach (var eintrag in verlauf.Antworten)
