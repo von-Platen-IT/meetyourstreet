@@ -194,7 +194,13 @@
               <button type="button" class="btn btn-outline-primary"
                       x-show="beitrag && beitrag.eigener_beitrag === true && !beitrag.initiative_id"
                       @click="initiativeOeffnen()">Initiative gründen</button>
-              <button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Danke <span class="small">(folgt)</span></button>
+              <button type="button"
+                      class="btn"
+                      :class="dankeGesagt ? 'btn-primary' : 'btn-outline-secondary'"
+                      x-show="beitrag && beitrag.eigener_beitrag !== true"
+                      :aria-pressed="dankeGesagt ? 'true' : 'false'"
+                      @click="dankeUmschalten()"
+                      x-text="dankeGesagt ? 'Danke gesagt' : 'Danke'"></button>
               <button type="button" class="btn btn-outline-secondary"
                       x-show="!eigenerBeitrag()"
                       :disabled="!darfBlockieren() || blockierenLaeuft"

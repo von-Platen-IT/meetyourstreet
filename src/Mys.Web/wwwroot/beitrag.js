@@ -53,6 +53,7 @@
         meldungFehlerText: '',
         meldungFehlerCode: '',
         zugesagt: false,
+        dankeGesagt: false,
         zusageLaeuft: false,
         zusageMeldung: '',
         zusageFehlerText: '',
@@ -309,6 +310,10 @@
           } finally {
             this.zusageLaeuft = false;
           }
+        },
+
+        dankeUmschalten() {
+          this.dankeGesagt = !this.dankeGesagt;
         },
 
         async beitrittUmschalten() {

@@ -1210,12 +1210,12 @@ public class OberflaecheTests
     }
 
     [Fact]
-    public async Task SwFassungIstV13()
+    public async Task SwFassungIstV14()
     {
         await using var app = new TestAnwendung(ConnectionString());
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v13';", sw);
+        Assert.Contains("var FASSUNG = 'v14';", sw);
     }
 
     [Fact]
@@ -1508,5 +1508,34 @@ public class OberflaecheTests
         var html = await app.Client.GetStringAsync("/schreiben.html");
         Assert.Contains(":href=\"zurueckAdresse\"", html);
         Assert.DoesNotContain("href=\"./\"", html);
+    }
+
+    [Fact]
+    public async Task DankeKnopfIstBedienbarUndOhneZaehler()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var html = await app.Client.GetStringAsync("/beitrag.html");
+        Assert.Contains("@click=\"dankeUmschalten()\"", html);
+        Assert.Contains("x-text=\"dankeGesagt ? 'Danke gesagt' : 'Danke'\"", html);
+        Assert.Contains(":aria-pressed", html);
+        Assert.DoesNotContain(">Danke <span class=\"small\">(folgt)</span>", html);
+    }
+
+    [Fact]
+    public async Task DankeOhneAblage()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var skript = await app.Client.GetStringAsync("/beitrag.js");
+        Assert.Contains("dankeGesagt: false", skript);
+        var start = skript.IndexOf("dankeUmschalten() {", StringComparison.Ordinal);
+        Assert.True(start >= 0, "dankeUmschalten fehlt.");
+        var ende = skript.IndexOf("},", start, StringComparison.Ordinal);
+        Assert.True(ende > start, "Ende von dankeUmschalten fehlt.");
+        var rumpf = skript.Substring(start, ende - start);
+        Assert.DoesNotContain("fetch(", rumpf, StringComparison.Ordinal);
+        Assert.DoesNotContain("localStorage", rumpf, StringComparison.Ordinal);
+        Assert.DoesNotContain("Mys.", rumpf, StringComparison.Ordinal);
     }
 }
