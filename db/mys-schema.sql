@@ -142,6 +142,7 @@ CREATE TABLE konto (
     geloescht_am                timestamptz,
     erstellt_am                 timestamptz NOT NULL,
     zuletzt_angemeldet_am       timestamptz,
+    benachrichtigungen_gesehen_am timestamptz,
     -- Pflichtfelder, solange das Konto nicht geloescht ist.
     CHECK (zustand = 'geloescht' OR anzeigename IS NOT NULL),
     CHECK (zustand = 'geloescht' OR sicherheits_stempel IS NOT NULL),

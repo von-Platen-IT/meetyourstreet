@@ -1,0 +1,387 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Reflection;
+using System.Text.Json;
+using Dapper;
+using ItKuemmerer.MeetYourStreet.Core;
+using ItKuemmerer.MeetYourStreet.Core.Rwi;
+using ItKuemmerer.MeetYourStreet.Data;
+using ItKuemmerer.MeetYourStreet.Web;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
+
+namespace ItKuemmerer.MeetYourStreet.Tests;
+
+/// <summary>
+/// Hinweiszeile „Neu seit deinem letzten Besuch" (E-MYS-160, WP-12-16):
+/// GET /api/mys/v1/benachrichtigungen und POST /api/mys/v1/benachrichtigungen/gesehen.
+/// </summary>
+public class BenachrichtigungTests
+{
+    private const string GueltigesPasswort = "Geheim123!456";
+    private const string KontoBasis = "/api/mys/v1/konto";
+    private const string Basis = "/api/mys/v1";
+
+    static BenachrichtigungTests()
+    {
+        DefaultTypeMap.MatchNamesWithUnderscores = true;
+    }
+
+    private sealed class TestVersandNaht : IVersandNaht
+    {
+        public List<VersandAuftrag> Auftraege { get; } = new();
+
+        public Task SendeAsync(VersandAuftrag auftrag, CancellationToken cancellationToken = default)
+        {
+            Auftraege.Add(auftrag);
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class TestRwiZugriff : IRwiZugriff
+    {
+        public Task<RwiAufloesung> AufloesenAsync(string url, CancellationToken cancellationToken = default)
+            => Task.FromResult(new RwiAufloesung(RwiErgebnis.Gefunden, Guid.NewGuid()));
+
+        public Task<RwiKartenAnlage> KarteAnlegenAsync(RwiKarte karte, CancellationToken cancellationToken = default)
+            => Task.FromResult(new RwiKartenAnlage(RwiKartenErgebnis.Neu, Guid.NewGuid()));
+
+        public Task<RwiWiderrufErgebnis> KarteWiderrufenAsync(string kennung, CancellationToken cancellationToken = default)
+            => Task.FromResult(RwiWiderrufErgebnis.Bestaetigt);
+    }
+
+    private sealed class TestAnwendung : IAsyncDisposable
+    {
+        public WebApplicationFactory<Program> Factory { get; }
+        public TestVersandNaht Naht { get; } = new();
+        public HttpClient Client { get; }
+
+        public TestAnwendung(string connectionString)
+        {
+            Environment.SetEnvironmentVariable("ConnectionStrings__Mys", connectionString);
+            Environment.SetEnvironmentVariable("MeetYourStreet__Heimatadresse", "https://example.test");
+
+            Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            {
+                builder.UseEnvironment("Testing");
+                builder.ConfigureServices(services =>
+                {
+                    services.RemoveAll<IVersandNaht>();
+                    services.AddSingleton<IVersandNaht>(Naht);
+                    services.RemoveAll<IRwiZugriff>();
+                    services.AddSingleton<IRwiZugriff>(new TestRwiZugriff());
+                });
+            });
+
+            Client = Factory.CreateClient(new WebApplicationFactoryClientOptions
+            {
+                HandleCookies = false,
+                AllowAutoRedirect = false
+            });
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            Client.Dispose();
+            await Factory.DisposeAsync();
+        }
+    }
+
+    private static string ConnectionString()
+    {
+        return Environment.GetEnvironmentVariable("MYS_TEST_CONNECTION")
+            ?? throw new InvalidOperationException("MYS_TEST_CONNECTION fehlt.");
+    }
+
+    private static MysDb Db() => new(ConnectionString());
+
+    private static string Schema()
+    {
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Mys.Tests.mys-schema.sql")
+            ?? throw new InvalidOperationException("Schema-Ressource fehlt.");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
+    private static async Task SchemaAnwendenAsync(NpgsqlConnection connection)
+    {
+        await connection.ExecuteAsync(
+            "DROP TABLE IF EXISTS konto_voreinstellung CASCADE; DROP TABLE IF EXISTS weiterleitung, terminwahl_stimme, terminwahl_vorschlag, termin_freigabe, terminwahl, termin, anlege_schutz, moderationsentscheidung, meldung, sperre, nachricht, gespraech_teilnehmer, gespraech, initiative_mitglied, initiative, kontaktanfrage, hilfegesuch, zusage, beitrag, konto_extern, konto_rolle, rolle, rwi_nachhol, sitzung, konto_bestaetigung, konto, ort_quelle, ort_nachbar, ort_plz, ort CASCADE;");
+        await connection.ExecuteAsync("DROP FUNCTION IF EXISTS mys_ort_plz_land_pruefen() CASCADE;");
+        await connection.ExecuteAsync(Schema());
+    }
+
+    private static async Task<Guid> OrtAnlegenAsync(string geonamesId = "2813786", string name = "Wassenberg")
+    {
+        var repository = new OrtRepository(Db());
+        return await repository.AnlegenAsync(new OrtEintrag
+        {
+            GeonamesId = geonamesId,
+            Land = "DE",
+            Name = name,
+            NameNormalisiert = name.ToLowerInvariant(),
+            FeatureClass = "P",
+            FeatureCode = "PPL",
+            AnkerLat = 51.09,
+            AnkerLon = 6.15,
+            RasterZelle = Rasterzelle.Berechne(51.09, 6.15),
+            UmkreisM = 8000,
+            GueltigVon = DateTimeOffset.UtcNow,
+            ZuletztGesehenAm = DateTimeOffset.UtcNow
+        });
+    }
+
+    private static async Task<Guid> BeitragAnlegenAsync(
+        Guid ortId,
+        Guid kontoId,
+        string text,
+        DateTimeOffset veroeffentlichtAm)
+    {
+        var repository = new BeitragRepository(Db());
+        return await repository.SichernAsync(new BeitragEintrag
+        {
+            VerfasserKontoId = kontoId,
+            OrtId = ortId,
+            Art = "Nachricht",
+            Kreis = "nachbarschaft",
+            Text = text,
+            IdempotenzSchluessel = Guid.NewGuid().ToString(),
+            Zustand = BeitragRegeln.ZustandVeroeffentlicht,
+            VeroeffentlichungsStatus = BeitragRegeln.VeroeffentlichungsStatusVeroeffentlicht,
+            VeroeffentlichtAm = veroeffentlichtAm
+        });
+    }
+
+    private static string? LeseSitzungCookie(HttpResponseMessage antwort)
+    {
+        if (!antwort.Headers.TryGetValues("Set-Cookie", out var werte))
+        {
+            return null;
+        }
+
+        foreach (var wert in werte)
+        {
+            if (wert.StartsWith("mys_sitzung=", StringComparison.Ordinal))
+            {
+                var ende = wert.IndexOf(';');
+                var paar = ende >= 0 ? wert[..ende] : wert;
+                return paar["mys_sitzung=".Length..];
+            }
+        }
+
+        return null;
+    }
+
+    private static HttpRequestMessage MitCookie(HttpMethod methode, string pfad, string? cookie)
+    {
+        var request = new HttpRequestMessage(methode, pfad);
+        if (cookie is not null)
+        {
+            request.Headers.Add("Cookie", $"mys_sitzung={cookie}");
+        }
+
+        return request;
+    }
+
+    private static async Task<(Guid KontoId, string Cookie)> RegistriereUndMeldeAnAsync(
+        TestAnwendung app, Guid ortId, string email, string anzeigename)
+    {
+        var registrierung = await app.Client.PostAsJsonAsync($"{KontoBasis}/registrierung",
+            new { email, passwort = GueltigesPasswort, anzeigename, ortId });
+        Assert.Equal(HttpStatusCode.Created, registrierung.StatusCode);
+        var json = await registrierung.Content.ReadAsStringAsync();
+        using var dokument = JsonDocument.Parse(json);
+        var kontoId = dokument.RootElement.GetProperty("kontoId").GetGuid();
+
+        var token = app.Naht.Auftraege.Last().Token;
+        var bestaetigung = await app.Client.PostAsJsonAsync($"{KontoBasis}/bestaetigung", new { token });
+        Assert.Equal(HttpStatusCode.NoContent, bestaetigung.StatusCode);
+
+        await using (var connection = new NpgsqlConnection(ConnectionString()))
+        {
+            await connection.OpenAsync();
+            await connection.ExecuteAsync(
+                "UPDATE konto SET ortszugehoerigkeit_status = @Status WHERE konto_id = @Id;",
+                new { Status = KontoRegeln.OrtszugehoerigkeitBestaetigt, Id = kontoId });
+        }
+
+        var anmeldung = await app.Client.PostAsJsonAsync($"{KontoBasis}/anmeldung",
+            new { email, passwort = GueltigesPasswort, geraeteKennung = "geraet-1" });
+        Assert.Equal(HttpStatusCode.OK, anmeldung.StatusCode);
+        var cookie = LeseSitzungCookie(anmeldung);
+        Assert.NotNull(cookie);
+        return (kontoId, cookie!);
+    }
+
+    private static async Task KontoErstelltAmSetzenAsync(Guid kontoId, DateTimeOffset zeitpunkt)
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await connection.ExecuteAsync(
+            "UPDATE konto SET erstellt_am = @Zeitpunkt WHERE konto_id = @Id;",
+            new { Zeitpunkt = zeitpunkt, Id = kontoId });
+    }
+
+    private static async Task UngeleseneNachrichtAnlegenAsync(
+        Guid empfaengerKontoId, Guid absenderKontoId, DateTimeOffset gesendetAm)
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        var anfrageId = Guid.NewGuid();
+        var gespraechId = Guid.NewGuid();
+        await connection.ExecuteAsync(
+            """
+            INSERT INTO kontaktanfrage (kontaktanfrage_id, von_konto_id, an_konto_id, zustand, erstellt_am, beantwortet_am)
+            VALUES (@AnfrageId, @Von, @An, 'angenommen', @Jetzt, @Jetzt);
+            INSERT INTO gespraech (gespraech_id, art, kontaktanfrage_id, zustand, erstellt_am)
+            VALUES (@GespraechId, 'einzel', @AnfrageId, 'aktiv', @Jetzt);
+            INSERT INTO gespraech_teilnehmer (gespraech_id, konto_id, rolle, gueltig_von)
+            VALUES (@GespraechId, @Von, 'mitglied', @Jetzt), (@GespraechId, @An, 'mitglied', @Jetzt);
+            INSERT INTO nachricht (nachricht_id, gespraech_id, absender_konto_id, text, gesendet_am,
+                                   zustand, idempotenz_schluessel, sequenz)
+            VALUES (@NachrichtId, @GespraechId, @Von, 'Hallo', @Jetzt, 'gesendet', @Schluessel, 1);
+            """,
+            new
+            {
+                AnfrageId = anfrageId,
+                GespraechId = gespraechId,
+                Von = absenderKontoId,
+                An = empfaengerKontoId,
+                Jetzt = gesendetAm,
+                NachrichtId = Guid.NewGuid(),
+                Schluessel = Guid.NewGuid().ToString()
+            });
+    }
+
+    [Fact]
+    public async Task OhneSitzungLiefertBenachrichtigungen401()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var lesen = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/benachrichtigungen", null));
+        Assert.Equal(HttpStatusCode.Unauthorized, lesen.StatusCode);
+
+        var gesehen = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/benachrichtigungen/gesehen", null));
+        Assert.Equal(HttpStatusCode.Unauthorized, gesehen.StatusCode);
+    }
+
+    [Fact]
+    public async Task NachrichtUndNeuerBeitragErgebenBeideListenMitSummeUndFesterReihenfolge()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (annaId, _) = await RegistriereUndMeldeAnAsync(app, ortId, "anna@example.de", "Anna");
+        var (berndId, berndCookie) = await RegistriereUndMeldeAnAsync(app, ortId, "bernd@example.de", "Bernd");
+
+        var jetzt = DateTimeOffset.UtcNow;
+        await KontoErstelltAmSetzenAsync(berndId, jetzt.AddDays(-1));
+        await BeitragAnlegenAsync(ortId, annaId, "Neuer Beitrag seit gestern.", jetzt.AddHours(-1));
+        await UngeleseneNachrichtAnlegenAsync(berndId, annaId, jetzt.AddHours(-1));
+
+        var antwort = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/benachrichtigungen", berndCookie));
+        Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
+
+        var roh = await antwort.Content.ReadAsStringAsync();
+        using var dokument = JsonDocument.Parse(roh);
+        var wurzel = dokument.RootElement;
+
+        var nachrichten = wurzel.GetProperty("nachrichten").EnumerateArray().ToList();
+        var neuigkeiten = wurzel.GetProperty("neuigkeiten").EnumerateArray().ToList();
+        Assert.Single(nachrichten);
+        Assert.Single(neuigkeiten);
+        Assert.Equal("nachricht", nachrichten[0].GetProperty("art").GetString());
+        Assert.Equal(1, nachrichten[0].GetProperty("anzahl").GetInt32());
+        Assert.Equal("neuigkeit", neuigkeiten[0].GetProperty("art").GetString());
+        Assert.Equal(1, neuigkeiten[0].GetProperty("anzahl").GetInt32());
+        Assert.Equal(2, wurzel.GetProperty("gesamt").GetInt32());
+
+        var indexNachrichten = roh.IndexOf("\"nachrichten\"", StringComparison.Ordinal);
+        var indexNeuigkeiten = roh.IndexOf("\"neuigkeiten\"", StringComparison.Ordinal);
+        Assert.True(indexNachrichten >= 0 && indexNeuigkeiten >= 0);
+        Assert.True(indexNachrichten < indexNeuigkeiten,
+            "nachrichten muss vor neuigkeiten stehen.");
+    }
+
+    [Fact]
+    public async Task BeitragVorDerSchwelleErscheintNicht()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (annaId, _) = await RegistriereUndMeldeAnAsync(app, ortId, "anna@example.de", "Anna");
+        var (berndId, berndCookie) = await RegistriereUndMeldeAnAsync(app, ortId, "bernd@example.de", "Bernd");
+
+        var jetzt = DateTimeOffset.UtcNow;
+        await KontoErstelltAmSetzenAsync(berndId, jetzt.AddDays(-2));
+        await using (var conn = new NpgsqlConnection(ConnectionString()))
+        {
+            await conn.OpenAsync();
+            await conn.ExecuteAsync(
+                "UPDATE konto SET benachrichtigungen_gesehen_am = @Jetzt WHERE konto_id = @Id;",
+                new { Jetzt = jetzt.AddHours(-2), Id = berndId });
+        }
+
+        await BeitragAnlegenAsync(ortId, annaId, "Alter Beitrag vor der Schwelle.", jetzt.AddHours(-3));
+
+        var antwort = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/benachrichtigungen", berndCookie));
+        Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
+
+        using var dokument = JsonDocument.Parse(await antwort.Content.ReadAsStringAsync());
+        var wurzel = dokument.RootElement;
+        Assert.Empty(wurzel.GetProperty("neuigkeiten").EnumerateArray());
+        Assert.Equal(0, wurzel.GetProperty("gesamt").GetInt32());
+    }
+
+    [Fact]
+    public async Task GesehenMarkierenSetzt204UndLeertDieListe()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (annaId, _) = await RegistriereUndMeldeAnAsync(app, ortId, "anna@example.de", "Anna");
+        var (berndId, berndCookie) = await RegistriereUndMeldeAnAsync(app, ortId, "bernd@example.de", "Bernd");
+
+        var jetzt = DateTimeOffset.UtcNow;
+        await KontoErstelltAmSetzenAsync(berndId, jetzt.AddDays(-1));
+        await BeitragAnlegenAsync(ortId, annaId, "Neuer Beitrag vor dem Markieren.", jetzt.AddHours(-1));
+
+        var vorher = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/benachrichtigungen", berndCookie));
+        Assert.Equal(HttpStatusCode.OK, vorher.StatusCode);
+        using (var dokument = JsonDocument.Parse(await vorher.Content.ReadAsStringAsync()))
+        {
+            Assert.Equal(1, dokument.RootElement.GetProperty("gesamt").GetInt32());
+        }
+
+        var markieren = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/benachrichtigungen/gesehen", berndCookie));
+        Assert.Equal(HttpStatusCode.NoContent, markieren.StatusCode);
+
+        var nachher = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/benachrichtigungen", berndCookie));
+        Assert.Equal(HttpStatusCode.OK, nachher.StatusCode);
+        using (var dokument = JsonDocument.Parse(await nachher.Content.ReadAsStringAsync()))
+        {
+            var wurzel = dokument.RootElement;
+            Assert.Equal(0, wurzel.GetProperty("gesamt").GetInt32());
+            Assert.NotEqual(JsonValueKind.Null, wurzel.GetProperty("gesehen_am").ValueKind);
+        }
+    }
+}

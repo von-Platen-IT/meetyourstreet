@@ -58,6 +58,7 @@ public static class DependencyInjection
     {
         KontoEndpunkte.Map(endpoints);
         VoreinstellungEndpunkte.Map(endpoints);
+        BenachrichtigungEndpunkte.Map(endpoints);
         MeldeEndpunkte.Map(endpoints);
         KontaktEndpunkte.Map(endpoints);
         HilfeEndpunkte.Map(endpoints);

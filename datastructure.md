@@ -1,6 +1,6 @@
 # MeetYourStreet · datastructure.md
 
-**Fassung:** 0.16 · **Stand:** 01.01.2027 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
+**Fassung:** 0.17 · **Stand:** 01.01.2027 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
 
 **Geltungsbereich:** WP-00b, Teil 1 (Ortskatalog und geografische Zuordnung) und Teil 2 (Konten, Anmeldung, Sitzungen und Ortszuordnung). Weitere Teile (Aushänge, Gespräche und Initiativen) folgen in eigenen Durchgängen. Kein SQL, keine Migration, keine Programmierung.
 
@@ -294,12 +294,13 @@ Dieser Teil definiert die mys-eigene Benutzerverwaltung: Registrierung, Anmeldun
 | `geloescht_am` | Zeitpunkt | leer erlaubt | Zeitpunkt der Kontolöschung | nur bei `zustand = geloescht` |
 | `erstellt_am` | Zeitpunkt | nicht leer | Zeitpunkt der Registrierung | für Nachvollziehbarkeit |
 | `zuletzt_angemeldet_am` | Zeitpunkt | leer erlaubt | Zeitpunkt der letzten erfolgreichen Anmeldung | für Nachvollziehbarkeit; kein „zuletzt online“ in der Oberfläche (M19); bei `geloescht` geleert |
+| `benachrichtigungen_gesehen_am` | Zeitpunkt | leer erlaubt | Zeitpunkt, bis zu dem die Hinweiszeile „Neu seit deinem letzten Besuch“ gelesen ist | Schwelle für neue Beiträge; leer = `erstellt_am` des Kontos; bei `geloescht` geleert (E-MYS-160) |
 
 **Schlüssel und Eindeutigkeit:** `konto_id` ist Primärschlüssel. `email_normalisiert` ist eindeutig, soweit nicht leer; eine doppelte E-Mail wird abgewiesen (M02). `anzeigename` ist änderbar und nicht eindeutig.
 
 **Gültigkeit:** Ein Konto bleibt bestehen, bis es gelöscht wird. Eine Sperre ändert `zustand`, nicht `konto_id`.
 
-**Löschfolge:** Bei Kontolöschung wird `zustand = geloescht`, `geloescht_am` gesetzt; alle personenbezogenen Felder (`email`, `email_normalisiert`, `anzeigename`, `passwort_hash`, `passwort_geaendert_am`, `sicherheits_stempel`, `email_bestaetigt_am`, `ort_id`, `ortszugehoerigkeit_status`, `gesperrt_am`, `sperrgrund`, `zuletzt_angemeldet_am`) werden geleert; `sitzung`, `konto_bestaetigung`, `konto_rolle` und `konto_extern` werden gelöscht. `konto_id`, `zustand`, `geloescht_am` und `erstellt_am` bleiben. Das ist **Pseudonymisierung**, keine Anonymisierung: `konto_id` allein garantiert keine Anonymität, weil Verknüpfungen zu widerrufenen Beiträgen und Kontext eine Re-Identifikation ermöglichen können. Echte Anonymisierung liegt erst vor, wenn die identifizierenden Verknüpfungen **tatsächlich entfernt** sind; der bloße Ablauf einer Frist genügt nicht (KONTO-02). Öffentliche Beiträge werden nach ZM5 widerrufen und ihr Text gelöscht; private Nachrichten verschwinden ganz (README § 8.4).
+**Löschfolge:** Bei Kontolöschung wird `zustand = geloescht`, `geloescht_am` gesetzt; alle personenbezogenen Felder (`email`, `email_normalisiert`, `anzeigename`, `passwort_hash`, `passwort_geaendert_am`, `sicherheits_stempel`, `email_bestaetigt_am`, `ort_id`, `ortszugehoerigkeit_status`, `gesperrt_am`, `sperrgrund`, `zuletzt_angemeldet_am`, `benachrichtigungen_gesehen_am`) werden geleert; `sitzung`, `konto_bestaetigung`, `konto_rolle` und `konto_extern` werden gelöscht. `konto_id`, `zustand`, `geloescht_am` und `erstellt_am` bleiben. Das ist **Pseudonymisierung**, keine Anonymisierung: `konto_id` allein garantiert keine Anonymität, weil Verknüpfungen zu widerrufenen Beiträgen und Kontext eine Re-Identifikation ermöglichen können. Echte Anonymisierung liegt erst vor, wenn die identifizierenden Verknüpfungen **tatsächlich entfernt** sind; der bloße Ablauf einer Frist genügt nicht (KONTO-02). Öffentliche Beiträge werden nach ZM5 widerrufen und ihr Text gelöscht; private Nachrichten verschwinden ganz (README § 8.4).
 
 ## 15. Tabelle `konto_bestaetigung`
 

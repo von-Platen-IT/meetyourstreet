@@ -351,6 +351,7 @@
         fehlerCode: '',
         nachrichten: [],
         nachrichtenZustand: 'aus',
+        hinweise: null,
         beitraege: [],
         vor: null,
         arten: [],
@@ -422,6 +423,7 @@
           await this.kontoLaden();
           if (this.konto) {
             await this.nachrichtenLaden();
+            await this.hinweiseLaden();
           }
           if (this.ort) {
             await this.beitraegeLaden(true);
@@ -456,6 +458,37 @@
             this.nachrichten = [];
             this.nachrichtenZustand = 'fehler';
           }
+        },
+
+        async hinweiseLaden() {
+          if (!this.konto) {
+            this.hinweise = null;
+            return;
+          }
+          try {
+            var antwort = await fetch(Mys.API_BASIS + '/benachrichtigungen', {
+              headers: { 'Accept': 'application/json' }
+            });
+            if (!antwort.ok) {
+              this.hinweise = null;
+              return;
+            }
+            this.hinweise = await antwort.json();
+          } catch (e) {
+            this.hinweise = null;
+          }
+        },
+
+        async hinweiseGelesenMarkieren() {
+          try {
+            await fetch(Mys.API_BASIS + '/benachrichtigungen/gesehen', {
+              method: 'POST',
+              headers: { 'Accept': 'application/json' }
+            });
+          } catch (e) {
+            /* Lesestand nicht gesetzt */
+          }
+          await this.hinweiseLaden();
         },
 
         echtzeitEinrichten() {

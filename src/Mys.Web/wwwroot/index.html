@@ -105,6 +105,19 @@
         </div>
       </section>
 
+      <div class="alert alert-info d-flex flex-wrap align-items-center gap-2" role="status"
+           x-show="konto && hinweise && hinweise.gesamt > 0">
+        <span>Neu seit deinem letzten Besuch:</span>
+        <template x-if="hinweise.nachrichten.length > 0">
+          <span x-text="hinweise.nachrichten[0].titel + ' (' + hinweise.nachrichten[0].anzahl + ')'"></span>
+        </template>
+        <template x-if="hinweise.neuigkeiten.length > 0">
+          <span x-text="hinweise.neuigkeiten[0].titel + ' (' + hinweise.neuigkeiten[0].anzahl + ')'"></span>
+        </template>
+        <button type="button" class="btn btn-sm btn-outline-primary ms-auto"
+                @click="hinweiseGelesenMarkieren()">Als gelesen markieren</button>
+      </div>
+
       <section class="card mb-3" x-show="konto">
         <div class="card-body">
           <h2 class="h5">Nachrichten</h2>

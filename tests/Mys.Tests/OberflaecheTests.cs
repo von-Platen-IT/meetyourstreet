@@ -1213,12 +1213,12 @@ public class OberflaecheTests
     }
 
     [Fact]
-    public async Task SwFassungIstV16()
+    public async Task SwFassungIstV17()
     {
         await using var app = new TestAnwendung(ConnectionString());
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v16';", sw);
+        Assert.Contains("var FASSUNG = 'v17';", sw);
     }
 
     [Fact]
