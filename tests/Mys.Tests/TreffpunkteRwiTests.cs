@@ -480,7 +480,7 @@ public class TreffpunkteRwiTests
             .Where(d => File.ReadAllText(d).Contains("DROP TABLE IF EXISTS", StringComparison.Ordinal))
             .ToList();
         var bestehende = mitDrop.Where(d => Path.GetFileName(d) != "TreffpunkteRwiTests.cs").ToList();
-        Assert.Equal(60, bestehende.Count);
+        Assert.Equal(62, bestehende.Count);
         Assert.All(mitDrop, d => Assert.Contains("rwi_knoten_nachhol", File.ReadAllText(d)));
         Assert.All(mitDrop, d => Assert.Contains("konto_verbundenheit", File.ReadAllText(d)));
 

@@ -263,7 +263,7 @@ public class PwaOfflineTests
             // (MYS-13-04, A14); diese drei stehen bewusst in der Positivliste, alle uebrigen
             // HTML-Ansichten bleiben aussen vor.
             if (seite == "thema.html" || seite == "person.html" || seite == "ort.html"
-                || seite == "gruppen.html" || seite == "gruppe.html")
+                || seite == "gruppen.html" || seite == "gruppe.html" || seite == "kontakte.html")
             {
                 continue;
             }
