@@ -578,6 +578,8 @@ Dieser Teil definiert öffentliche Beiträge, Antworten, Themen, Hilfegesuche un
 
 **Abgrenzung:** Die interne Terminabstimmung (M36) gehört zur Initiative/Gruppe und wird in einem späteren Teil modelliert. In diesem Durchgang nur der öffentliche Ortskalender.
 
+**Verlaufskopf:** Der Verlaufskopf des Einzelbeitrags (`GET /api/mys/v1/beitraege/{beitrag_id}`) trägt bei `art = Termin` den Termin lesend mit (`termin_id`, `beginn_am`, `ende_am`, `ganztaegig`, `zeitzone`, `zustand`, `abgesagt_am`, `absage_grund`); sonst `null`. Keine neue Spalte, keine neue Tabelle (E-MYS-162).
+
 **Umsetzung:** Tabelle am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-41).
 
 **Zeiträume und Zeitzonen:** `beginn_am`/`ende_am` werden in UTC gespeichert; `zeitzone` ist eine IANA-Zeitzone. Zeitraum-Abfragen (heute, Wochenende, Zeitraum) werden in der Ortszeit berechnet; überlappende Termine werden berücksichtigt (`beginn_am < Zeitraumende` und `ende_am > Zeitraumbeginn`). Nächster Beginn zuerst: `beginn_am` aufsteigend, dann `termin_id`.
