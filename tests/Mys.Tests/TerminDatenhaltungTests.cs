@@ -75,12 +75,16 @@ public class TerminDatenhaltungTests
     private static async Task<Guid> BeitragAnlegenAsync(Guid ortId, Guid kontoId)
     {
         var repository = new BeitragRepository(new MysDb(ConnectionString()));
+        var jetzt = DateTimeOffset.UtcNow;
         return await repository.SichernAsync(new BeitragEintrag
         {
             VerfasserKontoId = kontoId,
             OrtId = ortId,
             Art = "Termin",
             Text = "Ein Terminbeitrag fuer den Ort.",
+            Zustand = BeitragRegeln.ZustandVeroeffentlicht,
+            VeroeffentlichungsStatus = BeitragRegeln.VeroeffentlichungsStatusVeroeffentlicht,
+            VeroeffentlichtAm = jetzt,
             IdempotenzSchluessel = Guid.NewGuid().ToString()
         });
     }

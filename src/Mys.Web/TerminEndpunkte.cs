@@ -158,8 +158,9 @@ public static class TerminEndpunkte
             var vonUtc = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(vonLokal, tz), TimeSpan.Zero);
             var bisUtc = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(bisLokal, tz), TimeSpan.Zero);
 
+            var kontext = SitzungKontextAus(http);
             var liste = await new TerminRepository(db).ListeOeffentlicherAsync(
-                ortId.Value, vonUtc, bisUtc);
+                ortId.Value, vonUtc, bisUtc, kontext.Konto.KontoId);
             return Results.Ok(new TerminListeAntwort(liste.Select(Mappe).ToList()));
         });
     }

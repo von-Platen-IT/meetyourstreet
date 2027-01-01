@@ -1,6 +1,6 @@
 # MeetYourStreet · uistructure.md
 
-**Fassung:** 0.40 · **Stand:** 01.01.2027 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
+**Fassung:** 0.41 · **Stand:** 01.01.2027 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
 
 **Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3, A4, A6, A8, A9, A10 und A11 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
 
@@ -674,7 +674,7 @@ Zielbild Stufe 2 (E-MYS-144, Paket 12-03). Umgesetzt in `MYS-12-03`: der Ablauf 
 
 ### 14.1 Zweck und Zugriff
 
-- **Zweck:** Termine des Ortskalenders als Tagesliste lesen — heute, am Wochenende oder in einem Zeitraum; „Heute im Ort“ zeigt die heute beginnenden oder laufenden Termine und die heute veröffentlichten Warnungen (M17, M35; E-MYS-66 `[ENT]`).
+- **Zweck:** Termine des Ortskalenders als Tagesliste lesen — heute, am Wochenende oder in einem Zeitraum; „Heute im Ort“ zeigt die heute beginnenden oder laufenden Termine und die heute veröffentlichten Warnungen (M17, M35; E-MYS-66 `[ENT]`). A11 zeigt nur Termine lesbarer Beiträge: veröffentlicht, nicht ausgeblendet, nicht gesperrt und in der Reichweite des Lesers; ein gelöschter Beitrag nimmt seinen Termin mit (E-MYS-164).
 - **Zugriff:** Die Kalenderliste verlangt eine gültige Sitzung nach E-MYS-45; ohne Sitzung führt der Weg nach A1 (`/anmelden.html`). Öffentliche Termin-Aushänge bleiben über die Pinnwand ohne Konto lesbar (E-MYS-66, E-MYS-45). Der Dienst prüft bei jedem Zugriff (V4).
 - **Bindung:** Die Ansicht bindet an den vorhandenen Endpunkt `GET /api/mys/v1/termine` (E-MYS-45) und die öffentliche Pinnwandliste `GET /api/mys/v1/beitraege` (E-MYS-51, E-MYS-52) sowie an die Sitzung als httpOnly-Cookie `mys_sitzung` (E-MYS-06). Kein neuer Endpunkt, kein Feld umbenannt.
 

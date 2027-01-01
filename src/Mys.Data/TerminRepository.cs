@@ -168,22 +168,55 @@ public sealed class TerminRepository
     /// Oeffentliche Termine eines Ortes, die das Fenster ueberlappen
     /// (beginn_am kleiner bisUtc und ende_am groesser vonUtc), naechster Beginn zuerst
     /// (datastructure.md § 29, § 31: beginn_am aufsteigend, dann termin_id).
+    /// Gelesen werden nur Termine veroeffentlichter, nicht ausgeblendeter Beitraege;
+    /// Sperre und Reichweite wirken wie in <see cref="BeitragRepository.PinnwandAsync"/>
+    /// (E-MYS-164).
     /// </summary>
     public async Task<IReadOnlyList<TerminEintrag>> ListeOeffentlicherAsync(
         Guid ortId,
         DateTimeOffset vonUtc,
-        DateTimeOffset bisUtc)
+        DateTimeOffset bisUtc,
+        Guid? leserKontoId = null)
     {
         using var connection = _db.Oeffne();
         var liste = await connection.QueryAsync<TerminEintrag>(
             """
-            SELECT * FROM termin
-            WHERE ort_id = @OrtId
-              AND sichtbarkeit = 'oeffentlich'
-              AND beginn_am < @BisUtc
-              AND ende_am > @VonUtc
-            ORDER BY beginn_am ASC, termin_id ASC;
-            """, new { OrtId = ortId, VonUtc = vonUtc, BisUtc = bisUtc });
+            SELECT t.* FROM termin t
+            JOIN beitrag b ON b.beitrag_id = t.beitrag_id
+            WHERE t.ort_id = @OrtId
+              AND t.sichtbarkeit = 'oeffentlich'
+              AND t.beginn_am < @BisUtc
+              AND t.ende_am > @VonUtc
+              AND b.zustand = 'veroeffentlicht'
+              AND NOT EXISTS (
+                  SELECT 1 FROM moderationsentscheidung me
+                  JOIN meldung m ON m.meldung_id = me.meldung_id
+                  WHERE me.entscheidung = 'ausblenden'
+                    AND me.gueltig_bis IS NULL
+                    AND m.ziel_art = 'beitrag'
+                    AND m.ziel_id = b.beitrag_id
+              )
+              AND (CAST(@LeserKontoId AS uuid) IS NULL OR NOT EXISTS (
+                  SELECT 1 FROM sperre s
+                  WHERE s.sperrer_konto_id = @LeserKontoId
+                    AND s.gesperrtes_konto_id = b.verfasser_konto_id
+                    AND s.gueltig_bis IS NULL
+              ))
+              AND (CAST(@LeserKontoId AS uuid) IS NULL
+                  OR b.kreis = 'nachbarschaft'
+                  OR EXISTS (
+                      SELECT 1 FROM konto k
+                      WHERE k.konto_id = @LeserKontoId
+                        AND (k.ort_id IS NULL OR k.ort_id = b.ort_id)
+                  ))
+            ORDER BY t.beginn_am ASC, t.termin_id ASC;
+            """, new
+        {
+            OrtId = ortId,
+            VonUtc = vonUtc,
+            BisUtc = bisUtc,
+            LeserKontoId = leserKontoId
+        });
         return liste.ToList();
     }
 

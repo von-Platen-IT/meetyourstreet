@@ -779,6 +779,11 @@ public sealed class BeitragRepository
             ? BeitragRegeln.WiderrufStatusNichtErforderlich
             : BeitragRegeln.WiderrufStatusAusstehend;
 
+        // E-MYS-164: das Loeschen nimmt den Termin mit (Titel und Beschreibung verschwinden).
+        await connection.ExecuteAsync(
+            "DELETE FROM termin WHERE beitrag_id = @BeitragId;",
+            new { BeitragId = beitragId }, tx);
+
         await connection.ExecuteAsync(
             """
             UPDATE beitrag

@@ -1,6 +1,6 @@
 # MeetYourStreet · datastructure.md
 
-**Fassung:** 0.19 · **Stand:** 01.01.2027 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
+**Fassung:** 0.20 · **Stand:** 01.01.2027 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
 
 **Geltungsbereich:** WP-00b, Teil 1 (Ortskatalog und geografische Zuordnung) und Teil 2 (Konten, Anmeldung, Sitzungen und Ortszuordnung). Weitere Teile (Aushänge, Gespräche und Initiativen) folgen in eigenen Durchgängen. Kein SQL, keine Migration, keine Programmierung.
 
@@ -584,6 +584,8 @@ Dieser Teil definiert öffentliche Beiträge, Antworten, Themen, Hilfegesuche un
 
 **Zeiträume und Zeitzonen:** `beginn_am`/`ende_am` werden in UTC gespeichert; `zeitzone` ist eine IANA-Zeitzone. Zeitraum-Abfragen (heute, Wochenende, Zeitraum) werden in der Ortszeit berechnet; überlappende Termine werden berücksichtigt (`beginn_am < Zeitraumende` und `ende_am > Zeitraumbeginn`). Nächster Beginn zuerst: `beginn_am` aufsteigend, dann `termin_id`.
 
+**Löschpfad (E-MYS-164):** Das Löschen eines Beitrags (`BeitragRepository.LoeschenAsync`) entfernt in derselben Transaktion die `termin`-Zeile des Beitrags (`DELETE FROM termin WHERE beitrag_id = @BeitragId`, vor dem `UPDATE beitrag`). Titel und Beschreibung des Termins verschwinden mit dem Beitrag; kein weicher Vermerk, kein Papierkorb.
+
 ## 30. Zustände und Übergänge
 
 **Beitrag (E29):**
@@ -613,7 +615,9 @@ Dieser Teil definiert öffentliche Beiträge, Antworten, Themen, Hilfegesuche un
 | Veröffentlichungsabgleich | offene Schritte finden | `beitrag` | `beitrag(veroeffentlichungs_status, zuletzt_geaendert_am)` |
 | Idempotenz | Anlegeauftrag wiederfinden | `beitrag` | `beitrag(idempotenz_schluessel)` für aktive Beiträge; für gelöschte/widerrufene Beiträge kurzlebiger Idempotenz-Nachweis (IDEMPOTENZ-01, nur während der Schutzfrist); `beitrag(rwi_kennung)` |
 | Offene Hilfegesuche | nur `gesucht` (M34) | `hilfegesuch` | `hilfegesuch(stand, eroeffnet_am, hilfegesuch_id)` |
-| Termine eines Ortes | nächster Beginn zuerst (M35) | `termin` | `termin(ort_id, sichtbarkeit, beginn_am, termin_id)` |
+| Termine eines Ortes | nächster Beginn zuerst (M35) | `termin` + `beitrag` | `termin(ort_id, sichtbarkeit, beginn_am, termin_id)` |
+
+**Leseweg Termine (E-MYS-164):** `TerminRepository.ListeOeffentlicherAsync` liest `FROM termin t JOIN beitrag b ON b.beitrag_id = t.beitrag_id` und zeigt nur Termine veröffentlichter, nicht ausgeblendeter Beiträge; Sperre und Reichweite wirken wie in der Pinnwand (`b.kreis = 'nachbarschaft'`, wenn `b.ort_id` nicht der Heimatort des Lesers ist). Ein gelöschter Beitrag nimmt seinen Termin mit (§ 29).
 
 **Chronologische Sortierung:** Pinnwand nach `veroeffentlicht_am` absteigend, dann `beitrag_id` absteigend. Antworten nach `erstellt_am` aufsteigend, dann `beitrag_id` aufsteigend. Termine nach `beginn_am` aufsteigend, dann `termin_id` aufsteigend. Hilfegesuche nach `eroeffnet_am` absteigend, dann `hilfegesuch_id` absteigend.
 
