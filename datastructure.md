@@ -1,6 +1,6 @@
 # MeetYourStreet · datastructure.md
 
-**Fassung:** 0.26 · **Stand:** 01.01.2027 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
+**Fassung:** 0.27 · **Stand:** 01.01.2027 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
 
 **Geltungsbereich:** WP-00b, Teil 1 (Ortskatalog und geografische Zuordnung) und Teil 2 (Konten, Anmeldung, Sitzungen und Ortszuordnung). Weitere Teile (Aushänge, Gespräche und Initiativen) folgen in eigenen Durchgängen. Kein SQL, keine Migration, keine Programmierung.
 
@@ -1142,9 +1142,25 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 
 ### 59.5 RWI-Verhältnisse aus mys (Träger → Mitglied)
 
+**Gebaut mit `MYS-13-02A`:** die drei Verhältnisse `verfasser`, `standort_von` und `thema` samt Knoten und Nachhol-Liste `rwi_knoten_nachhol`. Die übrigen Verhältnisse (`kontakt`, `blockiert`, `chat_teilnehmer`, `chat_nachricht`, `chat_zu`) folgen mit den späteren Paketen.
+
 - `verfasser` (Beitrag → Konto), `standort_von` (Beitrag → Ort), `thema` (Thema-Knoten → Beitrag), `kontakt`, `blockiert`, `chat_teilnehmer`, `chat_nachricht`, `chat_zu`.
 - Interne Knoten: `mys|konto:<id>`, `mys|ort:<id>`, `mys|thema:<tag>`, `mys|gruppe:<id>`, `mys|gespraech:<id>`, `mys|beitrag:<id>`; Kennung UUIDv5 über `Kennung.Namensraum` mit `"anwendung:mys|<schluessel>"` (das NuGet-Paket 0.1.0 kennt `Kennung.AusAnwendung` nicht).
 - `thema`-Knoten sind `oeffentlich`, alle übrigen `geschlossen` (E-MYS-178).
+
+**Gebaut mit `MYS-13-02A`:**
+
+| Verhältnis | Kennung | `art` | `bezug` | Träger | Mitglied | `rolle` | Bezeichnung |
+|---|---|---|---|---|---|---|---|
+| Verfasser | `verhaeltnis:verfasser:<beitrag_id>` | `graph` | `verfasser` | RWI-Kennung des Beitrags | `mys|konto:<verfasser_konto_id>` | `verfasser` | `Verfasser` |
+| Standort | `verhaeltnis:standort:<beitrag_id>` | `graph` | `standort_von` | RWI-Kennung des Beitrags | `mys|ort:<ort_id>` | `standort` | `Standort` |
+| Thema | `verhaeltnis:thema:<tag>` | `graph` | `thema` | `mys|thema:<tag>` | RWI-Kennung des Beitrags | `beitrag` | `Thema` |
+
+- **Sichtbarkeit:** `mys|konto:<id>` und `mys|ort:<id>` sind `geschlossen`, `mys|thema:<tag>` ist `oeffentlich`. Im Rumpf der Verhältnisse bleibt `sichtbarkeit = oeffentlich`; das RWI leitet `geschlossen` aus geschlossenen Mitgliedern ab (Z12) — mys rechnet das nicht selbst.
+- **Anhängen statt Ersetzen:** `NachholenAsync` hängt beim `an` zuerst an und legt das Verhältnis nur bei `NichtGefunden` an; für `thema` ist das zwingend, weil ein `PUT` mit vollständiger Mitgliederliste alle früheren Beiträge des Themas austragen würde. Vor den Verhältniszeilen werden die offenen Knotenzeilen gesichert.
+- **Widerruf/Löschen:** je Verhältnis eine `ab`-Zeile (Mitglied austragen); Knoten bleiben stehen.
+- **Nachhol-Liste `rwi_knoten_nachhol`:** `id bigserial PRIMARY KEY`, `knoten_guid uuid NOT NULL`, `quelle text NOT NULL`, `schluessel text NOT NULL`, `sichtbarkeit text NOT NULL CHECK (sichtbarkeit IN ('oeffentlich','geschlossen'))`, `versuche integer NOT NULL DEFAULT 0`, `angelegt_am timestamptz NOT NULL`, `zuletzt_versucht_am timestamptz`, `erledigt_am timestamptz`; eindeutiger Teilindex `ux_rwi_knoten_nachhol_offen` auf `(knoten_guid) WHERE erledigt_am IS NULL`. Eigene Tabelle, weil `rwi_nachhol` `verhaeltnis_art` und `bezug` verlangt (E-MYS-188).
+- **Kein Inhalt:** nur Kennungen, Schlüssel, Rollen; kein Text, kein Anzeigename, keine Adresse.
 
 ### 59.6 Hinweis
 
