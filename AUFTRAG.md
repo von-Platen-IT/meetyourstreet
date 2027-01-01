@@ -1,117 +1,131 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-12-12
+Kennung: MYS-12-13
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-12-12 · „Schreiben" kennt den Bereich (Art-Vorauswahl und Rückweg auf A4)
+## WP-12-13 · „Danke" wird ein echter Knopf (lokale Rückmeldung ohne Zähler)
 
-Rolle: **Oberfläche, ein Prüffall, dazu Doku-Buchhaltung.** Grundlage: `uistructure.md` § 19.4
-Zeile 3, § 2.1, **E-MYS-155/E-MYS-156** (die Entscheidungen stehen in `docs/entscheidungen.md` —
+Rolle: **Oberfläche, zwei Prüffälle, Doku-Buchhaltung.** Grundlage: `uistructure.md` § 10
+**UI-05** und **UI-03**, A3 (§ 11), E-MYS-157 (die Entscheidung steht in `docs/entscheidungen.md` —
 **diese Datei ist nicht Teil des Pakets und bleibt unberührt**).
 
 **Kein neuer Endpunkt, keine Schemaänderung, keine neue Tabelle, keine Änderung an
-`db/mys-schema.sql`, am Dienst, an `app.js` oder an den Beitrags-Endpunkten.**
+`db/mys-schema.sql`, am Dienst, an `app.js`, an `index.html` oder an `schreiben.*`.**
 
-**Warum:** `index.html` Z. 29 verlinkt fest `./schreiben.html`. Wer aus „Nachbarschaftshilfe" oder
-„Gemeinsam aktiv" schreibt, bekommt A4 in der Grundart `nicht_bestimmt` (bzw. der Konto-
-Voreinstellung) und kehrt über den festen Zurück-Weg (Z. 23, `href="./"`) nach „Für dich" zurück —
-der Bereich geht auf halbem Weg verloren, obwohl `uistructure.md` § 19.4 Zeile 3 „öffnet A4 mit
-passender Vorauswahl" verlangt.
+**Warum:** `beitrag.html` zeigt in den Aktionen einen Knopf „Danke (folgt)" mit
+`disabled aria-disabled="true"` — eine sichtbare Attrappe. `uistructure.md` § 10 UI-05 verlangt eine
+„lokale persönliche Rückmeldung ohne öffentlichen Zähler". Der Knopf bekommt seine Wirkung, ohne
+dass irgendetwas gespeichert oder übertragen wird.
 
 ### 0. Befund (im Bericht bestätigen — nachprüfen, nicht neu erfinden)
 
-1. `index.html` Z. 29: `<a class="btn btn-primary ms-auto" href="./schreiben.html">Schreiben</a>` —
-   feste Adresse ohne Bereich.
-2. `app.js` Z. 358/359 `bereich`/`bereichTitel`, Z. 382 `bereichLesen()`, Z. 392 `bereichArten()`,
-   Z. 402 `bereichSetzen()` — die Bereichsregel ist vorhanden (aus `MYS-12-11`).
-3. `schreiben.html` Z. 23: `<a class="btn btn-outline-secondary" href="./">Zurück zur Nachbarschaft</a>`.
-4. `schreiben.js`: Zustand `art: 'nicht_bestimmt'` (Z. 13), `voreinstellungenAnwenden()` (Z. 106)
-   setzt `this.art = this.voreinstellungen.art || 'nicht_bestimmt'`, `formularZuruecksetzen()`
-   (Z. 118) ebenso bzw. `nicht_bestimmt`, `init()` (Z. 37) liest Thema, Ort, Meta, Konto,
-   Nachbarn, dann `voreinstellungenLaden()`.
-5. `sw.js` Z. 9 steht auf `v12`; `schreiben.js` steht in der Positivliste, also **muss** die Fassung
-   erhöht werden (E-MYS-127).
+1. `src/Mys.Web/wwwroot/beitrag.html` Z. 197:
+   `<button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Danke <span class="small">(folgt)</span></button>`.
+2. `beitrag.html` Z. 178–180 trägt „Ich helfe" bei `art === 'Gesuch'`, Z. 186–189 „Ich mache mit"
+   / „Zusage zurücknehmen" für `zeigeMitmachen()` — **UI-03 ist damit inhaltlich gebaut**, steht in
+   § 10 aber noch auf `[VOR]`.
+3. `beitrag.js`: Zustandsblock beginnt Z. 23 (`meta`, `konto`, …), `zugesagt: false` Z. 55,
+   `beitrittLaeuft` Z. 60. Es gibt **keinen** Zustand für „Danke".
+4. `sw.js` Z. 9 steht auf `v13`; `beitrag.html` und `beitrag.js` stehen in der Positivliste, also
+   **muss** die Fassung erhöht werden (E-MYS-127).
 
-### 1. Die Regel, die gilt (E-MYS-156)
+### 1. Die Regel, die gilt (E-MYS-157)
 
-| Bereich | Adresse | Art-Vorauswahl in A4 |
-|---|---|---|
-| „Für dich" | `./schreiben.html` (kein Parameter) | wie bisher: Konto-Voreinstellung, sonst `nicht_bestimmt` |
-| „Nachbarschaftshilfe" | `./schreiben.html?bereich=hilfe` | `Gesuch` (änderbar) |
-| „Gemeinsam aktiv" | `./schreiben.html?bereich=aktiv` | `Frage` (änderbar) |
+| Punkt | Regel |
+|---|---|
+| Wirkung | Klick schaltet die eigene Rückmeldung ein, zweiter Klick nimmt sie zurück |
+| Ablage | **nur im Arbeitsspeicher** der Ansicht — kein `fetch`, kein `localStorage`, kein Serverfeld, kein Zähler |
+| Sichtbarkeit | nur für **fremde** Beiträge; beim eigenen Beitrag wird der Knopf nicht angezeigt |
+| Dauer | geht beim Neuladen verloren — das ist gewollt („ohne Speicherung") |
+| Beschriftung | „Danke" → „Danke gesagt" (einfache deutsche Wörter, P6) |
 
-- Unbekannter Wert (`?bereich=irgendwas`) wird wie „Für dich" behandelt — kein Fehler, keine Sperre.
-- **Vorrang:** Bereichsangabe **vor** Konto-Voreinstellung. Die Voreinstellung füllt weiter, was der
-  Bereich offen lässt (Ort, Zeit, Empfängerkreis); nur die Art wird vom Bereich überschrieben.
-- Der Nutzer darf die Art in A4 weiterhin umstellen (`artGeaendert()` bleibt unverändert); die
-  Bereichs-Vorauswahl ist ein Vorschlag, keine Sperre.
+Kein „Danke"-Zähler, keine Anzeige bei anderen, keine Liste der Dankenden, keine Änderung am
+Beitrag selbst.
 
-### 2. `src/Mys.Web/wwwroot/index.html`
+### 2. `src/Mys.Web/wwwroot/beitrag.html`
 
-- **Nur Z. 29**: Ziel des Schreiben-Knopfes an den Bereich binden, z. B.
-  `:href="bereich === 'hilfe' ? './schreiben.html?bereich=hilfe' : (bereich === 'aktiv' ? './schreiben.html?bereich=aktiv' : './schreiben.html')"`.
-  Beschriftung „Schreiben", Klassen, Position (`ms-auto`) unverändert. Sonst nichts in dieser Datei.
+- **Nur den einen Knopf in Z. 197 ersetzen** (Zeilen davor und danach unverändert):
+  ```html
+  <button type="button"
+          class="btn"
+          :class="dankeGesagt ? 'btn-primary' : 'btn-outline-secondary'"
+          x-show="beitrag && beitrag.eigener_beitrag !== true"
+          :aria-pressed="dankeGesagt ? 'true' : 'false'"
+          @click="dankeUmschalten()"
+          x-text="dankeGesagt ? 'Danke gesagt' : 'Danke'"></button>
+  ```
+- Kein `disabled`, kein `aria-disabled`, kein `(folgt)` mehr. Kein `innerHTML`, keine absolute
+  Adresse. Sonst nichts in dieser Datei.
 
-### 3. `src/Mys.Web/wwwroot/schreiben.html`
+### 3. `src/Mys.Web/wwwroot/beitrag.js`
 
-- **Nur Z. 23**: Zurück-Knopf auf `:href="zurueckAdresse"` umstellen (Bindung, kein `innerHTML`).
-  Beschriftung „Zurück zur Nachbarschaft" unverändert. Sonst nichts.
+- Im Zustandsblock (bei `zugesagt: false`, Z. 55) ergänzen: `dankeGesagt: false,`.
+- Neue Methode `dankeUmschalten()` direkt **unter** `zusageUmschalten()`:
+  ```js
+  dankeUmschalten() {
+    this.dankeGesagt = !this.dankeGesagt;
+  },
+  ```
+  Kein `fetch`, kein `localStorage`, kein `Mys.`-Aufruf, keine Fehlerbehandlung nötig (es kann
+  nichts schiefgehen).
+- Wird der Beitrag gewechselt oder neu geladen (`beitragLaden`/`init`), bleibt `dankeGesagt` wie es
+  ist — die Ansicht lädt genau einen Beitrag; ein Zurücksetzen ist **nicht** nötig und nicht Teil
+  des Auftrags.
+- Keine Fachlogik, keine Rechteprüfung im Browser (U2).
 
-### 4. `src/Mys.Web/wwwroot/schreiben.js`
+### 4. `src/Mys.Web/wwwroot/sw.js`
 
-- Neuer Zustand: `bereich: ''` und `zurueckAdresse: './'` (neben `art`, Z. 13).
-- Neue Helfer:
-  - `bereichLesen()` — `new URLSearchParams(window.location.search).get('bereich')`; nur `hilfe`
-    und `aktiv` gelten, sonst `''`;
-  - `bereichArt()` — `'hilfe'` → `'Gesuch'`, `'aktiv'` → `'Frage'`, sonst `''`;
-  - `zurueckSetzen()` — `bereich === 'hilfe'` → `'./index.html?bereich=hilfe'`, `'aktiv'` →
-    `'./index.html?bereich=aktiv'`, sonst `'./'`.
-- In `init()` **vor** `voreinstellungenLaden()` und vor `ortNachbarnLaden`: `this.bereich = this.bereichLesen(); this.zurueckAdresse = this.zurueckSetzen();`.
-- `voreinstellungenAnwenden()` (Z. 106): `this.art = this.bereichArt() || this.voreinstellungen.art || 'nicht_bestimmt';`
-- `formularZuruecksetzen()` (Z. 118): im `else`-Zweig `this.art = this.bereichArt() || 'nicht_bestimmt';`
-  (der `voreinstellungenAktiv`-Zweig bleibt und gewinnt die Bereichsart über `voreinstellungenAnwenden`).
-- Keine absolute Adresse, kein `innerHTML`, kein neuer `localStorage`-Zugriff, keine Fachlogik.
+- **Nur** `var FASSUNG = 'v13';` → `'v14';` (Z. 9). Ablageliste unverändert.
 
 ### 5. Doku-Buchhaltung (klein, im selben Lauf)
 
-- `uistructure.md` (Fassung **0.33 → 0.34**): § 19.4 Zeile 3 („„Schreiben" | öffnet A4 mit
-  passender Vorauswahl") um „(gebaut mit `MYS-12-12`)" ergänzen; einen Satz zu den drei Adressen und
-  zum Vorrang (Bereich vor Voreinstellung, `[ENT]` E-MYS-156) anhängen; A4-Abschnitt: Schreiben aus
-  einem Bereich setzt `Gesuch` bzw. `Frage` vor, der Zurück-Weg führt in den Bereich. UI-02 (§ 10):
-  neue Prüfsummen für `index.html`, `schreiben.html`, `schreiben.js` und `sw.js` Fassung `v13`.
-- `src/Mys.Web/wwwroot/sw.js`: **nur** `var FASSUNG = 'v12';` → `'v13';` (Z. 9). Ablageliste unverändert.
-- `README.md` (Fassung **0.17 → 0.18**): in der Paketliste § 1.8 die Nummern richtigstellen —
-  `12-10` ist der **Doku-Nachlauf** (gebaut), `12-11` **Bereichsleiste** (gebaut), `12-12`
-  **Schreiben kennt den Bereich** (gebaut). Sonst nichts in `README.md`.
-- `docs/01-mys-schnittstelle.md`: **keine Änderung** (kein neuer Endpunkt). Im Bericht ausdrücklich
-  als „unberührt" nennen.
+- `uistructure.md` (Fassung **0.34 → 0.35**):
+  - § 10 **UI-05**: `[VOR]` → `[ENT]`, Stand: „gebaut mit `MYS-12-13`: lokaler Schalter je Beitrag
+    („Danke" / „Danke gesagt"), nur im Arbeitsspeicher, kein Zähler, keine Anzeige bei anderen,
+    beim eigenen Beitrag nicht sichtbar (`[ENT]` E-MYS-157)".
+  - § 10 **UI-03**: `[VOR]` → `[ENT]`, Stand: „gebaut — `beitrag.html` trägt „Ich helfe" bei
+    `Gesuch`, „Ich mache mit"/„Zusage zurücknehmen" bei Initiative und Termin; gebucht mit
+    `MYS-12-13`".
+  - **UI-02**: die Prüfsummen für `beitrag.html`, `beitrag.js` und `sw.js` Fassung `v14` auf die neuen
+    Stände ziehen (die alten Zeilen für `v10` bleiben als Geschichte stehen, das Muster der
+    Einträge zu `MYS-12-07`/`12-11`/`12-12` übernehmen).
+- `README.md` (Fassung **0.18 → 0.19**): in der Paketliste § 1.8 `12-13` **„Danke" ohne Zähler
+  (gebaut)** anhängen. Sonst nichts in `README.md`.
+- `docs/01-mys-schnittstelle.md` und `datastructure.md`: **unberührt** (kein Endpunkt, kein Feld).
+  Im Bericht ausdrücklich als „unberührt" nennen.
 
 ### 6. Erlaubter Änderungsumfang (nicht mehr)
 
-`src/Mys.Web/wwwroot/index.html` (nur Z. 29), `src/Mys.Web/wwwroot/schreiben.html` (nur Z. 23),
-`src/Mys.Web/wwwroot/schreiben.js`, `src/Mys.Web/wwwroot/sw.js` (nur die Fassungsnummer),
-`tests/Mys.Tests/OberflaecheTests.cs`, `tests/Mys.Tests/KontoVoreinstellungenOberflaecheTests.cs`
-und `tests/Mys.Tests/VerlaufOberflaecheTests.cs` (dort steht die Fassungsprüfung `v12` — auf `v13`
-stellen, sonst roter Lauf), `uistructure.md`, `README.md`, `BERICHT.md`. Nichts sonst — kein Dienst,
-kein Schema, `app.js` und `docs/entscheidungen.md` bleiben unberührt.
+`src/Mys.Web/wwwroot/beitrag.html` (nur der Danke-Knopf), `src/Mys.Web/wwwroot/beitrag.js`,
+`src/Mys.Web/wwwroot/sw.js` (nur die Fassungsnummer), `tests/Mys.Tests/OberflaecheTests.cs`,
+`tests/Mys.Tests/KontoVoreinstellungenOberflaecheTests.cs` und
+`tests/Mys.Tests/VerlaufOberflaecheTests.cs` (dort stehen die Fassungsprüfungen `v13` — auf `v14`
+stellen, sonst roter Lauf), `uistructure.md`, `README.md`, `BERICHT.md`.
+
+Nichts sonst — kein Dienst, kein Schema, keine Migration, `app.js`, `index.html`, `schreiben.*` und
+`docs/entscheidungen.md` bleiben unberührt.
 
 ### 7. Abnahme und Bericht
 
 - **Prüffälle** in `tests/Mys.Tests/OberflaecheTests.cs` ergänzen (Muster der bestehenden Fälle:
-  Datei lesen, Zeichenketten prüfen), mindestens:
-  1. `index.html` enthält `schreiben.html?bereich=hilfe` und `schreiben.html?bereich=aktiv`;
-  2. `schreiben.js` enthält `bereichLesen`, `bereichArt`, `'Gesuch'` und `'Frage'` und setzt die
-     Bereichsart **vor** der Voreinstellung (`this.bereichArt() || this.voreinstellungen.art`);
-  3. `schreiben.html` enthält `x-bind:href="zurueckAdresse"` (oder `:href="zurueckAdresse"`) und
-     nicht mehr `href="./"` am Zurück-Knopf.
-  Keine neue Tabelle → **keine** zusätzlichen Aufräum-Blöcke in den Prüfdateien.
+  Datei über `app.Client` lesen, Zeichenketten prüfen), mindestens:
+  1. `DankeKnopfIstBedienbarUndOhneZaehler`: `beitrag.html` enthält `@click="dankeUmschalten()"`,
+     `x-text="dankeGesagt ? 'Danke gesagt' : 'Danke'"` und `:aria-pressed`, und enthält **nicht**
+     mehr `>Danke <span class="small">(folgt)</span>`;
+  2. `DankeOhneAblage`: `beitrag.js` enthält `dankeGesagt: false`, `dankeUmschalten() {`, und der
+     Rumpf der Methode enthält weder `fetch(` noch `localStorage` noch `Mys.`.
+  Die Fassungsprüfungen in allen drei Dateien auf `'v14'` umstellen (Methodennamen dürfen bleiben
+  oder mitwandern — im Bericht nennen).
+- **Keine neue Tabelle** → **keine** zusätzlichen Aufräum-Blöcke in den Prüfdateien.
 - `dotnet build Mys.slnx` (0 Warnungen, 0 Fehler) und `dotnet test --solution Mys.slnx` selbst
-  ausführen; Zahl der Prüfungen und der neuen Fälle nennen (Ausgangslage: **450**).
-- Mit `grep -n` belegen: der Schreiben-Knopf in `index.html`, der Zurück-Knopf in `schreiben.html`,
-  die neuen Helfer und die Vorrang-Zeile in `schreiben.js`, `sw.js` Z. 9, die Fassungszeilen
-  (`README.md` Z. 3, `uistructure.md` Z. 3), die Prüfsummen in UI-02.
-- Gegenprobe 1: `grep -n "href=\"\./\"" src/Mys.Web/wwwroot/schreiben.html` → kein Treffer mehr.
-- Gegenprobe 2: `grep -n "v12" src/Mys.Web/wwwroot/sw.js tests/Mys.Tests/*.cs` → kein Treffer.
-- Zeilenbereiche je Datei, keine neuen `[ENT]`-Nummern erfinden (nur E-MYS-155/E-MYS-156 zitieren).
+  ausführen; Zahl der Prüfungen und der neuen Fälle nennen (Ausgangslage: **452**).
+- Mit `grep -n` belegen: der neue Knopf in `beitrag.html`, `dankeGesagt: false` und
+  `dankeUmschalten` in `beitrag.js`, `sw.js` Z. 9, die Fassungszeilen (`README.md` Z. 3,
+  `uistructure.md` Z. 3), die neuen Prüfsummen in UI-02, die beiden § 10-Zeilen UI-03/UI-05.
+- Gegenprobe 1: `grep -n "(folgt)" src/Mys.Web/wwwroot/beitrag.html` → kein Treffer.
+- Gegenprobe 2: `grep -rn "v13" src/Mys.Web/wwwroot/sw.js tests/Mys.Tests/*.cs` → kein Treffer.
+- Gegenprobe 3: `grep -n "dankeGesagt" src/Mys.Web/wwwroot/beitrag.js` → genau zwei Stellen (Zustand
+  und Methode).
+- Keine neuen `[ENT]`-Nummern erfinden (nur E-MYS-127 und E-MYS-157 zitieren).
 - Offene Punkte nur, wenn wirklich eine äußere Grenze erreicht ist.
