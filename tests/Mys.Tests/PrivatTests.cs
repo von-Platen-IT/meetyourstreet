@@ -440,11 +440,17 @@ public class PrivatTests
     [Fact]
     public void PrivatAblaeufeNutzenKeinenRwiZugriff()
     {
-        var typen = new[] { typeof(KontaktAblaeufe), typeof(NachrichtAblaeufe) };
-        foreach (var typ in typen)
-        {
-            var felder = typ.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-            Assert.DoesNotContain(felder, f => f.FieldType.Name.Contains("Rwi", StringComparison.OrdinalIgnoreCase));
-        }
+        // Nachrichten bleiben ohne RWI. Kontakte geben seit MYS-13-07 nur kontakt,
+        // chat_teilnehmer und chat_zu ueber RwiVerhaeltnisAblaeufe hinaus, nie direkt
+        // IRwiZugriff/IRwiVerhaeltnisse.
+        var nachrichtFelder = typeof(NachrichtAblaeufe)
+            .GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+        Assert.DoesNotContain(nachrichtFelder, f => f.FieldType.Name.Contains("Rwi", StringComparison.OrdinalIgnoreCase));
+
+        var kontaktFelder = typeof(KontaktAblaeufe)
+            .GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
+            .Where(f => f.FieldType.Name.Contains("Rwi", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        Assert.All(kontaktFelder, f => Assert.Equal(typeof(RwiVerhaeltnisAblaeufe), f.FieldType));
     }
 }

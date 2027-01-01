@@ -266,7 +266,7 @@ public class OberflaecheTests
 
         // sw.js: Fassung erhoeht, thema.html/thema.js in der Positivliste.
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v30';", sw);
+        Assert.Contains("var FASSUNG = 'v31';", sw);
         Assert.Contains("'thema.html'", sw);
         Assert.Contains("'thema.js'", sw);
 
@@ -1280,7 +1280,7 @@ public class OberflaecheTests
         await using var app = new TestAnwendung(ConnectionString());
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v30';", sw);
+        Assert.Contains("var FASSUNG = 'v31';", sw);
     }
 
     [Fact]
@@ -1629,7 +1629,7 @@ public class OberflaecheTests
 
         var sw = await app.Client.GetStringAsync("/sw.js");
         Assert.Contains("kontaktanfragen.js", sw);
-        Assert.Contains("var FASSUNG = 'v30';", sw);
+        Assert.Contains("var FASSUNG = 'v31';", sw);
     }
 
     [Fact]
@@ -1661,7 +1661,7 @@ public class OberflaecheTests
 
         var sw = await app.Client.GetStringAsync("/sw.js");
         Assert.Contains("blockierungen.js", sw);
-        Assert.Contains("var FASSUNG = 'v30';", sw);
+        Assert.Contains("var FASSUNG = 'v31';", sw);
 
         var konto = await app.Client.GetStringAsync("/konto.html");
         Assert.Contains("./blockierungen.html", konto);
@@ -1681,7 +1681,7 @@ public class OberflaecheTests
         Assert.Contains("kreis: this.bearbeitenKreis", skript);
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v30';", sw);
+        Assert.Contains("var FASSUNG = 'v31';", sw);
     }
 
     [Fact]
@@ -1786,7 +1786,7 @@ public class OberflaecheTests
 
         // sw.js: Fassung erhöht, neue Dateien in der Positivliste.
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v30';", sw);
+        Assert.Contains("var FASSUNG = 'v31';", sw);
         Assert.Contains("'person.html'", sw);
         Assert.Contains("'person.js'", sw);
         Assert.Contains("'ort.html'", sw);
@@ -1843,6 +1843,6 @@ public class OberflaecheTests
         }
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v30';", sw);
+        Assert.Contains("var FASSUNG = 'v31';", sw);
     }
 }
