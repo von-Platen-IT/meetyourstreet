@@ -18,6 +18,7 @@ public sealed class BeitragEintrag
     public DateTimeOffset? ZeitpunktAm { get; set; }
     public string? Text { get; set; }
     public Guid? ElternbeitragId { get; set; }
+    public Guid? GruppeId { get; set; }
     public string Zustand { get; set; } = BeitragRegeln.ZustandUnveroeffentlicht;
     public string VeroeffentlichungsStatus { get; set; } = BeitragRegeln.VeroeffentlichungsStatusNichtIndexiert;
     public DateTimeOffset? VeroeffentlichtAm { get; set; }

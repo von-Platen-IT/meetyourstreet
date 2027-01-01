@@ -28,6 +28,10 @@ public static class VerhaeltnisKennung
     public static Guid Thema(string tag)
         => Bilden("verhaeltnis:thema:" + tag);
 
+    /// <summary>Kennung des Mitgliedschafts-Verhältnisses einer Gruppe (MYS-13-06, Art 15).</summary>
+    public static Guid MitgliedVon(Guid gruppeId)
+        => Bilden("verhaeltnis:mitglied_von:" + gruppeId.ToString("D"));
+
     private static Guid Bilden(string schluessel)
         => Uuid5.Bilden(Kennung.Namensraum, KennungAnwendung + schluessel);
 }

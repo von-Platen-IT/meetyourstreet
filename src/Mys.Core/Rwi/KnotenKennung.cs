@@ -21,4 +21,8 @@ public static class KnotenKennung
     /// <summary>Knoten eines Themas: <c>mys|thema:TAG</c> (Tag wie gespeichert, klein, ohne <c>#</c>).</summary>
     public static Guid Thema(string tag)
         => Uuid5.Bilden(Kennung.Namensraum, KennungAnwendung + "thema:" + tag);
+
+    /// <summary>Knoten einer Gruppe: <c>mys|gruppe:ID</c> (MYS-13-06, E-MYS-178).</summary>
+    public static Guid Gruppe(Guid gruppeId)
+        => Uuid5.Bilden(Kennung.Namensraum, KennungAnwendung + "gruppe:" + gruppeId.ToString("D"));
 }

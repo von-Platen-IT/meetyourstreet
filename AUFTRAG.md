@@ -1,134 +1,140 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-13-05
+Kennung: MYS-13-06
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-13-05 · Relevanzsortierung, Lesungszählung im Betrieb, Filter und Stichwortsuche auf A14
+## WP-13-06 · Gruppen (anlegen, Namen, Rechte, Gruppentreffpunkt, Mitglieder)
 
 Rolle: **Code (Dienst, Oberfläche, Prüfungen, Doku).** Keine Änderung an `~/webprojects/rwi`; kein
-RWI-Auftrag nötig (der Vertrag 2.5 steht, `verbindungen` ist seit `RWI-12-2` im Knotenabruf).
-**Eine neue Tabelle** (`konto_verbundenheit`) — keine zweite. Kein neues NuGet-Paket, keine neue
-Bibliothek, keine KI, keine Gruppen, keine Kontakte, keine Karten, keine Änderung an A2 (`app.js`)
-oder an `person.html` (A13 bleibt chronologisch).
+RWI-Auftrag nötig (`mitglied_von` steht im Katalog 2.5 als Art 15, `verbindungen` kommt im
+Knotenabruf). **Zwei neue Tabellen** (`gruppe`, `gruppe_mitglied`) und **eine neue Spalte**
+(`beitrag.gruppe_id`) — keine weitere. Kein neues NuGet-Paket, keine Bibliothek, keine KI, keine
+Karten, kein Push-Versand.
 Keine Rückfrage an den Betreiber; wo der Auftrag eine Lücke lässt, selbst entscheiden und im Bericht
 als `[ENT]` mit Begründung nennen.
-Grundlage: `uistructure.md` § 21 / A14, `datastructure.md` § 59, E-MYS-180/181/192, Bernds Papier
-„Sichtbarkeit der Beiträge“.
+Grundlage: `uistructure.md` § 23 / A16, `datastructure.md` § 59.4, E-MYS-185, Bernds Papier
+„Sichtbarkeit der Beiträge“ (Abschnitt „Nichtöffentliche Nachrichten“).
 
-**Ausgangslage (belegt, nicht neu zu bauen):**
-`POST /api/mys/v1/beitraege/{beitrag_id}/lesung` steht seit `MYS-13-02`
-(`src/Mys.Web/BeitragEndpunkte.cs:140`); `GET /api/mys/v1/beitraege` kann bereits `ort_id`, `art`
-(mehrfach), `von`, `bis`, `limit` und das Keyset (`PinnwandAsync`, `src/Mys.Web/BeitragEndpunkte.cs:585`)
-und sortiert heute `veroeffentlicht_am DESC`. `ort.html`/`ort.js` zeigen die Liste neueste zuerst,
-ohne Relevanz-Satz, ohne Filter, ohne Stichwortsuche. **Die Oberfläche ruft den Lesungsendpunkt
-nirgends auf** (`grep -rn "lesung" src/Mys.Web/wwwroot/*.js` → kein Treffer); genau das schließt
-dieses Paket.
+**Ausgangslage (belegt, nicht neu zu bauen):** `beitrag` hat `treffpunktart`, `kreis`, `ort_id`,
+`elternbeitrag_id`, `zustand`; `POST /api/mys/v1/beitraege` legt Beiträge an (Indexierung, RWI,
+Idempotenz); `GET /api/mys/v1/beitraege` bedient A2/A14 (`ordnung=neu|relevanz`, `art`, `von`,
+`bis`, `limit`, Keyset, `hatMehr`); `ort.html`/`ort.js` ist der Ortstreffpunkt (A14). **Es gibt
+keine Tabelle `gruppe`, keine Gruppenendpunkte, keine Seite A16** (`grep -rn "gruppe"
+src/Mys.Data src/Mys.Web | grep -iv "art = 'gruppe'\|initiative"` → nur das alte
+Initiative-Gespräch `gespraech.art = 'gruppe'`, das bleibt unberührt).
 
-## Teil A · Dienst
+## Teil A · Datenstruktur
 
-1. **`ordnung` an `GET /api/mys/v1/beitraege`:** Werte `neu` (Vorgabe, bisheriges Verhalten mit
-   Keyset) und `relevanz`. Jeder andere Wert → `400` `eingabe`.
-2. **Reihenfolge bei `ordnung=relevanz`** in der SQL-Abfrage, vier Stufen nach E-MYS-181:
-   (1) Beiträge der letzten 24 Stunden (`veroeffentlicht_am >= jetzt - interval '24 hours'`, als
-   erstes Sortierfeld absteigend), (2) `lesungen` absteigend, (3) Verbundenheit des Verfassers
-   absteigend, (4) `veroeffentlicht_am` absteigend, zuletzt `beitrag_id` absteigend. Keine
-   Zufallskomponente, kein `random()`, keine Gewichtung.
-3. **Seiten statt Keyset:** `ordnung=relevanz` nutzt `seite` (0-basiert, `0`…`200`, Vorgabe `0`) und
-   überliest `limit` wie bisher (1–50, Vorgabe 20). `vor_veroeffentlicht_am`/`vor_beitrag_id`
-   zusammen mit `ordnung=relevanz` → `400`; `seite` zusammen mit `ordnung=neu` → `400`.
-   Die Antwort trägt zusätzlich `seite` (Zahl) und `hatMehr` (Wahrheitswert) — **additive** Felder,
-   `beitraege` und `vor` bleiben; bei `relevanz` ist `vor` `null`.
-4. **Neue Tabelle `konto_verbundenheit`** in `db/mys-schema.sql` (im Abschnitt der 13-02-Tabellen,
-   mit `IF NOT EXISTS` wie die Nachbarn):
-   `konto_id uuid PRIMARY KEY REFERENCES konto(konto_id) ON DELETE CASCADE`,
-   `verbindungen integer NOT NULL DEFAULT 0 CHECK (verbindungen >= 0)`,
-   `stand_am timestamptz NOT NULL`. Keine Zählspalte am Beitrag, kein zweiter Wert.
-   Das ist ein **Spiegel** des abgeleiteten RWI-Werts, keine eigene Wahrheit (`datastructure.md` § 59).
-5. **Frischhalten des Spiegels:** bei einer Relevanz-Anfrage die Verfasser der **ersten Seite**
-   (höchstens 20 verschiedene) einmal je Anfrage nachschlagen und das Ergebnis in die Tabelle
-   schreiben (Upsert auf `konto_id`, `stand_am = jetzt`).
-   - Aufruf: `GET {RwiAdresse}/api/v1/rwi/{guid}` mit der Kopfzeile `X-Rwi-Schluessel` (Schlüssel
-     wie in `src/Mys.Web/Rwi/HttpRwiVerhaeltnisse.cs`), Kennung aus `KnotenKennung.Konto(kontoId)`.
-   - Neue Methode `Task<RwiKnotenStand> KnotenLesenAsync(Guid kennung, CancellationToken)` in
-     **`IRwiVerhaeltnisse`** (nicht in `IRwiZugriff`: dessen vier neue Methoden trafen damals 92
-     Fundstellen in 15 Prüfdateien — dieselbe Falle nicht wieder aufmachen). Ergebnisart
-     `RwiKnotenStand(RwiKnotenStandArt Art, int Verbindungen)` mit `Gefunden` | `NichtGefunden` |
-     `Ausfall`; HTTP-Umsetzung in `src/Mys.Web/Rwi/HttpRwiVerhaeltnisse.cs`.
-   - Grenzen: 1 s Zeitgrenze je Abruf, höchstens 20 Abrufe je Anfrage, keine Wiederholungsschleife.
-     Ausfall, `401`, `403`, `404`, fremde oder unlesbare Antwort ⇒ der gespeicherte Wert bleibt
-     (Vorgabe `0`), der Leser bekommt **keinen** Fehler, keine Ausnahme, kein 500; die Sortierung
-     läuft mit `LEFT JOIN konto_verbundenheit` und `COALESCE(verbindungen, 0)` weiter.
-   - Der Abruf ist rein lesend und überträgt keine Inhalte (nur die Knotenkennung).
-6. **Lesung**: der Dienst bleibt unverändert; gezählt wird beim Öffnen der Beitragsseite (Teil B).
+1. **`gruppe`** in `db/mys-schema.sql` (neuer Abschnitt im 13-02-Teil, mit `IF NOT EXISTS`):
+   `gruppe_id uuid PRIMARY KEY DEFAULT uuidv7()`, `name text NOT NULL` (Prüfung im Dienst: 3–80
+   Zeichen, keine reinen Leerzeichen), `name_norm text NOT NULL`, `sichtbarkeit text NOT NULL CHECK
+   (sichtbarkeit IN ('oeffentlich_kommentierbar','oeffentlich_lesbar','privat'))`,
+   `ersteller_konto_id uuid NOT NULL REFERENCES konto(konto_id)`, `ort_id uuid NOT NULL REFERENCES
+   ort(ort_id)`, `angelegt_am timestamptz NOT NULL`, `geloescht_am timestamptz NULL`.
+   Teilindex **`ux_gruppe_name_norm`** `UNIQUE (name_norm) WHERE sichtbarkeit <> 'privat' AND
+   geloescht_am IS NULL` (E-MYS-185), Index `ix_gruppe_ort` auf `(ort_id)`.
+   `name_norm` = `lower(trim(name))` mit zusammengezogenen Leerzeichen (Umlaute bleiben, wie sie
+   sind) — dieselbe Regel im Dienst, nicht in der Datenbank.
+2. **`gruppe_mitglied`**: `gruppe_id uuid NOT NULL REFERENCES gruppe(gruppe_id) ON DELETE CASCADE`,
+   `konto_id uuid NOT NULL REFERENCES konto(konto_id) ON DELETE CASCADE`, `rolle text NOT NULL
+   CHECK (rolle IN ('ersteller','moderator','mitglied'))`, `beitritt_am timestamptz NOT NULL`,
+   `PRIMARY KEY (gruppe_id, konto_id)`.
+3. **`beitrag.gruppe_id uuid NULL REFERENCES gruppe(gruppe_id)`** per `ALTER TABLE beitrag ADD COLUMN
+   IF NOT EXISTS`, dazu `CREATE INDEX IF NOT EXISTS ix_beitrag_gruppe ON beitrag (gruppe_id) WHERE
+   gruppe_id IS NOT NULL`. Ein Beitrag mit `gruppe_id` gehört zum Gruppentreffpunkt; er erscheint
+   **nicht** auf A2 und A14 (die Abfragen dort um `gruppe_id IS NULL` ergänzen).
+4. **Aufräum-Blöcke:** beide neuen Tabellen in **jede** der 60 Prüfdateien mit Aufräum-Block
+   (`grep -l "DROP[[:space:]]*TABLE IF EXISTS" tests/Mys.Tests/*.cs | wc -l` = 60), Reihenfolge:
+   `beitrag` vor `gruppe` löschen (`gruppe_mitglied` zuerst, dann `gruppe`) — sonst scheitert der
+   nächste Lauf am Fremdverweis. `TreffpunkteRwiTests` mitziehen, wenn es die Liste dort braucht.
 
-## Teil B · Oberfläche A14 (`ort.html`, `ort.js`)
+## Teil B · Dienst (Endpunkte)
 
-7. **Relevanz-Satz** als sichtbarer Text über der Liste, wörtlich:
-   „Zuerst, was in den letzten 24 Stunden kam. Danach die meistgelesenen Beiträge, dann die von gut
-   vernetzten Nachbarn, dann die neuesten." (ein Satz, kein Zähler, keine Zahl).
-8. **Liste** über `ordnung=relevanz`; „Weitere laden" erhöht `seite` um 1 (kein Keyset) und hört bei
-   `hatMehr = false` auf; ein Filterwechsel setzt `seite` auf 0. Die Zeilendarstellung bleibt wie in
-   `MYS-13-04` (Art-Abzeichen, Zeit, Anzeigename als Verweis, Textanfang, Kennzeichnung
-   „Nur auf dem Ortstreffpunkt").
-9. **Filterpanel wie A2** mit denselben sichtbaren Beschriftungen: „Zeitachse" (Alle Zeiträume,
-   Heute, Letzte 7 Tage, Zeitraum mit „Von"/„Bis", Älter) und „Art" (Mehrfachauswahl, Beschriftung
-   über `artLabel`). Sie wirken über die **vorhandenen** Parameter `art`, `von`, `bis` von
-   `GET /api/mys/v1/beitraege`; jede Änderung lädt die erste Seite neu.
-10. **Stichwortsuche wie A2**: „Stichwort", Knopf „Suchen", Knopf „Filter zurücksetzen"; Aufruf
-    `GET /api/mys/v1/suche?q=…&ort_id=…` mit demselben `von`/`bis` aus der Zeitachse; Treffer in
-    derselben Zeilendarstellung; Zustände „Suche läuft …", Fehlersatz mit Code, leerer Satz.
-11. **Lesung zählt beim Öffnen der Beitragsseite:** in `beitrag.js` nach erfolgreichem Laden des
-    Beitrags, nur wenn `konto` vorhanden und der Beitrag **nicht** der eigene ist
-    (`verfasser_konto_id` ≠ `konto.konto_id`), genau ein
-    `POST /api/mys/v1/beitraege/{beitrag_id}/lesung` je Seitenaufruf, ohne Rückmeldung; `401`, `404`
-    und Netzfehler still verwerfen. **In Listen wird nicht gezählt** (kein Aufruf in `app.js`,
-    `ort.js`, `thema.js`, `person.js`).
-12. `sw.js`: `FASSUNG` `v28` → `v29`.
+5. **`POST /api/mys/v1/gruppen`** (angemeldet, Konto `aktiv`, Ort bestätigt): Rumpf
+   `{ name, sichtbarkeit, ortId? }`; `ortId` fehlt ⇒ Ort des Kontos. Der Ersteller wird sofort
+   Mitglied mit `rolle = 'ersteller'`. Antwort `201` mit `gruppeId`, `name`, `sichtbarkeit`,
+   `ortId`, `mitgliederzahl: 1`, `mitglied: true`. Fehler: `400` `eingabe` (Name leer/zu kurz/zu
+   lang, unbekannte `sichtbarkeit`, `ortId` unbekannt), `409` `konflikt` bei gleichem `name_norm`
+   einer bestehenden **öffentlichen** Gruppe mit dem Satz „Eine öffentliche Gruppe mit diesem Namen
+   gibt es schon. Bitte wähle einen anderen Namen.“, `403` ohne bestätigten Ort.
+6. **`GET /api/mys/v1/gruppen?ort_id=…`** (auch ohne Sitzung lesbar): öffentliche Gruppen des Ortes
+   plus **alle** Gruppen, in denen der Anrufer Mitglied ist; Felder `gruppeId`, `name`,
+   `sichtbarkeit`, `ortId`, `mitgliederzahl`, `mitglied`. Private Gruppen Fremder erscheinen nicht.
+7. **`GET /api/mys/v1/gruppen/{gruppeId}`**: Kopf wie oben; privat und kein Mitglied ⇒ `404`
+   (nicht `403` — kein Verrat der Existenz).
+8. **`GET /api/mys/v1/gruppen/{gruppeId}/beitraege`**: veröffentlichte Beiträge der Gruppe,
+   **dieselbe Zeilenform und derselbe Keyset-Weg** wie `GET /api/mys/v1/beitraege?ordnung=neu`
+   (`vor_veroeffentlicht_am`/`vor_beitrag_id`, `limit` 1–50), Ausblendung/Sperre wie dort. Rechte:
+   privat ⇒ nur Mitglieder (`404` sonst), öffentlich ⇒ jeder.
+9. **`POST /api/mys/v1/gruppen/{gruppeId}/beitritt`** (angemeldet): öffentliche Gruppe ⇒ `201`
+   (neu) bzw. `200` (schon Mitglied), `rolle = 'mitglied'`; private Gruppe ⇒ `403` mit dem Satz
+   „Diese Gruppe ist privat. Die Mitglieder werden vom Ersteller aufgenommen.“; unbekannt/`404`.
+10. **`DELETE /api/mys/v1/gruppen/{gruppeId}/beitritt`**: `204`, kein Mitglied ⇒ `404`; der
+    Ersteller kann nicht austreten (⇒ `409` mit „Der Ersteller kann die Gruppe nicht verlassen.
+    Lösche die Gruppe, wenn sie nicht mehr gebraucht wird.“).
+11. **`GET /api/mys/v1/gruppen/{gruppeId}/mitglieder`**: privat ⇒ nur Mitglieder (`404` sonst);
+    Felder `kontoId`, `anzeigename`, `rolle`, `beitrittAm` — **keine** E-Mail, keine Ortsangabe.
+12. **`POST /api/mys/v1/gruppen/{gruppeId}/mitglieder`** `{ kontoId }` und
+    **`DELETE /api/mys/v1/gruppen/{gruppeId}/mitglieder/{kontoId}`**: nur Ersteller oder Moderator
+    (`403` sonst); der Ersteller ist unentfernbar (`409`). Aufnehmen in eine öffentliche Gruppe ist
+    erlaubt und wirkt wie ein Beitritt (`201`/`200`).
+13. **Beitrag in einer Gruppe:** `POST /api/mys/v1/beitraege` bekommt das **optionale** Feld
+    `gruppeId`. Schreibrecht: `oeffentlich_kommentierbar` ⇒ jedes Konto mit bestätigtem Ort;
+    `oeffentlich_lesbar` und `privat` ⇒ nur Mitglieder (`403`). Ein Gruppenbeitrag trägt
+    `ort_id` der Gruppe, wird wie jeder Beitrag indexiert (RWI-Vertrag unverändert), erscheint aber
+    nur im Gruppentreffpunkt. `kreis`/`treffpunktart` bleiben unverändert gespeichert und werden für
+    Gruppenbeiträge nicht ausgewertet.
+14. **A2 und A14 unverändert** außer der Ausblendung `beitrag.gruppe_id IS NULL`; die
+    Relevanzsortierung, Filter und Suche aus `13-05` bleiben, wie sie sind.
 
-## Teil C · Prüfungen und Doku
+## Teil C · RWI (nur Verhältnisse, keine Inhalte)
 
-13. Neue Prüfdatei `tests/Mys.Tests/RelevanzTests.cs` mit mindestens diesen Fällen:
-    (a) die vier Stufen in der richtigen Reihenfolge — vier Beiträge, die sich genau in **einer**
-    Stufe unterscheiden (24-Stunden-Grenze gegen Lesungen: ein älterer Beitrag mit vielen Lesungen
-    steht hinter einem frischen mit null); (b) Seiten über `seite` ohne Doppel und ohne Lücke, letzte
-    Seite `hatMehr = false`; (c) `vor_*` + `ordnung=relevanz` → `400` und `seite` + `ordnung=neu` →
-    `400`, unbekannte `ordnung` → `400`; (d) Ausfall der RWI-Naht ⇒ `200`, Sortierung mit
-    gespeichertem Wert `0`; (e) `konto_verbundenheit` wird bei Erfolg geschrieben und beim zweiten
-    Abruf überschrieben (Upsert, keine zweite Zeile); (f) Ausblendung und Sperre gelten auch bei
-    `ordnung=relevanz`; (g) `art`- und `von`/`bis`-Filter zusammen mit `ordnung=relevanz`.
-14. Oberflächenprüfung in `tests/Mys.Tests/OberflaecheTests.cs`: `ort.html` enthält den Relevanz-Satz
-    wörtlich, die Beschriftungen „Zeitachse", „Art", „Stichwort"; `beitrag.js` enthält den
-    Lesungsaufruf; `v29`. `EigenePfade` und `PwaOfflineTests` wie in `MYS-13-04` nachziehen.
-15. **Aufräum-Blöcke:** die neue Tabelle `konto_verbundenheit` in **jeden** Aufräum-Block
-    (`DROP … CASCADE`) der Testdateien aufnehmen; die Liste ist dupliziert, die Tests laufen seriell
-    in einer Prüf-DB. Selbstprüfung im Bericht nennen:
-    `grep -l "DROP[[:space:]]*TABLE IF EXISTS" tests/Mys.Tests/*.cs | wc -l` vorher **59**, nachher
-    **60**, und `grep -l "DROP[[:space:]]*TABLE IF EXISTS.*konto_verbundenheit" tests/Mys.Tests/*.cs | wc -l`
-    = **60**.
-16. Doku (jede Datei mit eigener Fassungsnummer +0.01 und Änderungsprotokoll-Eintrag):
-    - `uistructure.md` A14: Relevanz-Satz und Filter ohne `[VOR]`, „Umgesetzt in `MYS-13-05`",
-      Abnahmepunkte 21.4 und Gegenprobe 21.5.1 (doppelte Lesung) ohne `[VOR]`; Satz „Die Liste
-      sortiert bis `13-05` neueste zuerst" streichen; Filterpunkt 21.2.4 auf die gebauten
-      Beschriftungen ziehen.
-    - `datastructure.md` § 59: neue Tabelle `konto_verbundenheit` als eigener Unterabschnitt
-      (Spalten, Herkunft „Spiegel aus `verbindungen` des RWI-Knotens, höchstens 20 Abrufe je
-      Relevanzseite, Ausfall ⇒ gespeicherter Wert"), Verweis bei 59.3 (Lesung) auf den Auslöser
-      „Öffnen der Beitragsseite".
-    - `docs/01-mys-schnittstelle.md`: Vorgang „Relevanzliste" (`ordnung`, `seite`, `hatMehr`,
-      `400`-Fälle, ein lesender RWI-Abruf je Verfasser der ersten Seite, Ausfall unschädlich) und
-      beim Lesungsvorgang der Satz, wer ihn auslöst.
-    - `README.md`: Paketliste (§§ 1.8, 7.3) `13-05` als gebaut, Änderungsprotokoll.
+15. **Mitgliedschaft als geschlossenes Verhältnis `mitglied_von`** (Art 15 im Katalog 2.5):
+    Träger = Konto-Knoten `KnotenKennung.Konto(kontoId)`, Mitglied = Gruppen-Knoten
+    `mys|gruppe:<gruppe_id>` (neu in `KnotenKennung`), `rolle = 'mitglied'`, Bezeichnung
+    „Mitglied von“. Anlegen beim Beitritt/Aufnehmen, austragen beim Verlassen/Entfernen — über
+    `NachholenAsync` wie `verfasser`/`standort_von` (nicht über einen zweiten Schreibweg), mit
+    Eintrag in `rwi_knoten_nachhol` bei RWI-Ausfall. Der Gruppen-Knoten ist `geschlossen`
+    (E-MYS-178); **keine** Inhalte, keine Namen, keine Mitgliederzahlen hinaus.
+16. **RWI-Ausfall ist unschädlich:** Beitritt und Beiträge werden bestätigt, die Nachhol-Liste holt
+    das Verhältnis nach; die Oberfläche meldet keinen RWI-Fehler.
 
-## Abnahme
+## Teil D · Oberfläche A16 (`gruppen.html`/`gruppen.js` und `gruppe.html`/`gruppe.js`)
 
-- `dotnet build Mys.slnx`: 0 Warnungen, 0 Fehler.
-- Voller Prüflauf gegen eine **frische eigene** Prüfdatenbank (`mys_test_h<HHMM>`, Port 5435,
-  Passwort per `ALTER USER` aus `~/.mys-db-pw`, kein `DROP DATABASE`): grün, Vorher-Zahl **571**.
-- Bericht nennt: neue Prüfungen, Aufräum-Blöcke vorher/nachher, Belegzeilen für die drei
-  Kernstellen (Relevanz-SQL, RWI-Knotenabruf, Lesungsaufruf in `beitrag.js`), und dass
-  `~/webprojects/rwi` unberührt blieb.
+17. **`gruppen.html`**: „Gruppen an diesem Ort“ (öffentliche Gruppen mit Name, Mitgliederzahl,
+    Knopf „Öffnen“), „Meine Gruppen“ (alle eigenen), Formular „Gruppe anlegen“ mit „Name“,
+    „Sichtbarkeit“ (Auswahl: „Öffentlich, jede Nachbarin und jeder Nachbar kann mitschreiben“ /
+    „Öffentlich, nur Mitglieder schreiben“ / „Privat, nur Mitglieder sehen die Gruppe“), Knopf
+    „Gruppe anlegen“; Fehlertexte aus Teil B wörtlich, Namenskonflikt am Feld.
+18. **`gruppe.html`**: Kopf mit Name, Sichtbarkeitssatz, Mitgliederzahl, Knopf „Beitreten“ bzw.
+    „Verlassen“ (je nach eigener Mitgliedschaft), Knopf „Beitrag schreiben“
+    (`schreiben.html?gruppe=<gruppeId>`), Liste der Gruppenbeiträge in der Zeilendarstellung von A14,
+    Bereich „Mitglieder“ (Anzeigename, Rolle). Leer: „Noch keine Beiträge in dieser Gruppe.“ Gast:
+    öffentliche Gruppe lesbar, kein Beitreten (Knopf ausgeblendet, Satz „Zum Beitreten bitte
+    anmelden.“). Private Gruppe ohne Mitgliedschaft: „Diese Gruppe ist privat.“
+19. **`ort.html`**: zusätzlicher Abschnitt „Gruppen an diesem Ort“ mit den öffentlichen Gruppen des
+    Ortes und Verweis auf `gruppen.html` („Alle Gruppen“). Keine Änderung an der Beitragsliste.
+20. **`schreiben.html`/`schreiben.js`**: `?gruppe=<id>` zeigt im Kopf „Beitrag in der Gruppe
+    ‚<Name>‘“ und sendet `gruppeId` mit; alle anderen Wege bleiben unverändert.
+21. **Bereichsleiste, `sw.js`:** Eintrag „Gruppen“ in der Bereichsleiste (`index.html`), `FASSUNG`
+    auf `v30` erhöhen, neue Seiten und Skripte in die Positivliste der Ablage.
 
-**Nicht Teil des Pakets:** Gruppen (`13-06`), Kontakte/Blockierung im RWI (`13-07`), RWI-Nachzug und
-Radius-Einstellung (`13-08`), Karten, Medien, KI-Hashtags, Änderungen an A2 oder A13, Nachbesserung
-der E-MYS-Doppelnummern.
+## Teil E · Doku und Prüfungen
+
+22. **Doku fortschreiben:** `datastructure.md` § 59.4 (Spalten, Teilindex, `beitrag.gruppe_id`,
+    „Gebaut mit `MYS-13-06`“), `uistructure.md` § 23 / A16 (ohne `[VOR]`, „Umgesetzt in
+    `MYS-13-06`“, Fassung erhöhen), `docs/01-mys-schnittstelle.md` (acht Endpunkte aus Teil B mit
+    Codes), `README.md` (Fassung, Gruppenabsatz, Wortwahl „Gruppentreffpunkt“).
+23. **Prüfungen:** neue `tests/Mys.Tests/GruppenTests.cs` mit mindestens: Anlegen (201, Ersteller
+    Mitglied), doppelter öffentlicher Name (409), gleicher Name privat erlaubt, privat für Fremde
+    unsichtbar (404 in Liste und Kopf), Beitreten/Verlassen, Ersteller kann nicht austreten (409),
+    Schreibrecht je Sichtbarkeit (403-Fall), Gruppenbeitrag erscheint **nicht** in
+    `GET /api/mys/v1/beitraege` und nicht in der Suche, `mitglied_von` als Verhältnis (mit
+    RWI-Attrappe, wie in `RwiVerhaeltnisTests.cs`), RWI-Ausfall ⇒ Beitritt trotzdem 201 und
+    Nachhol-Zeile. Eine Oberflächenprüfung in `OberflaecheTests.cs` (Seiten ausgeliefert, `v30`).
+24. **Abnahme im Bericht:** `dotnet build Mys.slnx -c Release` (0 Warnungen, 0 Fehler), voller
+    Prüflauf gegen eine **frische eigene** Prüfdatenbank (Port 5435, Passwort per `ALTER USER` aus
+    `~/.mys-db-pw`, **kein** `DROP DATABASE`) mit Gesamtzahl vorher/nachher, Zahl der Aufräum-Blöcke
+    (60, beide neuen Tabellen in jeder), `~/webprojects/rwi` unberührt (`git status --short` leer),
+    geänderte Dateien und Belegzeilen mit Zeilennummer.

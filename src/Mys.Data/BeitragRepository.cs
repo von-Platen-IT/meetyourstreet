@@ -126,6 +126,7 @@ public sealed class BeitragRepository
                     || vorhanden.ZeitpunktAm != beitrag.ZeitpunktAm
                     || vorhanden.Text != beitrag.Text
                     || vorhanden.ElternbeitragId != beitrag.ElternbeitragId
+                    || vorhanden.GruppeId != beitrag.GruppeId
                     || vorhanden.Treffpunktart != beitrag.Treffpunktart)
                 {
                     throw new BeitragKonfliktException("Idempotenzschluessel mit abweichendem Inhalt.");
@@ -154,13 +155,13 @@ public sealed class BeitragRepository
         var beitragId = await connection.ExecuteScalarAsync<Guid>(
             """
             INSERT INTO beitrag (verfasser_konto_id, ort_id, art, kreis, treffpunktart, ort_nennung, geo_lat, geo_lon,
-                                 zeitpunkt_am, text, elternbeitrag_id,
+                                 zeitpunkt_am, text, elternbeitrag_id, gruppe_id,
                                  zustand, veroeffentlichungs_status, veroeffentlicht_am, bearbeitet_am,
                                  widerrufen_am, geloescht_am, rwi_kennung, rwi_adresse,
                                  rwi_veroeffentlicht_am, rwi_widerrufen_am, widerruf_status,
                                  idempotenz_schluessel, erstellt_am, zuletzt_geaendert_am)
             VALUES (@VerfasserKontoId, @OrtId, @Art, @Kreis, @Treffpunktart, @OrtNennung, @GeoLat, @GeoLon,
-                    @ZeitpunktAm, @Text, @ElternbeitragId,
+                    @ZeitpunktAm, @Text, @ElternbeitragId, @GruppeId,
                     @Zustand, @VeroeffentlichungsStatus, @VeroeffentlichtAm, @BearbeitetAm,
                     @WiderrufenAm, @GeloeschtAm, @RwiKennung, @RwiAdresse,
                     @RwiVeroeffentlichtAm, @RwiWiderrufenAm, @WiderrufStatus,
@@ -554,6 +555,7 @@ public sealed class BeitragRepository
                         WHERE bh.beitrag_id = b.beitrag_id) AS hashtags
                 FROM beitrag b
                 WHERE b.ort_id = @OrtId AND b.zustand = 'veroeffentlicht'
+                  AND b.gruppe_id IS NULL
                   AND (CAST(@Arten AS text[]) IS NULL OR b.art = ANY(@Arten))
                   AND (CAST(@Von AS timestamptz) IS NULL OR b.veroeffentlicht_am >= @Von)
                   AND (CAST(@Bis AS timestamptz) IS NULL OR b.veroeffentlicht_am < @Bis)
@@ -605,6 +607,7 @@ public sealed class BeitragRepository
                     WHERE bh.beitrag_id = b.beitrag_id) AS hashtags
             FROM beitrag b
             WHERE b.ort_id = @OrtId AND b.zustand = 'veroeffentlicht'
+              AND b.gruppe_id IS NULL
               AND (b.veroeffentlicht_am, b.beitrag_id) < (@VorAm, @VorId)
               AND (CAST(@Arten AS text[]) IS NULL OR b.art = ANY(@Arten))
               AND (CAST(@Von AS timestamptz) IS NULL OR b.veroeffentlicht_am >= @Von)

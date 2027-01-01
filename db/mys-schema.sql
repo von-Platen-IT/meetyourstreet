@@ -821,4 +821,39 @@ CREATE TABLE IF NOT EXISTS konto_verbundenheit (
     stand_am      timestamptz NOT NULL
 );
 
+-- ---------------------------------------------------------------------------
+-- WP-13-06: gruppe und gruppe_mitglied (datastructure.md § 59.4, E-MYS-185)
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS gruppe (
+    gruppe_id          uuid PRIMARY KEY DEFAULT uuidv7(),
+    name               text NOT NULL,
+    name_norm          text NOT NULL,
+    sichtbarkeit       text NOT NULL CHECK (sichtbarkeit IN ('oeffentlich_kommentierbar', 'oeffentlich_lesbar', 'privat')),
+    ersteller_konto_id uuid NOT NULL REFERENCES konto (konto_id),
+    ort_id             uuid NOT NULL REFERENCES ort (ort_id),
+    angelegt_am        timestamptz NOT NULL,
+    geloescht_am       timestamptz NULL
+);
+
+-- Eindeutig: oeffentliche Gruppen duerfen denselben Namen nicht doppelt tragen (E-MYS-185).
+CREATE UNIQUE INDEX IF NOT EXISTS ux_gruppe_name_norm
+    ON gruppe (name_norm)
+    WHERE sichtbarkeit <> 'privat' AND geloescht_am IS NULL;
+CREATE INDEX IF NOT EXISTS ix_gruppe_ort ON gruppe (ort_id);
+
+CREATE TABLE IF NOT EXISTS gruppe_mitglied (
+    gruppe_id   uuid NOT NULL REFERENCES gruppe (gruppe_id) ON DELETE CASCADE,
+    konto_id    uuid NOT NULL REFERENCES konto (konto_id) ON DELETE CASCADE,
+    rolle       text NOT NULL CHECK (rolle IN ('ersteller', 'moderator', 'mitglied')),
+    beitritt_am timestamptz NOT NULL,
+    PRIMARY KEY (gruppe_id, konto_id)
+);
+
+-- Gruppenbeitrag: beitrag.gruppe_id (datastructure.md § 59.4, E-MYS-194).
+ALTER TABLE beitrag
+    ADD COLUMN IF NOT EXISTS gruppe_id uuid NULL REFERENCES gruppe (gruppe_id);
+
+CREATE INDEX IF NOT EXISTS ix_beitrag_gruppe
+    ON beitrag (gruppe_id) WHERE gruppe_id IS NOT NULL;
+
 COMMIT;
