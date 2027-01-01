@@ -258,6 +258,7 @@ CREATE TABLE beitrag (
     verfasser_konto_id          uuid REFERENCES konto (konto_id),
     ort_id                      uuid NOT NULL REFERENCES ort (ort_id),
     art                         text NOT NULL DEFAULT 'nicht_bestimmt',
+    kreis                       text NOT NULL DEFAULT 'nachbarschaft' CHECK (kreis IN ('heimatort', 'nachbarschaft')),
     ort_nennung                 text,
     geo_lat                     double precision,
     geo_lon                     double precision,

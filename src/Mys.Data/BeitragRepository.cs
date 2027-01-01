@@ -1,5 +1,6 @@
 using Dapper;
 using ItKuemmerer.MeetYourStreet.Core;
+using Npgsql;
 
 namespace ItKuemmerer.MeetYourStreet.Data;
 
@@ -90,6 +91,11 @@ public sealed class BeitragRepository
 
         using var connection = _db.Oeffne();
 
+        if (string.IsNullOrWhiteSpace(beitrag.Kreis))
+        {
+            beitrag.Kreis = await KreisAusVoreinstellungAsync(connection, beitrag.VerfasserKontoId);
+        }
+
         if (!string.IsNullOrWhiteSpace(beitrag.IdempotenzSchluessel))
         {
             var vorhanden = await connection.QuerySingleOrDefaultAsync<BeitragEintrag>(
@@ -139,13 +145,13 @@ public sealed class BeitragRepository
 
         return await connection.ExecuteScalarAsync<Guid>(
             """
-            INSERT INTO beitrag (verfasser_konto_id, ort_id, art, ort_nennung, geo_lat, geo_lon,
+            INSERT INTO beitrag (verfasser_konto_id, ort_id, art, kreis, ort_nennung, geo_lat, geo_lon,
                                  zeitpunkt_am, text, elternbeitrag_id,
                                  zustand, veroeffentlichungs_status, veroeffentlicht_am, bearbeitet_am,
                                  widerrufen_am, geloescht_am, rwi_kennung, rwi_adresse,
                                  rwi_veroeffentlicht_am, rwi_widerrufen_am, widerruf_status,
                                  idempotenz_schluessel, erstellt_am, zuletzt_geaendert_am)
-            VALUES (@VerfasserKontoId, @OrtId, @Art, @OrtNennung, @GeoLat, @GeoLon,
+            VALUES (@VerfasserKontoId, @OrtId, @Art, @Kreis, @OrtNennung, @GeoLat, @GeoLon,
                     @ZeitpunktAm, @Text, @ElternbeitragId,
                     @Zustand, @VeroeffentlichungsStatus, @VeroeffentlichtAm, @BearbeitetAm,
                     @WiderrufenAm, @GeloeschtAm, @RwiKennung, @RwiAdresse,
@@ -153,6 +159,25 @@ public sealed class BeitragRepository
                     @IdempotenzSchluessel, @ErstelltAm, @ZuletztGeaendertAm)
             RETURNING beitrag_id;
             """, beitrag);
+    }
+
+    /// <summary>
+    /// Herkunft der Reichweite (E-MYS-158): der Empfaengerkreis aus den Konto-Voreinstellungen
+    /// des Verfassers; fehlt die Voreinstellung oder der Verfasser, gilt 'nachbarschaft'.
+    /// </summary>
+    private static async Task<string> KreisAusVoreinstellungAsync(
+        NpgsqlConnection connection,
+        Guid? verfasserKontoId)
+    {
+        if (verfasserKontoId is null || verfasserKontoId == Guid.Empty)
+        {
+            return "nachbarschaft";
+        }
+
+        var kreis = await connection.ExecuteScalarAsync<string?>(
+            "SELECT empfaengerkreis FROM konto_voreinstellung WHERE konto_id = @KontoId;",
+            new { KontoId = verfasserKontoId.Value });
+        return string.IsNullOrWhiteSpace(kreis) ? "nachbarschaft" : kreis;
     }
 
     /// <summary>
@@ -466,6 +491,16 @@ public sealed class BeitragRepository
                         AND s.gesperrtes_konto_id = b.verfasser_konto_id
                         AND s.gueltig_bis IS NULL
                   ))
+                  -- Reichweite (E-MYS-158): angemeldetes Konto sieht in einem fremden Ort nur
+                  -- nachbarschaft-Beitraege; eigener Heimatort, Konten ohne ort_id und Gaeste
+                  -- bleiben ungefiltert. Kein Zugriffsschutz — die Adresse bleibt offen.
+                  AND (CAST(@LeserKontoId AS uuid) IS NULL
+                      OR b.kreis = 'nachbarschaft'
+                      OR EXISTS (
+                          SELECT 1 FROM konto k
+                          WHERE k.konto_id = @LeserKontoId
+                            AND (k.ort_id IS NULL OR k.ort_id = b.ort_id)
+                      ))
                 ORDER BY b.veroeffentlicht_am DESC, b.beitrag_id DESC
                 LIMIT @Limit;
                 """, new
@@ -502,6 +537,16 @@ public sealed class BeitragRepository
                     AND s.gesperrtes_konto_id = b.verfasser_konto_id
                     AND s.gueltig_bis IS NULL
               ))
+              -- Reichweite (E-MYS-158): angemeldetes Konto sieht in einem fremden Ort nur
+              -- nachbarschaft-Beitraege; eigener Heimatort, Konten ohne ort_id und Gaeste
+              -- bleiben ungefiltert. Kein Zugriffsschutz — die Adresse bleibt offen.
+              AND (CAST(@LeserKontoId AS uuid) IS NULL
+                  OR b.kreis = 'nachbarschaft'
+                  OR EXISTS (
+                      SELECT 1 FROM konto k
+                      WHERE k.konto_id = @LeserKontoId
+                        AND (k.ort_id IS NULL OR k.ort_id = b.ort_id)
+                  ))
             ORDER BY b.veroeffentlicht_am DESC, b.beitrag_id DESC
             LIMIT @Limit;
             """, new
@@ -570,6 +615,16 @@ public sealed class BeitragRepository
                     AND s.gesperrtes_konto_id = b.verfasser_konto_id
                     AND s.gueltig_bis IS NULL
               ))
+              -- Reichweite (E-MYS-158): angemeldetes Konto sieht in einem fremden Ort nur
+              -- nachbarschaft-Beitraege; eigener Heimatort, Konten ohne ort_id und Gaeste
+              -- bleiben ungefiltert. Kein Zugriffsschutz — die Adresse bleibt offen.
+              AND (CAST(@LeserKontoId AS uuid) IS NULL
+                  OR b.kreis = 'nachbarschaft'
+                  OR EXISTS (
+                      SELECT 1 FROM konto k
+                      WHERE k.konto_id = @LeserKontoId
+                        AND (k.ort_id IS NULL OR k.ort_id = b.ort_id)
+                  ))
             ORDER BY b.veroeffentlicht_am DESC, b.beitrag_id DESC
             LIMIT @Limit;
             """, new

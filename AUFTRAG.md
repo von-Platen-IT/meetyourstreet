@@ -1,131 +1,80 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-12-13
+Kennung: MYS-12-14
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-12-13 · „Danke" wird ein echter Knopf (lokale Rückmeldung ohne Zähler)
+## WP-12-14 · Reichweite wird echt: `beitrag.kreis` statt bloßem Etikett
 
-Rolle: **Oberfläche, zwei Prüffälle, Doku-Buchhaltung.** Grundlage: `uistructure.md` § 10
-**UI-05** und **UI-03**, A3 (§ 11), E-MYS-157 (die Entscheidung steht in `docs/entscheidungen.md` —
-**diese Datei ist nicht Teil des Pakets und bleibt unberührt**).
+Rolle: **Datenstruktur zuerst, Dienst, Oberfläche, Prüffälle, Doku-Buchhaltung.**
+Grundlage: `datastructure.md` (neuer § 53), `uistructure.md` (A6, A4), `docs/entscheidungen.md`
+**E-MYS-158** — diese Datei ist **nicht** Teil des Pakets und bleibt unberührt.
+Datenstruktur zuerst: zuerst `db/mys-schema.sql` und `datastructure.md`, dann Code, dann Oberfläche.
 
-**Kein neuer Endpunkt, keine Schemaänderung, keine neue Tabelle, keine Änderung an
-`db/mys-schema.sql`, am Dienst, an `app.js`, an `index.html` oder an `schreiben.*`.**
+### Ausgangslage (im Bericht mit Zeilen belegen)
+1. `konto_voreinstellung.empfaengerkreis` (`db/mys-schema.sql` Z. 682) ist heute **nur ein Etikett**:
+   die Tabelle `beitrag` hat keine Spalte dafür, und keine Abfrage filtert danach.
+2. Ein Beitrag ist über seine Adresse für jeden lesbar, auch für Gäste (`by-url`). Das bleibt so —
+   dieses Paket baut **keinen Zugriffsschutz** und darf keinen behaupten.
+3. `src/Mys.Data/BeitragRepository.cs` (Liste ab Z. 450) filtert nur nach `ort_id`, Zustand,
+   Art und Zeit; `src/Mys.Web/BeitragEndpunkte.cs` Z. 89–91 trägt die Suche `/suche`.
 
-**Warum:** `beitrag.html` zeigt in den Aktionen einen Knopf „Danke (folgt)" mit
-`disabled aria-disabled="true"` — eine sichtbare Attrappe. `uistructure.md` § 10 UI-05 verlangt eine
-„lokale persönliche Rückmeldung ohne öffentlichen Zähler". Der Knopf bekommt seine Wirkung, ohne
-dass irgendetwas gespeichert oder übertragen wird.
+### Entscheidung (E-MYS-158, genau so umsetzen)
+1. **Spalte:** `beitrag` bekommt
+   `kreis text NOT NULL DEFAULT 'nachbarschaft' CHECK (kreis IN ('heimatort', 'nachbarschaft'))`.
+   Nur `db/mys-schema.sql` (die Prüfdateien binden die Datei als eingebettete Ressource ein).
+   **Keine neue Tabelle** — also kein neuer Aufräum-Block in `tests/Mys.Tests/*.cs`.
+2. **Herkunft:** Beim Anlegen eines Beitrags wird `kreis` aus `konto_voreinstellung.empfaengerkreis`
+   des Verfassers übernommen; fehlt die Voreinstellung, gilt `'nachbarschaft'`.
+   **Kein neues Formularfeld in A4** (Leitbild `README.md` § 1.8: „Nutzer schreibt nur Text und sendet").
+3. **Antwort:** `kreis` wird in den Beitragsantworten mitgeliefert (`src/Mys.Data/BeitragEintrag.cs`
+   plus `docs/01-mys-schnittstelle.md`). Kein Pflichtfeld in der Anfrage.
+4. **Filter im Dienst (nicht in der Oberfläche):** Liste und Suche filtern serverseitig nach dieser
+   Regel: liest ein **angemeldetes** Konto Beiträge eines Ortes, der **nicht** sein Heimatort
+   (`konto.ort_id`) ist, werden nur Beiträge mit `kreis = 'nachbarschaft'` geliefert.
+   Der eigene Heimatort zeigt beide Werte. **Gäste** (keine Sitzung) und Konten ohne `ort_id`
+   bleiben ungefiltert — sie könnten ohnehin über die Adresse lesen; das ist gewollt und im Kommentar
+   an der Abfrage zu vermerken. Kein neuer Pflichtparameter, kein neuer Endpunkt.
+5. **Ehrliche Anzeige vor dem Senden:** `src/Mys.Web/wwwroot/schreiben.html` zeigt über dem
+   Absende-Knopf den festen Satz „Öffentlich — mit der Adresse auch außerhalb lesbar." (kein
+   Formularfeld, keine Auswahl, keine Zusage eines Zugriffsschutzes).
+6. **Wortwahl:** in `konto.html`/`konto.js` und `schreiben.html`/`schreiben.js` heißt
+   „Empfängerkreis" künftig **„Reichweite"**, mit dem erklärenden Zusatz „bestimmt, wem der Beitrag
+   in Liste und Suche angeboten wird — nicht, wer ihn mit der Adresse lesen kann".
+   Die Werte `heimatort`/`nachbarschaft` und die Schnittstelle bleiben unverändert.
+7. **`src/Mys.Web/wwwroot/sw.js`:** `var FASSUNG = 'v14';` → `'v15';` (Z. 9). Die Prüfungen auf die
+   Fassung in `tests/Mys.Tests/OberflaecheTests.cs`, `VerlaufOberflaecheTests.cs`,
+   `KontoVoreinstellungenOberflaecheTests.cs` mitziehen (Methodennamen `…V14` → `…V15`).
+8. **Prüffälle** in einer neuen Datei `tests/Mys.Tests/ReichweiteTests.cs` (mindestens vier):
+   a) Spalte vorhanden und Vorgabewert `nachbarschaft` (Schema-Probe wie in
+      `tests/Mys.Tests/VoreinstellungEndpunkteTests.cs` Z. 97);
+   b) Beitrag übernimmt `empfaengerkreis = 'heimatort'` aus der Voreinstellung;
+   c) **Gegenprobe Filter:** ein `heimatort`-Beitrag aus Ort B erscheint einem angemeldeten Konto
+      mit Heimatort A **nicht** in Liste und Suche, ein `nachbarschaft`-Beitrag aus Ort B **doch**;
+   d) **Gegenprobe Offenheit:** derselbe `heimatort`-Beitrag ist als Gast über `by-url` weiterhin
+      mit 200 lesbar (keine behauptete Grenze).
+9. **Doku:** `datastructure.md` neuer § 53 „Reichweite eines Beitrags" (Spalte, Herkunft, Default,
+   Filterregel, ausdrückliche Grenze: kein Zugriffsschutz, Adresse bleibt offen) und Fassung hoch;
+   `uistructure.md` A6 + A4 mit „gebaut mit `MYS-12-14`", Prüfsummen in UI-02 ergänzen, Fassung hoch;
+   `README.md` § 1.8 Paketliste um `12-14` „Reichweite" (gebaut) und Fassung hoch;
+   `docs/01-mys-schnittstelle.md` um das Feld `kreis`.
 
-### 0. Befund (im Bericht bestätigen — nachprüfen, nicht neu erfinden)
+### Erlaubte Dateien (nur diese)
+`db/mys-schema.sql`, `src/Mys.Data/BeitragEintrag.cs`, `src/Mys.Data/BeitragRepository.cs`,
+`src/Mys.Data/VoreinstellungRepository.cs`, `src/Mys.Web/BeitragEndpunkte.cs`,
+`src/Mys.Web/wwwroot/schreiben.html`, `src/Mys.Web/wwwroot/schreiben.js`,
+`src/Mys.Web/wwwroot/konto.html`, `src/Mys.Web/wwwroot/konto.js`, `src/Mys.Web/wwwroot/sw.js`,
+`tests/Mys.Tests/ReichweiteTests.cs` (neu), `tests/Mys.Tests/OberflaecheTests.cs`,
+`tests/Mys.Tests/VerlaufOberflaecheTests.cs`, `tests/Mys.Tests/KontoVoreinstellungenOberflaecheTests.cs`,
+`datastructure.md`, `uistructure.md`, `README.md`, `docs/01-mys-schnittstelle.md`, `BERICHT.md`.
+**Nicht anfassen:** `docs/entscheidungen.md`, `AUFTRAG.md`, alles unter `src/Mys.Core/Rwi/`,
+`scripts/`, `db/` außer `mys-schema.sql`.
 
-1. `src/Mys.Web/wwwroot/beitrag.html` Z. 197:
-   `<button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true">Danke <span class="small">(folgt)</span></button>`.
-2. `beitrag.html` Z. 178–180 trägt „Ich helfe" bei `art === 'Gesuch'`, Z. 186–189 „Ich mache mit"
-   / „Zusage zurücknehmen" für `zeigeMitmachen()` — **UI-03 ist damit inhaltlich gebaut**, steht in
-   § 10 aber noch auf `[VOR]`.
-3. `beitrag.js`: Zustandsblock beginnt Z. 23 (`meta`, `konto`, …), `zugesagt: false` Z. 55,
-   `beitrittLaeuft` Z. 60. Es gibt **keinen** Zustand für „Danke".
-4. `sw.js` Z. 9 steht auf `v13`; `beitrag.html` und `beitrag.js` stehen in der Positivliste, also
-   **muss** die Fassung erhöht werden (E-MYS-127).
-
-### 1. Die Regel, die gilt (E-MYS-157)
-
-| Punkt | Regel |
-|---|---|
-| Wirkung | Klick schaltet die eigene Rückmeldung ein, zweiter Klick nimmt sie zurück |
-| Ablage | **nur im Arbeitsspeicher** der Ansicht — kein `fetch`, kein `localStorage`, kein Serverfeld, kein Zähler |
-| Sichtbarkeit | nur für **fremde** Beiträge; beim eigenen Beitrag wird der Knopf nicht angezeigt |
-| Dauer | geht beim Neuladen verloren — das ist gewollt („ohne Speicherung") |
-| Beschriftung | „Danke" → „Danke gesagt" (einfache deutsche Wörter, P6) |
-
-Kein „Danke"-Zähler, keine Anzeige bei anderen, keine Liste der Dankenden, keine Änderung am
-Beitrag selbst.
-
-### 2. `src/Mys.Web/wwwroot/beitrag.html`
-
-- **Nur den einen Knopf in Z. 197 ersetzen** (Zeilen davor und danach unverändert):
-  ```html
-  <button type="button"
-          class="btn"
-          :class="dankeGesagt ? 'btn-primary' : 'btn-outline-secondary'"
-          x-show="beitrag && beitrag.eigener_beitrag !== true"
-          :aria-pressed="dankeGesagt ? 'true' : 'false'"
-          @click="dankeUmschalten()"
-          x-text="dankeGesagt ? 'Danke gesagt' : 'Danke'"></button>
-  ```
-- Kein `disabled`, kein `aria-disabled`, kein `(folgt)` mehr. Kein `innerHTML`, keine absolute
-  Adresse. Sonst nichts in dieser Datei.
-
-### 3. `src/Mys.Web/wwwroot/beitrag.js`
-
-- Im Zustandsblock (bei `zugesagt: false`, Z. 55) ergänzen: `dankeGesagt: false,`.
-- Neue Methode `dankeUmschalten()` direkt **unter** `zusageUmschalten()`:
-  ```js
-  dankeUmschalten() {
-    this.dankeGesagt = !this.dankeGesagt;
-  },
-  ```
-  Kein `fetch`, kein `localStorage`, kein `Mys.`-Aufruf, keine Fehlerbehandlung nötig (es kann
-  nichts schiefgehen).
-- Wird der Beitrag gewechselt oder neu geladen (`beitragLaden`/`init`), bleibt `dankeGesagt` wie es
-  ist — die Ansicht lädt genau einen Beitrag; ein Zurücksetzen ist **nicht** nötig und nicht Teil
-  des Auftrags.
-- Keine Fachlogik, keine Rechteprüfung im Browser (U2).
-
-### 4. `src/Mys.Web/wwwroot/sw.js`
-
-- **Nur** `var FASSUNG = 'v13';` → `'v14';` (Z. 9). Ablageliste unverändert.
-
-### 5. Doku-Buchhaltung (klein, im selben Lauf)
-
-- `uistructure.md` (Fassung **0.34 → 0.35**):
-  - § 10 **UI-05**: `[VOR]` → `[ENT]`, Stand: „gebaut mit `MYS-12-13`: lokaler Schalter je Beitrag
-    („Danke" / „Danke gesagt"), nur im Arbeitsspeicher, kein Zähler, keine Anzeige bei anderen,
-    beim eigenen Beitrag nicht sichtbar (`[ENT]` E-MYS-157)".
-  - § 10 **UI-03**: `[VOR]` → `[ENT]`, Stand: „gebaut — `beitrag.html` trägt „Ich helfe" bei
-    `Gesuch`, „Ich mache mit"/„Zusage zurücknehmen" bei Initiative und Termin; gebucht mit
-    `MYS-12-13`".
-  - **UI-02**: die Prüfsummen für `beitrag.html`, `beitrag.js` und `sw.js` Fassung `v14` auf die neuen
-    Stände ziehen (die alten Zeilen für `v10` bleiben als Geschichte stehen, das Muster der
-    Einträge zu `MYS-12-07`/`12-11`/`12-12` übernehmen).
-- `README.md` (Fassung **0.18 → 0.19**): in der Paketliste § 1.8 `12-13` **„Danke" ohne Zähler
-  (gebaut)** anhängen. Sonst nichts in `README.md`.
-- `docs/01-mys-schnittstelle.md` und `datastructure.md`: **unberührt** (kein Endpunkt, kein Feld).
-  Im Bericht ausdrücklich als „unberührt" nennen.
-
-### 6. Erlaubter Änderungsumfang (nicht mehr)
-
-`src/Mys.Web/wwwroot/beitrag.html` (nur der Danke-Knopf), `src/Mys.Web/wwwroot/beitrag.js`,
-`src/Mys.Web/wwwroot/sw.js` (nur die Fassungsnummer), `tests/Mys.Tests/OberflaecheTests.cs`,
-`tests/Mys.Tests/KontoVoreinstellungenOberflaecheTests.cs` und
-`tests/Mys.Tests/VerlaufOberflaecheTests.cs` (dort stehen die Fassungsprüfungen `v13` — auf `v14`
-stellen, sonst roter Lauf), `uistructure.md`, `README.md`, `BERICHT.md`.
-
-Nichts sonst — kein Dienst, kein Schema, keine Migration, `app.js`, `index.html`, `schreiben.*` und
-`docs/entscheidungen.md` bleiben unberührt.
-
-### 7. Abnahme und Bericht
-
-- **Prüffälle** in `tests/Mys.Tests/OberflaecheTests.cs` ergänzen (Muster der bestehenden Fälle:
-  Datei über `app.Client` lesen, Zeichenketten prüfen), mindestens:
-  1. `DankeKnopfIstBedienbarUndOhneZaehler`: `beitrag.html` enthält `@click="dankeUmschalten()"`,
-     `x-text="dankeGesagt ? 'Danke gesagt' : 'Danke'"` und `:aria-pressed`, und enthält **nicht**
-     mehr `>Danke <span class="small">(folgt)</span>`;
-  2. `DankeOhneAblage`: `beitrag.js` enthält `dankeGesagt: false`, `dankeUmschalten() {`, und der
-     Rumpf der Methode enthält weder `fetch(` noch `localStorage` noch `Mys.`.
-  Die Fassungsprüfungen in allen drei Dateien auf `'v14'` umstellen (Methodennamen dürfen bleiben
-  oder mitwandern — im Bericht nennen).
-- **Keine neue Tabelle** → **keine** zusätzlichen Aufräum-Blöcke in den Prüfdateien.
-- `dotnet build Mys.slnx` (0 Warnungen, 0 Fehler) und `dotnet test --solution Mys.slnx` selbst
-  ausführen; Zahl der Prüfungen und der neuen Fälle nennen (Ausgangslage: **452**).
-- Mit `grep -n` belegen: der neue Knopf in `beitrag.html`, `dankeGesagt: false` und
-  `dankeUmschalten` in `beitrag.js`, `sw.js` Z. 9, die Fassungszeilen (`README.md` Z. 3,
-  `uistructure.md` Z. 3), die neuen Prüfsummen in UI-02, die beiden § 10-Zeilen UI-03/UI-05.
-- Gegenprobe 1: `grep -n "(folgt)" src/Mys.Web/wwwroot/beitrag.html` → kein Treffer.
-- Gegenprobe 2: `grep -rn "v13" src/Mys.Web/wwwroot/sw.js tests/Mys.Tests/*.cs` → kein Treffer.
-- Gegenprobe 3: `grep -n "dankeGesagt" src/Mys.Web/wwwroot/beitrag.js` → genau zwei Stellen (Zustand
-  und Methode).
-- Keine neuen `[ENT]`-Nummern erfinden (nur E-MYS-127 und E-MYS-157 zitieren).
-- Offene Punkte nur, wenn wirklich eine äußere Grenze erreicht ist.
+### Prüfungen (im Bericht mit Zahlen)
+- `dotnet build Mys.slnx` (0 Warnungen, 0 Fehler).
+- Voller Lauf mit **eigener frischer** Prüfdatenbank (`CREATE DATABASE mys_test_… OWNER mys`,
+  `ALTER USER mys PASSWORD` vorher, `MYS_TEST_CONNECTION=…` Port 5435) — Ausgangslage **454**,
+  danach 454 + neue Fälle, 0 fehlgeschlagen.
+- `grep`-Belege: Spalte, Übernahme, Filterstelle, Wortwahl, `FASSUNG = 'v15'`,
+  Gegenprobe `grep -rn "v14" src/Mys.Web/wwwroot/sw.js tests/Mys.Tests/*.cs` → kein Treffer,
+  Gegenprobe `grep -rn "Empfängerkreis" src/Mys.Web/wwwroot/` → kein Treffer.

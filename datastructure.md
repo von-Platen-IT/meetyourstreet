@@ -1,6 +1,6 @@
 # MeetYourStreet · datastructure.md
 
-**Fassung:** 0.14 · **Stand:** 31.12.2026 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
+**Fassung:** 0.15 · **Stand:** 01.01.2027 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
 
 **Geltungsbereich:** WP-00b, Teil 1 (Ortskatalog und geografische Zuordnung) und Teil 2 (Konten, Anmeldung, Sitzungen und Ortszuordnung). Weitere Teile (Aushänge, Gespräche und Initiativen) folgen in eigenen Durchgängen. Kein SQL, keine Migration, keine Programmierung.
 
@@ -1040,3 +1040,26 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 - **Vorgaben ohne Zeile:** Fehlt eine Zeile, liefert der Dienst die Vorgaben (`art = nicht_bestimmt`, `ort_id` = Heimatort des Kontos, `empfaengerkreis = nachbarschaft`, Zeiten leer) — kein `404`.
 - **Änderung wirkt nur auf neue Beiträge:** Eine geänderte Voreinstellung verändert bestehende Beiträge nicht; sie gilt nur für künftig angelegte Beiträge.
 - **Kontolöschung räumt ab:** Mit dem Konto wird die Zeile in `konto_voreinstellung` gelöscht; es bleiben keine Reste.
+
+## 55. Reichweite eines Beitrags (gebaut mit `MYS-12-14`, E-MYS-158)
+
+**Zweck:** Die Reichweite (`kreis`) eines Beitrags bestimmt, wem er in Liste und Suche angeboten wird. Sie ist **kein Zugriffsschutz**: Ein Beitrag bleibt über seine Adresse für jeden lesbar, auch für Gäste.
+
+**Spalte `beitrag.kreis`:** Text, nicht leer, Standard `nachbarschaft`, nur `heimatort` oder `nachbarschaft` (CHECK). Keine neue Tabelle.
+
+| Spalte | Fachlicher Typ | Schlüssel / Null | Bedeutung | Regel / Ableitung |
+|---|---|---|---|---|
+| `kreis` | Text | nicht leer, Standard `nachbarschaft` | Reichweite des Beitrags | nur `heimatort` oder `nachbarschaft`; beim Anlegen aus `konto_voreinstellung.empfaengerkreis` des Verfassers übernommen, fehlt die Voreinstellung gilt `nachbarschaft` |
+
+**Herkunft:** Beim Anlegen eines Beitrags wird `kreis` aus `konto_voreinstellung.empfaengerkreis` des Verfassers übernommen; fehlt die Voreinstellung, gilt `nachbarschaft`. Kein neues Formularfeld in A4.
+
+**Filterregel (Dienst, nicht Oberfläche):** Liest ein angemeldetes Konto Beiträge eines Ortes, der **nicht** sein Heimatort (`konto.ort_id`) ist, werden nur Beiträge mit `kreis = 'nachbarschaft'` geliefert. Der eigene Heimatort zeigt beide Werte. Gäste (keine Sitzung) und Konten ohne `ort_id` bleiben ungefiltert — sie könnten ohnehin über die Adresse lesen; das ist gewollt. Kein neuer Pflichtparameter, kein neuer Endpunkt.
+
+**Ausdrückliche Grenze:** Kein Zugriffsschutz. Die Adresse (`GET /api/mys/v1/beitraege/{beitrag_id}`) bleibt offen; ein `heimatort`-Beitrag ist als Gast mit 200 lesbar. Die Reichweite ist eine Angebotsregel für Liste und Suche, keine Berechtigung.
+
+## 56. Abnahme und Gegenprobe (Reichweite)
+
+- Spalte `beitrag.kreis` vorhanden, Vorgabewert `nachbarschaft`, CHECK auf `heimatort`/`nachbarschaft`.
+- Übernahme aus `konto_voreinstellung.empfaengerkreis`; ohne Voreinstellung `nachbarschaft`.
+- Filter in Liste und Suche: fremder Ort nur `nachbarschaft`; eigener Heimatort beide; Gast und Konto ohne `ort_id` ungefiltert.
+- Grenze: `heimatort`-Beitrag als Gast über die Adresse mit 200 lesbar.

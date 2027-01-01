@@ -127,14 +127,16 @@
           <div class="btn-group" role="group">
             <button type="button" class="btn btn-outline-secondary btn-sm"
                     :disabled="!darfSchreiben() || !voreinstellungenAktiv || laeuft"
-                    @click="editorOeffnen('empfaengerkreis')">Empfängerkreis: <span x-text="empfaengerkreisLabel()"></span></button>
+                    @click="editorOeffnen('empfaengerkreis')">Reichweite: <span x-text="empfaengerkreisLabel()"></span></button>
             <button type="button" class="btn btn-outline-secondary btn-sm"
                     :disabled="!darfSchreiben() || !voreinstellungenAktiv || laeuft"
-                    aria-label="Empfängerkreis auf Standard" @click="empfaengerkreisZuruecksetzen()">Standard</button>
+                    aria-label="Reichweite auf Standard" @click="empfaengerkreisZuruecksetzen()">Standard</button>
           </div>
         </div>
 
         <p class="small text-danger mb-2" role="alert" x-show="chipFehler" x-text="chipFehler"></p>
+
+        <p class="small text-body-secondary mb-2">Öffentlich — mit der Adresse auch außerhalb lesbar.</p>
 
         <div class="d-flex align-items-end gap-2">
           <textarea id="aushang-text" class="form-control composer-text" rows="1" maxlength="2000"
@@ -221,7 +223,7 @@
           </div>
 
           <div class="mb-2" x-show="editorOffen === 'empfaengerkreis'">
-            <span class="form-label d-block">Empfängerkreis</span>
+            <span class="form-label d-block">Reichweite</span>
             <div class="d-flex flex-wrap gap-2">
               <button type="button" class="btn btn-outline-secondary"
                       :class="voreinstellungen.empfaengerkreis === 'heimatort' ? 'active' : ''"
@@ -233,7 +235,7 @@
                       @click="empfaengerkreisSetzen('nachbarschaft')">Nachbarschaft</button>
             </div>
             <p class="small text-body-secondary mt-1 mb-0">
-              Öffentlich für alle — der Empfängerkreis gilt nur als Voreinstellung für neue Beiträge.
+              Die Reichweite bestimmt, wem der Beitrag in Liste und Suche angeboten wird — nicht, wer ihn mit der Adresse lesen kann.
             </p>
           </div>
         </div>

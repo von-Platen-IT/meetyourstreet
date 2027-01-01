@@ -8,6 +8,7 @@ public sealed class BeitragEintrag
     public Guid? VerfasserKontoId { get; set; }
     public Guid OrtId { get; set; }
     public string Art { get; set; } = string.Empty;
+    public string Kreis { get; set; } = "nachbarschaft";
     public string? OrtNennung { get; set; }
     public double? GeoLat { get; set; }
     public double? GeoLon { get; set; }

@@ -25,7 +25,8 @@ public sealed record BeitragAnlegenAnfrage(
 public sealed record BeitragAnlegenAntwort(
     [property: JsonPropertyName("beitrag_id")] Guid BeitragId,
     [property: JsonPropertyName("zustand")] string Zustand,
-    [property: JsonPropertyName("veroeffentlicht_am")] DateTimeOffset? VeroeffentlichtAm);
+    [property: JsonPropertyName("veroeffentlicht_am")] DateTimeOffset? VeroeffentlichtAm,
+    [property: JsonPropertyName("kreis")] string Kreis);
 
 public sealed record BeitragAntwortAnfrage(
     [property: JsonPropertyName("text")] string? Text,
@@ -35,7 +36,8 @@ public sealed record BeitragAntwortAntwort(
     [property: JsonPropertyName("beitrag_id")] Guid BeitragId,
     [property: JsonPropertyName("elternbeitrag_id")] Guid ElternbeitragId,
     [property: JsonPropertyName("zustand")] string Zustand,
-    [property: JsonPropertyName("veroeffentlicht_am")] DateTimeOffset? VeroeffentlichtAm);
+    [property: JsonPropertyName("veroeffentlicht_am")] DateTimeOffset? VeroeffentlichtAm,
+    [property: JsonPropertyName("kreis")] string Kreis);
 
 public sealed record BeitragBearbeitenAnfrage(
     [property: JsonPropertyName("text")] string? Text,
@@ -156,6 +158,10 @@ public static class BeitragEndpunkte
                 anfrage?.Ort?.Lon,
                 zeitpunktAm);
 
+            var gelesen = ergebnis.BeitragId is Guid geleseneId
+                ? await new BeitragRepository(db).LesenAsync(geleseneId)
+                : null;
+
             switch (ergebnis.Fehler)
             {
                 case BeitragAnlegenFehler.Eingabe:
@@ -171,11 +177,10 @@ public static class BeitragEndpunkte
                         new BeitragAnlegenAntwort(
                             ergebnis.BeitragId!.Value,
                             BeitragRegeln.ZustandUnveroeffentlicht,
-                            null),
+                            null,
+                            gelesen?.Kreis ?? "nachbarschaft"),
                         statusCode: StatusCodes.Status503ServiceUnavailable);
             }
-
-            var gelesen = await new BeitragRepository(db).LesenAsync(ergebnis.BeitragId!.Value);
 
             // Erst nach erfolgreicher Veroeffentlichung genau einmal hinweisen (E-MYS-93).
             if (ergebnis.Veroeffentlicht && ergebnis.Neu)
@@ -187,7 +192,8 @@ public static class BeitragEndpunkte
                 new BeitragAnlegenAntwort(
                     ergebnis.BeitragId.Value,
                     gelesen?.Zustand ?? BeitragRegeln.ZustandVeroeffentlicht,
-                    gelesen?.VeroeffentlichtAm),
+                    gelesen?.VeroeffentlichtAm,
+                    gelesen?.Kreis ?? "nachbarschaft"),
                 statusCode: ergebnis.Neu
                     ? StatusCodes.Status201Created
                     : StatusCodes.Status200OK);
@@ -220,6 +226,10 @@ public static class BeitragEndpunkte
                 anfrage?.IdempotenzSchluessel,
                 cancellationToken);
 
+            var gelesen = ergebnis.BeitragId is Guid geleseneId
+                ? await new BeitragRepository(db).LesenAsync(geleseneId)
+                : null;
+
             switch (ergebnis.Fehler)
             {
                 case BeitragAnlegenFehler.Eingabe:
@@ -240,11 +250,10 @@ public static class BeitragEndpunkte
                             ergebnis.BeitragId!.Value,
                             beitragId,
                             BeitragRegeln.ZustandUnveroeffentlicht,
-                            null),
+                            null,
+                            gelesen?.Kreis ?? "nachbarschaft"),
                         statusCode: StatusCodes.Status503ServiceUnavailable);
             }
-
-            var gelesen = await new BeitragRepository(db).LesenAsync(ergebnis.BeitragId!.Value);
 
             // Erst nach erfolgreicher Veroeffentlichung der Antwort genau einmal hinweisen (E-MYS-93).
             if (ergebnis.Veroeffentlicht && ergebnis.Neu && gelesen is not null)
@@ -257,7 +266,8 @@ public static class BeitragEndpunkte
                     ergebnis.BeitragId.Value,
                     gelesen?.ElternbeitragId ?? beitragId,
                     gelesen?.Zustand ?? BeitragRegeln.ZustandVeroeffentlicht,
-                    gelesen?.VeroeffentlichtAm),
+                    gelesen?.VeroeffentlichtAm,
+                    gelesen?.Kreis ?? "nachbarschaft"),
                 statusCode: ergebnis.Neu
                     ? StatusCodes.Status201Created
                     : StatusCodes.Status200OK);
