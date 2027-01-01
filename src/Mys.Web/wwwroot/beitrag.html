@@ -334,6 +334,18 @@
                 </select>
               </div>
               <div class="mb-2">
+                <label class="form-label" for="bearbeiten-kreis-heimatort">Reichweite</label>
+                <div class="btn-group d-flex" role="group" aria-label="Reichweite">
+                  <input type="radio" class="btn-check" name="bearbeiten-kreis" id="bearbeiten-kreis-heimatort"
+                         value="heimatort" x-model="bearbeitenKreis" :disabled="bearbeitenLaeuft">
+                  <label class="btn btn-outline-secondary" for="bearbeiten-kreis-heimatort">Mein Ort</label>
+                  <input type="radio" class="btn-check" name="bearbeiten-kreis" id="bearbeiten-kreis-nachbarschaft"
+                         value="nachbarschaft" x-model="bearbeitenKreis" :disabled="bearbeitenLaeuft">
+                  <label class="btn btn-outline-secondary" for="bearbeiten-kreis-nachbarschaft">Nachbarschaft</label>
+                </div>
+                <p class="small text-body-secondary mt-1 mb-0">Öffentlich — mit der Adresse auch außerhalb lesbar.</p>
+              </div>
+              <div class="mb-2">
                 <label class="form-label" for="bearbeiten-ort">Ort (freiwillig)</label>
                 <select id="bearbeiten-ort" class="form-select" x-model="ortAuswahl"
                         :disabled="bearbeitenLaeuft">

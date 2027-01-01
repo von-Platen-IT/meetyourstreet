@@ -821,7 +821,8 @@ public sealed class BeitragRepository
         double? geoLat,
         double? geoLon,
         DateTimeOffset? zeitpunktAm,
-        DateTimeOffset jetzt)
+        DateTimeOffset jetzt,
+        string? kreis = null)
     {
         using var connection = _db.Oeffne();
         var geaendert = await connection.ExecuteAsync(
@@ -833,6 +834,7 @@ public sealed class BeitragRepository
                 geo_lat = @GeoLat,
                 geo_lon = @GeoLon,
                 zeitpunkt_am = @ZeitpunktAm,
+                kreis = COALESCE(@Kreis, kreis),
                 bearbeitet_am = @Jetzt,
                 zuletzt_geaendert_am = @Jetzt
             WHERE beitrag_id = @BeitragId
@@ -848,7 +850,8 @@ public sealed class BeitragRepository
             GeoLat = geoLat,
             GeoLon = geoLon,
             ZeitpunktAm = zeitpunktAm,
-            Jetzt = jetzt
+            Jetzt = jetzt,
+            Kreis = kreis
         });
         return geaendert > 0;
     }

@@ -248,6 +248,22 @@ public class BeitragBearbeitenEndpunktTests
             HttpMethod.Patch, $"{Basis}/beitraege/{beitragId}", cookie, new { text }));
     }
 
+    private static async Task<HttpResponseMessage> BearbeitenMitKoerperAsync(
+        TestAnwendung app, string? cookie, Guid beitragId, object body)
+    {
+        return await app.Client.SendAsync(MitCookie(
+            HttpMethod.Patch, $"{Basis}/beitraege/{beitragId}", cookie, body));
+    }
+
+    private static async Task<JsonElement> LeseBeitragAsync(TestAnwendung app, Guid beitragId)
+    {
+        var antwort = await app.Client.GetAsync($"{Basis}/beitraege/{beitragId}");
+        Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
+        var json = await antwort.Content.ReadAsStringAsync();
+        using var dokument = JsonDocument.Parse(json);
+        return dokument.RootElement.GetProperty("beitrag").Clone();
+    }
+
     private static async Task<HttpResponseMessage> LoeschenAsync(
         TestAnwendung app, string? cookie, Guid beitragId)
     {
@@ -453,5 +469,70 @@ public class BeitragBearbeitenEndpunktTests
         var repository = new BeitragRepository(Db());
         var gelesen = await repository.LesenAsync(beitragId);
         Assert.Equal(NeuerText, gelesen!.Text);
+    }
+
+    [Fact]
+    public async Task Bearbeiten_kreis_aendern_200_und_ohne_kreis_unveraendert()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (_, cookie) = await RegistriereUndMeldeAnAsync(app, ortId, "anna@example.de");
+        var beitragId = await VeroeffentlichtenBeitragAnlegenAsync(app, cookie, "schluessel-1");
+
+        // Ausgangslage: ohne Voreinstellung gilt nachbarschaft.
+        var vorher = await LeseBeitragAsync(app, beitragId);
+        Assert.Equal("nachbarschaft", vorher.GetProperty("kreis").GetString());
+
+        // Beispiel: PATCH mit kreis = heimatort -> 200, GET liefert heimatort und bearbeitet_am.
+        var aendern = await BearbeitenMitKoerperAsync(
+            app, cookie, beitragId, new { text = NeuerText, kreis = "heimatort" });
+        Assert.Equal(HttpStatusCode.OK, aendern.StatusCode);
+        var nachher = await LeseBeitragAsync(app, beitragId);
+        Assert.Equal("heimatort", nachher.GetProperty("kreis").GetString());
+        Assert.NotEqual(JsonValueKind.Null, nachher.GetProperty("bearbeitet_am").ValueKind);
+
+        // Gegenbeispiel: PATCH ohne kreis (nur text) laesst den Kreis unveraendert.
+        var ohneKreis = await BearbeitenMitKoerperAsync(
+            app, cookie, beitragId, new { text = "Ein dritter berichtigter Text fuer den Ort." });
+        Assert.Equal(HttpStatusCode.OK, ohneKreis.StatusCode);
+        var unveraendert = await LeseBeitragAsync(app, beitragId);
+        Assert.Equal("heimatort", unveraendert.GetProperty("kreis").GetString());
+    }
+
+    [Fact]
+    public async Task Bearbeiten_kreis_ungueltig_400_und_fremder_403_kreis_bleibt()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (_, cookieA) = await RegistriereUndMeldeAnAsync(app, ortId, "anna@example.de");
+        var (_, cookieB) = await RegistriereUndMeldeAnAsync(app, ortId, "bernd@example.de");
+        var beitragId = await VeroeffentlichtenBeitragAnlegenAsync(app, cookieA, "schluessel-1");
+        var repository = new BeitragRepository(Db());
+
+        // Beispiel: ungueltiger Wert -> 400, gespeicherter Kreis bleibt.
+        var ungueltig = await BearbeitenMitKoerperAsync(
+            app, cookieA, beitragId, new { text = NeuerText, kreis = "heimatort-x" });
+        Assert.Equal(HttpStatusCode.BadRequest, ungueltig.StatusCode);
+        Assert.Equal("nachbarschaft", (await repository.LesenAsync(beitragId))!.Kreis);
+
+        // Beispiel: ausdruecklich null -> 400 (kein "unveraendert"), Kreis bleibt.
+        var nullWert = await BearbeitenMitKoerperAsync(
+            app, cookieA, beitragId, new { text = NeuerText, kreis = (string?)null });
+        Assert.Equal(HttpStatusCode.BadRequest, nullWert.StatusCode);
+        Assert.Equal("nachbarschaft", (await repository.LesenAsync(beitragId))!.Kreis);
+
+        // Gegenbeispiel: fremder Verfasser -> 403, Kreis bleibt.
+        var fremd = await BearbeitenMitKoerperAsync(
+            app, cookieB, beitragId, new { text = NeuerText, kreis = "heimatort" });
+        Assert.Equal(HttpStatusCode.Forbidden, fremd.StatusCode);
+        Assert.Equal("nachbarschaft", (await repository.LesenAsync(beitragId))!.Kreis);
     }
 }

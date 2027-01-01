@@ -74,6 +74,7 @@
         bearbeitenOffen: false,
         bearbeitenText: '',
         bearbeitenArt: 'nicht_bestimmt',
+        bearbeitenKreis: 'nachbarschaft',
         bearbeitenZeit: '',
         bearbeitenLaeuft: false,
         bearbeitenErfolg: false,
@@ -971,6 +972,7 @@
         async bearbeitenOeffnen() {
           this.bearbeitenText = (this.beitrag && this.beitrag.text) || '';
           this.bearbeitenArt = (this.beitrag && this.beitrag.art) || 'nicht_bestimmt';
+          this.bearbeitenKreis = (this.beitrag && this.beitrag.kreis) || 'nachbarschaft';
           this.bearbeitenZeit = Mys.isoZuLokal(this.beitrag && this.beitrag.zeitpunktAm);
           this.ortAuswahlVorbelegen(this.beitrag);
           this.bearbeitenErfolg = false;
@@ -1013,6 +1015,7 @@
             var koerper = {
               text: text,
               art: this.bearbeitenArt || 'nicht_bestimmt',
+              kreis: this.bearbeitenKreis,
               ort: this.ortKoerper(),
               zeitpunktAm: Mys.lokalZuIso(this.bearbeitenZeit)
             };

@@ -286,6 +286,56 @@ public class BeitragTests
     }
 
     [Fact]
+    public async Task Bearbeiten_kreis_null_laesst_Spalte_unveraendert_heimatort_setzt_sie()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+
+        var ortId = await OrtAnlegenAsync();
+        var kontoId = await KontoAnlegenAsync(ortId, "anna@example.de");
+        var repository = new BeitragRepository(new MysDb(ConnectionString()));
+        var beitragId = await repository.SichernAsync(NeuerBeitrag(ortId, kontoId));
+        var jetzt = DateTimeOffset.UtcNow;
+
+        // Beispiel: kreis = null laesst die Spalte unveraendert (Standard nachbarschaft).
+        var ohneKreis = await repository.BearbeitenAsync(
+            beitragId, kontoId, "Ein neuer Text fuer den Ort.", "Nachricht",
+            null, null, null, null, jetzt, null);
+        Assert.True(ohneKreis);
+        Assert.Equal("nachbarschaft", (await repository.LesenAsync(beitragId))!.Kreis);
+
+        // Gegenbeispiel: kreis = heimatort setzt die Spalte.
+        var mitKreis = await repository.BearbeitenAsync(
+            beitragId, kontoId, "Ein neuer Text fuer den Ort.", "Nachricht",
+            null, null, null, null, jetzt, "heimatort");
+        Assert.True(mitKreis);
+        Assert.Equal("heimatort", (await repository.LesenAsync(beitragId))!.Kreis);
+    }
+
+    [Fact]
+    public async Task Ablauf_Bearbeiten_reicht_kreis_durch()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+
+        var ortId = await OrtAnlegenAsync();
+        var kontoId = await KontoAnlegenAsync(ortId, "anna@example.de");
+        var repository = new BeitragRepository(new MysDb(ConnectionString()));
+        var beitragId = await repository.SichernAsync(NeuerBeitrag(ortId, kontoId));
+        var ablaeufe = new BeitragAblaeufe(
+            repository, new OrtRepository(new MysDb(ConnectionString())), null, null);
+
+        var ergebnis = await ablaeufe.BearbeitenAsync(
+            beitragId, kontoId, "Ein neuer Text fuer den Ort.", default, kreis: "heimatort");
+
+        Assert.Equal(BeitragAnlegenFehler.Keiner, ergebnis.Fehler);
+        Assert.True(ergebnis.Geaendert);
+        Assert.Equal("heimatort", (await repository.LesenAsync(beitragId))!.Kreis);
+    }
+
+    [Fact]
     public void TextlaengeWirdGeprueft()
     {
         Assert.False(BeitragRegeln.IstTextGueltig("zu kurz"));

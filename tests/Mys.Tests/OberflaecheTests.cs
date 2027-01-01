@@ -1222,7 +1222,7 @@ public class OberflaecheTests
         await using var app = new TestAnwendung(ConnectionString());
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v22';", sw);
+        Assert.Contains("var FASSUNG = 'v23';", sw);
     }
 
     [Fact]
@@ -1571,7 +1571,7 @@ public class OberflaecheTests
 
         var sw = await app.Client.GetStringAsync("/sw.js");
         Assert.Contains("kontaktanfragen.js", sw);
-        Assert.Contains("var FASSUNG = 'v22';", sw);
+        Assert.Contains("var FASSUNG = 'v23';", sw);
     }
 
     [Fact]
@@ -1603,9 +1603,26 @@ public class OberflaecheTests
 
         var sw = await app.Client.GetStringAsync("/sw.js");
         Assert.Contains("blockierungen.js", sw);
-        Assert.Contains("var FASSUNG = 'v22';", sw);
+        Assert.Contains("var FASSUNG = 'v23';", sw);
 
         var konto = await app.Client.GetStringAsync("/konto.html");
         Assert.Contains("./blockierungen.html", konto);
+    }
+
+    [Fact]
+    public async Task BeitragBearbeitenFormularHatReichweiteUndSkriptSendetKreis()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var html = await app.Client.GetStringAsync("/beitrag.html");
+        Assert.Contains("bearbeitenKreis", html);
+        Assert.Contains("Öffentlich — mit der Adresse auch außerhalb lesbar.", html);
+
+        var skript = await app.Client.GetStringAsync("/beitrag.js");
+        Assert.Contains("bearbeitenKreis", skript);
+        Assert.Contains("kreis: this.bearbeitenKreis", skript);
+
+        var sw = await app.Client.GetStringAsync("/sw.js");
+        Assert.Contains("var FASSUNG = 'v23';", sw);
     }
 }

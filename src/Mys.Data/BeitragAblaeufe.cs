@@ -478,7 +478,8 @@ public sealed class BeitragAblaeufe
         double? geoLat = null,
         double? geoLon = null,
         bool zeitpunktGesetzt = false,
-        DateTimeOffset? zeitpunktAm = null)
+        DateTimeOffset? zeitpunktAm = null,
+        string? kreis = null)
     {
         if (beitragId == Guid.Empty || verfasserKontoId == Guid.Empty)
         {
@@ -513,6 +514,7 @@ public sealed class BeitragAblaeufe
         var geoLatWert = ortGesetzt ? geoLat : beitrag.GeoLat;
         var geoLonWert = ortGesetzt ? geoLon : beitrag.GeoLon;
         var zeitpunktWert = zeitpunktGesetzt ? Zeitpunkt.NachUtc(zeitpunktAm) : beitrag.ZeitpunktAm;
+        var kreisWert = kreis ?? beitrag.Kreis;
 
         if (!BeitragRegeln.IstOrtsnennungGueltig(ortNennungWert)
             || !BeitragRegeln.IstStandortGueltig(geoLatWert, geoLonWert)
@@ -526,7 +528,8 @@ public sealed class BeitragAblaeufe
             && beitrag.OrtNennung == ortNennungWert
             && beitrag.GeoLat == geoLatWert
             && beitrag.GeoLon == geoLonWert
-            && beitrag.ZeitpunktAm == zeitpunktWert)
+            && beitrag.ZeitpunktAm == zeitpunktWert
+            && beitrag.Kreis == kreisWert)
         {
             return new BeitragBearbeitenErgebnis(
                 false, beitrag.Zustand, beitrag.BearbeitetAm, BeitragAnlegenFehler.Keiner);
@@ -535,7 +538,7 @@ public sealed class BeitragAblaeufe
         var jetzt = DateTimeOffset.UtcNow;
         var geaendert = await _beitraege.BearbeitenAsync(
             beitragId, verfasserKontoId, text!, artWert, ortNennungWert,
-            geoLatWert, geoLonWert, zeitpunktWert, jetzt);
+            geoLatWert, geoLonWert, zeitpunktWert, jetzt, kreis);
         if (!geaendert)
         {
             return new BeitragBearbeitenErgebnis(false, null, null, BeitragAnlegenFehler.NichtGefunden);

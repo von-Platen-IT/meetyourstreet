@@ -43,7 +43,8 @@ public sealed record BeitragBearbeitenAnfrage(
     [property: JsonPropertyName("text")] string? Text,
     [property: JsonPropertyName("art")] JsonElement Art,
     [property: JsonPropertyName("ort")] JsonElement Ort,
-    [property: JsonPropertyName("zeitpunktAm")] JsonElement ZeitpunktAm);
+    [property: JsonPropertyName("zeitpunktAm")] JsonElement ZeitpunktAm,
+    [property: JsonPropertyName("kreis")] JsonElement Kreis);
 
 public sealed record BeitragBearbeitenAntwort(
     [property: JsonPropertyName("beitrag_id")] Guid BeitragId,
@@ -449,6 +450,29 @@ public static class BeitragEndpunkte
                 }
             }
 
+            var kreisGesetzt = anfrage is not null && anfrage.Kreis.ValueKind != JsonValueKind.Undefined;
+            string? kreis = null;
+            if (kreisGesetzt)
+            {
+                var element = anfrage!.Kreis;
+                if (element.ValueKind != JsonValueKind.String)
+                {
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "kreis muss heimatort oder nachbarschaft sein.");
+                }
+
+                var wert = element.GetString();
+                if (wert is not ("heimatort" or "nachbarschaft"))
+                {
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "kreis muss heimatort oder nachbarschaft sein.");
+                }
+
+                kreis = wert;
+            }
+
             var ergebnis = await ablaeufe.BearbeitenAsync(
                 beitragId,
                 kontext.Konto.KontoId,
@@ -461,7 +485,8 @@ public static class BeitragEndpunkte
                 geoLat,
                 geoLon,
                 zeitpunktGesetzt,
-                zeitpunktAm);
+                zeitpunktAm,
+                kreis);
 
             switch (ergebnis.Fehler)
             {
