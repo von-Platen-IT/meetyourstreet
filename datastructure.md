@@ -1124,7 +1124,8 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 ### 59.1 `beitrag` — Treffpunktart
 
 - `beitrag.treffpunktart text NOT NULL DEFAULT 'persoenlich_und_ort'`, `CHECK (treffpunktart IN ('persoenlich_und_ort','nur_ort'))`; `nur_ort` = Verlautbarung (E-MYS-183). Gebaut mit `MYS-13-02`.
-- `beitrag.ueberschrift text NULL` (höchstens 120 Zeichen, optional) — die Liste zeigt Überschrift (falls vorhanden) und die ersten 200 Zeichen. `[VOR]` (folgt mit `MYS-13-04`).
+- **Herkunft:** gelesen von `GET /api/mys/v1/personen/{kontoId}/beitraege` (nur `persoenlich_und_ort`, MYS-13-04) und `GET /api/mys/v1/personen/{kontoId}` (Konto-Kopf, MYS-13-04); `treffpunktart` steht außerdem in `PinnwandZeile` und im Beitragskopf.
+- `beitrag.ueberschrift text NULL` (höchstens 120 Zeichen, optional) — die Liste zeigt Überschrift (falls vorhanden) und die ersten 200 Zeichen. `[VOR]` (bleibt offen).
 
 ### 59.2 `hashtag` und `beitrag_hashtag`
 
