@@ -1,141 +1,127 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-13-02A
+Kennung: MYS-13-03
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-13-02A · RWI-Verhältnisse: interner Knoten und Verhältnisse `verfasser`, `standort_von`, `thema`
+## WP-13-03 · Thementreffpunkt — `GET /api/mys/v1/themen/{tag}`, Seite `/thema/<tag>`, anklickbare Hashtags
 
-Rolle: **Code (Kern, Daten, Web-Naht, Prüfungen, Doku).** Keine Oberfläche: `src/Mys.Web/wwwroot/**`
-bleibt unberührt (kein `sw.js`, keine HTML-/JS-Datei). **Keine Änderung am RWI-Projekt** —
-`~/webprojects/rwi` wird nicht angefasst; mys nutzt nur dessen veröffentlichte Schnittstelle **2.5**.
-Keine neue Spalte an `beitrag`, kein `ueberschrift`. Keine Rückfrage an den Betreiber; wo der Auftrag
-eine Lücke lässt, selbst entscheiden und im Bericht als `[ENT]` mit Begründung nennen.
-Grundlage: `datastructure.md` § 59.5 (dort noch `[VOR]`), E-MYS-178/182/184/**187**/**188**,
-RWI-Vertrag 2.5 (`docs/02-api-vertrag.md` des RWI: `PUT /api/v1/rwi` mit `quelle` + `schluessel`,
-`PUT/POST/DELETE /api/v1/relations…`).
+Rolle: **Code (Dienst, Oberfläche, Prüfungen, Doku).** Keine Änderung an `~/webprojects/rwi` — dessen
+Schnittstelle wird in diesem Paket nicht gebraucht. **Keine Datenbankänderung:** `hashtag` und
+`beitrag_hashtag` stehen seit `MYS-13-02` (`datastructure.md` § 59.2); keine Spalte an `beitrag`, kein
+`ueberschrift`, keine `beitrag_lesung`-Nutzung (Lesungen kommen mit `13-05`), keine KI-Hashtags
+(`quelle = 'ki'` bleibt ungenutzt), keine Kartenansicht, kein neues NuGet-Paket, keine neue Bibliothek.
+Keine Rückfrage an den Betreiber; wo der Auftrag eine Lücke lässt, selbst entscheiden und im Bericht als
+`[ENT]` mit Begründung nennen.
+Grundlage: `uistructure.md` § 22 / A15, `datastructure.md` § 59.2, E-MYS-179/184, Bernds Papier
+„Sichtbarkeit der Beiträge" Abschnitt „Hashtags" („Groß/Kleinschreibung und Sonderzeichen werden bei
+Hashtags ignoriert").
 
-`MYS-13-02` ist abgenommen (554 Prüfungen grün): `treffpunktart`, `hashtag`/`beitrag_hashtag`,
-`beitrag_lesung` und der Lesungsendpunkt stehen. In diesem Paket geht es **nur** um den Weg nach außen:
-interne Knoten und drei Verhältnisse. **Kein Inhalt** verlässt mys (kein Text, kein Anzeigename, keine
-Adresse) — nur Kennungen, Schlüssel, Rollen.
+`MYS-13-02A` ist abgenommen (562 Prüfungen grün, RWI 2.5). In diesem Paket geht es **nur** um den
+Thementreffpunkt: eine Normierung, ein Leseendpunkt, eine Seite und anklickbare Hashtags.
 
-### 1. Kennungen (`src/Mys.Core/Rwi/KnotenKennung.cs`, neu)
+## 1. Normierung im Kern (`src/Mys.Core/HashtagRegeln.cs`)
 
-- `Konto(Guid kontoId)` → `UUIDv5(Kennung.Namensraum, "anwendung:mys|konto:" + kontoId.ToString("D"))`.
-- `Ort(Guid ortId)` → `UUIDv5(Kennung.Namensraum, "anwendung:mys|ort:" + ortId.ToString("D"))`.
-- `Thema(string tag)` → `UUIDv5(Kennung.Namensraum, "anwendung:mys|thema:" + tag)` (`tag` wie gespeichert:
-  klein, ohne `#`).
-- Das Paket `ItKuemmerer.Rwi.Core` 0.1.0 kennt `Kennung.AusAnwendung` **nicht**; die UUIDv5-Rechnung steht
-  deshalb schon in `src/Mys.Core/Rwi/VerhaeltnisKennung.cs`. Diese Rechnung an **eine** Stelle ziehen
-  (z. B. `internal static class Uuid5` mit `Bilden(Guid namensraum, string name)`) und von
-  `VerhaeltnisKennung` und `KnotenKennung` gemeinsam nutzen. **Bedingung:** `VerhaeltnisKennung.Kommentar`
-  liefert vorher und nachher denselben Wert — als festen Erwartungswert im Prüffall verankern.
-- `VerhaeltnisKennung` bekommt drei neue statische Methoden (feste Rechnung nach Z4, wie `Kommentar`):
-  `Verfasser(Guid beitragId)` → Schlüssel `verhaeltnis:verfasser:<beitrag_id>`,
-  `Standort(Guid beitragId)` → `verhaeltnis:standort:<beitrag_id>`,
-  `Thema(string tag)` → `verhaeltnis:thema:<tag>`.
+`HashtagRegeln.AusText` bleibt in der Wirkung unverändert (höchstens fünf Tags, Reihenfolge des Textes).
+Ergänze eine reine Funktion `Normiere(string? wert)`: alle Zeichen außer Buchstaben und Ziffern werden
+entfernt (nicht als Trenner benutzt), das Ergebnis ist klein geschrieben; leerer Rest oder mehr als
+50 Zeichen gilt als unbrauchbar (Rückgabe `null`). `AusText` und `Normiere` müssen dieselbe
+Zeichenregel benutzen (`char.IsLetterOrDigit`, `char.ToLowerInvariant`) — keine zweite Rechnung.
+Prüffälle: `#Hilfe` und `HILFE` ergeben `hilfe`, `Hil-fe` ergibt `hilfe`, `###` ergibt `null`.
 
-### 2. Schreibnaht erweitern (`IRwiVerhaeltnisse`, `HttpRwiVerhaeltnisse`)
+## 2. Leseendpunkt (`src/Mys.Web/BeitragEndpunkte.cs`)
 
-- Neues `record RwiKnoten(Guid Kennung, string Quelle, string Schluessel, string Sichtbarkeit)` und
-  `Task<RwiVerhaeltnisErgebnis> KnotenSichernAsync(RwiKnoten knoten, CancellationToken = default)`.
-- `HttpRwiVerhaeltnisse` sendet `PUT api/v1/rwi` mit dem Rumpf `{ "quelle": …, "schluessel": …,
-  "sichtbarkeit": … }` — **entweder** `url` **oder** `quelle` + `schluessel`, nicht beides.
-  Antwort: `201` → `Neu`, `200` → `Vorhanden`, `400`/`401`/`409` → `Unbrauchbar`,
-  `404` → `NichtGefunden`, sonst `Ausfall`. Kopfzeile `X-Rwi-Schluessel` setzt die Klasse bereits im
-  Konstruktor; Schlüssel nie ausgeben, nie protokollieren.
-- Die Signaturänderung an `IRwiVerhaeltnisse` trifft in den Prüfungen nur **eine** Doppelung
-  (`TestRwiVerhaeltnisse` in `tests/Mys.Tests/RwiVerhaeltnisTests.cs`) — dort ergänzen, nicht umbauen.
+`GET /api/mys/v1/themen/{tag}` — öffentlich lesbar wie `GET /api/mys/v1/beitraege` (eine vorhandene
+gültige Sitzung verstärkt nur den Sperrfilter, ist aber nicht Pflicht; E-MYS-51). Abfrageparameter:
 
-### 3. Nachhol-Liste für Knoten (`db/mys-schema.sql`, `src/Mys.Data`)
+- `ort_id` (optional, GUID): Ort, in dem gesucht wird.
+- `ueberall` (`true`/`false`, Vorgabe `false`): ortsübergreifend. Ist `ueberall=true`, wird `ort_id`
+  nicht ausgewertet; sind beide gesetzt, gilt `ueberall` (im Bericht nennen).
+- `limit` 1–50, Vorgabe 20 (wie `GET /beitraege`).
+- Keyset `vor_veroeffentlicht_am` und `vor_beitrag_id`, nur gemeinsam gültig (wie `GET /beitraege`).
 
-- Neue Tabelle (durchgehend `IF NOT EXISTS`, Abschnitt mit Kommentar „WP-13-02A"):
-  `rwi_knoten_nachhol(id bigserial PRIMARY KEY, knoten_guid uuid NOT NULL, quelle text NOT NULL,
-  schluessel text NOT NULL, sichtbarkeit text NOT NULL CHECK (sichtbarkeit IN ('oeffentlich','geschlossen')),
-  versuche integer NOT NULL DEFAULT 0, angelegt_am timestamptz NOT NULL, zuletzt_versucht_am timestamptz,
-  erledigt_am timestamptz)` und `CREATE UNIQUE INDEX IF NOT EXISTS ux_rwi_knoten_nachhol_offen
-  ON rwi_knoten_nachhol (knoten_guid) WHERE erledigt_am IS NULL;` (dieselbe offene Handlung nicht doppelt).
-- **Warum eine eigene Tabelle** (E-MYS-188): `rwi_nachhol` verlangt `verhaeltnis_art`
-  (`kette|baum|graph|geometrie`) und einen `bezug` — ein Knoten hat beides nicht.
-- Anbindung wie beim vorhandenen `RwiNachholRepository`: `EintragenAsync`, `OffeneLesenAsync`,
-  `VersuchenAsync` (erledigt/Fehler, `versuche` hochzählen). Kein neuer Endpunkt.
-- `rwi_knoten_nachhol` in **jeden** Aufräum-Block der Prüfungen eintragen. Vorher zählen:
-  `grep -l "DROP[[:space:]]*TABLE IF EXISTS" tests/Mys.Tests/*.cs | wc -l` (Stand 01.01.2027: **58**);
-  nachher muss dieselbe Zahl mit je einer Zeile mehr belegt sein.
+Regeln:
 
-### 4. Ablauf (`src/Mys.Data/RwiVerhaeltnisAblaeufe.cs`, `BeitragAblaeufe.cs`, `BeitragRepository.cs`)
+- Unbrauchbarer Tag (nach `Normiere` `null`) → **400** „tag fehlt oder ist ungueltig".
+- Ein gültiger, aber unbekannter Tag → **200** mit leerer Liste, kein 404: „noch keine Beiträge" ist der
+  ehrliche Zustand, und die Oberfläche erklärt ihn.
+- `ueberall=false` ohne brauchbares `ort_id` → **400** wie bei `GET /beitraege` („ort_id fehlt oder ist
+  ungueltig").
+- Gleiche Sichtbarkeitsregeln wie der Ortstreffpunkt: nur veröffentlichte Beiträge, aktive
+  Moderationsentscheidung `ausblenden`, Sperre (blockierter Verfasser aus Sicht des aufrufenden Kontos),
+  bei gesetztem `ort_id` die Reichweite nach E-MYS-158 (fremder Ort nur `nachbarschaft`). Bei
+  `ueberall=true` entfällt nur der Ortsfilter, **nicht** Ausblendung und Sperre.
+- Antwortzeilen in derselben Form wie `GET /beitraege` (gleiche Felder, gleiche Reihenfolge), zusätzlich
+  `tag` (normiert) und `hatMehr` wie dort. Kein neues Antwortfeld an der Beitragszeile.
+- Nur Lesen: kein Schreibvorgang in einem GET, kein SignalR, kein RWI-Aufruf, kein Zugriff auf
+  `beitrag_hashtag.quelle = 'ki'`-Sonderfälle (beide Quellen zählen gleich).
 
-- Zwei neue öffentliche Wege am vorhandenen `RwiVerhaeltnisAblaeufe` (Muster `EinreihenAntwortAsync`
-  unverändert lassen):
-  - `EinreihenBeitragAsync(BeitragEintrag beitrag, IReadOnlyList<string> hashtags, CancellationToken)`:
-    reiht **zuerst** die Knoten ein — `mys|konto:<verfasser_konto_id>` `geschlossen`,
-    `mys|ort:<ort_id>` `geschlossen`, je Hashtag `mys|thema:<tag>` `oeffentlich` —, **dann** die
-    Verhältnisse:
-    | Verhältnis | Kennung | `art` | `bezug` | Träger | Mitglied | `rolle` | Bezeichnung |
-    |---|---|---|---|---|---|---|---|
-    | Verfasser | `VerhaeltnisKennung.Verfasser(beitrag_id)` | `graph` | `verfasser` | RWI-Kennung des Beitrags | `KnotenKennung.Konto(verfasser_konto_id)` | `verfasser` | `Verfasser` |
-    | Standort | `VerhaeltnisKennung.Standort(beitrag_id)` | `graph` | `standort_von` | RWI-Kennung des Beitrags | `KnotenKennung.Ort(ort_id)` | `standort` | `Standort` |
-    | Thema | `VerhaeltnisKennung.Thema(tag)` | `graph` | `thema` | `KnotenKennung.Thema(tag)` | RWI-Kennung des Beitrags | `beitrag` | `Thema` |
-    `sichtbarkeit` im Rumpf bleibt `oeffentlich`; das RWI leitet `geschlossen` aus geschlossenen
-    Mitgliedern ab (Z12) — in mys **nicht** selbst rechnen. Fehlt `RwiKennung` (nicht indexiert) oder
-    `VerfasserKontoId`, wird nichts eingereiht.
-  - `EinreihenBeitragWiderrufAsync(BeitragEintrag beitrag, IReadOnlyList<string> hashtags,
-    CancellationToken)`: je Verhältnis eine `ab`-Zeile (Mitglied austragen). Knoten bleiben stehen —
-    die Kennung ist der stabile Bezug, ein erneuter Beitrag mit demselben Hashtag braucht ihn wieder.
-- **Anhängen statt Ersetzen:** der vorhandene `NachholenAsync` hängt beim `an` zuerst an und legt das
-  Verhältnis nur bei `NichtGefunden` an. So bleibt es. Für `thema` ist das zwingend — ein `PUT` mit
-  vollständiger Mitgliederliste würde alle früheren Beiträge des Themas austragen.
-  Erweiterung: vor den Verhältniszeilen die **offenen Knotenzeilen** sichern (gleiche Zählung
-  `hoechstens = 25`, eigene Schleife), damit ein später angelegtes Verhältnis seinen Knoten vorfindet.
-- Haken setzen in `BeitragAblaeufe.VeroeffentlichenAsync`: nach erfolgreichem
-  `_beitraege.VeroeffentlichenAsync` (neben dem bestehenden Antwort-Zweig) — für jeden veröffentlichten
-  Beitrag, nicht nur für Antworten. Und im Widerrufs-/Löschweg neben `VerhaeltnisWiderrufenAsync`
-  (dort läuft heute nur der Kommentarfall; der neue Weg gilt für jeden Beitrag mit `RwiKennung`).
-- **Hashtags lesen:** `BeitragRepository.LesenAsync` arbeitet mit `SELECT *`, deshalb bleibt
-  `BeitragEintrag.Hashtags` dort **leer**. Neue Methode `HashtagsLesenAsync(Guid beitragId)` (liest
-  `beitrag_hashtag` → `hashtag.tag`, aufsteigend) und diese im Ablauf benutzen; den Text **nicht** neu
-  auswerten.
-- Ausfälle: Veröffentlichen, Bearbeiten und Löschen bleiben erfolgreich; kein Fehler nach außen; alles
-  Nachholbare bleibt offen (`Neu`/`Vorhanden` = erledigt, alles andere = nicht erledigt).
+## 3. Oberfläche
 
-### 5. Prüfungen (`tests/Mys.Tests/TreffpunkteRwiTests.cs`, neu; Muster `RwiVerhaeltnisTests.cs`)
+### 3.1 Neue Seite `thema.html` + `thema.js` (`src/Mys.Web/wwwroot/`)
 
-1. Kennungen: feste UUIDv5-Erwartungswerte für `KnotenKennung.Konto/Ort/Thema` und
-   `VerhaeltnisKennung.Verfasser/Standort/Thema`; `VerhaeltnisKennung.Kommentar` liefert unverändert
-   denselben Wert wie vor der Umstellung.
-2. Veröffentlichen eines Beitrags mit zwei Hashtags: **zwei Knotenzeilen** (Konto + Ort `geschlossen`) und
-   **zwei Thema-Zeilen** (`oeffentlich`), **drei Verhältniszeilen** (`verfasser`, `standort_von`, `thema`
-   je Hashtag → zwei) mit richtigen Kennungen, Rollen und Trägern; **Reihenfolge** Knoten vor Verhältnis.
-3. Beitrag ohne Hashtag: keine Thema-Zeile, kein `thema`-Verhältnis; `verfasser`/`standort_von` bleiben.
-4. Widerruf/Löschen: je Verhältnis eine `ab`-Zeile, **keine** Knoten-Widerrufszeile.
-5. Ausfall: RWI nicht erreichbar → Zeilen bleiben offen (`erledigt_am IS NULL`); zweiter
-   `NachholenAsync` mit erreichbarem RWI erledigt sie, Knotenzeilen vor Verhältniszeilen; Doppelaufruf
-   erzeugt dank des offenen Unique-Index keine zweite offene Zeile.
-6. `KnotenSichernAsync` sendet nur `quelle`, `schluessel`, `sichtbarkeit` und die Kopfzeile
-   `X-Rwi-Schluessel` — kein Text, kein Anzeigename, keine Adresse im Rumpf.
-7. Aufräum-Blöcke: 58 Dateien vorher, 58 Dateien nachher, je eine Zeile `rwi_knoten_nachhol` mehr;
-   `db/mys-schema.sql` bleibt zweimal einspielbar.
+Muster `beitrag.html`/`beitrag.js` (Alpine für die Bindungen, eigenes JS für Laden und Zustand); keine
+neue Bibliothek, kein `innerHTML` mit fremdem Text.
 
-### 6. Doku
+1. **Kopf:** „Thema #<tag>" · Zustand („mys/RWI" wie auf den anderen Seiten) · Hell/Dunkel.
+2. **Umschalter „nur mein Ort / überall":** „nur mein Ort" sendet das `ort_id` des angezeigten Ortes
+   (derselbe Ortsspeicher wie A2: `localStorage`, bei gültiger Sitzung der Heim-Ort aus `GET /konto`),
+   „überall" sendet `ueberall=true`. Ohne bekannten Ort wird der Umschalter **ausgeblendet** und
+   ortsübergreifend geladen (A15, Zustand „Kein Ort").
+3. **Liste:** gleiche Zeilen wie der Ortstreffpunkt (Art-Abzeichen nur bei `art ≠ nicht_bestimmt`, Zeit,
+   Anzeigename, Textanfang, Verweis `/beitrag.html?id=…`), „Ältere laden" über das Keyset.
+4. **Zustände:** leer → „Zu diesem Thema gibt es noch keine Beiträge."; Gast → Liste lesbar, kein Zwang
+   zu einem Konto; Fehler → Satz in einfacher Sprache mit Vorschlag und „Erneut versuchen".
 
-- `datastructure.md` § 59.5 auf „Gebaut mit `MYS-13-02A`" ziehen: Kennungsschema (`mys|konto:<id>`,
-  `mys|ort:<id>`, `mys|thema:<tag>`), die drei Verhältnis-Kennungen samt Träger/Mitglied/Rolle,
-  Sichtbarkeiten, neue Tabelle `rwi_knoten_nachhol`; Fassungszeile auf 0.27.
-- `docs/01-mys-schnittstelle.md` § 10: ausgehende Aufrufe `PUT /api/v1/rwi` (`quelle` + `schluessel`,
-  `401` ohne Dienstschlüssel), `PUT /api/v1/relations/{guid}` und `POST …/mitglieder`, `DELETE
-  …/mitglieder/{rwiGuid}`; Fassungszeile auf 0.41.
-- `README.md` § 1.8: Paketliste `13-02A` (gebaut), Fassungszeile 0.32; in der WP-Tabelle (Zeile mit
-  „WP-13") den Verweis „Zielbild in `datastructure.md` § 53" auf **§ 59** richtigstellen (Doku-Wart aus
-  E-MYS-187).
-- `uistructure.md` bleibt unberührt.
+### 3.2 Hashtags im Text anklickbar (`app.js`, `beitrag.js`)
 
-### 7. Abnahme
+Die Textanzeige der Beitragsliste (`app.js`) und des Einzelbeitrags samt Antworten (`beitrag.js`) bildet
+`#wort` als Verweis auf `/thema/<normiertes wort>` ab. Der Text wird **als Textknoten** eingesetzt und die
+Verweise als Elemente daneben gehängt — kein `innerHTML` mit Beitragstext (XSS). Ein `#` mitten im Wort
+(z. B. `a#b`) bleibt Text; ein Tag beginnt nur am Textanfang oder nach Leerraum bzw. einem der Zeichen
+`, . ; : ! ? ( ) [ ] { } " ' „ “ – —`. Die Normierung im Browser muss dieselbe Wirkung haben wie
+`HashtagRegeln.Normiere`; die Fünf-Tags-Grenze gilt nur beim Speichern, nicht beim Anzeigen.
 
-`dotnet build Mys.slnx` **0 Warnungen, 0 Fehler**; voller Lauf gegen eine **frische eigene**
-Prüfdatenbank (Port 5435, Passwort vorher per `ALTER USER` aus `~/.mys-db-pw`, je Lauf neue Datenbank,
-kein `DROP DATABASE`). Der Bericht nennt: Aufräum-Blöcke vorher/nachher, Prüfungen
+### 3.3 Ablage
+
+`sw.js`: `FASSUNG` erhöhen und `thema.html`/`thema.js` in die Positivliste aufnehmen. Ohne erhöhte
+Fassung erreicht die Korrektur den Nutzer nie (Skill-Wissen, schon zweimal aufgetreten).
+
+## 4. Prüfungen
+
+- Neu `tests/Mys.Tests/ThemenEndpunktTests.cs` (Muster `PinnwandEndpunktTests.cs`, echte Sitzung über
+  `RegistriereUeberEndpunktAsync`/`MitCookie`): `#Hilfe` und `#hilfe` liefern dieselbe Liste; unbekannter
+  Tag → 200 leer; `###` → 400; kein `ort_id` ohne `ueberall` → 400; `limit` 0/51 → 400; Keyset nur
+  gemeinsam; Ausblendung, Sperre und Reichweite wirken; Gast ohne Sitzung liest; `hatMehr` stimmt.
+- Oberflächenprüfung (Muster `OberflaecheTests.cs`): `thema.html`/`thema.js` in der `sw.js`-Positivliste,
+  Fassung erhöht, sichtbarer Text des Umschalters, leere Meldung, Linkbildung `#wort` → `/thema/wort`
+  und `a#b` bleibt Text.
+- **Keine neue Tabelle** → die Aufräum-Blöcke bleiben 59 Dateien; zähle vorher/nachher und nenne beide
+  Zahlen. Die Tabellen `hashtag`/`beitrag_hashtag` stehen seit `MYS-13-02` in allen Blöcken.
+
+## 5. Doku (Pflicht, E-MYS-142)
+
+- `uistructure.md`: A15 (Zeile 1179) sagt „Umgesetzt in `MYS-13-05`" — **richtigstellen auf `MYS-13-03`**,
+  `[VOR]` in der Überschrift entfernen, Bedienteile/Abnahmepunkte an das Gebaute anpassen (Seite
+  `/thema/<tag>`, Umschalter, Linkbildung), Fassungszeile.
+- `datastructure.md` § 59.2: Herkunft ergänzen („gelesen von `GET /api/mys/v1/themen/{tag}`"), im Kopf von
+  § 59 `13-03` als gebaut nennen; Fassungszeile.
+- `docs/01-mys-schnittstelle.md` § 10: neuer Endpunkt mit Parametern, Antwortform, Fehlerfällen (400/200
+  leer) und dem Hinweis, dass Sperre/Ausblendung immer gelten; Fassungszeile.
+- `README.md`: § 1.8 und § 7.3 Paketliste um `13-03` (gebaut) ergänzen; Fassungszeile und
+  Änderungsprotokoll.
+
+## 6. Grenzen
+
+Nicht in diesem Paket: Lesungen/Relevanz (13-05), persönlicher Treffpunkt und Ortstreffpunkt (13-04),
+Gruppen (13-06), Kontakte (13-07), `ueberschrift`, KI-Hashtags, Kartenansicht, Änderungen an
+`~/webprojects/rwi`, Änderungen an `db/mys-schema.sql` (nichts Neues nötig).
+
+## 7. Abnahme
+
+`dotnet build Mys.slnx` **0 Warnungen, 0 Fehler**; voller Lauf gegen eine **frische eigene** Prüfdatenbank
+(Port 5435, Passwort vorher per `ALTER USER` aus `~/.mys-db-pw`, je Lauf neue Datenbank, kein
+`DROP DATABASE`). Der Bericht nennt: Aufräum-Blöcke vorher/nachher (59/59), Prüfungen
 gesamt/fehlgeschlagen/übersprungen, jede geänderte Datei mit drei Sätzen, die Belegzeilen für
-`KnotenKennung`, `VerhaeltnisKennung`, `KnotenSichernAsync`, die neue Tabelle und den Haken in
-`VeroeffentlichenAsync` — und ausdrücklich, dass `src/Mys.Web/wwwroot/**` sowie `~/webprojects/rwi`
-unberührt sind.
+`HashtagRegeln.Normiere`, den Endpunkt, die Seite und die Linkbildung, und ausdrücklich, dass
+`~/webprojects/rwi` sowie `db/mys-schema.sql` unberührt sind.
