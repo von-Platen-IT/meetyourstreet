@@ -16,7 +16,8 @@ public sealed record PinnwandZeile(
     [property: JsonPropertyName("ortNennung")] string? OrtNennung,
     [property: JsonPropertyName("geoLat")] double? GeoLat,
     [property: JsonPropertyName("geoLon")] double? GeoLon,
-    [property: JsonPropertyName("zeitpunktAm")] string? ZeitpunktAm);
+    [property: JsonPropertyName("zeitpunktAm")] string? ZeitpunktAm,
+    [property: JsonPropertyName("kreis")] string Kreis);
 
 /// <summary>
 /// Ergebnis des Pinnwandlesens (README.md § 7.2 M05, § 6.1 A2; uistructure.md § 4; E-MYS-51).
@@ -93,7 +94,8 @@ public sealed class PinnwandAblaeufe
                 eintrag.OrtNennung,
                 eintrag.GeoLat,
                 eintrag.GeoLon,
-                Zeitpunkt.AlsUtcText(eintrag.ZeitpunktAm)));
+                Zeitpunkt.AlsUtcText(eintrag.ZeitpunktAm),
+                eintrag.Kreis));
         }
 
         var letzter = eintraege.Count > 0 ? eintraege[^1] : null;

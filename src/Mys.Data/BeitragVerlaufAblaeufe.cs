@@ -24,7 +24,8 @@ public sealed record BeitragVerlaufKopf(
     [property: JsonPropertyName("ortNennung")] string? OrtNennung,
     [property: JsonPropertyName("geoLat")] double? GeoLat,
     [property: JsonPropertyName("geoLon")] double? GeoLon,
-    [property: JsonPropertyName("zeitpunktAm")] string? ZeitpunktAm);
+    [property: JsonPropertyName("zeitpunktAm")] string? ZeitpunktAm,
+    [property: JsonPropertyName("kreis")] string Kreis);
 
 /// <summary>
 /// Eine Antwort im Verlauf (README.md § 7.2 M08; uistructure.md § 5; E-MYS-55).
@@ -129,7 +130,8 @@ public sealed class BeitragVerlaufAblaeufe
             kopf.OrtNennung,
             kopf.GeoLat,
             kopf.GeoLon,
-            Zeitpunkt.AlsUtcText(kopf.ZeitpunktAm));
+            Zeitpunkt.AlsUtcText(kopf.ZeitpunktAm),
+            kopf.Kreis);
 
         var antworten = new List<BeitragVerlaufAntwort>(verlauf.Antworten.Count);
         foreach (var eintrag in verlauf.Antworten)

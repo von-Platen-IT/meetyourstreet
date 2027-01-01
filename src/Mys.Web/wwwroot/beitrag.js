@@ -241,6 +241,14 @@
             && this.konto.ortszugehoerigkeit_status === 'bestaetigt');
         },
 
+        kreisText() {
+          var kreis = this.beitrag && this.beitrag.kreis;
+          if (kreis === 'heimatort') {
+            return 'Mein Ort';
+          }
+          return 'Mein Ort und Nachbarorte';
+        },
+
         darfKontakt() {
           return !!(this.konto
             && this.konto.zustand === 'aktiv'

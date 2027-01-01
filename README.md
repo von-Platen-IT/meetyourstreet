@@ -1,6 +1,6 @@
 # MeetYourStreet (mys) — Pflichtenheft
 
-**Fassung:** 0.20 · **Stand:** 01.01.2027 · **Verfasser:** Hermes Agent für Bernd von Platen
+**Fassung:** 0.21 · **Stand:** 01.01.2027 · **Verfasser:** Hermes Agent für Bernd von Platen
 
 **Neu: Veröffentlichungsreihenfolge (E29), RWI-Ausfall, Gruppenleitung, Verfasserzuordnung (E30)** – §§ 3.5, 5.3–5.5, M01, M33, E25, E29, E30. Für Zoo Code: [Arbeitsvertrag](AGENTS.md) → [Auftrag je Durchgang](VORAB-PLAN.md) → [Prüfplan](plans/06-echtzeit-pwa.md). Planungsstand, noch keine Implementierung.
 
@@ -225,7 +225,8 @@ Oberfläche („Aushang" → „Beitrag") (gebaut), **12-06A** RWI-Anbindung Stu
 (Kommentarverhältnisse) (gebaut), **12-07** Verlauf mit inline-Antworten und Tagestrennern (gebaut),
 **12-08** A6-Seite ‚Meine Voreinstellungen' (gebaut), **12-09** Vertragsschluss (gebaut), **12-10**
 Doku-Nachlauf (gebaut), **12-11** Bereichsleiste (gebaut), **12-12** Schreiben kennt den Bereich
-(gebaut), **12-13** „Danke" ohne Zähler (gebaut), **12-14** Reichweite (gebaut). Was noch nicht
+(gebaut), **12-13** „Danke" ohne Zähler (gebaut), **12-14** Reichweite (gebaut), **12-15**
+Reichweite sichtbar (gebaut). Was noch nicht
 gebaut ist, ist mit `[VOR]` gekennzeichnet. Die Oberfläche regelt das Zielbild in `uistructure.md`
 (A12 „Für dich", A4-Zielbild, A6-Voreinstellungen).
 

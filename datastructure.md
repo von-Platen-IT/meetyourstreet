@@ -1,6 +1,6 @@
 # MeetYourStreet · datastructure.md
 
-**Fassung:** 0.15 · **Stand:** 01.01.2027 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
+**Fassung:** 0.16 · **Stand:** 01.01.2027 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
 
 **Geltungsbereich:** WP-00b, Teil 1 (Ortskatalog und geografische Zuordnung) und Teil 2 (Konten, Anmeldung, Sitzungen und Ortszuordnung). Weitere Teile (Aushänge, Gespräche und Initiativen) folgen in eigenen Durchgängen. Kein SQL, keine Migration, keine Programmierung.
 
@@ -1055,6 +1055,8 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 
 **Filterregel (Dienst, nicht Oberfläche):** Liest ein angemeldetes Konto Beiträge eines Ortes, der **nicht** sein Heimatort (`konto.ort_id`) ist, werden nur Beiträge mit `kreis = 'nachbarschaft'` geliefert. Der eigene Heimatort zeigt beide Werte. Gäste (keine Sitzung) und Konten ohne `ort_id` bleiben ungefiltert — sie könnten ohnehin über die Adresse lesen; das ist gewollt. Kein neuer Pflichtparameter, kein neuer Endpunkt.
 
+**Antwortfelder (gebaut mit `MYS-12-15`):** `kreis` wird in der Pinnwandliste, in der Suche und im Verlaufskopf des Einzelbeitrags mitgeliefert.
+
 **Ausdrückliche Grenze:** Kein Zugriffsschutz. Die Adresse (`GET /api/mys/v1/beitraege/{beitrag_id}`) bleibt offen; ein `heimatort`-Beitrag ist als Gast mit 200 lesbar. Die Reichweite ist eine Angebotsregel für Liste und Suche, keine Berechtigung.
 
 ## 56. Abnahme und Gegenprobe (Reichweite)
@@ -1062,4 +1064,5 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 - Spalte `beitrag.kreis` vorhanden, Vorgabewert `nachbarschaft`, CHECK auf `heimatort`/`nachbarschaft`.
 - Übernahme aus `konto_voreinstellung.empfaengerkreis`; ohne Voreinstellung `nachbarschaft`.
 - Filter in Liste und Suche: fremder Ort nur `nachbarschaft`; eigener Heimatort beide; Gast und Konto ohne `ort_id` ungefiltert.
+- `kreis` wird in Liste, Suche und Verlauf mitgeliefert (gebaut mit `MYS-12-15`).
 - Grenze: `heimatort`-Beitrag als Gast über die Adresse mit 200 lesbar.

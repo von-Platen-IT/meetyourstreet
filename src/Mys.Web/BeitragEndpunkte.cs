@@ -709,7 +709,8 @@ public static class BeitragEndpunkte
                     eintrag.OrtNennung,
                     eintrag.GeoLat,
                     eintrag.GeoLon,
-                    Zeitpunkt.AlsUtcText(eintrag.ZeitpunktAm)));
+                    Zeitpunkt.AlsUtcText(eintrag.ZeitpunktAm),
+                    eintrag.Kreis));
             }
 
             return Results.Json(
