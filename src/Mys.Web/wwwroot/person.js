@@ -47,6 +47,10 @@
         fehlerText: '',
         fehlerCode: '',
         dunkel: false,
+        kontaktStatus: 'kein',
+        kontaktLaeuft: false,
+        kontaktErfolg: false,
+        kontaktFehlerText: '',
 
         async init() {
           this.dunkel = Mys.leseThema() === 'dark';
@@ -61,7 +65,82 @@
           await this.metaLaden();
           await this.kontoLaden();
           await this.kopfLaden();
+          await this.kontaktPruefen();
           await this.beitraegeLaden(true);
+        },
+
+        async kontaktPruefen() {
+          this.kontaktStatus = 'kein';
+          if (!this.konto || this.konto.konto_id === this.kontoId) {
+            return;
+          }
+          try {
+            var antwort = await fetch(Mys.API_BASIS + '/kontakte?limit=200', {
+              headers: { 'Accept': 'application/json' }
+            });
+            if (!antwort.ok) {
+              return;
+            }
+            var daten = await antwort.json();
+            var liste = Array.isArray(daten.kontakte) ? daten.kontakte : [];
+            for (var i = 0; i < liste.length; i++) {
+              if (liste[i] && liste[i].kontoId === this.kontoId) {
+                this.kontaktStatus = liste[i].schreibbar ? 'kontakt' : 'gesperrt';
+                return;
+              }
+            }
+          } catch (e) {
+            /* Ohne Kontaktliste bleibt der Knopf bei Kontaktanfrage. */
+          }
+        },
+
+        async kontaktAktion() {
+          if (this.kontaktLaeuft) {
+            return;
+          }
+          this.kontaktLaeuft = true;
+          this.kontaktErfolg = false;
+          this.kontaktFehlerText = '';
+          try {
+            if (this.kontaktStatus === 'kontakt') {
+              var antwort = await fetch(
+                Mys.API_BASIS + '/kontakte/' + encodeURIComponent(this.kontoId) + '/gespraech',
+                { method: 'POST', headers: { 'Accept': 'application/json' } });
+              if (antwort.status === 200) {
+                var daten = await antwort.json();
+                if (daten && daten.gespraechId) {
+                  window.location.assign(Mys.PFADBASIS + 'gespraeche.html?gespraech=' + encodeURIComponent(daten.gespraechId));
+                  return;
+                }
+              }
+              if (antwort.status === 401) {
+                window.location.assign(Mys.PFADBASIS + 'anmelden.html');
+                return;
+              }
+              var fehler = await Mys.fehlerAus(antwort);
+              this.kontaktFehlerText = fehler.text;
+              return;
+            }
+            var anfrage = await fetch(Mys.API_BASIS + '/kontaktanfragen', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify({ anKontoId: this.kontoId })
+            });
+            if (anfrage.status === 201) {
+              this.kontaktErfolg = true;
+              return;
+            }
+            if (anfrage.status === 401) {
+              window.location.assign(Mys.PFADBASIS + 'anmelden.html');
+              return;
+            }
+            var anfrageFehler = await Mys.fehlerAus(anfrage);
+            this.kontaktFehlerText = anfrageFehler.text;
+          } catch (e) {
+            this.kontaktFehlerText = 'Das hat gerade nicht geklappt. Bitte prüfe deine Verbindung und versuche es noch einmal.';
+          } finally {
+            this.kontaktLaeuft = false;
+          }
         },
 
         async metaLaden() {

@@ -142,6 +142,18 @@ public sealed class GespraechRepository
         }
     }
 
+    /// <summary>Aktive Teilnehmerkonten eines Gespraechs (gueltig_bis leer), fuer RWI-Widerruf.</summary>
+    public async Task<IReadOnlyList<Guid>> AktiveTeilnehmerKontenAsync(Guid gespraechId)
+    {
+        using var connection = _db.Oeffne();
+        var liste = await connection.QueryAsync<Guid>(
+            """
+            SELECT konto_id FROM gespraech_teilnehmer
+            WHERE gespraech_id = @GespraechId AND gueltig_bis IS NULL;
+            """, new { GespraechId = gespraechId });
+        return liste.ToList();
+    }
+
     /// <summary>Aktive Teilnahme (gueltig_bis leer) eines Kontos an einem Gespraech.</summary>
     public async Task<GespraechTeilnehmerEintrag?> TeilnehmerLesenAsync(Guid gespraechId, Guid kontoId)
     {

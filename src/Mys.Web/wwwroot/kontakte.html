@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="de" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kontakte</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#0d6efd">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Kontakte">
+  <script src="js/pwa.js" defer></script>
+  <link rel="stylesheet" href="./lib/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <div x-data="kontakte" x-cloak>
+    <header class="border-bottom">
+      <div class="container py-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <a class="btn btn-outline-secondary" href="./">Zurück zur Nachbarschaft</a>
+          <h1 class="h4 mb-0">Kontakte</h1>
+          <span class="badge text-bg-secondary" x-text="ort ? ort.name : 'Ort wählen'"></span>
+          <span class="badge" :class="meta.mys ? 'text-bg-success' : 'text-bg-danger'"
+                x-text="meta.mys ? 'mys erreichbar' : 'mys nicht erreichbar'"></span>
+          <button type="button" class="btn btn-outline-secondary ms-auto"
+                  @click="themaWechseln()" x-text="dunkel ? 'Hell' : 'Dunkel'"></button>
+        </div>
+        <div class="small text-body-secondary mt-1" x-show="konto"
+             x-text="konto ? 'Angemeldet als ' + (konto.anzeigename || '') : ''"></div>
+      </div>
+    </header>
+
+    <main class="container py-3">
+      <div class="alert alert-info" role="status" x-show="nichtBestaetigt">
+        Deine Ortszugehörigkeit ist noch nicht bestätigt.
+        <a href="./konto.html">Zum Konto</a>
+      </div>
+
+      <section aria-live="polite">
+        <p class="text-body-secondary" x-show="zustand === 'laedt'">Kontakte werden geladen …</p>
+
+        <div class="alert alert-danger" role="alert" x-show="zustand === 'fehler'">
+          <p class="mb-1" x-text="fehlerText"></p>
+          <p class="small mb-2" x-text="fehlerCode ? 'Technischer Code: ' + fehlerCode : ''"></p>
+          <button type="button" class="btn btn-outline-danger" @click="erneutVersuchen()">Erneut versuchen</button>
+        </div>
+
+        <div class="alert alert-secondary" role="status" x-show="zustand === 'leer'">
+          <p class="mb-0">Noch keine Kontakte — aus einer angenommenen Kontaktanfrage wird ein Kontakt.</p>
+        </div>
+
+        <div x-show="zustand === 'gefuellt'">
+          <ul class="list-group">
+            <template x-for="k in kontakte" :key="k.kontoId">
+              <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+                <span class="flex-grow-1">
+                  <span class="d-block fw-semibold" x-text="k.anzeigename || 'Unbekannt'"></span>
+                  <span class="small text-body-secondary" x-show="k.ort" x-text="k.ort"></span>
+                  <span class="small text-danger d-block" x-show="!k.schreibbar">Schreiben nicht möglich</span>
+                </span>
+                <button type="button" class="btn btn-primary btn-sm"
+                        :disabled="!k.schreibbar || laeuft"
+                        @click="schreiben(k)">Schreiben</button>
+              </li>
+            </template>
+          </ul>
+          <div class="d-grid mt-3" x-show="hatMehr">
+            <button type="button" class="btn btn-outline-primary" @click="mehrLaden()">Mehr laden</button>
+          </div>
+        </div>
+
+        <div class="alert alert-danger mt-3" role="alert" x-show="aktionsFehlerText">
+          <p class="mb-1" x-text="aktionsFehlerText"></p>
+          <p class="small mb-0" x-text="aktionsFehlerCode ? 'Technischer Code: ' + aktionsFehlerCode : ''"></p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-top py-3">
+      <div class="container small text-body-secondary">Kontakte</div>
+    </footer>
+  </div>
+
+  <script src="./app.js" defer></script>
+  <script src="./kontakte.js" defer></script>
+  <script src="./lib/alpinejs/alpine.min.js" defer></script>
+</body>
+</html>

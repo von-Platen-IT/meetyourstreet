@@ -113,6 +113,7 @@ public static class MeldeEndpunkte
         SperrenAnfrage anfrage,
         HttpContext http,
         MysDb db,
+        RwiVerhaeltnisAblaeufe verhaeltnisse,
         CancellationToken cancellationToken)
     {
         return await FuehreAus(http, async () =>
@@ -134,7 +135,8 @@ public static class MeldeEndpunkte
                     "Das zu blockierende Konto oder der Beitrag fehlt.");
             }
 
-            var ablaeufe = new SperreAblaeufe(new SperreRepository(db), new BeitragRepository(db));
+            var ablaeufe = new SperreAblaeufe(
+                new SperreRepository(db), new BeitragRepository(db), null, verhaeltnisse);
             SperreAblaufErgebnis ergebnis;
             if (hatKonto)
             {
@@ -196,12 +198,13 @@ public static class MeldeEndpunkte
         Guid sperreId,
         HttpContext http,
         MysDb db,
+        RwiVerhaeltnisAblaeufe verhaeltnisse,
         CancellationToken cancellationToken)
     {
         return await FuehreAus(http, async () =>
         {
             var kontext = SitzungKontextAus(http);
-            var ablaeufe = new SperreAblaeufe(new SperreRepository(db));
+            var ablaeufe = new SperreAblaeufe(new SperreRepository(db), null, null, verhaeltnisse);
             var ergebnis = await ablaeufe.AufhebenAsync(sperreId, kontext.Konto.KontoId);
             return ergebnis.Status switch
             {

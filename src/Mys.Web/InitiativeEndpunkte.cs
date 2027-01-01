@@ -143,6 +143,7 @@ public static class InitiativeEndpunkte
         InitiativeGruendenAnfrage? anfrage,
         HttpContext http,
         MysDb db,
+        RwiVerhaeltnisAblaeufe verhaeltnisse,
         CancellationToken cancellationToken)
     {
         return await FuehreAus(http, async () =>
@@ -155,7 +156,7 @@ public static class InitiativeEndpunkte
                     "ursprung_beitrag_id ist Pflicht.");
             }
 
-            var ergebnis = await InitiativeAblaeufeAus(db).GruendenAsync(
+            var ergebnis = await InitiativeAblaeufeAus(db, verhaeltnisse).GruendenAsync(
                 anfrage.UrsprungBeitragId.Value,
                 kontext.Konto.KontoId,
                 anfrage.Titel,
@@ -184,6 +185,7 @@ public static class InitiativeEndpunkte
         Guid initiativeId,
         HttpContext http,
         MysDb db,
+        RwiVerhaeltnisAblaeufe verhaeltnisse,
         CancellationToken cancellationToken)
     {
         return await FuehreAus(http, async () =>
@@ -196,7 +198,7 @@ public static class InitiativeEndpunkte
                     "Beitreten erfordert eine bestaetigte Ortszugehoerigkeit.");
             }
 
-            var ergebnis = await InitiativeAblaeufeAus(db).BeitretenAsync(
+            var ergebnis = await InitiativeAblaeufeAus(db, verhaeltnisse).BeitretenAsync(
                 initiativeId, kontext.Konto.KontoId);
             return ergebnis.Status switch
             {
@@ -223,6 +225,7 @@ public static class InitiativeEndpunkte
         Guid kontoId,
         HttpContext http,
         MysDb db,
+        RwiVerhaeltnisAblaeufe verhaeltnisse,
         CancellationToken cancellationToken)
     {
         return await FuehreAus(http, async () =>
@@ -235,7 +238,7 @@ public static class InitiativeEndpunkte
                     "Nur die eigene Mitgliedschaft kann beendet werden.");
             }
 
-            var ergebnis = await InitiativeAblaeufeAus(db).AustretenAsync(
+            var ergebnis = await InitiativeAblaeufeAus(db, verhaeltnisse).AustretenAsync(
                 initiativeId, kontext.Konto.KontoId);
             return ergebnis.Status switch
             {
@@ -393,13 +396,15 @@ public static class InitiativeEndpunkte
             initiative?.AbgeschlossenAm);
     }
 
-    private static InitiativeAblaeufe InitiativeAblaeufeAus(MysDb db)
+    private static InitiativeAblaeufe InitiativeAblaeufeAus(
+        MysDb db, RwiVerhaeltnisAblaeufe? verhaeltnisse = null)
     {
         var gespraeche = new GespraechRepository(db);
         return new InitiativeAblaeufe(
             new InitiativeRepository(db, gespraeche),
             new BeitragRepository(db),
-            gespraeche);
+            gespraeche,
+            verhaeltnisse);
     }
 
     /// <summary>

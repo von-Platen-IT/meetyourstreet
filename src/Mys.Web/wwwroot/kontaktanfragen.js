@@ -5,7 +5,7 @@
   'use strict';
 
   var ANMELDEN_PFAD = './anmelden.html';
-  var GESPRAECHE_PFAD = './gespraeche.html';
+  var KONTAKTE_PFAD = './kontakte.html';
 
   document.addEventListener('alpine:init', function () {
     Alpine.data('kontaktanfragen', function () {
@@ -194,16 +194,8 @@
               { method: 'POST', headers: { 'Accept': 'application/json' } });
             if (antwort.status === 200) {
               if (weg === 'annehmen') {
-                var daten = null;
-                try {
-                  daten = await antwort.json();
-                } catch (e) {
-                  daten = null;
-                }
-                if (daten && daten.gespraechId) {
-                  window.location.assign(GESPRAECHE_PFAD + '?gespraech=' + encodeURIComponent(daten.gespraechId));
-                  return;
-                }
+                window.location.assign(KONTAKTE_PFAD);
+                return;
               }
               await this.datenLaden();
               this.erfolgSetzen('Erledigt.');

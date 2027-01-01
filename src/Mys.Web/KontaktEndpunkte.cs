@@ -10,6 +10,20 @@ namespace ItKuemmerer.MeetYourStreet.Web;
 
 public sealed record KontaktanfrageAnfrage(Guid? AnKontoId, Guid? BezugBeitragId, string? Hinweis);
 
+public sealed record KontaktAntwort(
+    Guid KontoId,
+    string? Anzeigename,
+    string? Ort,
+    Guid? GespraechId,
+    bool Schreibbar,
+    bool GesperrtVonGegenueber);
+
+public sealed record KontaktlisteAntwort(
+    IReadOnlyList<KontaktAntwort> Kontakte,
+    bool HatMehr);
+
+public sealed record KontaktGespraechAntwort(Guid GespraechId);
+
 public sealed record KontaktanfrageAntwort(Guid KontaktanfrageId);
 
 public sealed record KontaktanfrageEintragAntwort(
@@ -84,6 +98,10 @@ public static class KontaktEndpunkte
         gruppe.MapPost("/kontaktanfragen/{id:guid}/zurueckziehen", ZurueckziehenAsync)
             .AddEndpointFilter<SitzungFilter>();
         gruppe.MapGet("/kontaktanfragen", EigeneAnfragenAsync)
+            .AddEndpointFilter<SitzungFilter>();
+        gruppe.MapGet("/kontakte", KontakteAsync)
+            .AddEndpointFilter<SitzungFilter>();
+        gruppe.MapPost("/kontakte/{kontoId:guid}/gespraech", KontaktGespraechOeffnenAsync)
             .AddEndpointFilter<SitzungFilter>();
         gruppe.MapGet("/gespraeche", EigeneGespraecheAsync)
             .AddEndpointFilter<SitzungFilter>();
@@ -178,6 +196,7 @@ public static class KontaktEndpunkte
         Guid id,
         HttpContext http,
         MysDb db,
+        RwiVerhaeltnisAblaeufe verhaeltnisse,
         CancellationToken cancellationToken)
     {
         return await FuehreAus(http, async () =>
@@ -190,7 +209,7 @@ public static class KontaktEndpunkte
                     "Kontakt annehmen erfordert eine bestaetigte Ortszugehoerigkeit.");
             }
 
-            var ergebnis = await KontaktAblaeufeAus(db).AnnehmenAsync(id, kontext.Konto.KontoId);
+            var ergebnis = await KontaktAblaeufeAus(db, verhaeltnisse).AnnehmenAsync(id, kontext.Konto.KontoId);
             return ergebnis.Status switch
             {
                 KontaktAblaufStatus.Erfolg => Results.Ok(new
@@ -294,6 +313,69 @@ public static class KontaktEndpunkte
             }
 
             return Results.Ok(antworten);
+        });
+    }
+
+    private static async Task<IResult> KontakteAsync(
+        int? limit,
+        HttpContext http,
+        MysDb db,
+        CancellationToken cancellationToken)
+    {
+        return await FuehreAus(http, async () =>
+        {
+            var kontext = SitzungKontextAus(http);
+            if (!KontoRegeln.DarfSchreiben(kontext.Konto.Zustand, kontext.Konto.OrtszugehoerigkeitStatus))
+            {
+                return ProblemHelfer.Fehler(
+                    http, 403, "nicht_bestaetigt", "Nicht bestaetigt",
+                    "Die Kontaktliste erfordert eine bestaetigte Ortszugehoerigkeit.");
+            }
+
+            var ergebnis = await KontaktAblaeufeAus(db).KontakteAsync(kontext.Konto.KontoId, limit);
+            var antworten = ergebnis.Kontakte.Select(k => new KontaktAntwort(
+                k.KontoId,
+                k.Anzeigename,
+                k.OrtName,
+                k.GespraechId,
+                !k.Gesperrt && !k.GesperrtVonGegenueber,
+                k.GesperrtVonGegenueber)).ToList();
+            return Results.Ok(new KontaktlisteAntwort(antworten, ergebnis.HatMehr));
+        });
+    }
+
+    private static async Task<IResult> KontaktGespraechOeffnenAsync(
+        Guid kontoId,
+        HttpContext http,
+        MysDb db,
+        RwiVerhaeltnisAblaeufe verhaeltnisse,
+        CancellationToken cancellationToken)
+    {
+        return await FuehreAus(http, async () =>
+        {
+            var kontext = SitzungKontextAus(http);
+            if (!KontoRegeln.DarfSchreiben(kontext.Konto.Zustand, kontext.Konto.OrtszugehoerigkeitStatus))
+            {
+                return ProblemHelfer.Fehler(
+                    http, 403, "nicht_bestaetigt", "Nicht bestaetigt",
+                    "Schreiben erfordert eine bestaetigte Ortszugehoerigkeit.");
+            }
+
+            var ergebnis = await KontaktAblaeufeAus(db, verhaeltnisse)
+                .GespraechOeffnenAsync(kontext.Konto.KontoId, kontoId);
+            return ergebnis.Status switch
+            {
+                KontaktAblaufStatus.Erfolg => Results.Ok(new KontaktGespraechAntwort(ergebnis.GespraechId!.Value)),
+                KontaktAblaufStatus.Blockiert => ProblemHelfer.Fehler(
+                    http, 403, "blockiert", "Blockiert",
+                    "Zwischen den Konten besteht eine aktive Sperre. Schreiben ist nicht moeglich."),
+                KontaktAblaufStatus.NichtGefunden => ProblemHelfer.Fehler(
+                    http, 404, "kontakt_nicht_gefunden", "Kontakt nicht gefunden",
+                    "Zwischen den Konten besteht kein angenommener Kontakt."),
+                _ => ProblemHelfer.Fehler(
+                    http, 400, "eingabe", "Ungueltige Eingabe",
+                    "Das Gespraech konnte nicht geoeffnet werden.")
+            };
         });
     }
 
@@ -551,6 +633,7 @@ public static class KontaktEndpunkte
         Guid id,
         HttpContext http,
         MysDb db,
+        RwiVerhaeltnisAblaeufe verhaeltnisse,
         CancellationToken cancellationToken)
     {
         return await FuehreAus(http, async () =>
@@ -563,7 +646,7 @@ public static class KontaktEndpunkte
                     "Gespraech beenden erfordert eine bestaetigte Ortszugehoerigkeit.");
             }
 
-            var ergebnis = await KontaktAblaeufeAus(db).BeendenAsync(id, kontext.Konto.KontoId);
+            var ergebnis = await KontaktAblaeufeAus(db, verhaeltnisse).BeendenAsync(id, kontext.Konto.KontoId);
             return ergebnis.Status switch
             {
                 KontaktAblaufStatus.Erfolg => Results.Ok(new { gespraechId = id }),
@@ -604,8 +687,9 @@ public static class KontaktEndpunkte
         return null;
     }
 
-    private static KontaktAblaeufe KontaktAblaeufeAus(MysDb db) =>
-        new(new KontaktanfrageRepository(db), new GespraechRepository(db), new SperreRepository(db));
+    private static KontaktAblaeufe KontaktAblaeufeAus(MysDb db, RwiVerhaeltnisAblaeufe? verhaeltnisse = null) =>
+        new(new KontaktanfrageRepository(db), new GespraechRepository(db), new SperreRepository(db),
+            verhaeltnisse, new BeitragRepository(db));
 
     private static NachrichtAblaeufe NachrichtAblaeufeAus(MysDb db) =>
         new(new NachrichtRepository(db), new GespraechRepository(db));

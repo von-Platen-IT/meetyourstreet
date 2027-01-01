@@ -25,15 +25,18 @@ public sealed class InitiativeAblaeufe
     private readonly InitiativeRepository _initiativen;
     private readonly BeitragRepository _beitraege;
     private readonly GespraechRepository _gespraeche;
+    private readonly RwiVerhaeltnisAblaeufe? _verhaeltnisse;
 
     public InitiativeAblaeufe(
         InitiativeRepository initiativen,
         BeitragRepository beitraege,
-        GespraechRepository gespraeche)
+        GespraechRepository gespraeche,
+        RwiVerhaeltnisAblaeufe? verhaeltnisse = null)
     {
         _initiativen = initiativen;
         _beitraege = beitraege;
         _gespraeche = gespraeche;
+        _verhaeltnisse = verhaeltnisse;
     }
 
     /// <summary>
@@ -111,6 +114,12 @@ public sealed class InitiativeAblaeufe
                     Rolle = PrivatRegeln.RolleLeitung,
                     GueltigVon = zeitpunkt
                 });
+            var raum = await _initiativen.GruppenraumAsync(id);
+            if (raum is not null)
+            {
+                await RwiChatTeilnehmerAsync(raum.GespraechId, kontoId);
+            }
+
             return new InitiativeAblaufErgebnis(InitiativeAblaufStatus.Erfolg, id, Neu: true);
         }
         catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
@@ -188,6 +197,7 @@ public sealed class InitiativeAblaeufe
                         Rolle = PrivatRegeln.RolleMitglied,
                         GueltigVon = zeitpunkt
                     });
+                    await RwiChatTeilnehmerAsync(raum.GespraechId, kontoId);
                 }
             }
 
@@ -218,6 +228,7 @@ public sealed class InitiativeAblaeufe
         if (raum is not null)
         {
             await _gespraeche.TeilnehmerBeendenAsync(raum.GespraechId, kontoId, zeitpunkt);
+            await RwiChatTeilnehmerWiderrufAsync(raum.GespraechId, kontoId);
         }
 
         return new InitiativeAblaufErgebnis(InitiativeAblaufStatus.Erfolg, initiativeId);
@@ -365,11 +376,50 @@ public sealed class InitiativeAblaeufe
         var raum = await _initiativen.GruppenraumAsync(initiativeId);
         if (raum is not null)
         {
+            var teilnehmer = await _gespraeche.AktiveTeilnehmerKontenAsync(raum.GespraechId);
             await _gespraeche.BeendenAsync(raum.GespraechId, zeitpunkt);
             await _gespraeche.TeilnehmerBeendenAlleAsync(raum.GespraechId, zeitpunkt);
+            foreach (var konto in teilnehmer)
+            {
+                await RwiChatTeilnehmerWiderrufAsync(raum.GespraechId, konto);
+            }
         }
 
         return new InitiativeAblaufErgebnis(InitiativeAblaufStatus.Erfolg, initiativeId);
+    }
+
+    private async Task RwiChatTeilnehmerAsync(Guid gespraechId, Guid kontoId)
+    {
+        if (_verhaeltnisse is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _verhaeltnisse.EinreihenChatTeilnehmerAsync(gespraechId, kontoId);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // RWI-Ausfall ist unschädlich; die Nachhol-Liste holt das Verhältnis nach.
+        }
+    }
+
+    private async Task RwiChatTeilnehmerWiderrufAsync(Guid gespraechId, Guid kontoId)
+    {
+        if (_verhaeltnisse is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _verhaeltnisse.EinreihenChatTeilnehmerWiderrufAsync(gespraechId, kontoId);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // RWI-Ausfall ist unschädlich.
+        }
     }
 
     private async Task<bool> IstLeitungAsync(InitiativeEintrag initiative, Guid kontoId)

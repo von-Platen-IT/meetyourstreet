@@ -53,6 +53,21 @@
         <a class="btn btn-outline-primary" :href="ortLink()">Alle Beiträge des Ortes</a>
       </div>
 
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3"
+           x-show="konto && konto.konto_id !== kontoId">
+        <button type="button" class="btn btn-primary"
+                x-show="kontaktStatus === 'kontakt'"
+                :disabled="kontaktLaeuft"
+                @click="kontaktAktion()">Schreiben</button>
+        <button type="button" class="btn btn-outline-primary"
+                x-show="kontaktStatus === 'kein'"
+                :disabled="kontaktLaeuft"
+                @click="kontaktAktion()">Kontaktanfrage</button>
+        <span class="small text-danger" x-show="kontaktStatus === 'gesperrt'">Schreiben nicht möglich</span>
+        <span class="small text-success" x-show="kontaktErfolg">Deine Anfrage ist unterwegs.</span>
+        <span class="small text-danger" x-show="kontaktFehlerText" x-text="kontaktFehlerText"></span>
+      </div>
+
       <section aria-live="polite">
         <p class="text-body-secondary" x-show="zustand === 'laedt'">Beiträge werden geladen …</p>
 
