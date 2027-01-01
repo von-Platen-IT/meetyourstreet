@@ -234,7 +234,7 @@ Reichweite sichtbar (gebaut), **12-16** Benachrichtigungen (gebaut), **12-17** T
 Composer, ganztägig in Ortszeit (gebaut), **12-18** Termin im Beitrag sichtbar, Absage durch den
 Verfasser (gebaut), **12-19** Termin ändern im eigenen Beitrag (gebaut), **12-20** A11 zeigt nur
 Termine lesbarer Beiträge, Löschen nimmt den Termin mit (gebaut), **12-21** eine Absage erreicht
-die Zusager (gebaut), **12-22** eine Erinnerung vor dem Termin (gebaut), **12-23** eine Antwort auf den eigenen Beitrag wird gemeldet (gebaut), **12-24** eine offene Kontaktanfrage wird gemeldet (gebaut), **12-25** eine Kontaktanfrage lässt sich annehmen oder ablehnen (gebaut), **12-26** blockierte Personen sehen und wieder freigeben (gebaut), **12-27** die Reichweite eines Beitrags nachträglich ändern (gebaut). Was noch nicht
+die Zusager (gebaut), **12-22** eine Erinnerung vor dem Termin (gebaut), **12-23** eine Antwort auf den eigenen Beitrag wird gemeldet (gebaut), **12-24** eine offene Kontaktanfrage wird gemeldet (gebaut), **12-25** eine Kontaktanfrage lässt sich annehmen oder ablehnen (gebaut), **12-26** blockierte Personen sehen und wieder freigeben (gebaut), **12-27** die Reichweite eines Beitrags nachträglich ändern (gebaut), **12-28** die Antwort erbt die Reichweite ihres Beitrags (gebaut). Was noch nicht
 gebaut ist, ist mit `[VOR]` gekennzeichnet. Die Oberfläche regelt das Zielbild in `uistructure.md`
 (A12 „Für dich", A4-Zielbild, A6-Voreinstellungen).
 

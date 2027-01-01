@@ -1072,6 +1072,8 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 
 **Bearbeiten-Schreibweg (gebaut mit `MYS-12-27`, E-MYS-171):** `BeitragRepository.BearbeitenAsync` setzt `kreis = COALESCE(@Kreis, kreis)` im `UPDATE beitrag`; `kreis = null` lässt die Spalte unverändert, `heimatort`/`nachbarschaft` setzt sie. `BeitragAblaeufe.BearbeitenAsync` reicht den Wert durch und behandelt eine reine Kreisänderung wie jede andere Änderung (`bearbeitet_am`/`zuletzt_geaendert_am` neu). Keine Schemaänderung, kein RWI-Aufruf, `rwi_kennung` bleibt.
 
+**Vererbung und Antwort (gebaut mit `MYS-12-28`, E-MYS-172):** Beim Anlegen einer Antwort setzt `BeitragAblaeufe.AntwortenAsync` `Kreis = elternteil.Kreis`; die Antwort erbt die Reichweite ihres Beitrags statt der Voreinstellung des Antwortenden. Im Bearbeiten lehnt `BeitragAblaeufe.BearbeitenAsync` einen gesetzten `kreis` bei einer Antwort (`ElternbeitragId is not null`) mit `ReichweiteGeerbt` ab; der Endpunkt antwortet `400`. Keine Schemaänderung.
+
 **Filterregel (Dienst, nicht Oberfläche):** Liest ein angemeldetes Konto Beiträge eines Ortes, der **nicht** sein Heimatort (`konto.ort_id`) ist, werden nur Beiträge mit `kreis = 'nachbarschaft'` geliefert. Der eigene Heimatort zeigt beide Werte. Gäste (keine Sitzung) und Konten ohne `ort_id` bleiben ungefiltert — sie könnten ohnehin über die Adresse lesen; das ist gewollt. Kein neuer Pflichtparameter, kein neuer Endpunkt.
 
 **Antwortfelder (gebaut mit `MYS-12-15`):** `kreis` wird in der Pinnwandliste, in der Suche und im Verlaufskopf des Einzelbeitrags mitgeliefert.
