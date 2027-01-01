@@ -95,6 +95,14 @@
         absageLaeuft: false,
         absageFehlerText: '',
         absageFehlerCode: '',
+        terminBearbeitenOffen: false,
+        terminTitel: '',
+        terminBeginn: '',
+        terminEnde: '',
+        terminGanztaegig: false,
+        terminBearbeitenLaeuft: false,
+        terminBearbeitenFehlerText: '',
+        terminBearbeitenFehlerCode: '',
         echtzeitLaeuft: false,
         echtzeitAusstehend: false,
 
@@ -281,6 +289,13 @@
             && this.beitrag.termin.zustand !== 'abgesagt');
         },
 
+        darfTerminAendern() {
+          return !!(this.beitrag
+            && this.beitrag.eigener_beitrag === true
+            && this.beitrag.termin
+            && this.beitrag.termin.zustand !== 'abgesagt');
+        },
+
         terminZeitraumText() {
           var t = this.beitrag && this.beitrag.termin;
           if (!t) {
@@ -343,6 +358,117 @@
             this.absageFehlerCode = 'netz';
           } finally {
             this.absageLaeuft = false;
+          }
+        },
+
+        terminBearbeitenOeffnen() {
+          var t = this.beitrag && this.beitrag.termin;
+          if (!t) {
+            return;
+          }
+          this.terminTitel = t.titel || '';
+          this.terminBeginn = Mys.isoZuLokal(t.beginn_am);
+          this.terminEnde = Mys.isoZuLokal(t.ende_am);
+          this.terminGanztaegig = t.ganztaegig === true;
+          this.terminBearbeitenFehlerText = '';
+          this.terminBearbeitenFehlerCode = '';
+          this.terminBearbeitenOffen = true;
+        },
+
+        terminBearbeitenAbbrechen() {
+          this.terminBearbeitenOffen = false;
+          this.terminBearbeitenFehlerText = '';
+          this.terminBearbeitenFehlerCode = '';
+        },
+
+        terminLokalFeld(d) {
+          function zwei(n) {
+            return ('0' + n).slice(-2);
+          }
+          return d.getFullYear() + '-' + zwei(d.getMonth() + 1) + '-' + zwei(d.getDate())
+            + 'T' + zwei(d.getHours()) + ':' + zwei(d.getMinutes());
+        },
+
+        terminGanztagsUmschalten() {
+          if (!this.terminGanztaegig) {
+            return;
+          }
+          var beginn = new Date(this.terminBeginn);
+          if (isNaN(beginn.getTime())) {
+            return;
+          }
+          var tag = new Date(beginn.getFullYear(), beginn.getMonth(), beginn.getDate(), 0, 0, 0);
+          var folgetag = new Date(beginn.getFullYear(), beginn.getMonth(), beginn.getDate() + 1, 0, 0, 0);
+          this.terminBeginn = this.terminLokalFeld(tag);
+          this.terminEnde = this.terminLokalFeld(folgetag);
+        },
+
+        async terminAenderungSenden() {
+          if (this.terminBearbeitenLaeuft || !this.beitrag || !this.beitrag.termin) {
+            return;
+          }
+          var beginn = new Date(this.terminBeginn);
+          var ende = new Date(this.terminEnde);
+          if (isNaN(beginn.getTime()) || isNaN(ende.getTime())) {
+            this.terminBearbeitenFehlerText = 'Bitte gib Beginn und Ende an.';
+            this.terminBearbeitenFehlerCode = '400';
+            return;
+          }
+          var ganztaegig = !!this.terminGanztaegig;
+          var beginnIso;
+          var endeIso;
+          if (ganztaegig) {
+            var tag = new Date(beginn.getFullYear(), beginn.getMonth(), beginn.getDate(), 0, 0, 0);
+            var folgetag = new Date(beginn.getFullYear(), beginn.getMonth(), beginn.getDate() + 1, 0, 0, 0);
+            beginnIso = tag.toISOString();
+            endeIso = folgetag.toISOString();
+          } else {
+            beginnIso = beginn.toISOString();
+            endeIso = ende.toISOString();
+          }
+          this.terminBearbeitenLaeuft = true;
+          this.terminBearbeitenFehlerText = '';
+          this.terminBearbeitenFehlerCode = '';
+          try {
+            var terminId = this.beitrag.termin.termin_id;
+            var antwort = await fetch(
+              Mys.API_BASIS + '/termine/' + encodeURIComponent(terminId),
+              {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({
+                  titel: (this.terminTitel || '').trim(),
+                  beschreibung: (this.beitrag && this.beitrag.text) || '',
+                  beginn_am: beginnIso,
+                  ende_am: endeIso,
+                  zeitzone: this.beitrag.termin.zeitzone,
+                  ganztaegig: ganztaegig,
+                  sichtbarkeit: this.beitrag.termin.sichtbarkeit
+                })
+              });
+            if (antwort.status === 200) {
+              this.terminBearbeitenOffen = false;
+              await this.verlaufLaden(true);
+              return;
+            }
+            if (antwort.status === 401) {
+              window.location.assign('./anmelden.html');
+              return;
+            }
+            if (antwort.status === 400 || antwort.status === 403 || antwort.status === 404) {
+              var fehler = await Mys.fehlerAus(antwort);
+              this.terminBearbeitenFehlerText = fehler.text;
+              this.terminBearbeitenFehlerCode = fehler.code;
+              return;
+            }
+            var sonstiger = await Mys.fehlerAus(antwort);
+            this.terminBearbeitenFehlerText = sonstiger.text;
+            this.terminBearbeitenFehlerCode = sonstiger.code;
+          } catch (e) {
+            this.terminBearbeitenFehlerText = 'Die Änderung konnte nicht gesendet werden. Bitte prüfe deine Verbindung und versuche es noch einmal.';
+            this.terminBearbeitenFehlerCode = 'netz';
+          } finally {
+            this.terminBearbeitenLaeuft = false;
           }
         },
 

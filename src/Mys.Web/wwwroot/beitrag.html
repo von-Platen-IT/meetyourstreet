@@ -219,6 +219,9 @@
               <button type="button" class="btn btn-outline-danger"
                       x-show="beitrag && beitrag.eigener_beitrag === true"
                       @click="loeschenFragen()">Löschen</button>
+              <button type="button" class="btn btn-outline-primary"
+                      x-show="darfTerminAendern()"
+                      @click="terminBearbeitenOeffnen()">Termin ändern</button>
               <button type="button" class="btn btn-outline-danger"
                       x-show="darfTerminAbsagen()"
                       @click="absageOeffnen()">Termin absagen</button>
@@ -241,6 +244,42 @@
               <div class="alert alert-danger mt-2" role="alert" x-show="absageFehlerText">
                 <p class="mb-1" x-text="absageFehlerText"></p>
                 <p class="small mb-0" x-text="absageFehlerCode ? 'Technischer Code: ' + absageFehlerCode : ''"></p>
+              </div>
+            </div>
+            <div class="mt-3" x-show="terminBearbeitenOffen">
+              <h3 class="h6">Termin ändern</h3>
+              <div class="mb-2">
+                <label class="form-label" for="termin-titel">Titel</label>
+                <input id="termin-titel" type="text" class="form-control" maxlength="200"
+                       x-model="terminTitel" :disabled="terminBearbeitenLaeuft">
+              </div>
+              <div class="mb-2">
+                <label class="form-label" for="termin-beginn">Beginn</label>
+                <input id="termin-beginn" type="datetime-local" class="form-control"
+                       x-model="terminBeginn" :disabled="terminBearbeitenLaeuft">
+              </div>
+              <div class="mb-2">
+                <label class="form-label" for="termin-ende">Ende</label>
+                <input id="termin-ende" type="datetime-local" class="form-control"
+                       x-model="terminEnde" :disabled="terminBearbeitenLaeuft">
+              </div>
+              <div class="form-check mb-2">
+                <input id="termin-ganztaegig" type="checkbox" class="form-check-input"
+                       x-model="terminGanztaegig" @change="terminGanztagsUmschalten()"
+                       :disabled="terminBearbeitenLaeuft">
+                <label class="form-check-label" for="termin-ganztaegig">Ganztägig</label>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-primary"
+                        :disabled="terminBearbeitenLaeuft"
+                        @click="terminAenderungSenden()">Änderung senden</button>
+                <button type="button" class="btn btn-outline-secondary"
+                        :disabled="terminBearbeitenLaeuft"
+                        @click="terminBearbeitenAbbrechen()">Abbrechen</button>
+              </div>
+              <div class="alert alert-danger mt-2" role="alert" x-show="terminBearbeitenFehlerText">
+                <p class="mb-1" x-text="terminBearbeitenFehlerText"></p>
+                <p class="small mb-0" x-text="terminBearbeitenFehlerCode ? 'Technischer Code: ' + terminBearbeitenFehlerCode : ''"></p>
               </div>
             </div>
             <div class="mt-3" x-show="initiativeOffen">

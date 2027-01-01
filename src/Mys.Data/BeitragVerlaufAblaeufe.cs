@@ -34,10 +34,13 @@ public sealed record BeitragVerlaufKopf(
 /// </summary>
 public sealed record BeitragTerminKopf(
     [property: JsonPropertyName("termin_id")] Guid TerminId,
+    [property: JsonPropertyName("titel")] string Titel,
+    [property: JsonPropertyName("beschreibung")] string? Beschreibung,
     [property: JsonPropertyName("beginn_am")] string BeginnAm,
     [property: JsonPropertyName("ende_am")] string EndeAm,
     [property: JsonPropertyName("ganztaegig")] bool Ganztaegig,
     [property: JsonPropertyName("zeitzone")] string Zeitzone,
+    [property: JsonPropertyName("sichtbarkeit")] string Sichtbarkeit,
     [property: JsonPropertyName("zustand")] string Zustand,
     [property: JsonPropertyName("abgesagt_am")] string? AbgesagtAm,
     [property: JsonPropertyName("absage_grund")] string? AbsageGrund);
@@ -139,10 +142,13 @@ public sealed class BeitragVerlaufAblaeufe
             {
                 terminKopf = new BeitragTerminKopf(
                     termin.TerminId,
+                    termin.Titel,
+                    termin.Beschreibung,
                     Zeitpunkt.AlsUtcText(termin.BeginnAm) ?? string.Empty,
                     Zeitpunkt.AlsUtcText(termin.EndeAm) ?? string.Empty,
                     termin.Ganztaegig,
                     termin.Zeitzone,
+                    termin.Sichtbarkeit,
                     termin.Zustand,
                     Zeitpunkt.AlsUtcText(termin.AbgesagtAm),
                     termin.AbsageGrund);
