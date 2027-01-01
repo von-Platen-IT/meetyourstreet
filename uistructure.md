@@ -1213,7 +1213,7 @@ Zielbild Stufe 2.5 (E-MYS-184). Umgesetzt in `MYS-13-03`.
 1. **Normierung:** `#Hilfe` und `#hilfe` führen zum selben Thementreffpunkt.
 2. **Gast:** Ein Gast öffnet `/thema/<tag>` ohne Konto und sieht die Beiträge.
 
-## 23. A16 Gruppe — Detail `[VOR]`
+## 23. A16 Gruppe — Detail
 
 Zielbild Stufe 2.5 (E-MYS-185). Umgesetzt in `MYS-13-06`.
 
@@ -1251,4 +1251,4 @@ Zielbild Stufe 2.5 (E-MYS-185). Umgesetzt in `MYS-13-06`.
 1. **Doppelter Name:** Eine zweite öffentliche Gruppe mit demselben Namen wird vor dem Anlegen abgewiesen; eine private Gruppe darf denselben Namen tragen.
 2. **Beitreten/Verlassen:** „Beitreten" nimmt in die Mitgliederliste auf, „Verlassen" entfernt; die Mitgliedschaft geht als geschlossenes RWI-Verhältnis hinaus (E-MYS-178).
 
-**Änderungsprotokoll:** 0.50 · 01.01.2027 — `MYS-13-05`: A14 Relevanz-Satz, Filter „Zeitachse"/„Art" und Stichwortsuche ohne `[VOR]`, „Umgesetzt in `MYS-13-05`", Abnahmepunkte 21.4 und Gegenprobe 21.5.1 ohne `[VOR]`, Satz „Die Liste sortiert bis `13-05` neueste zuerst" gestrichen.
+**Änderungsprotokoll:** 0.51 · 01.01.2027 — `MYS-13-06`: A16 ohne `[VOR]`, „Umgesetzt in `MYS-13-06`", Seiten `gruppen.html`/`gruppe.html`, Abschnitt „Gruppen an diesem Ort" auf A14, `?gruppe=` im Composer. 0.50 · 01.01.2027 — `MYS-13-05`: A14 Relevanz-Satz, Filter „Zeitachse"/„Art" und Stichwortsuche ohne `[VOR]`, „Umgesetzt in `MYS-13-05`", Abnahmepunkte 21.4 und Gegenprobe 21.5.1 ohne `[VOR]`, Satz „Die Liste sortiert bis `13-05` neueste zuerst" gestrichen.

@@ -158,6 +158,27 @@
         </div>
       </section>
 
+      <section class="card mb-3" x-show="ort">
+        <div class="card-body">
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <h2 class="h5 mb-0">Gruppen an diesem Ort</h2>
+            <a class="btn btn-link p-0 ms-auto" :href="gruppenLink()">Alle Gruppen</a>
+          </div>
+          <p class="text-body-secondary" x-show="gruppen.length === 0">Noch keine Gruppen an diesem Ort.</p>
+          <ul class="list-group" x-show="gruppen.length > 0">
+            <template x-for="g in gruppen" :key="g.gruppeId">
+              <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+                <span class="flex-grow-1">
+                  <span class="d-block fw-semibold" x-text="g.name"></span>
+                  <span class="small text-body-secondary" x-text="g.mitgliederzahl + ' Mitglieder'"></span>
+                </span>
+                <a class="btn btn-outline-primary btn-sm" :href="gruppeLink(g.gruppeId)">Öffnen</a>
+              </li>
+            </template>
+          </ul>
+        </div>
+      </section>
+
       <section aria-live="polite" x-show="ort">
         <p class="text-body-secondary" x-show="zustand === 'laedt'">Beiträge werden geladen …</p>
 

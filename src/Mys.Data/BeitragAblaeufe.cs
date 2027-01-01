@@ -86,7 +86,8 @@ public sealed class BeitragAblaeufe
         double? geoLat = null,
         double? geoLon = null,
         DateTimeOffset? zeitpunktAm = null,
-        string? treffpunktart = null)
+        string? treffpunktart = null,
+        Guid? gruppeId = null)
     {
         if (verfasserKontoId == Guid.Empty || ortId == Guid.Empty)
         {
@@ -138,6 +139,7 @@ public sealed class BeitragAblaeufe
             GeoLon = geoLon,
             ZeitpunktAm = zeitpunktWert,
             Text = text,
+            GruppeId = gruppeId,
             Zustand = BeitragRegeln.ZustandUnveroeffentlicht,
             VeroeffentlichungsStatus = BeitragRegeln.VeroeffentlichungsStatusNichtIndexiert,
             IdempotenzSchluessel = idempotenzSchluessel,

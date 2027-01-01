@@ -1140,8 +1140,12 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 
 ### 59.4 `gruppe` und `gruppe_mitglied`
 
-- `gruppe(id, name text NOT NULL, name_norm text NOT NULL, sichtbarkeit text NOT NULL CHECK (sichtbarkeit IN ('oeffentlich_kommentierbar','oeffentlich_lesbar','privat')), ersteller_konto_id, ort_id, angelegt_am)`; eindeutig nur für öffentliche Gruppen: **Teilindex** `UNIQUE (name_norm) WHERE sichtbarkeit <> 'privat'` (E-MYS-185).
-- `gruppe_mitglied(gruppe_id, konto_id, rolle, beitritt_am)`.
+**Gebaut mit `MYS-13-06`.**
+
+- `gruppe(gruppe_id uuid PRIMARY KEY DEFAULT uuidv7(), name text NOT NULL, name_norm text NOT NULL, sichtbarkeit text NOT NULL CHECK (sichtbarkeit IN ('oeffentlich_kommentierbar','oeffentlich_lesbar','privat')), ersteller_konto_id uuid NOT NULL REFERENCES konto(konto_id), ort_id uuid NOT NULL REFERENCES ort(ort_id), angelegt_am timestamptz NOT NULL, geloescht_am timestamptz NULL)`; eindeutig nur für öffentliche Gruppen: **Teilindex** `ux_gruppe_name_norm` `UNIQUE (name_norm) WHERE sichtbarkeit <> 'privat' AND geloescht_am IS NULL` (E-MYS-185); Index `ix_gruppe_ort` auf `(ort_id)`. `name_norm` = `lower(trim(name))` mit zusammengezogenen Leerzeichen (Umlaute bleiben), dieselbe Regel im Dienst (`GruppenRegeln.NormalisiereName`), nicht in der Datenbank.
+- `gruppe_mitglied(gruppe_id uuid NOT NULL REFERENCES gruppe(gruppe_id) ON DELETE CASCADE, konto_id uuid NOT NULL REFERENCES konto(konto_id) ON DELETE CASCADE, rolle text NOT NULL CHECK (rolle IN ('ersteller','moderator','mitglied')), beitritt_am timestamptz NOT NULL, PRIMARY KEY (gruppe_id, konto_id))`.
+- `beitrag.gruppe_id uuid NULL REFERENCES gruppe(gruppe_id)` per `ALTER TABLE beitrag ADD COLUMN IF NOT EXISTS`, Index `ix_beitrag_gruppe` auf `(gruppe_id) WHERE gruppe_id IS NOT NULL`. Ein Beitrag mit `gruppe_id` gehört zum Gruppentreffpunkt und erscheint nicht auf A2/A14/Suche/Themen/persönlichem Treffpunkt (dort `gruppe_id IS NULL`).
+- **Herkunft:** `POST /api/mys/v1/gruppen` legt an (Ersteller sofort Mitglied `ersteller`); `GET /api/mys/v1/gruppen?ort_id=` listet öffentliche des Ortes plus eigene; `GET /api/mys/v1/gruppen/{id}` Kopf; `GET /api/mys/v1/gruppen/{id}/beitraege` Gruppenbeiträge; `POST`/`DELETE /api/mys/v1/gruppen/{id}/beitritt`; `GET`/`POST /api/mys/v1/gruppen/{id}/mitglieder` und `DELETE …/mitglieder/{kontoId}`. Mitgliedschaft als geschlossenes RWI-Verhältnis `mitglied_von` (Art 15, § 59.5).
 
 ### 59.5 RWI-Verhältnisse aus mys (Träger → Mitglied)
 

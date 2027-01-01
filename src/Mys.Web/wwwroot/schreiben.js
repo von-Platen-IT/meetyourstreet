@@ -10,6 +10,8 @@
         meta: { mys: true, rwi: true },
         konto: null,
         ort: null,
+        gruppeId: '',
+        gruppeName: '',
         art: 'nicht_bestimmt',
         bereich: '',
         zurueckAdresse: './',
@@ -49,6 +51,7 @@
           this.dunkel = Mys.leseThema() === 'dark';
           Mys.setzeThema(this.dunkel ? 'dark' : 'light');
           this.ort = Mys.leseOrt();
+          this.gruppeId = this.gruppeLesen();
           this.bereich = this.bereichLesen();
           this.zurueckAdresse = this.zurueckSetzen();
           this.nurOrtStart = this.nurOrtVorauswahl();
@@ -60,6 +63,32 @@
           }
           if (this.darfSchreiben()) {
             await this.voreinstellungenLaden();
+          }
+          if (this.gruppeId) {
+            await this.gruppeLaden();
+          }
+        },
+
+        gruppeLesen() {
+          try {
+            var wert = new URLSearchParams(window.location.search).get('gruppe');
+            return typeof wert === 'string' ? wert.trim() : '';
+          } catch (e) {
+            return '';
+          }
+        },
+
+        async gruppeLaden() {
+          try {
+            var antwort = await fetch(
+              Mys.API_BASIS + '/gruppen/' + encodeURIComponent(this.gruppeId),
+              { headers: { 'Accept': 'application/json' } });
+            if (antwort.ok) {
+              var daten = await antwort.json();
+              this.gruppeName = daten.name || '';
+            }
+          } catch (e) {
+            this.gruppeName = '';
           }
         },
 
@@ -552,6 +581,9 @@
                 idempotenz_schluessel: this.schluessel,
                 treffpunktart: treffpunktart
               };
+              if (this.gruppeId) {
+                koerper.gruppeId = this.gruppeId;
+              }
               var ort = this.ortKoerper();
               if (ort) {
                 koerper.ort = ort;

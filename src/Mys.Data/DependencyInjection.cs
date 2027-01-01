@@ -22,6 +22,10 @@ public static class DependencyInjection
         services.AddSingleton<RolleRepository>();
         services.AddSingleton<KontoExternRepository>();
         services.AddSingleton<BeitragRepository>();
+        services.AddSingleton<GruppeRepository>();
+        services.AddSingleton(sp => new GruppeAblaeufe(
+            sp.GetRequiredService<GruppeRepository>(),
+            sp.GetService<RwiVerhaeltnisAblaeufe>()));
         services.AddSingleton<GespraechRepository>();
         services.AddSingleton<InitiativeRepository>();
         services.AddSingleton<TerminRepository>();

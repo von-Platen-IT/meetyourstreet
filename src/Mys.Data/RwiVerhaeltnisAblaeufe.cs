@@ -252,6 +252,85 @@ public sealed class RwiVerhaeltnisAblaeufe
     }
 
     /// <summary>
+    /// Reiht die Mitgliedschaft eines Kontos in einer Gruppe als geschlossenes RWI-Verhältnis
+    /// <c>mitglied_von</c> ein (MYS-13-06, Art 15, E-MYS-178): Träger = Konto-Knoten, Mitglied =
+    /// Gruppen-Knoten <c>mys|gruppe:ID</c> (geschlossen), Rolle <c>mitglied</c>. Keine Inhalte.
+    /// </summary>
+    public async Task EinreihenMitgliedVonAsync(
+        Guid gruppeId,
+        Guid kontoId,
+        CancellationToken cancellationToken = default)
+    {
+        if (_verhaeltnisse is null || _knotenNachhol is null)
+        {
+            return;
+        }
+
+        if (gruppeId == Guid.Empty || kontoId == Guid.Empty)
+        {
+            return;
+        }
+
+        var jetzt = DateTimeOffset.UtcNow;
+        await _knotenNachhol.EintragenAsync(new RwiKnotenNachholEintrag
+        {
+            KnotenGuid = KnotenKennung.Gruppe(gruppeId),
+            Quelle = "mys",
+            Schluessel = "gruppe:" + gruppeId.ToString("D"),
+            Sichtbarkeit = "geschlossen",
+            AngelegtAm = jetzt
+        });
+        await _nachhol.EintragenAsync(new RwiNachholEintrag
+        {
+            Richtung = "an",
+            VerhaeltnisGuid = VerhaeltnisKennung.MitgliedVon(gruppeId),
+            KnotenGuid = KnotenKennung.Gruppe(gruppeId),
+            Rolle = "mitglied",
+            VerhaeltnisArt = "graph",
+            Bezug = "mitglied_von",
+            Bezeichnung = "Mitglied von",
+            TraegerGuid = KnotenKennung.Konto(kontoId),
+            AngelegtAm = jetzt
+        });
+        await NachholenAsync(cancellationToken: cancellationToken);
+    }
+
+    /// <summary>
+    /// Reiht das Austragen einer Gruppenmitgliedschaft ein (MYS-13-06): eine <c>ab</c>-Zeile,
+    /// Knoten bleiben stehen.
+    /// </summary>
+    public async Task EinreihenMitgliedVonAustrittAsync(
+        Guid gruppeId,
+        Guid kontoId,
+        CancellationToken cancellationToken = default)
+    {
+        if (_verhaeltnisse is null || _knotenNachhol is null)
+        {
+            return;
+        }
+
+        if (gruppeId == Guid.Empty || kontoId == Guid.Empty)
+        {
+            return;
+        }
+
+        var jetzt = DateTimeOffset.UtcNow;
+        await _nachhol.EintragenAsync(new RwiNachholEintrag
+        {
+            Richtung = "ab",
+            VerhaeltnisGuid = VerhaeltnisKennung.MitgliedVon(gruppeId),
+            KnotenGuid = KnotenKennung.Gruppe(gruppeId),
+            Rolle = "mitglied",
+            VerhaeltnisArt = "graph",
+            Bezug = "mitglied_von",
+            Bezeichnung = "Mitglied von",
+            TraegerGuid = KnotenKennung.Konto(kontoId),
+            AngelegtAm = jetzt
+        });
+        await NachholenAsync(cancellationToken: cancellationToken);
+    }
+
+    /// <summary>
     /// Arbeitet offene Einträge der Reihe nach ab: zuerst die offenen Knotenzeilen, dann die
     /// Verhältniszeilen. Bei <c>an</c> wird zuerst angehängt; meldet der RWI
     /// <c>NichtGefunden</c>, wird das Verhältnis einmal angelegt und erneut angehängt.

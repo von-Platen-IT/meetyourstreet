@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="de" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gruppen</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#0d6efd">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Gruppen">
+  <script src="js/pwa.js" defer></script>
+  <link rel="stylesheet" href="./lib/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <div x-data="gruppen" x-cloak>
+    <header class="border-bottom">
+      <div class="container py-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <a class="btn btn-outline-secondary" href="./">Zurück zur Nachbarschaft</a>
+          <h1 class="h4 mb-0">Gruppen</h1>
+          <span class="badge text-bg-secondary" x-text="ort ? ort.name : 'Ort wählen'"></span>
+          <span class="badge" :class="meta.mys ? 'text-bg-success' : 'text-bg-danger'"
+                x-text="meta.mys ? 'mys erreichbar' : 'mys nicht erreichbar'"></span>
+          <button type="button" class="btn btn-outline-secondary ms-auto"
+                  @click="themaWechseln()" x-text="dunkel ? 'Hell' : 'Dunkel'"></button>
+        </div>
+        <div class="small text-body-secondary mt-1" x-show="konto"
+             x-text="konto ? 'Angemeldet als ' + (konto.anzeigename || '') : ''"></div>
+      </div>
+    </header>
+
+    <main class="container py-3">
+      <section class="card mb-3" x-show="!ort">
+        <div class="card-body">
+          <p class="mb-0">Bitte wähle zuerst einen Ort.</p>
+        </div>
+      </section>
+
+      <section class="card mb-3" x-show="ort">
+        <div class="card-body">
+          <h2 class="h5">Gruppen an diesem Ort</h2>
+          <p class="text-body-secondary" x-show="zustand === 'laedt'">Gruppen werden geladen …</p>
+          <div class="alert alert-danger" role="alert" x-show="zustand === 'fehler'">
+            <p class="mb-1" x-text="fehlerText"></p>
+            <button type="button" class="btn btn-outline-danger" @click="gruppenLaden()">Erneut versuchen</button>
+          </div>
+          <p class="text-body-secondary" x-show="zustand === 'leer'">Noch keine Gruppen an diesem Ort.</p>
+          <ul class="list-group" x-show="zustand === 'gefuellt'">
+            <template x-for="g in oeffentliche" :key="g.gruppeId">
+              <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+                <span class="flex-grow-1">
+                  <span class="d-block fw-semibold" x-text="g.name"></span>
+                  <span class="small text-body-secondary" x-text="sichtbarkeitSatz(g.sichtbarkeit)"></span>
+                  <span class="small text-body-secondary" x-text="g.mitgliederzahl + ' Mitglieder'"></span>
+                </span>
+                <a class="btn btn-outline-primary btn-sm" :href="gruppeLink(g.gruppeId)">Öffnen</a>
+              </li>
+            </template>
+          </ul>
+        </div>
+      </section>
+
+      <section class="card mb-3" x-show="ort && konto">
+        <div class="card-body">
+          <h2 class="h5">Meine Gruppen</h2>
+          <p class="text-body-secondary" x-show="meine.length === 0">Du bist noch in keiner Gruppe.</p>
+          <ul class="list-group" x-show="meine.length > 0">
+            <template x-for="g in meine" :key="g.gruppeId">
+              <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+                <span class="flex-grow-1">
+                  <span class="d-block fw-semibold" x-text="g.name"></span>
+                  <span class="small text-body-secondary" x-text="sichtbarkeitSatz(g.sichtbarkeit)"></span>
+                </span>
+                <a class="btn btn-outline-primary btn-sm" :href="gruppeLink(g.gruppeId)">Öffnen</a>
+              </li>
+            </template>
+          </ul>
+        </div>
+      </section>
+
+      <section class="card mb-3" x-show="ort && darfAnlegen()">
+        <div class="card-body">
+          <h2 class="h5">Gruppe anlegen</h2>
+          <form @submit.prevent="anlegen()">
+            <div class="mb-2">
+              <label class="form-label" for="gruppe-name">Name</label>
+              <input id="gruppe-name" type="text" class="form-control" x-model="name"
+                     minlength="3" maxlength="80" autocomplete="off">
+              <p class="small text-danger mb-0" role="alert" x-show="nameFehler" x-text="nameFehler"></p>
+            </div>
+            <div class="mb-2">
+              <label class="form-label" for="gruppe-sichtbarkeit">Sichtbarkeit</label>
+              <select id="gruppe-sichtbarkeit" class="form-select" x-model="sichtbarkeit">
+                <option value="oeffentlich_kommentierbar">Öffentlich, jede Nachbarin und jeder Nachbar kann mitschreiben</option>
+                <option value="oeffentlich_lesbar">Öffentlich, nur Mitglieder schreiben</option>
+                <option value="privat">Privat, nur Mitglieder sehen die Gruppe</option>
+              </select>
+            </div>
+            <p class="text-danger" role="alert" x-show="fehlerText" x-text="fehlerText"></p>
+            <button type="submit" class="btn btn-primary" :disabled="laeuft">Gruppe anlegen</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="card mb-3" x-show="ort && !konto">
+        <div class="card-body">
+          <p class="mb-0">Zum Anlegen einer Gruppe bitte <a href="./anmelden.html">anmelden</a>.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-top py-3">
+      <div class="container small text-body-secondary">Gruppen</div>
+    </footer>
+  </div>
+
+  <script src="./app.js" defer></script>
+  <script src="./gruppen.js" defer></script>
+  <script src="./lib/alpinejs/alpine.min.js" defer></script>
+</body>
+</html>

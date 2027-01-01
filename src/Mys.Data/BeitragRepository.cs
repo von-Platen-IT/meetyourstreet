@@ -697,6 +697,7 @@ public sealed class BeitragRepository
             FROM beitrag b
             LEFT JOIN konto_verbundenheit kv ON kv.konto_id = b.verfasser_konto_id
             WHERE b.ort_id = @OrtId AND b.zustand = 'veroeffentlicht'
+              AND b.gruppe_id IS NULL
               AND (CAST(@Arten AS text[]) IS NULL OR b.art = ANY(@Arten))
               AND (CAST(@Von AS timestamptz) IS NULL OR b.veroeffentlicht_am >= @Von)
               AND (CAST(@Bis AS timestamptz) IS NULL OR b.veroeffentlicht_am < @Bis)
@@ -783,6 +784,7 @@ public sealed class BeitragRepository
                     WHERE bh.beitrag_id = b.beitrag_id) AS hashtags
             FROM beitrag b
             WHERE b.ort_id = @OrtId AND b.zustand = 'veroeffentlicht'
+              AND b.gruppe_id IS NULL
               AND b.text ILIKE @Muster ESCAPE '\'
               AND (CAST(@Von AS timestamptz) IS NULL OR b.veroeffentlicht_am >= @Von)
               AND (CAST(@Bis AS timestamptz) IS NULL OR b.veroeffentlicht_am < @Bis)
@@ -863,6 +865,7 @@ public sealed class BeitragRepository
             JOIN hashtag h ON h.hashtag_id = bh.hashtag_id
             WHERE h.tag = @Tag
               AND b.zustand = 'veroeffentlicht'
+              AND b.gruppe_id IS NULL
               AND (CAST(@OrtId AS uuid) IS NULL OR b.ort_id = @OrtId)
               AND (CAST(@VorAm AS timestamptz) IS NULL
                    OR (b.veroeffentlicht_am, b.beitrag_id) < (@VorAm, @VorId))
@@ -936,6 +939,7 @@ public sealed class BeitragRepository
             FROM beitrag b
             WHERE b.verfasser_konto_id = @KontoId
               AND b.zustand = 'veroeffentlicht'
+              AND b.gruppe_id IS NULL
               AND b.treffpunktart = 'persoenlich_und_ort'
               AND (CAST(@VorAm AS timestamptz) IS NULL
                    OR (b.veroeffentlicht_am, b.beitrag_id) < (@VorAm, @VorId))
@@ -958,6 +962,65 @@ public sealed class BeitragRepository
             """, new
         {
             KontoId = kontoId,
+            VorAm = vorVeroeffentlichtAm,
+            VorId = vorBeitragId,
+            Limit = limit,
+            LeserKontoId = leserKontoId
+        });
+        return treffer.AsList();
+    }
+
+    /// <summary>
+    /// Gruppentreffpunkt (MYS-13-06, uistructure.md A16): veroeffentlichte Beitraege der Gruppe
+    /// <paramref name="gruppeId"/>, dieselbe Zeilenform und derselbe Keyset-Weg wie
+    /// <see cref="PinnwandAsync"/> (neueste zuerst, Ausblendung und Sperre wie dort). Keine
+    /// Reichweitenpruefung (E-MYS-158), weil der Gruppenbeitrag nur im Gruppentreffpunkt erscheint.
+    /// </summary>
+    public async Task<IReadOnlyList<BeitragEintrag>> GruppenBeitraegeAsync(
+        Guid gruppeId,
+        DateTimeOffset? vorVeroeffentlichtAm,
+        Guid? vorBeitragId,
+        int limit,
+        Guid? leserKontoId = null)
+    {
+        if (limit <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(limit));
+        }
+
+        using var connection = _db.Oeffne();
+        var treffer = await connection.QueryAsync<BeitragEintrag>(
+            """
+            SELECT b.*,
+                   (SELECT COUNT(*) FROM beitrag_lesung bl WHERE bl.beitrag_id = b.beitrag_id) AS lesungen,
+                   (SELECT COALESCE(array_agg(h.tag ORDER BY h.tag), ARRAY[]::text[])
+                    FROM beitrag_hashtag bh
+                    JOIN hashtag h ON h.hashtag_id = bh.hashtag_id
+                    WHERE bh.beitrag_id = b.beitrag_id) AS hashtags
+            FROM beitrag b
+            WHERE b.gruppe_id = @GruppeId
+              AND b.zustand = 'veroeffentlicht'
+              AND (CAST(@VorAm AS timestamptz) IS NULL
+                   OR (b.veroeffentlicht_am, b.beitrag_id) < (@VorAm, @VorId))
+              AND NOT EXISTS (
+                  SELECT 1 FROM moderationsentscheidung me
+                  JOIN meldung m ON m.meldung_id = me.meldung_id
+                  WHERE me.entscheidung = 'ausblenden'
+                    AND me.gueltig_bis IS NULL
+                    AND m.ziel_art = 'beitrag'
+                    AND m.ziel_id = b.beitrag_id
+              )
+              AND (CAST(@LeserKontoId AS uuid) IS NULL OR NOT EXISTS (
+                  SELECT 1 FROM sperre s
+                  WHERE s.sperrer_konto_id = @LeserKontoId
+                    AND s.gesperrtes_konto_id = b.verfasser_konto_id
+                    AND s.gueltig_bis IS NULL
+              ))
+            ORDER BY b.veroeffentlicht_am DESC, b.beitrag_id DESC
+            LIMIT @Limit;
+            """, new
+        {
+            GruppeId = gruppeId,
             VorAm = vorVeroeffentlichtAm,
             VorId = vorBeitragId,
             Limit = limit,

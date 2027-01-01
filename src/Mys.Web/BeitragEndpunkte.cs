@@ -21,7 +21,8 @@ public sealed record BeitragAnlegenAnfrage(
     [property: JsonPropertyName("idempotenz_schluessel")] string? IdempotenzSchluessel,
     [property: JsonPropertyName("ort")] BeitragOrtAnfrage? Ort,
     [property: JsonPropertyName("zeitpunktAm")] string? ZeitpunktAm,
-    [property: JsonPropertyName("treffpunktart")] string? Treffpunktart);
+    [property: JsonPropertyName("treffpunktart")] string? Treffpunktart,
+    [property: JsonPropertyName("gruppeId")] Guid? GruppeId);
 
 public sealed record BeitragAnlegenAntwort(
     [property: JsonPropertyName("beitrag_id")] Guid BeitragId,
@@ -183,9 +184,37 @@ public static class BeitragEndpunkte
                 zeitpunktAm = gelesenZeitpunkt;
             }
 
+            var ortId = kontext.Konto.OrtId.Value;
+            Guid? gruppeId = null;
+            if (anfrage?.GruppeId is Guid gewaehlteGruppe && gewaehlteGruppe != Guid.Empty)
+            {
+                var gruppe = await new GruppeRepository(db).LesenAsync(gewaehlteGruppe);
+                if (gruppe is null)
+                {
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "Die angegebene Gruppe ist unbekannt.");
+                }
+
+                if (!GruppenRegeln.DarfJederSchreiben(gruppe.Sichtbarkeit))
+                {
+                    var mitglied = await new GruppeRepository(db).IstMitgliedAsync(
+                        gewaehlteGruppe, kontext.Konto.KontoId);
+                    if (!mitglied)
+                    {
+                        return ProblemHelfer.Fehler(
+                            http, 403, "nicht_erlaubt", "Nicht erlaubt",
+                            "In diese Gruppe duerfen nur Mitglieder schreiben.");
+                    }
+                }
+
+                ortId = gruppe.OrtId;
+                gruppeId = gewaehlteGruppe;
+            }
+
             var ergebnis = await ablaeufe.AnlegenAsync(
                 kontext.Konto.KontoId,
-                kontext.Konto.OrtId.Value,
+                ortId,
                 anfrage?.Art,
                 anfrage?.Text,
                 anfrage?.IdempotenzSchluessel,
@@ -194,7 +223,8 @@ public static class BeitragEndpunkte
                 anfrage?.Ort?.Lat,
                 anfrage?.Ort?.Lon,
                 zeitpunktAm,
-                anfrage?.Treffpunktart);
+                anfrage?.Treffpunktart,
+                gruppeId);
 
             var gelesen = ergebnis.BeitragId is Guid geleseneId
                 ? await new BeitragRepository(db).LesenAsync(geleseneId)

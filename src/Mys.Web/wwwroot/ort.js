@@ -28,6 +28,7 @@
         heimatort: null,
         ort: null,
         beitraege: [],
+        gruppen: [],
         seite: 0,
         hatMehr: false,
         zustand: 'laedt',
@@ -56,6 +57,30 @@
           await this.ortBestimmen();
           if (this.ort) {
             await this.beitraegeLaden(true);
+            await this.gruppenLaden();
+          }
+        },
+
+        async gruppenLaden() {
+          if (!this.ort) {
+            this.gruppen = [];
+            return;
+          }
+          try {
+            var antwort = await fetch(
+              Mys.API_BASIS + '/gruppen?ort_id=' + encodeURIComponent(this.ort.ort_id),
+              { headers: { 'Accept': 'application/json' } });
+            if (!antwort.ok) {
+              this.gruppen = [];
+              return;
+            }
+            var daten = await antwort.json();
+            var alle = Array.isArray(daten.gruppen) ? daten.gruppen : [];
+            this.gruppen = alle.filter(function (g) {
+              return g.sichtbarkeit !== 'privat';
+            });
+          } catch (e) {
+            this.gruppen = [];
           }
         },
 
@@ -350,6 +375,14 @@
 
         schreibenLink() {
           return Mys.PFADBASIS + 'schreiben.html?nur_ort=1';
+        },
+
+        gruppenLink() {
+          return Mys.PFADBASIS + 'gruppen.html';
+        },
+
+        gruppeLink(id) {
+          return Mys.PFADBASIS + 'gruppe.html?id=' + encodeURIComponent(id);
         },
 
         personLink(id) {

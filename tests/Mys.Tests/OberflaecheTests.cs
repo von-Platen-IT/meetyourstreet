@@ -127,6 +127,10 @@ public class OberflaecheTests
         "/person.js",
         "/ort.html",
         "/ort.js",
+        "/gruppen.html",
+        "/gruppen.js",
+        "/gruppe.html",
+        "/gruppe.js",
         "/initiative.html",
         "/initiative.js",
         "/schreiben.html",
@@ -262,7 +266,7 @@ public class OberflaecheTests
 
         // sw.js: Fassung erhoeht, thema.html/thema.js in der Positivliste.
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v29';", sw);
+        Assert.Contains("var FASSUNG = 'v30';", sw);
         Assert.Contains("'thema.html'", sw);
         Assert.Contains("'thema.js'", sw);
 
@@ -540,7 +544,7 @@ public class OberflaecheTests
     private static async Task SchemaAnwendenAsync(NpgsqlConnection connection)
     {
         await connection.ExecuteAsync(
-                        "DROP TABLE IF EXISTS konto_verbundenheit, konto_voreinstellung CASCADE; DROP TABLE IF EXISTS ort_lesestand CASCADE; DROP TABLE IF EXISTS weiterleitung, terminwahl_stimme, terminwahl_vorschlag, termin_freigabe, terminwahl, termin, anlege_schutz, moderationsentscheidung, meldung, sperre, nachricht, gespraech_teilnehmer, gespraech, initiative_mitglied, initiative, kontaktanfrage, hilfegesuch, zusage, leihangebot, beitrag_hashtag, beitrag_lesung, hashtag, beitrag, konto_extern, konto_rolle, rolle, rwi_knoten_nachhol, rwi_nachhol, sitzung, konto_bestaetigung, konto, ort_quelle, ort_nachbar, ort_plz, ort CASCADE;");
+                        "DROP TABLE IF EXISTS konto_verbundenheit, konto_voreinstellung CASCADE; DROP TABLE IF EXISTS ort_lesestand CASCADE; DROP TABLE IF EXISTS weiterleitung, terminwahl_stimme, terminwahl_vorschlag, termin_freigabe, terminwahl, termin, anlege_schutz, moderationsentscheidung, meldung, sperre, nachricht, gespraech_teilnehmer, gespraech, initiative_mitglied, initiative, kontaktanfrage, hilfegesuch, zusage, leihangebot, beitrag_hashtag, beitrag_lesung, hashtag, beitrag, konto_extern, konto_rolle, rolle, rwi_knoten_nachhol, rwi_nachhol, sitzung, konto_bestaetigung, konto, ort_quelle, ort_nachbar, ort_plz, ort, gruppe_mitglied, gruppe CASCADE;");
         await connection.ExecuteAsync("DROP FUNCTION IF EXISTS mys_ort_plz_land_pruefen() CASCADE;");
         await connection.ExecuteAsync(Schema());
     }
@@ -1276,7 +1280,7 @@ public class OberflaecheTests
         await using var app = new TestAnwendung(ConnectionString());
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v29';", sw);
+        Assert.Contains("var FASSUNG = 'v30';", sw);
     }
 
     [Fact]
@@ -1625,7 +1629,7 @@ public class OberflaecheTests
 
         var sw = await app.Client.GetStringAsync("/sw.js");
         Assert.Contains("kontaktanfragen.js", sw);
-        Assert.Contains("var FASSUNG = 'v29';", sw);
+        Assert.Contains("var FASSUNG = 'v30';", sw);
     }
 
     [Fact]
@@ -1657,7 +1661,7 @@ public class OberflaecheTests
 
         var sw = await app.Client.GetStringAsync("/sw.js");
         Assert.Contains("blockierungen.js", sw);
-        Assert.Contains("var FASSUNG = 'v29';", sw);
+        Assert.Contains("var FASSUNG = 'v30';", sw);
 
         var konto = await app.Client.GetStringAsync("/konto.html");
         Assert.Contains("./blockierungen.html", konto);
@@ -1677,7 +1681,7 @@ public class OberflaecheTests
         Assert.Contains("kreis: this.bearbeitenKreis", skript);
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v29';", sw);
+        Assert.Contains("var FASSUNG = 'v30';", sw);
     }
 
     [Fact]
@@ -1782,7 +1786,7 @@ public class OberflaecheTests
 
         // sw.js: Fassung erhöht, neue Dateien in der Positivliste.
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v29';", sw);
+        Assert.Contains("var FASSUNG = 'v30';", sw);
         Assert.Contains("'person.html'", sw);
         Assert.Contains("'person.js'", sw);
         Assert.Contains("'ort.html'", sw);
@@ -1839,6 +1843,6 @@ public class OberflaecheTests
         }
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("var FASSUNG = 'v29';", sw);
+        Assert.Contains("var FASSUNG = 'v30';", sw);
     }
 }

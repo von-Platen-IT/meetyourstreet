@@ -1,6 +1,8 @@
 # MeetYourStreet (mys) — Pflichtenheft
 
-**Fassung:** 0.35 · **Stand:** 01.01.2027 · **Verfasser:** Hermes Agent für Bernd von Platen
+**Fassung:** 0.36 · **Stand:** 01.01.2027 · **Verfasser:** Hermes Agent für Bernd von Platen
+
+**Neu: Gruppen (MYS-13-06, E-MYS-185)** – Nachbarn legen an ihrem Ort Gruppen an (öffentlich kommentierbar, öffentlich lesbar oder privat), treten bei und verlassen sie; der Gruppentreffpunkt zeigt die Beiträge der Gruppe, die nicht auf dem Ortstreffpunkt erscheinen. Mitgliedschaft geht als geschlossenes RWI-Verhältnis `mitglied_von` hinaus.
 
 **Neu: Veröffentlichungsreihenfolge (E29), RWI-Ausfall, Gruppenleitung, Verfasserzuordnung (E30)** – §§ 3.5, 5.3–5.5, M01, M33, E25, E29, E30. Für Zoo Code: [Arbeitsvertrag](AGENTS.md) → [Auftrag je Durchgang](VORAB-PLAN.md) → [Prüfplan](plans/06-echtzeit-pwa.md). Planungsstand, noch keine Implementierung.
 
