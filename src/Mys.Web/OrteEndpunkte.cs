@@ -31,6 +31,10 @@ public sealed record NachbarZeile(
 public sealed record NachbarnAntwort(
     [property: JsonPropertyName("nachbarn")] IReadOnlyList<NachbarZeile> Nachbarn);
 
+public sealed record UngelesenAntwort(
+    [property: JsonPropertyName("anzahl")] int Anzahl,
+    [property: JsonPropertyName("seit")] DateTimeOffset? Seit);
+
 /// <summary>
 /// Oeffentliche Leseendpunkte des Ortskatalogs (M10, M11; A2/A5; E-MYS-53;
 /// docs/01-mys-schnittstelle.md § 2). Gelesen wird nur der eigene Ortskatalog; keine
@@ -54,6 +58,10 @@ public static class OrteEndpunkte
 
         gruppe.MapGet("/orte", SuchenAsync);
         gruppe.MapGet("/orte/{ortId}/nachbarn", NachbarnAsync);
+        gruppe.MapGet("/orte/{ortId:guid}/ungelesen", UngelesenAsync)
+            .AddEndpointFilter<SitzungFilter>();
+        gruppe.MapPost("/orte/{ortId:guid}/gelesen", GelesenAsync)
+            .AddEndpointFilter<SitzungFilter>();
     }
 
     private static async Task<IResult> SuchenAsync(
@@ -158,6 +166,54 @@ public static class OrteEndpunkte
             return Results.Json(new NachbarnAntwort(zeilen), statusCode: StatusCodes.Status200OK);
         });
     }
+
+    private static async Task<IResult> UngelesenAsync(
+        Guid ortId,
+        HttpContext http,
+        MysDb db,
+        CancellationToken cancellationToken)
+    {
+        return await FuehreAus(http, async () =>
+        {
+            var kontext = SitzungKontextAus(http);
+            var ort = await new OrtRepository(db).LesenAsync(ortId);
+            if (ort is null)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 404, "nicht_gefunden", "Nicht gefunden",
+                    "Der Ort ist unbekannt.");
+            }
+
+            var (anzahl, seit) = await new OrtLesestandRepository(db)
+                .UngelesenAsync(kontext.Konto.KontoId, ortId, cancellationToken);
+            return Results.Json(new UngelesenAntwort(anzahl, seit), statusCode: StatusCodes.Status200OK);
+        });
+    }
+
+    private static async Task<IResult> GelesenAsync(
+        Guid ortId,
+        HttpContext http,
+        MysDb db,
+        CancellationToken cancellationToken)
+    {
+        return await FuehreAus(http, async () =>
+        {
+            var kontext = SitzungKontextAus(http);
+            var gesetzt = await new OrtLesestandRepository(db)
+                .AlsGelesenAsync(kontext.Konto.KontoId, ortId, DateTimeOffset.UtcNow, cancellationToken);
+            if (!gesetzt)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 404, "nicht_gefunden", "Nicht gefunden",
+                    "Der Ort ist unbekannt.");
+            }
+
+            return Results.NoContent();
+        });
+    }
+
+    private static SitzungKontext SitzungKontextAus(HttpContext http) =>
+        (SitzungKontext)http.Items[SitzungFilter.ItemSchluessel]!;
 
     private static async Task<IResult> FuehreAus(HttpContext http, Func<Task<IResult>> aktion)
     {

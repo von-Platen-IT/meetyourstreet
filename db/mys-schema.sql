@@ -692,6 +692,16 @@ CREATE TABLE konto_voreinstellung (
 );
 
 -- ---------------------------------------------------------------------------
+-- ort_lesestand: eigener Lesestand je Konto und Ort (M24, Stufe 2, E-MYS-173)
+-- ---------------------------------------------------------------------------
+CREATE TABLE ort_lesestand (
+    konto_id            uuid NOT NULL REFERENCES konto (konto_id) ON DELETE CASCADE,
+    ort_id              uuid NOT NULL REFERENCES ort (ort_id),
+    zuletzt_gelesen_am  timestamptz NOT NULL,
+    PRIMARY KEY (konto_id, ort_id)
+);
+
+-- ---------------------------------------------------------------------------
 -- rwi_nachhol: Nachhol-Liste fuer RWI-Verhaeltnisse bei Ausfall
 -- (datastructure.md § 52; MYS-12-06A)
 -- ---------------------------------------------------------------------------

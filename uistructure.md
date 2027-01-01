@@ -1018,6 +1018,7 @@ Zielbild Stufe 2 (E-MYS-144, Paket 12-04). Die Start-Übersicht folgt einer **fe
 
 - **Block 1 „Nachrichten":** liest `GET /api/mys/v1/gespraeche` (Feld `ungelesen`); Zeilen nur mit `ungelesen > 0`; Klick öffnet `./gespraeche.html?gespraech=<id>` und setzt beim Öffnen `POST /api/mys/v1/gespraeche/{id}/gelesen`; Zähler je Unterhaltung (M24 Ungelesen am Ort passt zum Nachrichten-Zähler).
 - **Block 2 „Regionale Neuigkeiten":** Beiträge aus Heimatort und Nachbarorten, chronologisch; nutzt die bestehenden Beitragswege.
+- **Ungelesen am Ort:** Quelle ist `GET /api/mys/v1/orte/{ort_id}/ungelesen` (`{ anzahl, seit }`); die Anzeige folgt in `MYS-12-30`. Kein Zähler für andere, kein „zuletzt online".
 - **Keine Fachlogik im Browser:** Rechte und Sichtbarkeit prüft der Dienst (U2, V4).
 
 ### 19.6 Rechte und Sichtbarkeit

@@ -1087,3 +1087,15 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 - Filter in Liste und Suche: fremder Ort nur `nachbarschaft`; eigener Heimatort beide; Gast und Konto ohne `ort_id` ungefiltert.
 - `kreis` wird in Liste, Suche und Verlauf mitgeliefert (gebaut mit `MYS-12-15`).
 - Grenze: `heimatort`-Beitrag als Gast über die Adresse mit 200 lesbar.
+
+## 57. Tabelle `ort_lesestand` — eigener Lesestand je Ort (Stufe 2, E-MYS-173)
+
+**Zweck:** Eigener Lesestand je Konto und Ort für den Ungelesen-Zähler am Ort (M24, Stufe 2). Der Lesestand dient **nur dem lesenden Konto** und wird **nie einem anderen** gezeigt (keine Lesebestätigung, kein „zuletzt online").
+
+| Spalte | Fachlicher Typ | Schlüssel / Null | Bedeutung | Regel |
+|---|---|---|---|---|
+| `konto_id` | UUIDv7 | Primärschlüssel (mit `ort_id`), nicht leer | lesendes Konto | Fremdverweis auf `konto`; bei Kontolöschung mitgelöscht (`ON DELETE CASCADE`) |
+| `ort_id` | UUIDv7 | Primärschlüssel (mit `konto_id`), nicht leer | Ort des Lesestands | Fremdverweis auf `ort` |
+| `zuletzt_gelesen_am` | Zeitpunkt | nicht leer | Stand des Lesens | UTC; wird nur vorwärts gesetzt |
+
+**Schlüssel und Eindeutigkeit:** Primärschlüssel `(konto_id, ort_id)` — höchstens eine Zeile je Konto und Ort. **Herkunft:** `POST /api/mys/v1/orte/{ort_id}/gelesen` setzt `zuletzt_gelesen_am` per `INSERT … ON CONFLICT DO UPDATE` mit `GREATEST(ort_lesestand.zuletzt_gelesen_am, EXCLUDED.zuletzt_gelesen_am)` — der Stand wird **nie zurückgesetzt**. **Zählregel:** `GET /api/mys/v1/orte/{ort_id}/ungelesen` zählt veröffentlichte Beiträge des Ortes mit `veroeffentlicht_am > zuletzt_gelesen_am` (ohne Lesestand: alle) **mit** Ausblendung (aktive Moderationsentscheidung `ausblenden`), Sperre (blockierter Verfasser) und Reichweite (E-MYS-158: fremder Ort nur `nachbarschaft`). Ohne diese drei Filter wäre die Zahl eine Falschauskunft. **Rechte:** nur das eigene Konto liest und setzt; kein Kontoparameter im Pfad. **Abgrenzung:** kein Zugriffsschutz, kein RWI-Aufruf, keine Spalte in `beitrag`, `konto` oder `ort`.
