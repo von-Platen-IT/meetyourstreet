@@ -1,6 +1,6 @@
 # MeetYourStreet · uistructure.md
 
-**Fassung:** 0.47 · **Stand:** 01.01.2027 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
+**Fassung:** 0.48 · **Stand:** 01.01.2027 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
 
 **Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3, A4, A6, A8, A9, A10 und A11 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
 
@@ -1174,9 +1174,9 @@ Zielbild Stufe 2.5 (E-MYS-181, E-MYS-183). Umgesetzt in `MYS-13-04`.
 1. **Doppelte Lesung:** Zweimaliges Öffnen desselben Beitrags durch dasselbe Konto zählt nur eine Lesung.
 2. **Verlautbarung:** Ein Beitrag mit `treffpunktart = nur_ort` erscheint auf A14, fehlt auf A13, bleibt aber als Gast über die Adresse lesbar.
 
-## 22. A15 Thementreffpunkt — Detail `[VOR]`
+## 22. A15 Thementreffpunkt — Detail
 
-Zielbild Stufe 2.5 (E-MYS-184). Umgesetzt in `MYS-13-05`.
+Zielbild Stufe 2.5 (E-MYS-184). Umgesetzt in `MYS-13-03`.
 
 ### 22.1 Zweck und Zugriff
 
@@ -1187,8 +1187,9 @@ Zielbild Stufe 2.5 (E-MYS-184). Umgesetzt in `MYS-13-05`.
 ### 22.2 Bedienteile mit sichtbarem Text
 
 1. **Kopf:** „Thema #<tag>" · Zustand (mys/RWI) · Hell/Dunkel.
-2. **Umschalter „nur mein Ort / überall":** grenzt die Liste auf den Heimatort ein oder zeigt sie ortsübergreifend.
-3. **Liste:** Beiträge mit dem Hashtag; Hashtags im Text sind anklickbar.
+2. **Umschalter „nur mein Ort / überall":** „nur mein Ort" sendet das `ort_id` des angezeigten Ortes, „überall" sendet `ueberall=true`; ohne bekannten Ort ist der Umschalter ausgeblendet und die Liste wird ortsübergreifend geladen.
+3. **Liste:** Beiträge mit dem Hashtag in denselben Zeilen wie der Ortstreffpunkt (Art-Abzeichen nur bei `art ≠ nicht_bestimmt`, Zeit, Anzeigename, Textanfang, Verweis `/beitrag.html?id=…`), „Ältere laden" über das Keyset.
+4. **Hashtags im Text:** `#wort` ist ein Verweis auf `/thema/<normiertes wort>`; der Text wird als Textknoten eingesetzt, die Verweise daneben gehängt (kein HTML aus Beitragstext).
 
 ### 22.3 Zustände
 
@@ -1204,6 +1205,7 @@ Zielbild Stufe 2.5 (E-MYS-184). Umgesetzt in `MYS-13-05`.
 - Der leere Zustand erklärt sich.
 - Hashtags im Text sind anklickbar und führen zu A15.
 - Der Umschalter „nur mein Ort / überall" wirkt.
+- Die Seite ist unter `/thema/<tag>` erreichbar; `#Hilfe` und `#hilfe` führen zum selben Thementreffpunkt.
 
 ### 22.5 Gegenproben
 

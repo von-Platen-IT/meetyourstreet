@@ -258,6 +258,13 @@ public class PwaOfflineTests
 
         foreach (var seite in htmlAnsichten)
         {
+            // thema.html ist die Seite /thema/<tag> und steht bewusst in der Positivliste
+            // (MYS-13-03, A15); alle uebrigen HTML-Ansichten bleiben aussen vor.
+            if (seite == "thema.html")
+            {
+                continue;
+            }
+
             Assert.DoesNotContain(seite, liste);
         }
     }

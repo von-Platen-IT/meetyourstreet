@@ -135,7 +135,7 @@ public class ThemenEndpunktTests
         string text,
         DateTimeOffset? veroeffentlichtAm,
         string zustand = BeitragRegeln.ZustandVeroeffentlicht,
-        string? kreis = null)
+        string kreis = "")
     {
         var repository = new BeitragRepository(Db());
         return await repository.SichernAsync(new BeitragEintrag

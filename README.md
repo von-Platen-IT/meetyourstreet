@@ -1,6 +1,6 @@
 # MeetYourStreet (mys) — Pflichtenheft
 
-**Fassung:** 0.32 · **Stand:** 01.01.2027 · **Verfasser:** Hermes Agent für Bernd von Platen
+**Fassung:** 0.33 · **Stand:** 01.01.2027 · **Verfasser:** Hermes Agent für Bernd von Platen
 
 **Neu: Veröffentlichungsreihenfolge (E29), RWI-Ausfall, Gruppenleitung, Verfasserzuordnung (E30)** – §§ 3.5, 5.3–5.5, M01, M33, E25, E29, E30. Für Zoo Code: [Arbeitsvertrag](AGENTS.md) → [Auftrag je Durchgang](VORAB-PLAN.md) → [Prüfplan](plans/06-echtzeit-pwa.md). Planungsstand, noch keine Implementierung.
 
@@ -260,8 +260,8 @@ gebaut ist, ist mit `[VOR]` gekennzeichnet. Die Oberfläche regelt das Zielbild 
 
 Die Stufe-2.5-Pakete (E-MYS-178 … 185): **13-01** Doku (gebaut), **13-02** Daten und Dienst
 (gebaut), **13-02A** RWI-Knoten und Verhältnisse `verfasser`, `standort_von`, `thema` (gebaut),
-**13-03 … 13-06** Oberfläche (persönlicher Treffpunkt, Ortstreffpunkt, Thementreffpunkt,
-Gruppe), **13-07** Kontakte, **13-08** Radius und Nachzug. `[VOR]`
+**13-03** Thementreffpunkt (gebaut), **13-04 … 13-06** Oberfläche (persönlicher Treffpunkt,
+Ortstreffpunkt, Gruppe), **13-07** Kontakte, **13-08** Radius und Nachzug. `[VOR]`
 
 ---
 
@@ -1010,8 +1010,8 @@ Die Stufe-2-Funktionen folgen dem Leitbild aus § 1.8 (E-MYS-144). Die ersten Pa
 
 **Stufe 2.5 — Treffpunkte, Relevanz, Gruppen, private Beziehungen im RWI (WP-13, E-MYS-178 … 185):**
 **13-01** Doku (gebaut), **13-02** Daten und Dienst (gebaut), **13-02A** RWI-Knoten und Verhältnisse
-`verfasser`, `standort_von`, `thema` (gebaut), **13-03 … 13-06** Oberfläche (persönlicher
-Treffpunkt, Ortstreffpunkt, Thementreffpunkt, Gruppe), **13-07** Kontakte, **13-08** Radius und
+`verfasser`, `standort_von`, `thema` (gebaut), **13-03** Thementreffpunkt (gebaut), **13-04 … 13-06**
+Oberfläche (persönlicher Treffpunkt, Ortstreffpunkt, Gruppe), **13-07** Kontakte, **13-08** Radius und
 Nachzug. Das **Grundgerüst** sind 13-01 … 13-05. `[VOR]`
 
 | Nr. | Prio | Funktion | Akzeptanzkriterium |
@@ -1298,6 +1298,8 @@ Ehrlich benannt, damit es beim Weiterarbeiten nicht als fertig gelesen wird:
 ---
 
 ## 14. Änderungsprotokoll
+
+**0.33 · 01.01.2027** — `MYS-13-03`: Thementreffpunkt `GET /api/mys/v1/themen/{tag}`, Seite `/thema/<tag>`, anklickbare Hashtags, `HashtagRegeln.Normiere`; Paketliste 13-03 (§§ 1.8, 7.3).
 
 **0.32 · 01.01.2027** — `MYS-13-02A`: RWI-Knoten (`mys|konto`, `mys|ort`, `mys|thema`) und die Verhältnisse `verfasser`, `standort_von`, `thema` samt Nachhol-Liste `rwi_knoten_nachhol`; Paketliste 13-02A (§§ 1.8, 7.3), WP-Tabelle auf `datastructure.md` § 59 richtiggestellt.
 

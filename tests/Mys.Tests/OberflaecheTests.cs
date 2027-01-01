@@ -121,6 +121,8 @@ public class OberflaecheTests
         "/js/echtzeit.js",
         "/beitrag.html",
         "/beitrag.js",
+        "/thema.html",
+        "/thema.js",
         "/initiative.html",
         "/initiative.js",
         "/schreiben.html",
@@ -225,6 +227,54 @@ public class OberflaecheTests
 
         var unbekannt = await app.Client.GetAsync($"/api/mys/v1/beitraege/{Guid.NewGuid()}");
         Assert.Equal(HttpStatusCode.NotFound, unbekannt.StatusCode);
+    }
+
+    [Fact]
+    public async Task ThementreffpunktSeiteUmschalterLeereMeldungUndLinkbildung()
+    {
+        await using var app = new TestAnwendung(ConnectionString());
+
+        var seite = await app.Client.GetAsync("/thema.html");
+        Assert.Equal(HttpStatusCode.OK, seite.StatusCode);
+        Assert.Equal("text/html", seite.Content.Headers.ContentType?.MediaType);
+        var html = await seite.Content.ReadAsStringAsync();
+        Assert.Contains("nur mein Ort", html);
+        Assert.Contains("überall", html);
+        Assert.Contains("Zu diesem Thema gibt es noch keine Beiträge.", html);
+        Assert.Contains("x-hashtagtext", html);
+
+        var skript = await app.Client.GetStringAsync("/thema.js");
+        Assert.Contains("/themen/", skript);
+        Assert.Contains("ueberall", skript);
+        Assert.Contains("ort_id", skript);
+        Assert.DoesNotContain("innerHTML", skript, StringComparison.Ordinal);
+
+        // /thema/<tag> liefert dieselbe Seite aus (A15-Adresse).
+        var pfad = await app.Client.GetAsync("/thema/hilfe");
+        Assert.Equal(HttpStatusCode.OK, pfad.StatusCode);
+        Assert.Equal("text/html", pfad.Content.Headers.ContentType?.MediaType);
+        var pfadHtml = await pfad.Content.ReadAsStringAsync();
+        Assert.Contains("nur mein Ort", pfadHtml);
+
+        // sw.js: Fassung erhoeht, thema.html/thema.js in der Positivliste.
+        var sw = await app.Client.GetStringAsync("/sw.js");
+        Assert.Contains("var FASSUNG = 'v27';", sw);
+        Assert.Contains("'thema.html'", sw);
+        Assert.Contains("'thema.js'", sw);
+
+        // Linkbildung: #wort -> /thema/wort, a#b bleibt Text (Textknoten, kein HTML).
+        var appJs = await app.Client.GetStringAsync("/app.js");
+        Assert.Contains("setzeTextMitHashtags", appJs);
+        Assert.Contains("normiereTag", appJs);
+        Assert.Contains("'thema/'", appJs);
+        Assert.Contains("istTrennzeichen(text.charAt(i - 1))", appJs);
+        Assert.Contains("document.createTextNode", appJs);
+        Assert.DoesNotContain("innerHTML", appJs, StringComparison.Ordinal);
+
+        var beitragHtml = await app.Client.GetStringAsync("/beitrag.html");
+        Assert.Contains("x-hashtagtext", beitragHtml);
+        var startHtml = await app.Client.GetStringAsync("/");
+        Assert.Contains("x-hashtagtext", startHtml);
     }
 
     [Fact]
