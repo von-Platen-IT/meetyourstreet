@@ -1,6 +1,6 @@
 # MeetYourStreet · uistructure.md
 
-**Fassung:** 0.46 · **Stand:** 01.01.2027 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
+**Fassung:** 0.47 · **Stand:** 01.01.2027 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
 
 **Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3, A4, A6, A8, A9, A10 und A11 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
 
@@ -28,10 +28,19 @@
 | **Beitrag** | öffentlich sichtbarer Inhalt | „Aushang" |
 | **Nachricht** | geschlossener Inhalt (nur Empfängerkreis) | — |
 | **Unterhaltung** | Chat-Verlauf | — |
-| **Nachbarschaft** / **Neuigkeiten** | Ortsübersicht | „Pinnwand" |
+| **Nachbarschaft** / **Neuigkeiten** | Bereichsnamen (bleiben) | — |
+| **Treffpunkt** | jede Seite, auf der Einträge stehen | „Pinnwand" (gestrichen) |
+| **persönlicher Treffpunkt** | Beiträge eines Kontos (`/person/<konto-kennung>`) | — |
+| **Ortstreffpunkt** | Beiträge eines Ortes | „Pinnwand" (gestrichen) |
+| **Thementreffpunkt** | Beiträge zu einem Hashtag (`/thema/<tag>`) | — |
+| **Gruppentreffpunkt** | Beiträge einer Gruppe | — |
+| **Verlautbarung** | Beitrag nur auf dem Ortstreffpunkt (`treffpunktart = nur_ort`) | — |
+| **Hashtag** | `#wort` im Text, normiert, höchstens fünf je Beitrag | — |
+| **Lesung** | einmaliges Öffnen eines Beitrags durch ein angemeldetes Konto | — |
+| **Relevanz** | feste, für alle gleiche Reihenfolge des Ortstreffpunkts | — |
 
 Tabellennamen und Schnittstelle bleiben unverändert (`beitrag`). Die Wörterliste gilt für die Oberfläche; sie ändert keine Endpunkte oder Feldnamen.
-Umgesetzt in der Oberfläche mit `MYS-12-05` (31.12.2026); geprüft durch `WortwahlTests`.
+Umgesetzt in der Oberfläche mit `MYS-12-05` (31.12.2026); geprüft durch `WortwahlTests`. **„Pinnwand" ist gestrichen** (E-MYS-179, 01.01.2027); „Aushang" bleibt Altbegriff (nur in Erklärungen „früher Aushang/Pinnwand").
 
 ## 2. Gemeinsamer Aufbau
 
@@ -85,7 +94,7 @@ Die Bereichsleiste ist der einzige Einstieg: ‚Nachbarschaftshilfe‘ setzt die
 | Ansicht | Zweck | Stufe | Wichtige M-Anforderungen | M43–M48 |
 |---|---|---|---|---|
 | **A1 Ankommen** | Anmelden, Konto anlegen, bestätigen (Detail in § 6) | 1 | M02–M04, M27 | M46 (Installation), M48 (Fremdeinbau) |
-| **A2 Meine Nachbarschaft** | Pinnwand des Heim-Ortes, Filter nach Art, Stichwortsuche, Orte in der Nähe | 1 | M01, M05, M10–M13, M16, M18, M19, M32, M34, M43, M44 | M43, M44, M45, M46, M47, M48 |
+| **A2 Meine Nachbarschaft** | Ortstreffpunkt des Heim-Ortes, Filter nach Art, Stichwortsuche, Orte in der Nähe | 1 | M01, M05, M10–M13, M16, M18, M19, M32, M34, M43, M44 | M43, M44, M45, M46, M47, M48 |
 | **A3 Beitrag** | ein Aushang mit Antworten, feste Adresse zum Teilen | 1 | M06–M09, M16, M23, M25, M32–M34, M43–M45 | M43, M44, M45, M46, M47, M48 |
 | **A4 Aushang schreiben** | Text, Art, Ort — drei Angaben, mehr nicht; Vorlage „Wer hat Lust auf …?“ (M38) (Detail in § 12) | 1 | M06, M16, M27, M38 | M48 |
 | **A5 Fremder Ort** | hineinschauen, deutlich sichtbar als Gast | 1 | M10, M11, M16 | M48 |
@@ -96,6 +105,10 @@ Die Bereichsleiste ist der einzige Einstieg: ‚Nachbarschaftshilfe‘ setzt die
 | **A10 Initiative** | öffentliche Einladung und Ergebnis; getrennt davon interne Absprachen und Terminwahl (Terminwahl intern: § 18) | 1 | M32–M37, M43–M45 | M43, M44, M45, M48 |
 | **A11 Kalender** | Termine als Tagesliste, keine komplizierte Monatsansicht auf dem Telefon (Detail in § 14) | 1 | M17, M35, M43, M44 | M43, M44, M48 |
 | **A12 „Für dich"** | Start-Übersicht: erst Nachrichten, dann regionale Neuigkeiten (Detail in § 19) | 2 (gebaut) | M24 | — |
+| **A13 Persönlicher Treffpunkt** | Beiträge eines Kontos (`/person/<konto-kennung>`), ohne Verlautbarungen (Detail in § 20) | 2.5 (geplant) | M05, M16 | — |
+| **A14 Ortstreffpunkt** | Beiträge eines Ortes mit Relevanz-Regel, Filtern, Lesung (Detail in § 21) | 2.5 (geplant) | M01, M05, M10–M13, M16, M18, M23, M32–M34 | — |
+| **A15 Thementreffpunkt** | Beiträge zu einem Hashtag (`/thema/<tag>`) (Detail in § 22) | 2.5 (geplant) | M16, M18 | — |
+| **A16 Gruppe** | Gruppe anlegen, Gruppentreffpunkt, Mitglieder (Detail in § 23) | 2.5 (geplant) | M16, M23, M32–M34 | — |
 
 **M43–M48 im Überblick:** M43 SignalR (A2, A3, A8, A10, A11); M44 Wiederanschluss (A2, A3, A8, A10, A11); M45 Rechtewechsel (A2, A3, A6, A8, A9, A10); M46 Installation (A1, A2, A3); M47 Netzausfall und Aktualisierung (A2, A3); M48 Fremdeinbau (alle Ansichten).
 
@@ -105,7 +118,7 @@ A5 hat **keine** eigene Seite — die Funktion (Ortssuche, „Orte in der Nähe�
 
 ### 4.1 Zweck und Zugriff
 
-- **Zweck:** Pinnwand des Heim-Ortes, neueste zuerst; Filter nach Art und Zeit; Orte in der Nähe; Einstieg in Hilfe, Initiativen und Kalender.
+- **Zweck:** Ortstreffpunkt des Heim-Ortes, neueste zuerst; Filter nach Art und Zeit; Orte in der Nähe; Einstieg in Hilfe, Initiativen und Kalender.
 - **Zugriff:** Gast liest öffentliche Beiträge; Nachbar mit bestätigter Ortszugehörigkeit darf schreiben, antworten, zusagen und Kontakt anfragen. Ohne Konto kein Schreiben; kein Zwang zu Konto oder Installation beim Lesen.
 
 ### 4.2 Skizze für schmale Bildschirme (320–430 CSS-Pixel)
@@ -113,7 +126,7 @@ A5 hat **keine** eigene Seite — die Funktion (Ortssuche, „Orte in der Nähe�
 1. **Kopf:** „Meine Nachbarschaft“ · Ort („Orsbeck“) · Zustand (mys/RWI) · Knopf „Ort wechseln“.
 2. **Bereichsleiste:** Meine Nachbarschaft · Nachbarschaftshilfe · Gemeinsam aktiv · Veranstaltungen · Gespräche.
 3. **Filterzeile:** Art (Mehrfachauswahl) · Zeitachse (heute / 7 Tage / Zeitraum / älter) · „Orte in der Nähe“.
-3a. **Stichwortsuche (M18):** Eingabefeld „Stichwort“ (`id="stichwort"`, 2–100 Zeichen) · Knopf „Suchen“ · Knopf „Filter zurücksetzen“; Ergebnisliste in derselben Darstellung wie die Pinnwandzeilen (Art, Zeit, Anzeigename, Textanfang, Verweis auf `/beitrag.html?id=…`); ein leeres Ergebnis wird erklärt („Zu diesem Stichwort gibt es in diesem Ort und Zeitraum keinen Aushang.“), nie leer gelassen.
+3a. **Stichwortsuche (M18):** Eingabefeld „Stichwort“ (`id="stichwort"`, 2–100 Zeichen) · Knopf „Suchen“ · Knopf „Filter zurücksetzen“; Ergebnisliste in derselben Darstellung wie die Ortstreffpunktzeilen (Art, Zeit, Anzeigename, Textanfang, Verweis auf `/beitrag.html?id=…`); ein leeres Ergebnis wird erklärt („Zu diesem Stichwort gibt es in diesem Ort und Zeitraum keinen Aushang.“), nie leer gelassen.
 4. **Hinweisstreifen:** „Neue Beiträge anzeigen“ (ohne Sprung der Leseposition) · bei RWI-Ausfall der RWI-Hinweis · bei unterbrochener Echtzeit der Echtzeitstatus.
 5. **Liste:** je Beitrag Art, Zeit, Anzeigename, Textanfang; ein Griff öffnet A3. „Ältere laden“ am Ende. **Anzeige der Angaben (E-MYS-139):** das Art-Abzeichen erscheint nur, wenn `art ≠ nicht_bestimmt`; „Ort: <ortNennung>“ nur, wenn gesetzt, sonst bei Koordinaten „Standort: <lat>, <lon>“ (mit Punkt statt Komma, 4–5 Nachkommastellen); „Zeit: <Datum, Uhrzeit>“ in Ortszeit des Browsers, nur wenn `zeitpunktAm` gesetzt.
 6. **Schreiben:** ein gemeinsamer Knopf „Schreiben“ ist bedienbar und führt nach A4 (`/schreiben.html`); die Vorauswahl folgt mit den Bereichen.
@@ -129,9 +142,9 @@ A5 hat **keine** eigene Seite — die Funktion (Ortssuche, „Orte in der Nähe�
 
 | Reihenfolge | Aktion | Wirkung |
 |---|---|---|
-| 1 | Ort wählen / wechseln | Pinnwand des gewählten Ortes; Rückweg in einem Griff |
+| 1 | Ort wählen / wechseln | Ortstreffpunkt des gewählten Ortes; Rückweg in einem Griff |
 | 2 | Filter Art / Zeit | Liste neu laden; leeres Ergebnis wird erklärt (M12, M13) |
-| 2a | „Suchen“ (Stichwortsuche) | Sendet `GET /api/mys/v1/suche?q=…&ort_id=…&von=…&bis=…` (Werte über `encodeURIComponent`); `q` ist das getrimmte Stichwort (2–100 Zeichen), `ort_id` der gewählte Ort, `von`/`bis` aus der gewählten Zeitachse (fehlt einer, gilt in dieser Richtung keine Grenze); Ergebnisliste in Pinnwand-Darstellung, neueste zuerst, höchstens 50 Treffer; „Filter zurücksetzen“ leert das Feld und die Ergebnisliste (M18) |
+| 2a | „Suchen“ (Stichwortsuche) | Sendet `GET /api/mys/v1/suche?q=…&ort_id=…&von=…&bis=…` (Werte über `encodeURIComponent`); `q` ist das getrimmte Stichwort (2–100 Zeichen), `ort_id` der gewählte Ort, `von`/`bis` aus der gewählten Zeitachse (fehlt einer, gilt in dieser Richtung keine Grenze); Ergebnisliste in Ortstreffpunkt-Darstellung, neueste zuerst, höchstens 50 Treffer; „Filter zurücksetzen“ leert das Feld und die Ergebnisliste (M18) |
 | 3 | „Orte in der Nähe“ | Liste der Orte im Umkreis; ein Griff zum Wechseln (M11) |
 | 4 | „Neue Beiträge anzeigen“ | Neue Beiträge werden oben eingefügt, ohne die Leseposition zu verschieben (M43) |
 | 5 | „Ältere laden“ | Nächste Seite ohne Doppeleinträge (M05) |
@@ -144,8 +157,8 @@ A5 hat **keine** eigene Seite — die Funktion (Ortssuche, „Orte in der Nähe�
 
 - **Zustand im Kopf:** `GET /api/mys/v1/meta` (M01) — mys und RWI erreichbar; Hinweis bei RWI-Ausfall.
 - **Eigenes Konto im Kopf:** Der Kopf (A2) bezieht den eigenen Anzeigenamen, den Heim-Ort und den Ortszugehörigkeits-Zustand aus `GET /api/mys/v1/konto` (E-MYS-56).
-- **Pinnwand:** Beiträge des gewählten Ortes mit Art, Zeit, Anzeigename, Textanfang; Filter nach Art und Zeitraum; „Ältere laden“ über den letzten Eintrag (Keyset, keine Doppeleinträge). **Anzeige der Angaben (E-MYS-139):** Art-Abzeichen nur bei `art ≠ nicht_bestimmt`; „Ort: <ortNennung>“ nur wenn gesetzt, sonst bei Koordinaten „Standort: <lat>, <lon>“ (Punkt statt Komma, 4–5 Nachkommastellen); „Zeit: <Datum, Uhrzeit>“ in Ortszeit des Browsers, nur wenn `zeitpunktAm` gesetzt. Der Art-Filter führt zusätzlich die Option „nicht bestimmt“ (`nicht_bestimmt`).
-- **Stichwortsuche (M18):** `GET /api/mys/v1/suche?q=…&ort_id=…&von=…&bis=…` (E-MYS-90); Antwort `200` mit `{ treffer: [ … ] }` in genau der Zeilenform der Pinnwand (`beitrag_id`, `art`, `text`, `anzeigename`, `veroeffentlicht_am`, `elternbeitrag_id`); nur veröffentlichte Beiträge des Ortes, Teilzeichenkette im Text ohne Beachtung der Groß-/Kleinschreibung, neueste zuerst, höchstens 50 Treffer; `von`/`bis` grenzen auf `veroeffentlicht_am` ein; kein RWI-Aufruf, kein SignalR, keine internen Angaben, keine Summen, keine Zusagen, keine Mitgliederzahl. `400` bei ungültiger Eingabe (`q` fehlt oder außerhalb 2–100 Zeichen, `ort_id` fehlt/ungültig, `von`/`bis` nicht lesbar oder `von > bis`).
+- **Ortstreffpunkt:** Beiträge des gewählten Ortes mit Art, Zeit, Anzeigename, Textanfang; Filter nach Art und Zeitraum; „Ältere laden“ über den letzten Eintrag (Keyset, keine Doppeleinträge). **Anzeige der Angaben (E-MYS-139):** Art-Abzeichen nur bei `art ≠ nicht_bestimmt`; „Ort: <ortNennung>“ nur wenn gesetzt, sonst bei Koordinaten „Standort: <lat>, <lon>“ (Punkt statt Komma, 4–5 Nachkommastellen); „Zeit: <Datum, Uhrzeit>“ in Ortszeit des Browsers, nur wenn `zeitpunktAm` gesetzt. Der Art-Filter führt zusätzlich die Option „nicht bestimmt“ (`nicht_bestimmt`).
+- **Stichwortsuche (M18):** `GET /api/mys/v1/suche?q=…&ort_id=…&von=…&bis=…` (E-MYS-90); Antwort `200` mit `{ treffer: [ … ] }` in genau der Zeilenform des Ortstreffpunkts (`beitrag_id`, `art`, `text`, `anzeigename`, `veroeffentlicht_am`, `elternbeitrag_id`); nur veröffentlichte Beiträge des Ortes, Teilzeichenkette im Text ohne Beachtung der Groß-/Kleinschreibung, neueste zuerst, höchstens 50 Treffer; `von`/`bis` grenzen auf `veroeffentlicht_am` ein; kein RWI-Aufruf, kein SignalR, keine internen Angaben, keine Summen, keine Zusagen, keine Mitgliederzahl. `400` bei ungültiger Eingabe (`q` fehlt oder außerhalb 2–100 Zeichen, `ort_id` fehlt/ungültig, `von`/`bis` nicht lesbar oder `von > bis`).
 - **Orte:** Ortssuche mit **einem** Suchfeld ohne „Suche nach“-Auswahl (E-MYS-127): sind alle Zeichen Ziffern (Leerzeichen erlaubt), wird nach Postleitzahl gesucht, sonst nach Ortsname; Platzhalter „z. B. 41849 oder Wassenberg“; bei leerer Eingabe „Bitte gib eine Postleitzahl oder einen Ortsnamen ein.“; „Orte in der Nähe“ aus dem Ortskatalog (M10, M11). Der angezeigte Ort ist der im Browser gemerkte Ort (`localStorage`), gewählt über die Ortssuche (`GET /api/mys/v1/orte?land=DE&plz=…` oder `&name=…`) oder „Orte in der Nähe“ (`GET /api/mys/v1/orte/{ort_id}/nachbarn`); bei gültiger Sitzung gilt der Heim-Ort aus `GET /api/mys/v1/konto` und überschreibt den gemerkten Ort (E-MYS-57). Ohne Ort der Zustand „Ort wählen“; kein serverseitiger Standardort, kein Ersatzwert (A5). **Trefferzeile (E-MYS-125):** Name · PLZ · Landkreis, Region (z. B. „Wassenberg · 41849 · Kreis Heinsberg, Nordrhein-Westfalen“); `landkreis` ist `admin3_name`, sonst `admin2_name` (E-MYS-127); fehlende Angaben entfallen, kein Platzhalter; die Namenssuche bietet nur bewohnte Orte (`feature_class = 'P'`), die PLZ-Suche unverändert alle zugeordneten Orte. Die Schaltfläche trägt den Ortsnamen samt Zusatz; die Beschriftung darf mehrzeilig sein.
 - **Echtzeit:** SignalR-Endpunkt `realtime` (README § 3.8); Ereignis `Changed` mit Bereich `board`; keine Texte, Namen oder Kennungen im Hinweis. Erst nach erfolgreicher Speicherung und Veröffentlichung (E29).
 - **Keine Fachlogik im Browser:** Filter, Rechte und Sichtbarkeit prüft der Dienst.
@@ -444,6 +457,7 @@ Gebaut mit `MYS-12-08` (E-MYS-152). Ergänzt A6 um einen Abschnitt **„Meine Vo
 - **Ort:** `ortId`/`ortName` (leer = Heimatort).
 - **Zeitfenster:** `zeitVon`/`zeitBis` (`HH:mm`, leer = keine Vorbelegung).
 - **Reichweite:** `empfaengerkreis` (`heimatort` | `nachbarschaft`); bestimmt, wem der Beitrag in Liste und Suche angeboten wird — nicht, wer ihn mit der Adresse lesen kann (gebaut mit `MYS-12-14`).
+- **Umkreis (Radius):** `[VOR]` — ein Radius in Kilometern für die Nachbarschaft (Vorgabe aus dem Ortskatalog, je Konto änderbar); Umsetzung in `MYS-13-08`.
 
 Die Voreinstellungen sind jederzeit änderbar und gelten für **neue** Beiträge; bestehende bleiben wie sie sind (Hinweis in der Ansicht: „gilt für neue Beiträge, bestehende bleiben wie sie sind"). Sie sind nie Pflicht — wer nur Text schreibt, sendet gültig. Die Bindung an `GET/PATCH /api/mys/v1/konto/voreinstellungen` (docs/01 § 11) steht; die Chips in A4 (§ 12.9) binden jetzt an `GET/PATCH /api/mys/v1/konto/voreinstellungen`; die Seite „Meine Voreinstellungen" in A6 bindet an dieselben Endpunkte (gebaut mit `MYS-12-08`, E-MYS-152).
 
@@ -476,7 +490,7 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 
 | Nr. | Punkt | Stand | Vorschlag | Blockiert |
 |---|---|---|---|---|
-| UI-01 | Genaue API-Endpunkte für Pinnwand, Beitrag und Antworten | `[ENT]` | bestätigt und gebaut: `docs/01-mys-schnittstelle.md` § 2 (Pinnwand, Beitrag und Antworten); eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-18): `beitrag.html` `1762aacfea534ee650ce3652f9a400748937ad93ea23d5ae7796a56ee195141a`, `beitrag.js` `77fbe9a289569ff52069c20d59d2ca9fc687143181eba8259861f55def0f52bf`, `termine.html` `486940c4b24e5ac8356f9a25b86c5205e9fab37f0adb955a47f8c4825283e9af`, `sw.js` Fassung `v19` `005c6453413030dc716377174d9de9d5118b75d5ec57b5f31c2fe93159201e85` | — |
+| UI-01 | Genaue API-Endpunkte für Ortstreffpunkt, Beitrag und Antworten | `[ENT]` | bestätigt und gebaut: `docs/01-mys-schnittstelle.md` § 2 (Ortstreffpunkt, Beitrag und Antworten); eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-18): `beitrag.html` `1762aacfea534ee650ce3652f9a400748937ad93ea23d5ae7796a56ee195141a`, `beitrag.js` `77fbe9a289569ff52069c20d59d2ca9fc687143181eba8259861f55def0f52bf`, `termine.html` `486940c4b24e5ac8356f9a25b86c5205e9fab37f0adb955a47f8c4825283e9af`, `sw.js` Fassung `v19` `005c6453413030dc716377174d9de9d5118b75d5ec57b5f31c2fe93159201e85` | — |
 | UI-02 | Fassung und Prüfsumme von Bootstrap, Alpine.js und SignalR | `[ENT]` | Bootstrap 5.3.3 (`bootstrap.min.css`, `bootstrap.bundle.min.js`) und Alpine.js 3.14.8 (`alpine.min.js`) örtlich unter `wwwroot/lib/`; SHA-256: `bootstrap.min.css` `c9d46529986380c16f66d457befee50bfe41013bf3386a3b5ee1b01d6c78c6e7`, `bootstrap.bundle.min.js` `36a86aaba7ad4a1680b7a33d984a2d8322ac7d67ec9be73ceb5bbcd04da37959`, `alpine.min.js` `a3cf9bfec9f527562884363b75fb11a64e967203e3504c6f09ee60cff2ca3df8`; URL-Vorkommen in Kommentaren und SVG-Namespace wegen ZM8/P5 entfernt, Funktion unverändert; SignalR 10.0.11 (`signalr.min.js`) örtlich unter `wwwroot/lib/signalr/`; SHA-256: `signalr.min.js` `bca54a930782788f62971d90b75328dceffbbe061c09de4f1f31b20e45b5aa5e`; URL-Vorkommen in Kommentaren und Protokollprüfung (funktionsgleich aufgeteilt) wegen ZM8/P5 entfernt, Funktion unverändert; eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-07): `beitrag.html` `43161dcf18ac9cb2c41903a77673895df4ae954fb3fbf1ad9db80f60b440f49e`, `beitrag.js` `0c9d1a1e997a25349c63a1054cfdcee73764571b61e639b64645354ed5a956f8`, `app.css` `f937a1aa08db7875a2640ee5fa1c145575e71e290a1883dfd8b08afc4e6b13a9`, `sw.js` Fassung `v10` `58e071d47f923ace6e33217afacc6dcc0b0eaf78d1ac03ddb8e30cf3a33ac73d`; eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-08): `konto.html` `7070b5692e1988fdebd816e4aa2be90c5bf05051e4611e132876337f7dbdd1c0`, `konto.js` `3833700c2101ae0cafad8fe2b0a2c7973855edbf287f0d95a739c3333f9e7ebd`, `sw.js` Fassung `v11` `0f9fca8be539a776ca6087b0adc7ebf9eb19564e21df9d58d254210e3035cff4`; eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-11): `index.html` `e4c4e27f362485de4d02ab90628469b0d272023f36953730b5349b3ccbd0191a`, `app.js` `eb204bebc10030f46afd5494b8a74a1274d388346052bdfae225d92b0e28816c`, `sw.js` Fassung `v12` `9ff7fd8b504ee002795d00136f1e9ca65cc2ceec5141dc0ebed94e759e46effa`; eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-12): `index.html` `04982d18f38369a75ff369cd4083decf35571fdfffd81cfd141c4804ae226b7b`, `schreiben.html` `36c733a03c425b30bfc4e35fe60273ee28fd9109930eae0e9319eef21a816205`, `schreiben.js` `7c125ee7e092cbdd9ba43879b914ecdb3dde2210c04994e6f208c2e50eba6680`, `sw.js` Fassung `v13` `a9d730c397dc0d06b1554ff7276382b094e569e49e3a8b5d997056cdaa9ed1ca`; eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-13): `beitrag.html` `0055468657c175a815f3ddf2033a825c26c9db172bc426169afb63505148145a`, `beitrag.js` `b46b08890d573a9c637cab2a0871907c7167e4956153485a8f65dc85aa4ded0b`, `sw.js` Fassung `v14` `a77857fc2dee78786332d6374e12dc9090c8302721762a98cf8c2a41864b6063`; eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-14): `schreiben.html` `4a8fa0b7f8553ef49e4102f24a240b4bbd0334ef5b60f999b3b3d01b9d4728e7`, `konto.html` `a6238ceca41e28d42f035bbc08ab4c49a95f6d6b0887d553fd51660029b960cf`, `sw.js` Fassung `v15` `67cedfdfedc79ae59edfeaaf6c7d4017bf94b6ba91c1a58a462805a4b9d575b0`; eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-15): `beitrag.html` `efc613d97d3ea88a3d7cec4682988c1aedda82e2e49510298c2744651b87bdbd`, `beitrag.js` `1efaab9fb2a52d776c803917c859f39681eb8c793c991d6401756a3a01525abd`, `gespraeche.html` `0449a2898c405b22cafcd9dab7000a87a88800c4c76eb31d8af7a02636699d74`, `sw.js` Fassung `v16` `04423239849c1195971c74c8fb346d27650badd723eefd1224308cb58d4edb62`; eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-16): `index.html` `a1085f70e9492205217469839be4c5e0b5ce46493afcd674624ad986520c3b25`, `app.js` `0e981ea05e1924020f721384615725f6cebb9a7260ea4ebe1aa2f8b838123aad`, `sw.js` Fassung `v17` `91a1f8bb82c41311f4fd18ef3251a262fac47f7eb27af2896d25cc4a23edb7a7`; eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-17): `schreiben.html` `78513b95f71e760603522eaf64c8a7b1c7a02d0a114a4c48db3fc623e08dbdcb`, `schreiben.js` `3b1b54c2d6d19452b20380a824c5fc6a51b825109f05012136c91a3be50cda8b`, `termine.js` `e477873937b313a1f5aadf8d9e695ea7a647025f02606744dc1f913d0755f186`, `sw.js` Fassung `v18` `7b347fc5101647907546c41efecc89be62d8d55ff3fff651c4312f4fb80a2132`; eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-19): `beitrag.html` `37bb126f52ac0451ceb57e263bd6fe3890a6babd15ada3b39d4cb431c335a3c4`, `beitrag.js` `7bc72acae62faa8f195e09259bb074185815ae8d1ce25049d179cc5b9e3f5f03`, `sw.js` Fassung `v20` `6235169d834b5e39bbbbf4a874f436cbfef3e1014078624b07d26f947a1c55e9`; eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-21/12-22): `index.html` `83356bc0aea02818da8b3c8f9bdcd307812a38ae8afe25779182187a3ddc753f`, `sw.js` Fassung `v20` `6235169d834b5e39bbbbf4a874f436cbfef3e1014078624b07d26f947a1c55e9`; eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-23): `index.html` `b9abb1bb87b69ab5ea02e9b6118a37cf7b6d6331b7cfd1ad9c8c6c02af2864a6`, `sw.js` Fassung `v20` `6235169d834b5e39bbbbf4a874f436cbfef3e1014078624b07d26f947a1c55e9`; eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-24): `index.html` `1577006378d411143edd2ea1f4a8d38ee43c11a026cab678dbcac98792024991`, `sw.js` Fassung `v20` `6235169d834b5e39bbbbf4a874f436cbfef3e1014078624b07d26f947a1c55e9`; eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-25): `kontaktanfragen.html` `03a9aaeecc2b029c784526f38f6d85330d45858b0f62bd748285a61795bd7936`, `kontaktanfragen.js` `6fc899a47228cca326df52e69fb83dbeaada78aa33c58115f23f17bed7a42dd3`, `index.html` `0839a0b285ebf2b75913fc8c2b00f3abdea7dd47804518df42689016b92feb3e`, `gespraeche.html` `aa07d1e2d74fd4b1459e5d0d0f7c0388bfb1233735f4b2a3d1b65e0f01cb7523`, `sw.js` Fassung `v21` `3c575050568b0a9d888b3411d32c3fa658d012c8be8403b979fd453bad05a10d`; eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-26): `blockierungen.html` `5543652e48d299ec0c9e051d02df19f7c1e07e7d06ba745349c4cf268b876c21`, `blockierungen.js` `66f5380a542b66410ffd54e5198b143febadd20d46bfb4506a3f1d10ca2abf33`, `konto.html` `81f689dfa2ba285ef0270d20728ee85f6c6a02fbadeace6f58d3b6a50eb9e084`, `sw.js` Fassung `v22` `b1006fd181fb82b097e07fc18248906312aa01bfa542fd2053a717fdfe23c69e`; eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-27): `beitrag.html` `1ecdb7b47c5a28e6347a624224d4393b17c5a70a6eafd0276ca7d60ed1a62e93`, `beitrag.js` `915b98786516575e343178756493b11ce0d2298c1ad3fbd48a4847c81a458470`, `sw.js` Fassung `v23` `d54791f0c6934b3a933087e5c71932547987f0ff4a81b435d8dc1677e7efe6be`; eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-30): `index.html` `948b8a862d9a3ba429b55a0f226536861ccee5fbd47172b3fa9dec23d4a1cbe9`, `app.js` `58ac449fdb81c49dcd75e1d259c78fba6794fb9f6097ef3ef6036857a9170df2`, `sw.js` Fassung `v24` `a37ffaca449b580f81a90f57c696eb0ec00b101359326e1d5c87d9cbfd795db3`; eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-32): `index.html` `56c86381c5f574aadb5a0031a636d257585fbea23fa54ea2376810d69e62c763`, `app.js` `9d2d20e40460b3dfce170f940527d91c446d3d4dc90617d6a9aaf2c8a903607f`, `schreiben.html` `cb6530173893543b6c8e37339e03b876788805da98d4a880a91997d957d60942`, `schreiben.js` `c117a1b76cdb33041e8bd63dca0d8a2d20c8e4c41255f8067d0673e74e91f4b7`, `sw.js` Fassung `v25` `3a905286479aa5d3498f99f77f68eb2e86e3a749ffe0fb6e8fbe049a66e2a915`; eigene geänderte Dateien (Fassung/Prüfsumme, MYS-12-33): `beitrag.html` `30046bb287ee4ed1981355db0f71bf4bd41ff9fb74ad44fca4a29c407ed16a1a`, `beitrag.js` `c707770d97e436178172b259db3cf3ab67ce16a711c8856644e1ad111b3f6a7a`, `sw.js` Fassung `v26` `1adbcd9f5c35dc649e8b83396c606d1d033c3c0e1a244bbc0499d4675bf9a418` | — |
 | UI-03 | Genaue Beschriftung der Hauptaktion je Art | `[ENT]` | gebaut — `beitrag.html` trägt „Ich helfe“ bei `Gesuch`, „Ich mache mit“/„Zusage zurücknehmen“ bei Initiative und Termin; gebucht mit `MYS-12-13` | — |
 | UI-04 | Zeitachse als Filter in A2 oder eigene Ansicht | `[ENT]` | Filter in A2 (E-MYS-52); eigene Ansicht erst bei Bedarf | — |
@@ -491,6 +505,8 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 | UI-13 | Einbaupfad unter wechselndem Unterpfad | `[ENT]` | Wirt bestimmt den Einbaupfad (`MeetYourStreet:Pfadbasis`, `UsePathBase`); alle eigenen Adressen der Oberfläche relativ (HTML-Verweise ohne führenden Schrägstrich, „Zurück" = `./`); API-Basispfad einmal in `app.js` aus dem Seitenverzeichnis abgeleitet, `js/echtzeit.js` nutzt denselben; vorhandene Routen `/api/mys/v1/...` unverändert (E-MYS-103) | — |
 | UI-14 | Anzeige von Art, Ort und Zeit in A2/A3 | `[ENT]` | Art-Abzeichen nur bei `art ≠ nicht_bestimmt`; „Ort: <ortNennung>“ nur wenn gesetzt, sonst bei Koordinaten „Standort: <lat>, <lon>“ (Punkt statt Komma, 4–5 Nachkommastellen); „Zeit: <Datum, Uhrzeit>“ in Ortszeit des Browsers, nur wenn `zeitpunktAm` gesetzt; Art-Filter in A2 mit Option „nicht bestimmt“ (`nicht_bestimmt`); Bearbeiten in A3 umfasst Text, Art, Ort und Zeit (E-MYS-139) | — |
 | UI-15 | Verlauf auf A3 | `[ENT]` | Antworten inline (eine Ebene eingerückt unter ihrer Elternantwort, tiefere Ebenen flach); Tagestrenner „Heute“/„Gestern“/`TT.MM.JJJJ` aus `veroeffentlicht_am` in Ortszeit des Browsers; Eingabezeile unten (`<textarea rows="1">`, Enter sendet, Umschalt+Enter Zeilenumbruch, Senden-Pfeil mit `aria-label="Antwort senden"`); sofortige vorläufige Antwort (Optimistic UI, „wird gesendet …“), nach `201` durch Neulesen ersetzt; keine Fachlogik im Browser | — |
+| UI-16 | Relevanz-Reihenfolge des Ortstreffpunkts | `[ENT]` | feste, für alle gleiche Reihenfolge nach E-MYS-181 (letzte 24 Stunden, Lesungen, Verbundenheit, Veröffentlichungszeit); sichtbar als ein Satz über der Liste; keine persönliche Empfehlung | — |
+| UI-17 | Wortwahl Treffpunkt statt Pinnwand | `[ENT]` | „Pinnwand" ist gestrichen, „Aushang" bleibt Altbegriff (E-MYS-179); Seiten heißen Treffpunkt (persönlich, Ort, Thema, Gruppe); Umsetzung in `MYS-13-03` … `13-06` | — |
 
 ## 11. Abnahme und Gegenprobe
 
@@ -576,7 +592,7 @@ Diese Gegenproben sind **geplant**; es liegen keine Geräteergebnisse vor. Sie w
 | **Lädt** | Ruhiger Platzhalter („Wird gespeichert …“) | Knopf gesperrt, bis Antwort da ist |
 | **Fehler** | Satz in einfacher Sprache mit Vorschlag; technischer Code klein darunter (M16) | „Erneut versuchen“; Text bleibt stehen |
 | **Gefüllt** | Formular mit Rückmeldung | Nach Erfolg klare Bestätigung und Verweis „Aushang öffnen“ |
-| **Erfolg (`201`, veröffentlicht)** | Meldung „Dein Aushang steht jetzt in der Nachbarschaft.“; Feld geleert | Verweis „Aushang öffnen“ auf `/beitrag.html?id=<beitrag_id>`; kein Einfügen in die Pinnwand im Browser |
+| **Erfolg (`201`, veröffentlicht)** | Meldung „Dein Aushang steht jetzt in der Nachbarschaft.“; Feld geleert | Verweis „Aushang öffnen“ auf `/beitrag.html?id=<beitrag_id>`; kein Einfügen in den Ortstreffpunkt im Browser |
 | **Gespeichert, RWI-Ausfall (`503`)** | Meldung „Dein Aushang ist gespeichert und erscheint, sobald der Finder wieder erreichbar ist.“, technischer Code `503` klein darunter (M16); Feld geleert | Aushang nicht als veröffentlicht zeigen, kein Verweis „Aushang öffnen“ |
 | **Nicht erlaubt (`401`/fehlende Bestätigung)** | Formular sichtbar-abgeschaltet mit Hinweis „Zum Schreiben brauchst du ein Konto mit bestätigtem Ort.“ | Kein Aufruf, keine Ausnahme in der Konsole |
 
@@ -678,8 +694,8 @@ Zielbild Stufe 2 (E-MYS-144, Paket 12-03). Umgesetzt in `MYS-12-03`: der Ablauf 
 ### 14.1 Zweck und Zugriff
 
 - **Zweck:** Termine des Ortskalenders als Tagesliste lesen — heute, am Wochenende oder in einem Zeitraum; „Heute im Ort“ zeigt die heute beginnenden oder laufenden Termine und die heute veröffentlichten Warnungen (M17, M35; E-MYS-66 `[ENT]`). A11 zeigt nur Termine lesbarer Beiträge: veröffentlicht, nicht ausgeblendet, nicht gesperrt und in der Reichweite des Lesers; ein gelöschter Beitrag nimmt seinen Termin mit (E-MYS-164).
-- **Zugriff:** Die Kalenderliste verlangt eine gültige Sitzung nach E-MYS-45; ohne Sitzung führt der Weg nach A1 (`/anmelden.html`). Öffentliche Termin-Aushänge bleiben über die Pinnwand ohne Konto lesbar (E-MYS-66, E-MYS-45). Der Dienst prüft bei jedem Zugriff (V4).
-- **Bindung:** Die Ansicht bindet an den vorhandenen Endpunkt `GET /api/mys/v1/termine` (E-MYS-45) und die öffentliche Pinnwandliste `GET /api/mys/v1/beitraege` (E-MYS-51, E-MYS-52) sowie an die Sitzung als httpOnly-Cookie `mys_sitzung` (E-MYS-06). Kein neuer Endpunkt, kein Feld umbenannt.
+- **Zugriff:** Die Kalenderliste verlangt eine gültige Sitzung nach E-MYS-45; ohne Sitzung führt der Weg nach A1 (`/anmelden.html`). Öffentliche Termin-Aushänge bleiben über den Ortstreffpunkt ohne Konto lesbar (E-MYS-66, E-MYS-45). Der Dienst prüft bei jedem Zugriff (V4).
+- **Bindung:** Die Ansicht bindet an den vorhandenen Endpunkt `GET /api/mys/v1/termine` (E-MYS-45) und die öffentliche Ortstreffpunktliste `GET /api/mys/v1/beitraege` (E-MYS-51, E-MYS-52) sowie an die Sitzung als httpOnly-Cookie `mys_sitzung` (E-MYS-06). Kein neuer Endpunkt, kein Feld umbenannt.
 
 ### 14.2 Skizze für schmale Bildschirme (320–430 CSS-Pixel)
 
@@ -719,7 +735,7 @@ Lesen; Anlegen im Composer, Ändern und Absagen im eigenen Beitrag. Kein Bearbei
 
 ### 14.6 Rechte und Sichtbarkeit
 
-- Gast: kein Zugriff auf die Kalenderliste; `GET /termine` → `401`, die Ansicht führt nach A1. Öffentliche Termin-Aushänge bleiben über die Pinnwand ohne Konto lesbar (E-MYS-66, E-MYS-45).
+- Gast: kein Zugriff auf die Kalenderliste; `GET /termine` → `401`, die Ansicht führt nach A1. Öffentliche Termin-Aushänge bleiben über den Ortstreffpunkt ohne Konto lesbar (E-MYS-66, E-MYS-45).
 - Nachbar mit gültiger Sitzung: liest die öffentlichen Termine des Ortes.
 - Sichtbar: Ort im Kopf, Zustand (mys/RWI), Absagegrund, Kennzeichen „kostenlos“.
 - Nicht sichtbar: interne Termine, Teilnehmer- oder Zusagelisten, fremde Kennung, Lesebestätigung, „zuletzt online“ (U8, M19); kein „jetzt läuft“ als Zwang.
@@ -1081,3 +1097,153 @@ Gebaut mit `MYS-12-24` (E-MYS-168): feste Reihenfolge **Nachrichten, Kontaktanfr
 - **Rechte:** nur die sperrende Person sieht und löst ihre Sperre; „Freigeben“ sendet `DELETE /api/mys/v1/sperren/<sperreId>`, bei `204` verschwindet die Zeile und „Freigegeben.“ erscheint; der Knopf ist während des Aufrufs `disabled`.
 - **Kein freier Text:** kein Eingabefeld.
 - **Wege:** `blockierungen.html`/`blockierungen.js`; Karte „Blockierte Personen“ in `konto.html` mit Knopf `./blockierungen.html`; `sw.js` Fassung `v22`.
+
+## 20. A13 Persönlicher Treffpunkt — Detail `[VOR]`
+
+Zielbild Stufe 2.5 (E-MYS-182). Umgesetzt in `MYS-13-03`.
+
+### 20.1 Zweck und Zugriff
+
+- **Zweck:** die Beiträge eines Kontos auf einer eigenen Seite (`/person/<konto-kennung>`), öffentlich lesbar wie ein Beitrag.
+- **Zugriff:** Gast und Nachbar lesen; kein wählbarer Benutzername, keine neue Kennung nach außen. Der Dienst prüft bei jedem Zugriff (V4).
+- **Bindung:** die Ansicht bindet an die vorhandenen Beitragswege; die Konto-Kennung steht in der Adresse.
+
+### 20.2 Bedienteile mit sichtbarem Text
+
+1. **Kopf:** Anzeigename · Heimatort („Orsbeck") · Zustand (mys/RWI) · Hell/Dunkel.
+2. **Verweis „Antworten":** führt zu den Antworten des Kontos.
+3. **Liste:** die Beiträge des Kontos mit `treffpunktart = persoenlich_und_ort`; Verlautbarungen erscheinen **nicht**.
+4. **Verweis „Alle Beiträge des Ortes":** führt zu A14 (Ortstreffpunkt).
+
+### 20.3 Zustände
+
+| Zustand | Anzeige | Verhalten |
+|---|---|---|
+| **Leer** | „Noch keine Beiträge." | ruhiger Hinweis, kein leerer Bildschirm |
+| **Gast** | Liste lesbar, kein Schreiben | kein Zwang zu Konto oder Installation |
+| **Kein Ort** | Kopf ohne Heimatort | Liste bleibt lesbar |
+| **Fehler** | Satz in einfacher Sprache mit Vorschlag (M16) | „Erneut versuchen" |
+
+### 20.4 Abnahmepunkte
+
+- Verlautbarungen fehlen auf dem persönlichen Treffpunkt.
+- Der Verweis „Alle Beiträge des Ortes" führt zu A14.
+- Die Adresse enthält die Konto-Kennung, keinen Anzeigenamen.
+
+### 20.5 Gegenproben
+
+1. **Verlautbarung:** Ein Beitrag mit `treffpunktart = nur_ort` erscheint auf A14, aber nicht auf A13.
+2. **Gast:** Ein Gast öffnet `/person/<konto-kennung>` ohne Konto und sieht die Beiträge.
+
+## 21. A14 Ortstreffpunkt — Detail `[VOR]`
+
+Zielbild Stufe 2.5 (E-MYS-181, E-MYS-183). Umgesetzt in `MYS-13-04`.
+
+### 21.1 Zweck und Zugriff
+
+- **Zweck:** die Beiträge eines Ortes in der festen Relevanz-Reihenfolge (E-MYS-181).
+- **Zugriff:** Gast liest; Nachbar mit bestätigter Ortszugehörigkeit darf schreiben, antworten und eine Lesung auslösen (E-MYS-180). Der Dienst prüft bei jedem Zugriff (V4).
+- **Bindung:** die Ansicht bindet an die vorhandenen Beitragswege und den Lesungs-Endpunkt.
+
+### 21.2 Bedienteile mit sichtbarem Text
+
+1. **Kopf:** Ort („Orsbeck") · Zustand (mys/RWI) · Hell/Dunkel.
+2. **Relevanz-Satz:** ein Satz über der Liste erklärt die Reihenfolge (E-MYS-181).
+3. **Liste:** je Zeile Überschrift (falls vorhanden) und die **ersten 200 Zeichen**; Klick öffnet A3 und zählt eine Lesung (nur angemeldet, E-MYS-180).
+4. **Filter:** nach Art, Zeitraum und Thema; Stichwortsuche wie A2.
+5. **Verlautbarungen:** als solche gekennzeichnet.
+6. **Schalter „Nur auf dem Ortstreffpunkt veröffentlichen":** führt zu A4 mit Vorauswahl (E-MYS-183).
+
+### 21.3 Zustände
+
+| Zustand | Anzeige | Verhalten |
+|---|---|---|
+| **Leer** | „Noch keine Beiträge in diesem Ort." | ruhiger Hinweis |
+| **Gast** | Liste lesbar, keine Lesung gezählt | kein Zwang zu Konto |
+| **Kein Ort** | Kopf ohne Ort | Liste bleibt lesbar |
+| **Fehler** | Satz in einfacher Sprache mit Vorschlag (M16) | „Erneut versuchen" |
+
+### 21.4 Abnahmepunkte
+
+- Die Reihenfolge folgt den vier Stufen aus E-MYS-181 und ist sichtbar erklärt.
+- Eine Lesung wird nur für angemeldete Konten gezählt, je Konto und Beitrag einmal; die eigene Lesung des Verfassers zählt nicht.
+- Verlautbarungen sind gekennzeichnet und bleiben über die Adresse öffentlich lesbar.
+
+### 21.5 Gegenproben
+
+1. **Doppelte Lesung:** Zweimaliges Öffnen desselben Beitrags durch dasselbe Konto zählt nur eine Lesung.
+2. **Verlautbarung:** Ein Beitrag mit `treffpunktart = nur_ort` erscheint auf A14, fehlt auf A13, bleibt aber als Gast über die Adresse lesbar.
+
+## 22. A15 Thementreffpunkt — Detail `[VOR]`
+
+Zielbild Stufe 2.5 (E-MYS-184). Umgesetzt in `MYS-13-05`.
+
+### 22.1 Zweck und Zugriff
+
+- **Zweck:** die Beiträge zu einem Hashtag (`/thema/<tag>`).
+- **Zugriff:** Gast und Nachbar lesen; der Dienst prüft bei jedem Zugriff (V4).
+- **Bindung:** die Ansicht bindet an die vorhandenen Beitragswege; Hashtags im Text sind anklickbar.
+
+### 22.2 Bedienteile mit sichtbarem Text
+
+1. **Kopf:** „Thema #<tag>" · Zustand (mys/RWI) · Hell/Dunkel.
+2. **Umschalter „nur mein Ort / überall":** grenzt die Liste auf den Heimatort ein oder zeigt sie ortsübergreifend.
+3. **Liste:** Beiträge mit dem Hashtag; Hashtags im Text sind anklickbar.
+
+### 22.3 Zustände
+
+| Zustand | Anzeige | Verhalten |
+|---|---|---|
+| **Leer** | „Zu diesem Thema gibt es noch keine Beiträge." | erklärt sich selbst |
+| **Gast** | Liste lesbar | kein Zwang zu Konto |
+| **Kein Ort** | Umschalter „nur mein Ort" ausgeblendet | Liste bleibt lesbar |
+| **Fehler** | Satz in einfacher Sprache mit Vorschlag (M16) | „Erneut versuchen" |
+
+### 22.4 Abnahmepunkte
+
+- Der leere Zustand erklärt sich.
+- Hashtags im Text sind anklickbar und führen zu A15.
+- Der Umschalter „nur mein Ort / überall" wirkt.
+
+### 22.5 Gegenproben
+
+1. **Normierung:** `#Hilfe` und `#hilfe` führen zum selben Thementreffpunkt.
+2. **Gast:** Ein Gast öffnet `/thema/<tag>` ohne Konto und sieht die Beiträge.
+
+## 23. A16 Gruppe — Detail `[VOR]`
+
+Zielbild Stufe 2.5 (E-MYS-185). Umgesetzt in `MYS-13-06`.
+
+### 23.1 Zweck und Zugriff
+
+- **Zweck:** eine Gruppe anlegen und ihren Gruppentreffpunkt mit Beiträgen und Mitgliederliste nutzen.
+- **Zugriff:** Nachbar mit gültiger Sitzung legt an und tritt bei; die Sichtbarkeit (`oeffentlich_kommentierbar`, `oeffentlich_lesbar`, `privat`) regelt Lesen und Kommentieren. Der Dienst prüft bei jedem Zugriff (V4).
+- **Bindung:** die Ansicht bindet an die vorhandenen Beitragswege und die Gruppen-Endpunkte.
+
+### 23.2 Bedienteile mit sichtbarem Text
+
+1. **Gruppe anlegen:** Name, Sichtbarkeit, Ort.
+2. **Gruppentreffpunkt:** Beiträge der Gruppe.
+3. **Mitgliederliste:** Mitglieder der Gruppe.
+4. **Knöpfe „Beitreten" / „Verlassen":** Mitgliedschaft ändern.
+5. **Namensprüfung:** Namensgleichheit bei öffentlichen Gruppen wird vor dem Anlegen geprüft und verständlich gemeldet (E-MYS-185).
+
+### 23.3 Zustände
+
+| Zustand | Anzeige | Verhalten |
+|---|---|---|
+| **Leer** | „Noch keine Beiträge in dieser Gruppe." | ruhiger Hinweis |
+| **Gast** | öffentliche Gruppe lesbar, kein Beitreten | kein Zwang zu Konto |
+| **Kein Ort** | Anlegen ohne Ort nicht möglich | verständlicher Hinweis |
+| **Fehler** | Satz in einfacher Sprache mit Vorschlag (M16) | „Erneut versuchen" |
+
+### 23.4 Abnahmepunkte
+
+- Namensgleichheit bei öffentlichen Gruppen wird vor dem Anlegen geprüft und verständlich gemeldet.
+- Private Gruppen sind nur für Mitglieder sichtbar.
+- Öffentliche Gruppen erscheinen auf dem Ortstreffpunkt ihres Ortes.
+
+### 23.5 Gegenproben
+
+1. **Doppelter Name:** Eine zweite öffentliche Gruppe mit demselben Namen wird vor dem Anlegen abgewiesen; eine private Gruppe darf denselben Namen tragen.
+2. **Beitreten/Verlassen:** „Beitreten" nimmt in die Mitgliederliste auf, „Verlassen" entfernt; die Mitgliedschaft geht als geschlossenes RWI-Verhältnis hinaus (E-MYS-178).

@@ -1,6 +1,6 @@
 # MeetYourStreet · datastructure.md
 
-**Fassung:** 0.24 · **Stand:** 01.01.2027 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
+**Fassung:** 0.25 · **Stand:** 01.01.2027 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
 
 **Geltungsbereich:** WP-00b, Teil 1 (Ortskatalog und geografische Zuordnung) und Teil 2 (Konten, Anmeldung, Sitzungen und Ortszuordnung). Weitere Teile (Aushänge, Gespräche und Initiativen) folgen in eigenen Durchgängen. Kein SQL, keine Migration, keine Programmierung.
 
@@ -96,7 +96,7 @@ Keine Tabelle für SignalR-Verbindungen oder Gerätebenachrichtigungen. Keine se
 | `gueltig_bis` | Zeitpunkt | leer erlaubt | Ende der Gültigkeit; leer = aktuell | bei Quellenwegfall gesetzt; bei Wiederauftreten geleert |
 | `zuletzt_gesehen_am` | Zeitpunkt | nicht leer | letzter Import, in dem die Zeile in der Quelle vorkam | für Nachvollziehbarkeit |
 
-**Mehrdeutigkeit:** Kein Unique auf `(land, plz)` allein. Eine PLZ kann mehreren Orten zugeordnet sein; ein Ort kann mehrere PLZ haben. Die Pinnwand eines Ortes gehört bei mehrdeutiger PLZ allen zugeordneten Orten gemeinsam (README § 4.3); das ist eine Fachregel der Abfrage, keine neue Tabelle.
+**Mehrdeutigkeit:** Kein Unique auf `(land, plz)` allein. Eine PLZ kann mehreren Orten zugeordnet sein; ein Ort kann mehrere PLZ haben. Der Ortstreffpunkt eines Ortes gehört bei mehrdeutiger PLZ allen zugeordneten Orten gemeinsam (README § 4.3); das ist eine Fachregel der Abfrage, keine neue Tabelle.
 
 **Länderübereinstimmung (Zusicherung):** Sobald `ort_id` gesetzt ist, muss `ort_plz.land` gleich `ort.land` sein. Eine Zuordnung mit abweichendem Land wird abgewiesen. Prüffall: Zuordnung mit abweichendem Land wird nicht gespeichert.
 
@@ -519,7 +519,7 @@ Dieser Teil definiert öffentliche Beiträge, Antworten, Themen, Hilfegesuche un
 | `erstellt_am` | Zeitpunkt | nicht leer | Zeitpunkt der Anlage | für Nachvollziehbarkeit |
 | `zuletzt_geaendert_am` | Zeitpunkt | nicht leer | Zeitpunkt der letzten Änderung | für Abgleich und Nachvollziehbarkeit |
 
-**Schlüssel und Eindeutigkeit:** `beitrag_id` ist Primärschlüssel. `idempotenz_schluessel` ist für `anlegen` global eindeutig; nur dasselbe berechtigte Konto erhält bei gleichem Inhalt den bestehenden Beitrag; abweichender Inhalt ist ein Konflikt; derselbe Schlüssel bei einem anderen Konto liefert keinen fremden Beitrag. `rwi_kennung` ist eindeutig, soweit nicht leer. `(ort_id, veroeffentlicht_am, beitrag_id)` ist der Suchweg der Pinnwand.
+**Schlüssel und Eindeutigkeit:** `beitrag_id` ist Primärschlüssel. `idempotenz_schluessel` ist für `anlegen` global eindeutig; nur dasselbe berechtigte Konto erhält bei gleichem Inhalt den bestehenden Beitrag; abweichender Inhalt ist ein Konflikt; derselbe Schlüssel bei einem anderen Konto liefert keinen fremden Beitrag. `rwi_kennung` ist eindeutig, soweit nicht leer. `(ort_id, veroeffentlicht_am, beitrag_id)` ist der Suchweg des Ortstreffpunkts.
 
 **Wiederholungsschutz nach Entfernen der Verfasserzuordnung (IDEMPOTENZ-01):** Beim ersten Widerruf oder Löschen gleichzeitig mit Text und Verfasserzuordnung den aktiven Anlegeschlüssel aus `beitrag` entfernen und als befristeten Nachweis sichern. Die Reservierung gilt durchgehend über beide Bestände, auch bei gleichzeitigen Anfragen. Keine Verlängerung bei Wiederholung. Während der Schutzfrist liefert derselbe Schlüssel nur einen neutralen Konflikt (409), weder Beitragskennung noch neuen Beitrag. Nach Ablauf automatisch bereinigen; danach kein garantierter Wiederholungsschutz. Der Nachweis ist unabhängig vom ausstehenden RWI-Widerruf.
 
@@ -593,7 +593,7 @@ Dieser Teil definiert öffentliche Beiträge, Antworten, Themen, Hilfegesuche un
 2. `indexiert`: Indexkarte angelegt (`veroeffentlichungs_status = indexiert`); noch nicht sichtbar.
 3. `veroeffentlicht`: sichtbar (`veroeffentlicht_am` gesetzt); erst danach SignalR-Hinweis.
 4. `bearbeitet`: bleibt `veroeffentlicht`; `bearbeitet_am` gesetzt; Bearbeitung wird gekennzeichnet; `beitrag_id` und `rwi_kennung` bleiben.
-5. `widerrufen`: aus der Pinnwand entfernt; `text` und `verfasser_konto_id` gemäß M09 entfernt; `widerruf_status = ausstehend`; RWI-Widerruf wird nachgeholt; danach `widerruf_status = bestaetigt` und `rwi_widerrufen_am` gesetzt.
+5. `widerrufen`: aus dem Ortstreffpunkt entfernt; `text` und `verfasser_konto_id` gemäß M09 entfernt; `widerruf_status = ausstehend`; RWI-Widerruf wird nachgeholt; danach `widerruf_status = bestaetigt` und `rwi_widerrufen_am` gesetzt.
 6. `geloescht`: endgültig gelöscht; `text` und `verfasser_konto_id` geleert; `widerruf_status` bleibt erkennbar, bis der Widerruf bestätigt ist.
 
 **Abbruch und Wiederanlauf:** Bricht der Vorgang nach der Indexierung ab, bleibt `veroeffentlichungs_status = indexiert` und `zustand = unveroeffentlicht`; mys zeigt den Beitrag nicht an. Veröffentlichung und Widerruf werden getrennt abgeglichen. Der Abgleichlauf setzt nur ausdrücklich zur Veröffentlichung freigegebene Beiträge fort (veröffentlicht) oder widerruft die Karte; Entwürfe und Gelöschtes werden nicht fortgesetzt. Ein verspäteter Erfolg eines Indexauftrags wird verworfen, wenn `zustand` bereits `widerrufen` oder `geloescht` ist; der Beitrag wird nicht wieder veröffentlicht. Der Widerruf bleibt nachholbar, auch wenn `verfasser_konto_id` leer ist; maßgeblich sind `beitrag_id`, `rwi_kennung` und `widerruf_status`. Ein zweiter Anlegeversuch mit demselben `idempotenz_schluessel`, demselben Konto und demselben Inhalt erzeugt keine neue Karte und keinen zweiten Beitrag; abweichender Inhalt ist ein Konflikt; derselbe Schlüssel bei einem anderen Konto liefert keinen fremden Beitrag.
@@ -608,7 +608,7 @@ Dieser Teil definiert öffentliche Beiträge, Antworten, Themen, Hilfegesuche un
 
 | Suchweg | Zweck | Zugriff | Suchindex (fachlich) |
 |---|---|---|---|
-| Pinnwand eines Ortes | Beiträge neueste zuerst (M05) | `beitrag` | `beitrag(ort_id, zustand, veroeffentlicht_am, beitrag_id)` |
+| Ortstreffpunkt eines Ortes | Beiträge neueste zuerst (M05) | `beitrag` | `beitrag(ort_id, zustand, veroeffentlicht_am, beitrag_id)` |
 | Zeitachse | heute / 7 Tage / Zeitraum (M12) | `beitrag` | `beitrag(ort_id, veroeffentlicht_am, beitrag_id)` |
 | Art-Filter | Mehrfachauswahl (M13) | `beitrag` | `beitrag(ort_id, art, veroeffentlicht_am, beitrag_id)` |
 | Antworten | Verlauf chronologisch (M08) | `beitrag` | `beitrag(elternbeitrag_id, erstellt_am, beitrag_id)` |
@@ -617,7 +617,7 @@ Dieser Teil definiert öffentliche Beiträge, Antworten, Themen, Hilfegesuche un
 | Offene Hilfegesuche | nur `gesucht` (M34) | `hilfegesuch` | `hilfegesuch(stand, eroeffnet_am, hilfegesuch_id)` |
 | Termine eines Ortes | nächster Beginn zuerst (M35) | `termin` + `beitrag` | `termin(ort_id, sichtbarkeit, beginn_am, termin_id)` |
 
-**Leseweg Termine (E-MYS-164):** `TerminRepository.ListeOeffentlicherAsync` liest `FROM termin t JOIN beitrag b ON b.beitrag_id = t.beitrag_id` und zeigt nur Termine veröffentlichter, nicht ausgeblendeter Beiträge; Sperre und Reichweite wirken wie in der Pinnwand (`b.kreis = 'nachbarschaft'`, wenn `b.ort_id` nicht der Heimatort des Lesers ist). Ein gelöschter Beitrag nimmt seinen Termin mit (§ 29).
+**Leseweg Termine (E-MYS-164):** `TerminRepository.ListeOeffentlicherAsync` liest `FROM termin t JOIN beitrag b ON b.beitrag_id = t.beitrag_id` und zeigt nur Termine veröffentlichter, nicht ausgeblendeter Beiträge; Sperre und Reichweite wirken wie im Ortstreffpunkt (`b.kreis = 'nachbarschaft'`, wenn `b.ort_id` nicht der Heimatort des Lesers ist). Ein gelöschter Beitrag nimmt seinen Termin mit (§ 29).
 
 **Hinweis auf eine Absage (E-MYS-165):** Der Hinweis „Termin abgesagt“ in der Benachrichtigungsliste ist berechnet, kein Schreibweg; Grundlage sind `zusage` (`zustand = 'zugesagt'`) und `termin.abgesagt_am` (nach der Schwelle `konto.benachrichtigungen_gesehen_am`, sonst `konto.erstellt_am`).
 
@@ -627,7 +627,7 @@ Dieser Teil definiert öffentliche Beiträge, Antworten, Themen, Hilfegesuche un
 
 **Offene Kontaktanfrage (E-MYS-168):** Der Hinweis „Neue Kontaktanfragen“ in der Benachrichtigungsliste ist berechnet, kein Schreibweg; Grundlage ist `kontaktanfrage` mit `zustand = 'offen'` und `an_konto_id` (nur eingehende Anfragen), mit dem Lesestand als Schwelle (`konto.benachrichtigungen_gesehen_am`, sonst `konto.erstellt_am`).
 
-**Chronologische Sortierung:** Pinnwand nach `veroeffentlicht_am` absteigend, dann `beitrag_id` absteigend. Antworten nach `erstellt_am` aufsteigend, dann `beitrag_id` aufsteigend. Termine nach `beginn_am` aufsteigend, dann `termin_id` aufsteigend. Hilfegesuche nach `eroeffnet_am` absteigend, dann `hilfegesuch_id` absteigend.
+**Chronologische Sortierung:** Ortstreffpunkt nach `veroeffentlicht_am` absteigend, dann `beitrag_id` absteigend. Antworten nach `erstellt_am` aufsteigend, dann `beitrag_id` aufsteigend. Termine nach `beginn_am` aufsteigend, dann `termin_id` aufsteigend. Hilfegesuche nach `eroeffnet_am` absteigend, dann `hilfegesuch_id` absteigend.
 
 **Effizientes Nachladen älterer Beiträge:** Keyset-Pagination über `(veroeffentlicht_am, beitrag_id)`; kein Offset. Die nächste Seite beginnt nach dem letzten Eintrag der vorherigen Seite. Dadurch entstehen keine Doppeleinträge beim Nachladen (M05).
 
@@ -1076,7 +1076,7 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 
 **Filterregel (Dienst, nicht Oberfläche):** Liest ein angemeldetes Konto Beiträge eines Ortes, der **nicht** sein Heimatort (`konto.ort_id`) ist, werden nur Beiträge mit `kreis = 'nachbarschaft'` geliefert. Der eigene Heimatort zeigt beide Werte. Gäste (keine Sitzung) und Konten ohne `ort_id` bleiben ungefiltert — sie könnten ohnehin über die Adresse lesen; das ist gewollt. Kein neuer Pflichtparameter, kein neuer Endpunkt.
 
-**Antwortfelder (gebaut mit `MYS-12-15`):** `kreis` wird in der Pinnwandliste, in der Suche und im Verlaufskopf des Einzelbeitrags mitgeliefert.
+**Antwortfelder (gebaut mit `MYS-12-15`):** `kreis` wird in der Ortstreffpunktliste, in der Suche und im Verlaufskopf des Einzelbeitrags mitgeliefert.
 
 **Ausdrückliche Grenze:** Kein Zugriffsschutz. Die Adresse (`GET /api/mys/v1/beitraege/{beitrag_id}`) bleibt offen; ein `heimatort`-Beitrag ist als Gast mit 200 lesbar. Die Reichweite ist eine Angebotsregel für Liste und Suche, keine Berechtigung.
 
@@ -1115,4 +1115,37 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 | `angeboten_am` | Zeitpunkt | nicht leer | Zeitpunkt des Angebots | UTC |
 | `zurueckgezogen_am` | Zeitpunkt | leer erlaubt | Zeitpunkt der Rücknahme | bei `zurueckgezogen` gesetzt |
 
-**Schlüssel und Eindeutigkeit:** Primärschlüssel `leihangebot_id`; `beitrag_id` ist eindeutig — ein zweiter Anlegeversuch zum selben Beitrag liefert die bestehende Zeile (`ON CONFLICT (beitrag_id) DO NOTHING`). Index `ix_leihangebot_offen` auf `(stand, angeboten_am DESC, leihangebot_id)` für die offene Liste. **Herkunft:** `POST /api/mys/v1/beitraege/{beitrag_id}/leihangebot` legt an (nur eigener, veröffentlichter Beitrag); `DELETE /api/mys/v1/leihangebote/{leihangebot_id}` zieht zurück (nur eigenes, idempotent); `GET /api/mys/v1/leihangebote` listet offene Angebote mit Ausblendung (aktive Moderationsentscheidung `ausblenden`) und Sperre (blockierter Verfasser, Sicht des aufrufenden Kontos) wie in der Pinnwand (E-MYS-158). **Rechte:** gültige Sitzung; Schreibwege erfordern eine bestätigte Ortszugehörigkeit (`DarfSchreiben`); Antworten tragen keine fremde Konto-Kennung, nur den Anzeigenamen (Rückfall „Unbekannt"). **Abgrenzung:** keine Verfügbarkeitsliste, keine Anschrift, kein RWI-Aufruf, keine Spalte in `beitrag`, `konto` oder `ort`.
+**Schlüssel und Eindeutigkeit:** Primärschlüssel `leihangebot_id`; `beitrag_id` ist eindeutig — ein zweiter Anlegeversuch zum selben Beitrag liefert die bestehende Zeile (`ON CONFLICT (beitrag_id) DO NOTHING`). Index `ix_leihangebot_offen` auf `(stand, angeboten_am DESC, leihangebot_id)` für die offene Liste. **Herkunft:** `POST /api/mys/v1/beitraege/{beitrag_id}/leihangebot` legt an (nur eigener, veröffentlichter Beitrag); `DELETE /api/mys/v1/leihangebote/{leihangebot_id}` zieht zurück (nur eigenes, idempotent); `GET /api/mys/v1/leihangebote` listet offene Angebote mit Ausblendung (aktive Moderationsentscheidung `ausblenden`) und Sperre (blockierter Verfasser, Sicht des aufrufenden Kontos) wie im Ortstreffpunkt (E-MYS-158). **Rechte:** gültige Sitzung; Schreibwege erfordern eine bestätigte Ortszugehörigkeit (`DarfSchreiben`); Antworten tragen keine fremde Konto-Kennung, nur den Anzeigenamen (Rückfall „Unbekannt"). **Abgrenzung:** keine Verfügbarkeitsliste, keine Anschrift, kein RWI-Aufruf, keine Spalte in `beitrag`, `konto` oder `ort`.
+
+## 59. Treffpunkte, Hashtags, Lesungen, Gruppen (Stufe 2.5)
+
+**Vertrag; umgesetzt in MYS-13-02 (Daten und Dienst), 13-03 … 13-06 (Oberfläche), 13-07 (Kontakte), 13-08 (Radius, Nachzug).** Zielbild in der Sprache der vorhandenen Abschnitte; kein SQL, das schon gebaut wäre. Grundlage: E-MYS-178 … 185.
+
+### 59.1 `beitrag` — Treffpunktart und Überschrift
+
+- `beitrag.treffpunktart text NOT NULL DEFAULT 'persoenlich_und_ort'`, `CHECK (treffpunktart IN ('persoenlich_und_ort','nur_ort'))`; `nur_ort` = Verlautbarung (E-MYS-183).
+- `beitrag.ueberschrift text NULL` (höchstens 120 Zeichen, optional) — die Liste zeigt Überschrift (falls vorhanden) und die ersten 200 Zeichen.
+
+### 59.2 `hashtag` und `beitrag_hashtag`
+
+- `hashtag(id bigint, tag text NOT NULL UNIQUE, angelegt_am timestamptz)`; `tag` normiert (klein, nur Buchstaben/Ziffern, ohne `#`).
+- `beitrag_hashtag(beitrag_id, hashtag_id, quelle text NOT NULL CHECK (quelle IN ('user','ki')), PRIMARY KEY (beitrag_id, hashtag_id))`, höchstens fünf Zeilen mit `quelle = 'user'` je Beitrag (Regel im Dienst, E-MYS-184).
+
+### 59.3 `beitrag_lesung`
+
+- `beitrag_lesung(beitrag_id, konto_id, gelesen_am, PRIMARY KEY (beitrag_id, konto_id))`, Index auf `(beitrag_id)`; Zähler = `COUNT(*)`, keine Zählspalte (E-MYS-180).
+
+### 59.4 `gruppe` und `gruppe_mitglied`
+
+- `gruppe(id, name text NOT NULL, name_norm text NOT NULL, sichtbarkeit text NOT NULL CHECK (sichtbarkeit IN ('oeffentlich_kommentierbar','oeffentlich_lesbar','privat')), ersteller_konto_id, ort_id, angelegt_am)`; eindeutig nur für öffentliche Gruppen: **Teilindex** `UNIQUE (name_norm) WHERE sichtbarkeit <> 'privat'` (E-MYS-185).
+- `gruppe_mitglied(gruppe_id, konto_id, rolle, beitritt_am)`.
+
+### 59.5 RWI-Verhältnisse aus mys (Träger → Mitglied)
+
+- `verfasser` (Beitrag → Konto), `standort_von` (Beitrag → Ort), `thema` (Thema-Knoten → Beitrag), `kontakt`, `blockiert`, `chat_teilnehmer`, `chat_nachricht`, `chat_zu`.
+- Interne Knoten: `mys|konto:<id>`, `mys|ort:<id>`, `mys|thema:<tag>`, `mys|gruppe:<id>`, `mys|gespraech:<id>`, `mys|beitrag:<id>`; Kennung UUIDv5 über `Kennung.Namensraum` mit `"anwendung:mys|<schluessel>"` (das NuGet-Paket 0.1.0 kennt `Kennung.AusAnwendung` nicht).
+- `thema`-Knoten sind `oeffentlich`, alle übrigen `geschlossen` (E-MYS-178).
+
+### 59.6 Hinweis
+
+`rwi_nachhol` bleibt die Nachhol-Liste; Inhalte gehen nie hinaus (E-MYS-178).

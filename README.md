@@ -1,6 +1,6 @@
 # MeetYourStreet (mys) — Pflichtenheft
 
-**Fassung:** 0.29 · **Stand:** 01.01.2027 · **Verfasser:** Hermes Agent für Bernd von Platen
+**Fassung:** 0.30 · **Stand:** 01.01.2027 · **Verfasser:** Hermes Agent für Bernd von Platen
 
 **Neu: Veröffentlichungsreihenfolge (E29), RWI-Ausfall, Gruppenleitung, Verfasserzuordnung (E30)** – §§ 3.5, 5.3–5.5, M01, M33, E25, E29, E30. Für Zoo Code: [Arbeitsvertrag](AGENTS.md) → [Auftrag je Durchgang](VORAB-PLAN.md) → [Prüfplan](plans/06-echtzeit-pwa.md). Planungsstand, noch keine Implementierung.
 
@@ -31,14 +31,14 @@ daraus (siehe § 10.1). Bei Widerspruch gilt diese Datei für den **Umfang**, di
 
 ## In sechs Zeilen
 
-1. MeetYourStreet ist ein **digitales Dorfzentrum**. Die Pinnwand ist der Eingang.
+1. MeetYourStreet ist ein **digitales Dorfzentrum**. Der Ortstreffpunkt ist der Eingang.
 2. Öffentliche Aushänge findet man nach **Ort und Zeit**, ohne einer Gruppe beizutreten.
 3. Der **Inhalt** liegt bei mys, die **Auffindbarkeit** im **RWI** (Real-World-Index, NuGet-Pakete).
 4. Es ist die **erste eigene Anwendung auf dem RWI** und gleichzeitig **das erste Frontend**, das als
    NuGet-Paket in fremde Projekte (z. B. `buergerlobby.org`) eingebaut werden kann.
 5. **Stufe 1** ist eine für Mobiltelefone gestaltete, installierbare Browseranwendung. Separate
    Anwendungen für Android und iPhone erst nach Auswertung des Probelaufs (M29).
-6. **Einfachheit vor Genialität:** wenig Bedienteile, keine Empfehlungen, keine Werbung, kein Zwang.
+6. **Einfachheit vor Genialität:** wenig Bedienteile, keine persönliche Empfehlung, keine Werbung, kein Zwang.
 
 ---
 
@@ -46,7 +46,7 @@ daraus (siehe § 10.1). Bei Widerspruch gilt diese Datei für den **Umfang**, di
 
 Eine Anwendung, in der Menschen, **die sich nicht kennen**, Informationen aus ihrer **Nachbarschaft**
 veröffentlichen und darüber ins Gespräch kommen. Der Einstieg ist der eigene Ort: Wer sich anmeldet,
-gibt seine Postleitzahl an und landet auf der **Pinnwand seines Ortes**. Von dort kann man in andere
+gibt seine Postleitzahl an und landet auf dem **Ortstreffpunkt seines Ortes**. Von dort kann man in andere
 Orte hineinschauen, öffentlich antworten, nach Zustimmung privat weiterreden oder aus einem
 Aushang eine Initiative gründen.
 
@@ -69,22 +69,22 @@ ableitet:
 | Was tut die Anwendung? | sie hält zum Bleiben | sie **hilft und lässt wieder gehen** |
 | Was passiert mit Altdaten? | sie scrollen weg | sie bleiben **auffindbar** |
 
-**Die Nachricht ist ein Aushang am Ort, kein Beitrag in einem Raum.** Deshalb steht die Pinnwand am
+**Die Nachricht ist ein Aushang am Ort, kein Beitrag in einem Raum.** Deshalb steht der Ortstreffpunkt am
 Anfang — und nicht ein Chatfenster.
 
-> **Pinnwand zuerst, Gespräch danach.** `[VOR]`
+> **Ortstreffpunkt zuerst, Gespräch danach.** `[VOR]`
 
 ### 1.2 Das Problem, das diese Anwendung hat `[VOR]`
 
 Ein Nachbarschaftsnetz leidet nicht an zu viel Technik, sondern an **zu wenig Nachbarn am ersten Tag**.
-Ein Chatfenster mit fünf Teilnehmern ist leer und damit uninteressant; eine Pinnwand mit fünf Aushängen
+Ein Chatfenster mit fünf Teilnehmern ist leer und damit uninteressant; ein Ortstreffpunkt mit fünf Beiträgen
 ist **nützlich**. Daraus folgt die wichtigste Produktentscheidung dieses Entwurfs:
 
 > **Die Anwendung muss auch dann etwas wert sein, wenn fast niemand mitmacht.** `[VOR]`
 
 Das erreicht der Entwurf auf drei Wegen:
 
-1. **Lesen ohne Konto.** Die Pinnwand eines Ortes ist öffentlich einsehbar. Wer nichts schreiben will,
+1. **Lesen ohne Konto.** Der Ortstreffpunkt eines Ortes ist öffentlich einsehbar. Wer nichts schreiben will,
    muss sich nicht anmelden — die Hürde zum ersten Nutzen ist null.
 2. **Die Art trägt den Nutzen.** Ein Aushang ist nach **Art** gekennzeichnet (Nachricht, Frage, Gesuch,
    Biete, Verschenke, Termin, Warnung, Verloren/Gefunden). „Biete Leiter" ist auch dann nützlich, wenn
@@ -115,7 +115,7 @@ Datenort, und keine Achse ist eine Sonderfall-Ansicht.
 | **Ort** (wo?) | In welcher Nachbarschaft? | Anker und Umkreis, Ortswechsel, Orte in der Nähe | 1 |
 | **Zeit** (wann?) | Von wann? | heute, letzte 7 Tage, freier Zeitraum, älter — die Liste bleibt **immer chronologisch** | 1 |
 
-**Warum die Zeit eine eigene Achse ist:** Auf einer Pinnwand ist „gestern" schnell weit weg. Wer wissen
+**Warum die Zeit eine eigene Achse ist:** Auf einem Ortstreffpunkt ist „gestern" schnell weit weg. Wer wissen
 will, was **heute** gilt, darf nicht durch Vorwochen blättern müssen — Termine und Warnungen verlieren
 sonst ihre Wirkung. Die Zeit steckt im RWI ohnehin im Index (`zelle, time_von` und `zelle, zeitscheibe,
 time_von`); die Achse holt nur heraus, was der Entwurf schon trägt.
@@ -171,28 +171,33 @@ zusätzliche Nutzerverfolgung. Ein Gespräch mit den Beteiligten reicht für den
 
 ### 1.7 Zusammenarbeit mit dem RWI — mys führt die Inhalte, der RWI die Beziehungen `[ENT]`
 
-Grundlage sind die Betreiberentscheidungen vom 31.12.2026 (E-MYS-140, E-MYS-141). Der **RWI** ist
-**Register und Graph**: **Knoten** sind Verweise auf Datensätze der Anwendungen, **Verhältnisse** sind
-Kanten zwischen Knoten. **mys** führt die **Inhalte**: Texte, Konten, Rechte, Moderation, Gruppen und
-private Nachrichten. Jede Verknüpfung öffentlicher Inhalte wird als RWI-Verhältnis abgebildet
-(E-MYS-140); der RWI bildet nur Beziehungen ab, keine Inhalte (E-MYS-141). Die **anwendungsinternen
-Knoten** werden über `quelle` + `schluessel` gebildet und bleiben eine **geschlossene Welt** (E-MYS-141).
+Grundlage sind die Betreiberentscheidungen vom 31.12.2026 (E-MYS-140, E-MYS-141) und vom 01.01.2027
+(E-MYS-178). Der **RWI** ist **Register und Graph**: **Knoten** sind Verweise auf Datensätze der
+Anwendungen, **Verhältnisse** sind Kanten zwischen Knoten. **mys** führt die **Inhalte**: Texte, Konten,
+Rechte, Moderation, Gruppen und private Nachrichten. **Alle Beziehungen gehören in den RWI** — auch
+private (Kontakt, Gesprächsteilnehmer, Gruppenmitglied, Sperre) werden als RWI-Verhältnisse zwischen
+**pseudonymen anwendungsinternen Knoten** abgebildet (`quelle` = `mys`, `schluessel` = z. B.
+`konto:<id>`, `gespraech:<id>`, `gruppe:<id>`, `sichtbarkeit` = `geschlossen`). **Inhalte, Texte,
+Konten, Rechte und Moderation bleiben immer in mys** (E-MYS-178). Der RWI bildet nur Beziehungen ab,
+keine Inhalte (E-MYS-141). Die **anwendungsinternen Knoten** werden über `quelle` + `schluessel`
+gebildet und bleiben eine **geschlossene Welt** (E-MYS-141).
 
-Das ist das **Zielbild**; was noch nicht gebaut ist, steht ausdrücklich als geplant. Den Schreibweg für
+Der **RWI steht auf Vertrag 2.5** (129 Prüfungen grün, `meta.schema` 2.5, 23 Bezugsarten,
+`verbindungen`/`verbindungen_oeffentlich`, `PUT` mit `quelle` nur mit `X-Rwi-Schluessel` → 401). Das ist
+das **Zielbild**; was noch nicht gebaut ist, steht ausdrücklich als geplant. Den Schreibweg für
 Verhältnisse schafft der RWI-Lauf (WP-11, eigener Ordner). Die mys-Seite des Vertrags steht in
-`datastructure.md` § 52 („RWI-Bezug (gebaut: Kommentarverhältnisse; alle übrigen Verknüpfungen bleiben
-lokal)") und in `docs/01-mys-schnittstelle.md` § 10 („RWI-Anbindung (Kommentarverhältnisse gebaut; alle
-übrigen Verknüpfungen bleiben lokal)"). Kommentarverhältnisse werden seit `MYS-12-06A` geschrieben (Naht `IRwiVerhaeltnisse`,
-Nachhol-Liste `rwi_nachhol`); Unterhaltungen werden **nicht** in den RWI geschrieben (`[ENT]` E-MYS-151).
+`datastructure.md` § 52 und § 53 (Zielbild) und in `docs/01-mys-schnittstelle.md` § 10.
+Kommentarverhältnisse werden seit `MYS-12-06A` geschrieben (Naht `IRwiVerhaeltnisse`, Nachhol-Liste
+`rwi_nachhol`); die übrigen Verhältnisse (auch die privaten) folgen mit WP-13 (E-MYS-178).
 
 #### Was in mys bleibt und was der RWI führt
 
 | Bleibt in mys (Inhalt) | Führt der RWI (Bezug) |
 |---|---|
-| Beitragstext, Antworttext | Verknüpfungen wie Kommentar→Aushang, Kommentar→Kommentar — je als Verhältnis |
+| Beitragstext, Antworttext | Verknüpfungen wie Kommentar→Beitrag, Kommentar→Kommentar — je als Verhältnis |
 | Konto, Sitzung, Mitgliedschaft, Zusage | — (kontobezogen, E30; `[ENT]` E-MYS-153) |
 | Initiative, Termin, Hilfegesuch | — (der öffentliche Beitrag selbst ist der Knoten, kein zweites Verhältnis; `[ENT]` E-MYS-153) |
-| Gruppe/Teilnehmer, Nachricht | **Inhalte und Beziehungen** bleiben in mys — ein Gespräch ist kein öffentlicher Inhalt, Teilnehmer wären nur personenbezogen abbildbar (P1, E30; `[ENT]` E-MYS-151) |
+| Gruppe/Teilnehmer, Nachricht | **Inhalte** bleiben in mys; **Beziehungen** (Gruppenmitglied, Gesprächsteilnehmer, Kontakt, Sperre) gehen als geschlossene RWI-Verhältnisse zwischen pseudonymen Knoten hinaus (E-MYS-178) |
 | Terminwahl-Stimmen | — |
 
 Die bestehenden Aussagen zu **E1/E2** (zwei Ablagen) und zum **RWI-Ausfall** (§ 3.5) bleiben
@@ -217,10 +222,25 @@ Kommunikationsplattform mit Chat-Gefühl. Drei Grundsätze tragen die Stufe-2-Ob
    `MYS-12-18`), Ändern im eigenen Beitrag, gebaut mit `MYS-12-19`; A11 zeigt nur Termine lesbarer
    Beiträge, Löschen nimmt den Termin mit (gebaut mit `MYS-12-20`).
 
-**Wortwahl der Oberfläche:** „Beitrag" (öffentlich), „Nachricht" (geschlossen), „Unterhaltung"
-(Chat), „Nachbarschaft"/„Neuigkeiten" (statt „Pinnwand"). „Aushang" und „Pinnwand" sind
-Stufe-1-Wörter und werden in der Oberfläche abgelöst; Tabellennamen und Schnittstelle bleiben
-unverändert (`beitrag`) — umgesetzt mit `MYS-12-05` (nur Oberflächentexte; Tabellen und Schnittstelle unverändert). `[ENT]`
+**Wortwahl der Oberfläche (E-MYS-179):** Einzelner Eintrag = **Beitrag** (öffentlich) oder
+**Nachricht** (geschlossen); jede Seite, auf der Einträge stehen, heißt **Treffpunkt**:
+*persönlicher Treffpunkt*, *Ortstreffpunkt*, *Thementreffpunkt*, *Gruppentreffpunkt*. **„Pinnwand" ist
+gestrichen**, „Aushang" bleibt Altbegriff (nur in Erklärungen „früher Aushang/Pinnwand"),
+*Verlautbarung*, *Hashtag*, *Lesung*, *Relevanz* bleiben. „Nachbarschaft"/„Neuigkeiten" bleiben als
+Bereichsnamen. Tabellennamen und Schnittstelle bleiben unverändert (`beitrag`) — umgesetzt mit
+`MYS-12-05` (nur Oberflächentexte; Tabellen und Schnittstelle unverändert). `[ENT]`
+
+**Treffpunkte und Relevanz (E-MYS-181):** Der **Ortstreffpunkt** zeigt seine Beiträge in einer festen,
+für alle gleichen Reihenfolge: (1) Beiträge der letzten 24 Stunden, (2) danach die Zahl der Lesungen
+absteigend, (3) danach die Verbundenheit des Verfassers (Zahl seiner RWI-Verhältnisse, aus
+`verbindungen` des Knotens), (4) zuletzt die Veröffentlichungszeit, neueste zuerst. Kein
+Personen-Ranking, keine Auswertung des Leseverhaltens über den Zähler hinaus; die Regel steht sichtbar
+als ein Satz über der Liste. Lesungen zählen nur angemeldete Konten, je Konto und Beitrag einmal, die
+eigene Lesung des Verfassers zählt nicht (E-MYS-180). Der **persönliche Treffpunkt** (`/person/<konto-kennung>`)
+zeigt die Beiträge des Kontos ohne Verlautbarungen (E-MYS-182); eine **Verlautbarung**
+(`treffpunktart = nur_ort`) erscheint nur auf dem Ortstreffpunkt, bleibt aber öffentlich lesbar
+(E-MYS-183). **Hashtags** (`#wort`, normiert, höchstens fünf je Beitrag) und **Gruppen** (drei
+Sichtbarkeiten, Name eindeutig nur für öffentliche Gruppen) folgen E-MYS-184/185.
 
 Die Stufe-2-Pakete sind nach E-MYS-146 verbindlich nummeriert: **12-01** Leitbild-Dokument
 (erledigt), **12-02** Konto-Voreinstellungen (gebaut), **12-03** Eingabe wie Chat-Client (gebaut),
@@ -252,16 +272,18 @@ Fußnote. `[VOR]`
 | **P2** | **Der Ort trägt die Nachricht, nicht die Beziehung.** | Findet man das noch, wenn man den Absender **nicht** kennt? |
 | **P3** | **Die Postleitzahl benennt die Nachbarschaft, sie begrenzt sie nicht.** | Schließt die Regel jemanden aus, der **direkt neben dem Ortsschild** wohnt? |
 | **P4** | **Erst sichern, dann indexieren, dann veröffentlichen.** | Bleibt der Beitrag erhalten und ohne Dublette, wenn der Vorgang zwischen den Schritten abbricht? |
-| **P5** | **Die Anwendung hilft, sie bindet nicht.** Kein sozialer Druck, kein Ranking, keine Werbung, keine fremden Server. | Verlässt eine Angabe über den Nutzer unser Haus? Macht eine Anzeige Druck, **länger** zu bleiben? |
+| **P5** | **Die Anwendung hilft, sie bindet nicht.** Kein sozialer Druck, **keine persönliche Empfehlung**, keine Werbung, keine fremden Server. Die Reihenfolge des Ortstreffpunkts folgt einer für alle gleichen, offen erklärten Regel (§ 1.8). | Verlässt eine Angabe über den Nutzer unser Haus? Macht eine Anzeige Druck, **länger** zu bleiben? |
 | **P6** | **Verständlichkeit ist Teil der Funktion.** | Versteht es jemand, der noch **nie** ein Chat-Programm benutzt hat? |
 
 **Zur Begründung von P5** — sie ist die Abgrenzung, die dieses Projekt überhaupt rechtfertigt:
 **keine** Lesebestätigung, **kein** „schreibt gerade", **kein** „zuletzt online", **keine**
-Freundschaftszahlen, **keine** Empfehlungen, **keine** Endlos-Schleife, **keine** Werbung,
+Freundschaftszahlen, **keine persönliche Empfehlung**, **keine** Endlos-Schleife, **keine** Werbung,
 **kein** Aufruf an einen fremden Server (kein CDN, keine fremde Schriftart, keine Zählpixel).
 Ein Ortsobmann braucht keine Überwachung, und ein Nachbar braucht keine Reaktionspflicht.
 Die **eine** Ausnahme wird ausdrücklich benannt und begründet: der **Ungelesen-Zähler am eigenen Ort**
-(§ 7, M24, Stufe 2) — er dient dem Wiederfinden, nicht dem Antreiben. `[VOR]`
+(§ 7, M24, Stufe 2) — er dient dem Wiederfinden, nicht dem Antreiben. Die feste, offen erklärte
+Reihenfolge des Ortstreffpunkts (E-MYS-181) ist **keine** persönliche Empfehlung und kein Ranking von
+Personen; sie gilt für alle gleich. `[VOR]`
 
 ---
 
@@ -409,7 +431,7 @@ sequenceDiagram
     M->>R: PUT /api/v1/rwi (Karte anlegen)
     R-->>M: 201, Kennung
     M->>M: Beitrag veröffentlichen (sichtbar schalten)
-    M-->>N: "steht oben in der Pinnwand"
+    M-->>N: "steht oben im Ortstreffpunkt"
     M-->>M: SignalR-Hinweis nach erfolgreicher Speicherung
 ```
 
@@ -515,7 +537,7 @@ Hinweis fehl, bleibt die Nachricht gespeichert. Eine erneute Zustellung des Hinw
   der Dienst aus gültiger Sitzung, Instanz und aktuellen Rechten. Keine freie Raumwahl per Kennung.
   Gruppen sind ein Zustellungsweg, keine Berechtigung. Für private Vorgänge keine Rundsendung.
 - Erst nach erfolgreicher Speicherung und Veröffentlichung melden (E29). Änderungen bündeln, offene Ansicht
-  nachladen; bei der Pinnwand „Neue Beiträge anzeigen“ statt die Leseposition zu verschieben.
+  nachladen; beim Ortstreffpunkt „Neue Beiträge anzeigen“ statt die Leseposition zu verschieben.
   Gesprächsverlauf anhand stabiler Nachrichtenkennungen zusammenführen. Bei erneuter Übertragung
   desselben Schreibauftrags dieselbe Anforderungskennung verwenden und serverseitig je Konto
   entdoppeln. Bei unklarem Ausgang zunächst abgleichen, nicht blind erneut senden.
@@ -571,7 +593,7 @@ Die Postleitzahl liefert einen **Anker** (Breite/Länge). Die angezeigte Nachbar
 **Warum das richtig ist und nicht nur bequem:**
 1. Der RWI rechnet ohnehin in Zellen und Umkreisen; ein Umkreis trifft seinen Entwurf genau.
 2. Amtliche Postleitgrenzen laufen **durch Dörfer**. Eine Grenze würde Nachbarn trennen, und das
-   widerspricht dem Zweck (P3). Wer in Hilfarth wohnt, die Pinnwand von Orsbeck liest und in Wassenberg
+   widerspricht dem Zweck (P3). Wer in Hilfarth wohnt, den Ortstreffpunkt von Orsbeck liest und in Wassenberg
    einkauft, darf nicht an einer Grenze hängen bleiben.
 3. Exakte Postleitflächen sind mit geonames **nicht** zu haben — sie bräuchten ein anderes Werk mit
    Flächendaten. Ein Umkreis erreicht dasselbe Ziel ohne diese Abhängigkeit. `[OFF]`
@@ -585,11 +607,11 @@ die beim Import aus dem Katalog berechnet wird („Orte in der Nähe"). `[VOR]`
 Übernommen aus dem Nachbarprojekt: **die Postleitzahl ordnet zu, sie identifiziert nichts.** Der Grund
 ist praktisch, nicht theoretisch:
 
-- **Eine PLZ, mehrere Orte** — der Normalfall. Die Pinnwand gehört dann allen gemeinsam.
+- **Eine PLZ, mehrere Orte** — der Normalfall. Der Ortstreffpunkt gehört dann allen gemeinsam.
 - **Ein Ort, mehrere PLZ** — ebenfalls häufig.
 - **PLZ-Formate sind Ländersache** — Deutschland 5 Ziffern, Österreich und die Schweiz 4, die
   Niederlande Buchstaben und Ziffern. Die PLZ ist deshalb **Text**, kein Zahlenfeld. `[VOR]`
-- **Identität trägt die Adresse der Pinnwand** (§ 5.3). Angezeigt wird die PLZ, gefunden wird über die
+- **Identität trägt die Adresse des Ortstreffpunkts** (§ 5.3). Angezeigt wird die PLZ, gefunden wird über die
   Adresse — dieselbe Trennung wie beim RWI zwischen Kennung und Anzeige.
 
 ---
@@ -715,7 +737,7 @@ RWI-Kennungen (§ 5.6).
 | ein Thema (Stufe 1) | — | **entfällt** (Betreiberentscheidung 31.12.2026, E-MYS-139) |
 | ein Thema (Stufe 2) | kein zusätzlicher RWI-Schreibweg | Öffentliche Beiträge bleiben einzeln auffindbar. Themen abonnieren und Beiträge bündeln übernimmt mys. |
 | ein Ort | — | **kein RWI-Objekt**: der Ort ist ein Anker und eine Ansicht, kein Aushang |
-| private Nachricht | — | **kein RWI-Objekt**, auch kein Beziehungsgeflecht: Inhalt und Beziehungen der Unterhaltung bleiben in mys (P1, E30; `[ENT]` E-MYS-151) |
+| private Nachricht | — | **kein RWI-Objekt**: der Inhalt der Unterhaltung bleibt in mys; die **Beziehungen** (Gesprächsteilnehmer, Kontakt, Sperre) gehen als geschlossene RWI-Verhältnisse zwischen pseudonymen Knoten hinaus (E-MYS-178; abgelöst E-MYS-151) |
 
 **Der Permalink ist der wichtigste Punkt in dieser Tabelle.** Weil die Kennung aus der Adresse
 berechnet wird, ist **das Modell an keine Domain gebunden, aber die Kennung eines Objekts an die
@@ -731,7 +753,7 @@ Geprüft gegen `docs/02-api-vertrag.md` (Stand 17.12.2026):
 |---|---|---|
 | Beitrag anlegen/ergänzen (`PUT /api/v1/rwi` mit Adresse, Zeit, Ort, Art, Vorgänger; Eigner nur als technische Instanzkennung, falls der Vertrag sie verlangt) | **vorhanden** | keine personenbezogene Benutzerkennung im RWI (E30) |
 | Beitrag lesen, über die Adresse auflösen (`/rwi/{guid}`, `/rwi/by-url`) | **vorhanden** | — |
-| Pinnwand eines Ortes (`GET /api/v1/feed` mit Anker, Umkreis, Zeitfenster, Art, Anzahl) | **vorhanden** | trägt die Pinnwand vollständig; bei RWI-Ausfall bleiben bekannte Ortsbeiträge über die mys-Datenbank lesbar (M01) |
+| Ortstreffpunkt eines Ortes (`GET /api/v1/feed` mit Anker, Umkreis, Zeitfenster, Art, Anzahl) | **vorhanden** | trägt den Ortstreffpunkt vollständig; bei RWI-Ausfall bleiben bekannte Ortsbeiträge über die mys-Datenbank lesbar (M01) |
 | „Was läuft gerade?“ (`GET /api/v1/now`) | **vorhanden** | Momentaufnahme. Für M17 und M35 den Zeitraum des Ortskalenders in mys abfragen, nicht nur den aktuellen Zeitpunkt. |
 | Arten lesen (`GET /api/v1/types`) | **vorhanden** (nur lesen) | **die Arten selbst müssen im RWI als Startinhalt stehen** — sonst kann mys sie nicht zuordnen |
 | Beitrag widerrufen (`DELETE /api/v1/rwi/{guid}`) | **vorhanden** | — |
@@ -753,23 +775,31 @@ ist. Daraus folgen drei Bedingungen, die in die Betriebsdokumentation gehören:
 nichts am RWI geändert, um anzufangen — und genau deshalb ist mys ein tauglicher erster Verbraucher:
 Er deckt auf, was fehlt, statt es zu umgehen.
 
-#### Fortschreibung auf den RWI-Vertrag 2.4 `[ENT]`
+#### Fortschreibung auf den RWI-Vertrag 2.5 `[ENT]`
 
-Die Tabelle oben stammt aus `MYS-11-01` (vor `RWI-11-2/11-3`). Der **jetzige RWI-Vertrag 2.4**
-(E-MYS-145) liefert für die Abbildung der Beziehungen (E-MYS-140/141):
+Die Tabelle oben stammt aus `MYS-11-01` (vor `RWI-11-2/11-3`). Der **jetzige RWI-Vertrag 2.5**
+(E-MYS-145, fortgeschrieben) liefert für die Abbildung der Beziehungen (E-MYS-140/141/178):
 
+- **Schema:** `meta.schema` 2.5, **23 Bezugsarten** (`verfasser`, `thema`, `kontakt` symmetrisch,
+  `blockiert` u. a.).
 - **Anwendungsinterne Knoten:** `quelle` + `schluessel` (UUIDv5 mit Präfix `anwendung:`), Welt
-  `sichtbarkeit = geschlossen`; nur Knoten mit `quelle` + `schluessel` sind bekannt.
+  `sichtbarkeit = geschlossen` **oder** `oeffentlich` (Z13: interne Knoten dürfen öffentlich sein);
+  nur Knoten mit `quelle` + `schluessel` sind bekannt.
 - **Verhältnisse:** `relation_art`-Katalog (`GET /api/v1/relation-arten`), `PUT/DELETE
   /api/v1/relations/{guid}`, `GET /api/v1/relations/{guid}` mit `ordnung=ab`, `seitPosition`,
   `gesamt`, `hatMehr`, `GET /api/v1/relations?rwi=…`.
 - **Mitglieder:** **`POST/DELETE /api/v1/relations/{guid}/mitglieder`** — einzelnes Anhängen und
   Austragen, idempotent, Position `MAX+10`.
-- **Schlüssel:** `X-Rwi-Schluessel` (`Rwi:Dienstschluessel`) weist den Dienst aus.
+- **Knotenabruf:** `verbindungen`/`verbindungen_oeffentlich` im Knotenabruf.
+- **Schlüssel:** `X-Rwi-Schluessel` (`Rwi:Dienstschluessel`) weist den Dienst aus; `PUT` mit `quelle`
+  nur mit `X-Rwi-Schluessel` (sonst `401`).
 
-**Was jetzt noch fehlt** `[OFF]`: ein **Schreibschutz für interne Knoten nur mit Schlüssel** und ein
-**Schlüssel je Anwendung** (heute ein gemeinsamer Dienstschlüssel). Bis dahin gilt die Bedingung aus
-§ 5.4: der RWI bleibt nur für den mys-Dienst erreichbar, kein CORS, kein offenes Netz.
+Fundstellen im RWI: `datastructure.md` Fassungszeile 2.5 und Z13, `docs/02-api-vertrag.md`
+(`X-Rwi-Schluessel`). Unbelegtes ist als Vorschlag zu behandeln.
+
+**Was jetzt noch fehlt** `[OFF]`: ein **Schlüssel je Anwendung** (heute ein gemeinsamer
+Dienstschlüssel). Bis dahin gilt die Bedingung aus § 5.4: der RWI bleibt nur für den mys-Dienst
+erreichbar, kein CORS, kein offenes Netz.
 
 ### 5.5 Zusicherungen (Vorschlag) `[VOR]`
 
@@ -786,7 +816,7 @@ Die Tabelle oben stammt aus `MYS-11-01` (vor `RWI-11-2/11-3`). Der **jetzige RWI
 | **ZM9** | Ein **Umzugslauf** trägt alle Kennungen einer Instanz auf eine neue Heimatadresse nach. | Prüffall: kleine Datenmenge, Adresse tauschen, jede Kennung nachrechnen |
 
 **ZM6 hat einen ernsten Hintergrund.** Der RWI widerruft, statt zu löschen — die **leere Fundstelle**
-bleibt lesbar. Das ist für eine Pinnwand richtig und für die Datensparsamkeit unschädlich, **solange
+bleibt lesbar. Das ist für einen Ortstreffpunkt richtig und für die Datensparsamkeit unschädlich, **solange
 die Adresse selbst keine Personendaten trägt**. Ein Anzeigename in der Adresse wäre eine dauerhafte
 Veröffentlichung, die sich nicht zurücknehmen lässt. Deshalb: **Adressen tragen Zufallskennzeichen,
 keine Namen.**
@@ -836,7 +866,7 @@ Regeln sind Vorschlag:
 | **U0** | **`uistructure.md` ist der einzige Ort der Wahrheit für die Oberfläche.** Vor jeder Änderung prüfen: berührt sie die Oberfläche? Wenn ja, bekommt `uistructure.md` **als erstes** den Nachtrag — vor der Vorlage, vor dem Stil. | Sonst gibt es zwei Oberflächen: die geplante und die gebaute. |
 | U1 | **Nur Bootstrap-Klassen und die Bausteine aus `uistructure.md`.** Kein eigenes Farb- und Formensystem, **keine Farbwerte** und **keine Stilangaben** in der Vorlage. | Ein zweites Gestaltungssystem ist ein zweites Projekt. |
 | U2 | **Keine Fachlogik im Browser.** Der Browser **zeigt** und **schickt**; jede Regel steht im Dienst. | Nur so kann Stufe 3 (mobile Anwendung) dieselben Regeln benutzen. |
-| U3 | **Kein Zugriff auf das Dokumentenmodell**, und Nutzertexte **nie** als Auszeichnung einsetzen (Alpine-Bindung statt eingefügtes HTML). | Fremder Text im Beitrag ist die häufigste Angriffsstelle einer Pinnwand. |
+| U3 | **Kein Zugriff auf das Dokumentenmodell**, und Nutzertexte **nie** als Auszeichnung einsetzen (Alpine-Bindung statt eingefügtes HTML). | Fremder Text im Beitrag ist die häufigste Angriffsstelle eines Ortstreffpunkts. |
 | U4 | **Jede Ansicht hat vier Zustände:** leer, lädt, Fehler, gefüllt — alle vier in `uistructure.md` beschrieben. | Ein leerer Bildschirm ist der häufigste Fehler und der schlimmste für diese Zielgruppe. |
 | U5 | **Hell und Dunkel** über das Bootstrap-Thema; die Wahl bleibt erhalten. Kein zweites Farbenspiel. | Wunsch des Auftraggebers, mit den vorhandenen Mitteln. |
 | U6 | **Deutsch in der Oberfläche** (einfache Sprache), Bezeichner im Code englisch. | Wie beim RWI — und P6. |
@@ -849,7 +879,7 @@ Regeln sind Vorschlag:
 | | Ansicht | Zweck | Stufe |
 |---|---|---|---|
 | A1 | **Ankommen** (Anmelden, Konto anlegen, bestätigen) | Zugang in wenigen Feldern | 1 |
-| A2 | **Meine Nachbarschaft** (Startseite) | Pinnwand des Heim-Ortes, Filter nach Art, Orte in der Nähe | 1 |
+| A2 | **Meine Nachbarschaft** (Startseite) | Ortstreffpunkt des Heim-Ortes, Filter nach Art, Orte in der Nähe | 1 |
 | A3 | **Beitrag** | ein Aushang mit seinen Antworten, feste Adresse zum Teilen | 1 |
 | A4 | **Aushang schreiben** | Text, optional Art, optional Ort, optional Zeit — mehr nicht (`[ENT]` E-MYS-139) | 1 |
 | A5 | **Fremder Ort** | hineinschauen, deutlich sichtbar als Gast | 1 |
@@ -890,7 +920,7 @@ Die Nummern bleiben bei einem Stufenwechsel erhalten. Maßgeblich ist die Übers
 
 | Nr. | Anforderung | Ziel / Beleg |
 |---|---|---|
-| NFA-01 | **Antwortzeit Pinnwand** | ≤ 300 ms im mys-Anteil bei 1.000 Beiträgen eines Ortes; RWI-Aufruf ≤ 150 ms. Messlauf, Spanne berichten |
+| NFA-01 | **Antwortzeit Ortstreffpunkt** | ≤ 300 ms im mys-Anteil bei 1.000 Beiträgen eines Ortes; RWI-Aufruf ≤ 150 ms. Messlauf, Spanne berichten |
 | NFA-02 | **Ausbaustufe** | 200 gleichzeitige Leser, 20 Beitragseingänge je Sekunde. Belegt (WP-08g; `docs/08-abnahmeprotokoll.md` § 1) |
 | NFA-03 | **Erste Anzeige** | ≤ 1 s, ≤ 200 KB ausgeliefert (ohne Bilder), auf einer langsamen Leitung. Ausgeliefert = auf der Leitung; komprimiert gemessen ([ENT] E-MYS-109) |
 | NFA-04 | **Keine fremden Server** | Kein Aufruf an einen Dritten: kein CDN, keine fremde Schriftart, keine Statistik, kein Zählpixel. Prüfbar: Netzwerkliste beim Laden ist leer bis auf die eigene Adresse |
@@ -910,12 +940,12 @@ Die Nummern bleiben bei einem Stufenwechsel erhalten. Maßgeblich ist die Übers
 | M02 | M | **Konto anlegen** | Bei eigenständiger Benutzerverwaltung: E-Mail, Passwort (zweimal), Anzeigename, Ort (Land + PLZ oder Ortssuche; auch Länder ohne PLZ). Bei externer Wirtsverwaltung keine E-Mail-Pflicht und keine zweite Registrierung. Doppelte E-Mail wird **abgewiesen** mit Meldung; ohne Ortswahl **kein** Abschluss |
 | M03 | M | **Ort bestätigen** | Vor der Bestätigung: Lesen ja, Schreiben nein — der Zustand ist im Kopf sichtbar. Die Bestätigung ist an die `ort_id` gebunden; ein Wohnortwechsel macht sie ungültig. Weg nach E6 |
 | M04 | M | **Anmelden, Abmelden, angemeldet bleiben** | Nach dem Neuladen ist die Anmeldung noch da; nach Abmelden sofort weg |
-| M05 | M | **Meine Nachbarschaft** | Pinnwand des Heim-Ortes, **neueste zuerst**; je Zeile Art, Zeit, Anzeigename, Textanfang; „Ältere laden" funktioniert ohne Doppeleinträge |
+| M05 | M | **Meine Nachbarschaft** | Ortstreffpunkt des Heim-Ortes, **neueste zuerst**; je Zeile Art, Zeit, Anzeigename, Textanfang; „Ältere laden" funktioniert ohne Doppeleinträge |
 | M06 | M | **Aushang schreiben** | Text (10–2.000 Zeichen); Art optional (Standard `nicht_bestimmt`), optional Ortsangabe und Zeit (`[ENT]` E-MYS-139); Ort = Anker des gewählten Ortes. Der Beitrag wird zuerst dauerhaft in mys gesichert, dann indexiert, anschließend veröffentlicht; Wiederholungen erzeugen keine Duplikate (E29). Nach dem Absenden steht der Beitrag **oben** |
 | M07 | M | **Beitrag lesen** | je Beitrag eine **eigene Adresse** (Permalink), mit Art, Ort, Zeit (soweit angegeben), Anzeigename, Text |
 | M08 | M | **Antworten** | Antwort hängt am Beitrag, erscheint in dessen Verlauf, chronologisch; eine Antwort auf eine Antwort ist möglich |
-| M09 | M | **Eigenen Beitrag löschen** | Nach Bestätigung ist der Beitrag **sofort** aus der Pinnwand verschwunden **und** Text sowie Verfasserzuordnung in mys gelöscht (ZM5); die RWI-Karte trägt keine personenbezogene Kennung (E30) |
-| M10 | M | **In fremden Orten umsehen** | Ortssuche nach PLZ **oder** Ortsname; Treffer nennen Name, PLZ, Landkreis und Region, damit gleichnamige Orte unterscheidbar sind (E-MYS-125); die Pinnwand des fremden Ortes ist lesbar; es ist **deutlich sichtbar**, dass es nicht der eigene Ort ist; der Rückweg gelingt in **einem** Griff |
+| M09 | M | **Eigenen Beitrag löschen** | Nach Bestätigung ist der Beitrag **sofort** aus dem Ortstreffpunkt verschwunden **und** Text sowie Verfasserzuordnung in mys gelöscht (ZM5); die RWI-Karte trägt keine personenbezogene Kennung (E30) |
+| M10 | M | **In fremden Orten umsehen** | Ortssuche nach PLZ **oder** Ortsname; Treffer nennen Name, PLZ, Landkreis und Region, damit gleichnamige Orte unterscheidbar sind (E-MYS-125); der Ortstreffpunkt des fremden Ortes ist lesbar; es ist **deutlich sichtbar**, dass es nicht der eigene Ort ist; der Rückweg gelingt in **einem** Griff |
 | M11 | M | **Orte in der Nähe** | Liste der Orte im Umkreis aus dem Katalog, ein Griff zum Wechseln |
 | M12 | M | **Die Zeitachse** | Umschaltbar: heute / letzte 7 Tage / freier Zeitraum / älter. Die Liste bleibt **immer chronologisch**, neueste zuerst; ein leerer Zeitraum wird **erklärt** |
 | M13 | M | **Der Art-Filter** | Mehrfachauswahl der Arten; leeres Ergebnis wird **erklärt**, nicht leer gelassen |
@@ -973,6 +1003,11 @@ Die Stufe-2-Funktionen folgen dem Leitbild aus § 1.8 (E-MYS-144). Die ersten Pa
 **Konto-Voreinstellungen**, **Eingabe wie Chat-Client**, **Start „Für dich"**,
 **Benachrichtigungs-Reihenfolge vorbereiten**, **RWI-Anbindung** (Kommentare/Chats). `[VOR]`
 
+**Stufe 2.5 — Treffpunkte, Relevanz, Gruppen, private Beziehungen im RWI (WP-13, E-MYS-178 … 185):**
+**13-01** Doku (dieses Paket), **13-02** Daten und Dienst, **13-03 … 13-06** Oberfläche (persönlicher
+Treffpunkt, Ortstreffpunkt, Thementreffpunkt, Gruppe), **13-07** Kontakte, **13-08** Radius und
+Nachzug. Das **Grundgerüst** sind 13-01 … 13-05. `[VOR]`
+
 | Nr. | Prio | Funktion | Akzeptanzkriterium |
 |---|---|---|---|
 | M22 | S | **Themen verfolgen** | Ein öffentliches Thema hat eine eigene Adresse und lässt sich ortsübergreifend verfolgen und abbestellen. Das verleiht keine Gruppenrechte. |
@@ -994,12 +1029,15 @@ Die Stufe-2-Funktionen folgen dem Leitbild aus § 1.8 (E-MYS-144). Die ersten Pa
 ### 7.5 Was mys ausdrücklich **nicht** tut `[VOR]`
 
 - **Keine Landkarte.** Karten sind ein eigenes Vorhaben. Der Ort ist Text und Umkreis.
-- **Keine Empfehlungen, kein Ranking, keine Auswertung.** Die Übersicht **„Für dich"** folgt einer
-  **festen Reihenfolge** (erst Nachrichten, dann regionale Neuigkeiten, jeweils chronologisch) —
-  keine persönliche Auswahl, keine Gewichtung. `[ENT]`
+- **Keine persönliche Empfehlung, kein Personen-Ranking, keine Auswertung.** Die Übersicht
+  **„Für dich"** folgt einer **festen Reihenfolge** (erst Nachrichten, dann regionale Neuigkeiten,
+  jeweils chronologisch) — keine persönliche Auswahl, keine Gewichtung. Die **feste, offen erklärte
+  Reihenfolge des Ortstreffpunkts** (E-MYS-181) ist erlaubt; eine persönliche Empfehlung, Werbung,
+  Endlos-Schleife und Zählung von Freundschaften bleiben ausgeschlossen. `[ENT]`
 - **Keine Werbung, keine Auswertung, keine Weitergabe von Angaben.**
-- **Inhalte** (Texte, Nachrichten) und die **Beziehungen** geschlossener Unterhaltungen gehen nie in
-  den RWI (P1, E30; `[ENT]` E-MYS-151). Der RWI führt nur Verhältnisse öffentlicher Knoten.
+- **Inhalte** (Texte, Nachrichten) gehen nie in den RWI (P1, E30). Die **Beziehungen** — auch die
+  privaten (Kontakt, Gesprächsteilnehmer, Gruppenmitglied, Sperre) — gehen als geschlossene
+  RWI-Verhältnisse zwischen pseudonymen Knoten hinaus (E-MYS-178; abgelöst E-MYS-151).
 - **Keine Anmeldung über fremde Dienste** (kein „Anmelden mit …") — ein fremder Dienst wäre ein
   fremder Server und eine Datenweitergabe an Dritte (P5). `[VOR]`
 - **Keine Bild- oder Videoanhänge in Stufe 1.** Sie bringen Speicher, Moderation, Urheberrecht und
@@ -1027,7 +1065,7 @@ Rahmen für sensible Angaben. Absprachen über persönliche Hilfe gehören ins E
 Eine Blockierung macht öffentliche Aushänge nicht unsichtbar für Gäste. Mit „privat“ ist hier die
 Zugriffsbeschränkung gemeint, keine Zusage einer Ende-zu-Ende-Verschlüsselung.
 
-**Warum die Bestätigung nicht weggelassen werden darf:** Eine Pinnwand mit offenem Schreibweg wird
+**Warum die Bestätigung nicht weggelassen werden darf:** Ein Ortstreffpunkt mit offenem Schreibweg wird
 innerhalb von Tagen mit Werbung und Unsinn gefüllt — der Nutzen (P0) wäre sofort zerstört, und ältere
 Nachbarn verlassen zuerst. Die Ortszugehörigkeit ist die **Gemeinschaftsbindung**, die diesen Dienst
 von einem beliebigen Gästebuch unterscheidet. `[VOR]`
@@ -1097,6 +1135,7 @@ schreiben" zu stellen. `[OFF]` (Entscheidung E7)
 | **WP-07** | Paketierung und Einbau | `dotnet pack`, Verbraucherprobe mit `buergerlobby.org` (M28) |
 | **WP-08** | Abnahme und Messlauf | NFA-01 und NFA-03 gemessen, Spanne berichtet, Abnahmeprotokoll |
 | **WP-09** | **Fremdbetrieb und Umzug:** `docs/06-betrieb-fuer-fremde.md`, `LICENSE`, `SECURITY.md`, `tools/Mys.Umzug/`, Weiterleitungstabelle | Prüffall ZM9 auf einer kleinen Datenmenge; eine Installation nach der Anleitung **ohne Rückfrage** (NFA-11) |
+| **WP-13** | **Treffpunkte, Relevanz, Gruppen, private Beziehungen im RWI (Stufe 2.5, E-MYS-178 … 185):** 13-01 Doku, 13-02 Daten und Dienst, 13-03 … 13-06 Oberfläche, 13-07 Kontakte, 13-08 Radius und Nachzug; Grundgerüst = 13-01 … 13-05 | Zielbild in `datastructure.md` § 53, `uistructure.md` A13–A16; RWI-Vertrag 2.5 |
 
 **Reihenfolge-Begründung:** WP-00 vor allem — denn die beiden Strukturdateien sind der Ort, an dem
 dieses Projekt entschieden wird. Wer mit dem Bau anfängt, hat die Struktur nachträglich passend
@@ -1172,7 +1211,14 @@ hier festgelegt:
 | Begriff | Bedeutung — und was er **nicht** ist |
 |---|---|
 | **Ort** | ein Eintrag des Ortskatalogs: Land, Postleitzahl, Ortsname, Anker, Umkreis. Träger der Nachbarschaft |
-| **Pinnwand** | die geordnete Liste der Beiträge **eines Ortes**. Das Wort, das der Auftraggeber „Kanal" nennt — *Pinnwand* beschreibt die Sache genauer und vermeidet die Raum-Bildsprache der Chat-Programme |
+| **Treffpunkt** | jede Seite, auf der Einträge stehen: *persönlicher Treffpunkt* (`/person/<konto-kennung>`), *Ortstreffpunkt*, *Thementreffpunkt* (`/thema/<tag>`), *Gruppentreffpunkt*. „Pinnwand" ist gestrichen (E-MYS-179) |
+| **Verlautbarung** | ein Beitrag mit `treffpunktart = nur_ort`: erscheint nur auf dem Ortstreffpunkt, bleibt aber öffentlich lesbar (E-MYS-183) |
+| **Hashtag** | `#wort` im Text, normiert auf Kleinbuchstaben und Buchstaben/Ziffern, höchstens fünf je Beitrag (E-MYS-184) |
+| **Lesung** | das einmalige Öffnen eines Beitrags durch ein angemeldetes Konto; je Konto und Beitrag einmal gezählt, Gäste und der Verfasser zählen nicht (E-MYS-180) |
+| **Relevanz** | die feste, für alle gleiche Reihenfolge des Ortstreffpunkts: letzte 24 Stunden, Lesungen, Verbundenheit, Veröffentlichungszeit (E-MYS-181) |
+| **Gruppe** | ein Gruppentreffpunkt mit drei Sichtbarkeiten (`oeffentlich_kommentierbar`, `oeffentlich_lesbar`, `privat`); Name eindeutig nur für öffentliche Gruppen (E-MYS-185) |
+| **Verbundenheit** | die Zahl der RWI-Verhältnisse eines Verfassers, aus `verbindungen` des Knotens (E-MYS-181) |
+| **Fähigkeit** | ein freiwilliges, widerrufbares Angebot (M40), etwa „Fahrrad reparieren" oder „Bohrmaschine verleihen" |
 | **Beitrag** | ein Aushang. **Auch eine Antwort ist ein Beitrag** (mit Elternbeitrag) — kein eigener Begriff, kein Sonderfall |
 | **Art** | die grobe Einteilung eines Beitrags (Nachricht, Frage, Gesuch, Biete, Verschenke, Termin, Warnung, Verloren/Gefunden). Entspricht dem `ObjectType` des RWI |
 | **Indexkarte** | das **RWI-Objekt** zu einem Beitrag: Adresse, Zeit, Ort, Art, Verhältnis. **Nicht** die Darstellung in der Oberfläche — das ist die **Kachel** |
@@ -1197,7 +1243,7 @@ Offene Fragen bleiben sichtbar stehen, statt still zu verschwinden.
 |---|---|---|---|
 | **E1** | Liegt der Inhalt bei mys und die Auffindbarkeit im RWI — oder alles in mys? | **`[ENT]`** | **Zwei Ablagen.** Auffindbarkeit im RWI (Indexkarte), Inhalt bei mys. Grundsatz P1 |
 | **E2** | Betriebsform in Stufe 1: angeschlossen oder mitgeliefert? | **`[ENT]`** | **angeschlossen** — mys spricht ein laufendes RWI über `/api/v1` an. Die mitgelieferte Form bleibt **Naht**, wird nicht gebaut |
-| **E3** | Ist die Pinnwand rein geografisch? | **`[ENT]`** | **Nein — zwei Achsen: geografisch und nach Zeit** (§ 1.4). Kein eigenes RWI-Objekt je Ort. Das freie Thema entfällt in Stufe 1 (E-MYS-139) |
+| **E3** | Ist der Ortstreffpunkt rein geografisch? | **`[ENT]`** | **Nein — zwei Achsen: geografisch und nach Zeit** (§ 1.4). Kein eigenes RWI-Objekt je Ort. Das freie Thema entfällt in Stufe 1 (E-MYS-139) |
 | **E4** | Nachbarschaft als Umkreis statt Postleitgrenze — und welcher Standardumkreis? | `[OFF]` | **Umkreis**, P3. Wert je Ort im Katalog, Vorschlag 8 km, änderbar |
 | **E5** | Antworten über den Elternbeitrag (mys) oder über ein Verhältnis im RWI? | `[OFF]` | **Elternbeitrag im RWI** (`vorgaenger`) **und** Verlauf aus mys — Stufe 1 ohne neue RWI-Anforderung |
 | **E6** | Welcher Weg der Ortsbestätigung zuerst? | `[OFF]` | **Bürgschaft** zuerst, **von Hand** übergangsweise, **Postkarte** alsbald |
@@ -1218,7 +1264,7 @@ Offene Fragen bleiben sichtbar stehen, statt still zu verschwinden.
 | **E21** | Hängt die Software an unserer Domain? | **`[ENT]`** | **Nein.** Die Heimatadresse ist Einstellung der **Instanz** (§ 3.6), keine Adresse in Code, Schema, Startinhalt oder Vorlage (Regeln A1–A4, ZM8) |
 | **E22** | Wird eine **domainfreie Kennung** angestrebt (Änderung am RWI)? | **`[ENT]`** | **Nein — Umzugslauf.** Es wird **nichts** am RWI geändert. Muss eine bestehende Instanz die Adresse wechseln, trägt ein **Umzugslauf** alle Kennungen nach (§ 5.6) |
 | **E23** | **Welche Lizenz?** | **`[ENT]`** | **MIT** (21.12.2026). Einfachste Wahl, passend zu „möglichst simpel" und zum NuGet-Umfeld: jeder darf mys betreiben, ändern und weitergeben — auch gewerblich. `LICENSE` liegt im Projektordner; `PackageLicenseExpression=MIT` gehört in `Directory.Build.props`. **Bewusst in Kauf genommen:** MIT verlangt **keine** Weitergabe von Änderungen (dafür wäre AGPL nötig), und sie regelt den **Quelltext, nicht den Namen** (§ 3.7, O7) |
-| **E24** | Was gehört zum ersten gemeinschaftlichen Einsatz? | **`[ENT]`** | Mitmachen, Initiative samt Gruppenraum, Nachbarschaftshilfe, Ortskalender und Terminwahl (§ 7.2). Die Pinnwand bleibt der Einstieg. |
+| **E24** | Was gehört zum ersten gemeinschaftlichen Einsatz? | **`[ENT]`** | Mitmachen, Initiative samt Gruppenraum, Nachbarschaftshilfe, Ortskalender und Terminwahl (§ 7.2). Der Ortstreffpunkt bleibt der Einstieg. |
 | **E25** | Was passiert bei Rückzug der Leitung oder Löschung des ursprünglichen Aushangs? | **`[ENT]` / teils `[OFF]`** | **Entschieden:** Leitung nur mit Zustimmung übertragen, sonst Gruppe schließen; gelöschten Aushang nicht wiederherstellen. **Offen:** Löschfristen für Gruppeninhalte, private Nachrichten und Meldungen vor Freigabe festlegen. |
 | **E26** | Echtzeit? | `[ENT]` | SignalR für die geöffnete Anwendung, REST bleibt maßgeblich. Preis: dauerhafte Verbindungen und Wiederanschluss prüfen. |
 | **E27** | Eigene Anwendungen parallel bauen? | `[ENT]` | Erst Browser und installierbare PWA aus einer Oberfläche. Geräteproben bleiben erforderlich. Separate Anwendungen erst nach Auswertung des Bedarfs. |
@@ -1246,6 +1292,8 @@ Ehrlich benannt, damit es beim Weiterarbeiten nicht als fertig gelesen wird:
 ---
 
 ## 14. Änderungsprotokoll
+
+**0.30 · 01.01.2027** — Treffpunkte, Relevanz, Gruppen, private Beziehungen im RWI (E-MYS-178 … 185): alle Beziehungen auch privat im RWI, Wortwahl Treffpunkt („Pinnwand" gestrichen), Lesungen, Relevanz ohne persönliche Empfehlung, persönlicher Treffpunkt, Verlautbarung, Hashtags, Gruppen; E-MYS-151 abgelöst, E-MYS-158 fortgeschrieben; RWI-Vertrag 2.5 (§§ 1.7, 1.8, 2/P5, 5.3, 5.4, 7.3, 7.5, 9, 11).
 
 **0.8 · 21.12.2026** — WP-00a abgenommen. E29 entschieden (sichern, indexieren, veröffentlichen, SignalR; idempotent), RWI-Ausfall (M01, § 3.5), Gruppenleitung (M33, E25), keine personenbezogene Benutzerkennung im RWI (E30, § 5.3, ZM5/ZM6), T-01–T-11 auf Vollständigkeit geprüft. Keine Änderung am RWI.
 

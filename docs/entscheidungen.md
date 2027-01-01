@@ -2132,3 +2132,59 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
 - **Verworfen:** ein eigener Endpunkt `GET /beitraege/{id}/leihangebot` (dritter Leseweg für ein Feld, das schon einen Kopf hat); die Anzeige im Start „Für dich" (verdrängt die Reihenfolge „erst Nachrichten, dann Neuigkeiten", E-MYS-144); ein Zähler oder ein Zustand „verliehen" (M40 verbietet die Verfügbarkeitsliste); das Angebot im Antwortverlauf zu wiederholen; im Browser zu filtern (U2).
 - **Rundenende:** Mit `MYS-12-33` endet die mys-Runde. Danach geht `BERICHT.md` auf `BLOCKIERT` mit dem Haltegrund „wartet auf RWI-12-2 (Treffpunkte-Grundgerüst); VS Code auf `~/webprojects/rwi` umstellen" — die RWI-Kette (`RWI-12-1` Dokumente, `RWI-12-2` Code) geht vor (NEUER PLAN 01.01.2027). Dateien in `~/mys-demo/auftraege/` werden nicht übernommen (Ordner enthält nur `erledigt/`).
 - **Prüfdatenbank:** `mys_test_h1555` bleibt im Container liegen (`DROP DATABASE` ist im Wächterlauf gesperrt); die nächste Prüfung legt wieder eine frische an.
+
+## 01.01.2027 · E-MYS-178 · Alle Beziehungen gehören in den RWI (auch private, geschlossen)
+
+- **Frage:** Dürfen private Beziehungen (Kontakt, Gesprächsteilnehmer, Gruppenmitglied, Sperre) weiterhin nur in mys liegen, oder gehören sie als RWI-Verhältnisse abgebildet?
+- **Wahl:** **Alle Beziehungen gehören in den RWI.** Auch private Beziehungen werden als RWI-Verhältnisse zwischen **pseudonymen anwendungsinternen Knoten** abgebildet (`quelle` = `mys`, `schluessel` = z. B. `konto:<id>`, `gespraech:<id>`, `gruppe:<id>`, `sichtbarkeit` = `geschlossen`). **Inhalte, Texte, Konten, Rechte und Moderation bleiben immer in mys.**
+- **Begründung:** Bernds Papier „Sichtbarkeit der Beiträge", Grundregel: der RWI ist der Beziehungsgraph, mys führt die Inhalte. Zwei Wahrheiten für dieselbe Beziehung wären die Folge, wenn private Beziehungen lokal blieben. Die pseudonymen Knoten tragen keine personenbezogene Kennung nach außen (E30 bleibt gewahrt).
+- **Verworfen:** private Beziehungen lokal lassen (hätte zwei Wahrheiten für dieselbe Beziehung); Inhalte mit exportieren (P1, E-MYS-141).
+
+## 01.01.2027 · E-MYS-179 · Wortwahl der Oberfläche: Treffpunkt statt Pinnwand
+
+- **Frage:** Welche Wörter trägt die Oberfläche für Einträge und Seiten?
+- **Wahl:** Einzelner Eintrag = **Beitrag** (öffentlich) oder **Nachricht** (geschlossen); jede Seite, auf der Einträge stehen, heißt **Treffpunkt**: *persönlicher Treffpunkt*, *Ortstreffpunkt*, *Thementreffpunkt*, *Gruppentreffpunkt*. **„Pinnwand" ist gestrichen**, „Aushang" bleibt Altbegriff (nur in Erklärungen „früher Aushang/Pinnwand"), *Verlautbarung*, *Hashtag*, *Lesung*, *Relevanz* bleiben.
+- **Begründung:** Betreiberentscheidung 01.01.2027; „Pinnwand" beschreibt nur die Ortsliste, nicht die persönlichen, Themen- und Gruppenseiten, und ist als Stufe-1-Wort abgelöst.
+- **Verworfen:** „Pinnwand" als Oberbegriff behalten (deckt die neuen Treffpunktarten nicht ab).
+
+## 01.01.2027 · E-MYS-180 · Lesungen zählen
+
+- **Frage:** Wie wird gemessen, wie oft ein Beitrag gelesen wurde, ohne Personen zu überwachen?
+- **Wahl:** Nur angemeldete Konten, je Konto und Beitrag **einmal**, Gäste zählen nicht, die eigene Lesung des Verfassers zählt nicht, mehrfaches Öffnen zählt nicht doppelt. Gespeichert als Zeile (`beitrag_id`, `konto_id`), der Zähler wird gezählt (`COUNT(*)`), nicht als Spalte geführt.
+- **Begründung:** Eine Zählspalte wäre eine zweite Wahrheit und müsste bei Löschung gepflegt werden; die Zeile je Konto und Beitrag ist idempotent und datensparsam. Kein Personen-Ranking, keine Auswertung des Leseverhaltens über den Zähler hinaus (P5).
+- **Verworfen:** Zählspalte in `beitrag` (Drift, Pflegeaufwand); Gäste mitzählen (nicht zuordenbar, kein Nutzen); mehrfaches Öffnen zählen (wäre Verweildauer-Messung).
+
+## 01.01.2027 · E-MYS-181 · Relevanz der Ortstreffpunkt, keine persönliche Empfehlung
+
+- **Frage:** In welcher Reihenfolge zeigt der Ortstreffpunkt seine Beiträge?
+- **Wahl:** Feste, für alle gleiche Reihenfolge: (1) Beiträge der letzten 24 Stunden, (2) danach die Zahl der Lesungen absteigend, (3) danach die Verbundenheit des Verfassers (Zahl seiner RWI-Verhältnisse, aus `verbindungen` des Knotens), (4) zuletzt die Veröffentlichungszeit, neueste zuerst. Kein Personen-Ranking, keine Auswertung des Leseverhaltens über den Zähler hinaus; die Regel steht sichtbar als ein Satz über der Liste.
+- **Begründung:** Eine offen erklärte, für alle gleiche Regel ist keine persönliche Empfehlung und kein Ranking von Personen; sie bleibt mit P5 vereinbar, solange sie sichtbar erklärt wird.
+- **Verworfen:** persönliche Empfehlung je Leser (P5, Auswertung); reine Chronologie (verliert die Relevanz der letzten 24 Stunden); versteckte Gewichtung (widerspricht der sichtbaren Regel).
+
+## 01.01.2027 · E-MYS-182 · Persönlicher Treffpunkt
+
+- **Frage:** Gibt es eine Seite je Konto, auf der dessen Beiträge stehen?
+- **Wahl:** Adresse `/person/<konto-kennung>` (kein wählbarer Benutzername, keine neue Kennung nach außen), öffentlich lesbar wie ein Beitrag, enthält die Beiträge des Kontos mit `treffpunktart = persoenlich_und_ort`; Verlautbarungen erscheinen dort **nicht**.
+- **Begründung:** Die Konto-Kennung ist bereits vorhanden und stabil; ein wählbarer Benutzername wäre eine neue Kennung nach außen und ein Namensstreit. Verlautbarungen sind ausdrücklich nur für den Ortstreffpunkt bestimmt (E-MYS-183).
+- **Verworfen:** wählbarer Benutzername (neue Kennung, Reservierung, Missbrauch); Verlautbarungen auch dort zeigen (widerspricht E-MYS-183).
+
+## 01.01.2027 · E-MYS-183 · Verlautbarung
+
+- **Frage:** Wie wird ein Beitrag gekennzeichnet, der nur auf dem Ortstreffpunkt erscheinen soll?
+- **Wahl:** Schalter im Composer „Nur auf dem Ortstreffpunkt veröffentlichen" ⇒ `treffpunktart = nur_ort`; der Beitrag fehlt auf dem persönlichen Treffpunkt, bleibt aber öffentlich (auch über die Adresse für Gäste lesbar). Nur Konten mit Heimatort dürfen veröffentlichen; gelesen und kommentiert werden darf auf jedem Ortstreffpunkt.
+- **Begründung:** Die Verlautbarung ist eine Angebotsregel, kein Zugriffsschutz (E-MYS-158 fortgeschrieben); die Adresse bleibt offen. Die Schreibgrenze „nur mit Heimatort" hält die Ortsbindung (M03, M27).
+- **Verworfen:** Verlautbarung als geschlossener Beitrag (wäre Zugriffsschutz, den die Software nicht hat); Schreiben ohne Heimatort erlauben (verwässert die Ortsbindung).
+
+## 01.01.2027 · E-MYS-184 · Hashtags
+
+- **Frage:** Wie werden Themen in Beiträgen ausgezeichnet?
+- **Wahl:** `#wort` im Text, Groß-/Kleinschreibung und Sonderzeichen werden ignoriert (normiert auf Kleinbuchstaben, nur Buchstaben/Ziffern), höchstens fünf je Beitrag, mehrere erlaubt. KI-Hashtags sind nur als Platzhalter vorgesehen (`quelle = ki` in `beitrag_hashtag`); im Grundgerüst vergibt **keine** KI Hashtags.
+- **Begründung:** Einfache, für alle nachvollziehbare Regel; die Normierung verhindert Dubletten (`#Hilfe` = `#hilfe`). Die KI-Vergabe bleibt ein späterer Platzhalter, damit das Schema sie aufnehmen kann, ohne jetzt eine KI einzuführen.
+- **Verworfen:** freie Schreibweise ohne Normierung (Dubletten); unbegrenzt viele Hashtags (Missbrauch); KI-Vergabe im Grundgerüst (kein Bedarf, kein Abnehmer).
+
+## 01.01.2027 · E-MYS-185 · Gruppen
+
+- **Frage:** Welche Sichtbarkeiten und Namensregeln gelten für Gruppen?
+- **Wahl:** Drei Sichtbarkeiten: `oeffentlich_kommentierbar`, `oeffentlich_lesbar`, `privat` (nur Mitglieder). Der Name ist **eindeutig, solange die Gruppe öffentlich ist**; private Gruppen dürfen jeden Namen tragen. Öffentliche Gruppen erscheinen auf dem Ortstreffpunkt ihres Ortes. Inhalte bleiben in mys; Mitgliedschaft und Gruppenbezug gehen als geschlossene RWI-Verhältnisse hinaus (E-MYS-178).
+- **Begründung:** Öffentliche Gruppen sind auffindbar und dürfen deshalb nicht doppelt heißen; private Gruppen sind nicht auffindbar, eine Namenssperre wäre dort ohne Nutzen. Die Mitgliedschaft als geschlossenes RWI-Verhältnis folgt E-MYS-178.
+- **Verworfen:** Namenseindeutigkeit auch für private Gruppen (sperrt Namen ohne Auffindbarkeit); Mitgliedschaft nur lokal (widerspricht E-MYS-178).
