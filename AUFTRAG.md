@@ -1,84 +1,44 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-12-20
+Kennung: MYS-12-21
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-12-20 · A11 zeigt nur Termine, die auch lesbar sind — und ein gelöschter Termin verschwindet ganz
+## WP-12-21 · Eine Absage erreicht die Zusager — „Termin abgesagt“ erscheint bei ihnen
 
-Rolle: **eine Abfrage, ein Löschpfad, Prüffälle, Doku.** Kein neuer Endpunkt, keine Spalte, keine Tabelle, keine Migration.
-Grundlage: `datastructure.md` § 29/§ 31; `uistructure.md` § 14.1; `docs/01-mys-schnittstelle.md`; `docs/entscheidungen.md` **E-MYS-164**.
+Rolle: **eine Abfrage, ein Antwortfeld, eine Anzeige, Prüffälle, Doku.** Kein neuer Endpunkt, keine Spalte, keine Tabelle, keine Migration.
+Grundlage: `db/mys-schema.sql` (`zusage` Z. 555–567, `termin` Z. 574–596); `datastructure.md` § 29; `uistructure.md` § 19.9; `docs/01-mys-schnittstelle.md` (`GET /benachrichtigungen`, Z. 46); `README.md` § 1.8; `docs/entscheidungen.md` **E-MYS-165**.
 `docs/entscheidungen.md`, `AUFTRAG.md` und `BERICHT.md` sind **nicht** Teil des Pakets.
 
 ### Ausgangslage (vorher lesen, im Bericht mit Zeilen belegen)
-1. `TerminRepository.ListeOeffentlicherAsync` (`src/Mys.Data/TerminRepository.cs` Z. 172–187) liest
-   `SELECT * FROM termin` mit `ort_id`, `sichtbarkeit = 'oeffentlich'` und dem Zeitfenster — **ohne**
-   Verbindung zum Beitrag. Die Pinnwand (`BeitragRepository.PinnwandAsync`, Z. 452–500) und die Suche
-   (Z. 574–625) prüfen dagegen `b.zustand = 'veroeffentlicht'`, `moderationsentscheidung = 'ausblenden'`,
-   `sperre` und die Reichweite (`b.kreis = 'nachbarschaft'`, wenn der gelesene Ort nicht der Heimatort
-   des Lesers ist).
-2. Löschen ist weich: `BeitragRepository.LoeschenAsync` (Z. 743 ff.) setzt `zustand = 'widerrufen'`,
-   `text = NULL`, `verfasser_konto_id = NULL`. Für `termin` gibt es **keinen** Löschweg
-   (`grep -rn "FROM termin" src/` zeigt nur Leseabfragen; `TerminRepository` hat keine Löschmethode).
-   Titel, Beschreibung, Veranstalter und Zeitraum eines gelöschten Beitrags bleiben also gespeichert
-   und erscheinen weiter in A11; „Termin öffnen" führt auf einen Beitrag, den der Verlauf nicht mehr
-   liefert (`BeitragRepository.VerlaufAsync` Z. 360–380 filtert `zustand = 'veroeffentlicht'`).
-3. Folge: ein nie veröffentlichter (RWI-Ausfall), ausgeblendeter oder gelöschter Termin steht im
-   öffentlichen Ortskalender — inhaltlich eine vorzeitige Veröffentlichung und ein Widerspruch zu
-   README § 3.5 („Ein Abgleich darf keine Entwürfe veröffentlichen") sowie zur Zusage
-   „gelöschte Beiträge ohne Namen und Text" (README § 7, M18/M20).
+1. `BenachrichtigungAblaeufe.BenachrichtigungenLesenAsync` (`src/Mys.Data/BenachrichtigungAblaeufe.cs` Z. 52–110) berechnet heute zwei Gruppen: `nachrichten` aus `GespraechRepository.EigeneAktiveAsync` und `neuigkeiten` aus `PinnwandAblaeufe.PinnwandLesenAsync` (Schwelle `konto.benachrichtigungen_gesehen_am`, sonst `konto.erstellt_am`). Datensätze: `BenachrichtigungZeile(art, anzahl, titel, zeit)` (Z. 10–14) und `BenachrichtigungListe(gesehen_am, nachrichten, neuigkeiten, gesamt)` (Z. 20–25).
+2. Eine Absage ist im Beitrag sichtbar (`MYS-12-18`), erreicht die Zusager aber nicht: `termin.zustand = 'abgesagt'` mit `abgesagt_am` (`db/mys-schema.sql` Z. 587–595) wird nur gelesen, wenn der Zusager den Beitrag selbst wieder öffnet. `zusage` (Z. 555–567) kennt nur `zugesagt`/`zurueckgezogen`.
+3. Folge: Wer zugesagt hat, steht ohne Vorwarnung vor einem abgesagten Termin.
 
 ### Umsetzung
-1. **Abfrage (`src/Mys.Data/TerminRepository.cs`):** `ListeOeffentlicherAsync` bekommt einen vierten
-   Parameter `Guid? leserKontoId = null` (Vorgabe, damit bestehende Aufrufe weiter bauen) und liest
-   künftig `FROM termin t JOIN beitrag b ON b.beitrag_id = t.beitrag_id`. Die Sichtbarkeitsbedingungen
-   werden **wörtlich** aus `PinnwandAsync` übernommen (gleiche Teilausdrücke, gleiche Parameternamen
-   `@LeserKontoId`): `b.zustand = 'veroeffentlicht'`, keine Moderationsentscheidung `ausblenden`,
-   keine `sperre` des Lesers gegen den Verfasser, Reichweite `b.kreis = 'nachbarschaft'`, wenn
-   `b.ort_id` nicht der Heimatort des Lesers ist. Nichts neu erfinden, nichts umformulieren.
-2. **Aufrufstelle (`src/Mys.Web/TerminEndpunkte.cs`, `ListeAsync`):** die Kennung des angemeldeten
-   Kontos mitgeben (Muster wie in `BearbeitenAsync`/`AbsagenAsync`; `SitzungFilter` liegt bereits vor
-   dem Endpunkt). Der Antwortkörper bleibt unverändert.
-3. **Löschpfad (`src/Mys.Data/BeitragRepository.cs`, `LoeschenAsync`):** in **derselben** Transaktion
-   die `termin`-Zeile des Beitrags entfernen (`DELETE` mit `WHERE beitrag_id = @BeitragId`, vor dem
-   `UPDATE beitrag`). Damit verschwindet Titel und Beschreibung des Termins mit dem Beitrag.
-   `TerminAblaeufe.AnlegenAsync` (Rückfallweg Z. 62–65) bleibt unverändert; Absage und Bearbeiten
-   brauchen keine Änderung.
-4. **Oberfläche:** keine Änderung nötig. `termine.js`/`termine.html` bleiben unberührt, also bleibt
-   `sw.js` bei `FASSUNG = 'v20'` — **nicht** ohne Grund hochzählen (E-MYS-127 gilt nur für geänderte
-   gelistete Dateien).
-5. **Doku:** `datastructure.md` § 31 (Leseweg: nur Termine veröffentlichter, nicht ausgeblendeter
-   Beiträge; Löschen nimmt den Termin mit) und § 29 (Hinweis beim Löschpfad), `uistructure.md` § 14.1
-   (A11 zeigt nur Termine lesbarer Beiträge), `docs/01-mys-schnittstelle.md` (`GET /termine` — Filter),
-   `README.md` § 1.8 (Paketliste um `12-20`, Satz „Löschen nimmt den Termin mit"). Fassungen
-   fortschreiben.
+1. **Abfrage (`src/Mys.Data/BenachrichtigungAblaeufe.cs`):** in `BenachrichtigungenLesenAsync` eine dritte, **berechnete** Gruppe `absagen` ermitteln, **nach** `nachrichten` und **vor** `neuigkeiten`:
+   `SELECT t.titel, t.abgesagt_am FROM termin t JOIN beitrag b ON b.beitrag_id = t.beitrag_id JOIN zusage z ON z.beitrag_id = t.beitrag_id WHERE z.konto_id = @KontoId AND z.zustand = 'zugesagt' AND t.zustand = 'abgesagt' AND t.abgesagt_am IS NOT NULL AND t.abgesagt_am > @Schwelle AND b.zustand = 'veroeffentlicht' AND NOT EXISTS (…ausblenden wie in `PinnwandAsync`, Z. 475–505…) ORDER BY t.abgesagt_am DESC`.
+   Verdichtung zu **höchstens einer** Zeile: `art = "absage"`, `titel = "Termin abgesagt"`, `anzahl` = Anzahl der Treffer, `zeit` = jüngstes `abgesagt_am`. **Kein** Filter auf `sperre` und **kein** Reichweitenfilter (E-MYS-165: die Zusage ist die eigene Handlung des Lesers); Lesbarkeit (`veroeffentlicht`, nicht ausgeblendet) ist Bedingung. Eine eigene Abfrage, kein Umbau der beiden vorhandenen Gruppen.
+2. **Antwortform:** `BenachrichtigungListe` bekommt das Feld `absagen` (JsonPropertyName `"absagen"`, `IReadOnlyList<BenachrichtigungZeile>`) **zwischen** `nachrichten` und `neuigkeiten`; `gesamt` = Summe der `anzahl` aller drei Listen. `gesehen_am`, `nachrichten`, `neuigkeiten` bleiben unverändert (keine Umbenennung, keine andere Reihenfolge).
+3. **Anzeige (`src/Mys.Web/wwwroot/index.html`, Hinweisbalken Z. 108–119):** ein drittes `<template x-if="hinweise.absagen.length > 0">` **zwischen** dem Nachrichten- und dem Neuigkeiten-Template, Text nach dem vorhandenen Muster (`titel + ' (' + anzahl + ')'`). Nur `index.html`; `app.js` bleibt unberührt — `index.html` steht **nicht** in der Positivliste `sw.js` (Z. 13–40), also bleibt `FASSUNG = 'v20'`. Wird doch eine gelistete Datei geändert, `FASSUNG` erhöhen (E-MYS-127).
+4. **Doku:** `uistructure.md` § 19.9 (feste Reihenfolge: Nachrichten, **Absagen**, Neuigkeiten; die Absage sieht nur, wer zugesagt hat), `docs/01-mys-schnittstelle.md` Z. 46 (Antwortfeld `absagen`, `art = "absage"`), `datastructure.md` § 29 (ein Satz: der Hinweis auf eine Absage ist berechnet, kein Schreibweg; Grundlage `zusage` + `termin.abgesagt_am`), `README.md` § 1.8 (Paketliste `12-21`, Satz „eine Absage erreicht die Zusager“). Fassungen fortschreiben.
 
-### Prüffälle (neue Datei `tests/Mys.Tests/TerminSichtbarkeitTests.cs`, Muster `TerminDatenhaltungTests.cs`/`TerminAbsageTests.cs`)
-(a) Gelöschter Beitrag (`BeitragAblaeufe.LoeschenAsync`) → Termin fehlt in `ListeOeffentlicherAsync`
-    **und** `SELECT count(*) FROM termin WHERE beitrag_id = @Id` ergibt 0 (Titel ist weg).
-(b) Ausgeblendeter Beitrag (Moderation `ausblenden`) → Termin fehlt in der Liste.
-(c) Unveröffentlichter Beitrag (`zustand = 'unveroeffentlicht'`) → Termin fehlt in der Liste.
-(d) Reichweite: Termin eines Beitrags mit `kreis = 'heimatort'` → im fremden Ort für einen Leser mit
-    anderem Heimatort **nicht** sichtbar, im eigenen Ort sichtbar.
-(e) Sperre: ein Leser, der den Verfasser gesperrt hat, sieht dessen Termine nicht (Muster `sperre` in
-    `PinnwandAsync`).
-(f) Gegenprobe: veröffentlichter, nicht gesperrter Termin bleibt sichtbar; ein abgesagter Termin bleibt
-    sichtbar. Die bestehenden Fälle in `TerminDatenhaltungTests.cs` müssen grün bleiben; Aufrufe ohne
-    `leserKontoId` müssen weiter bauen und lesen.
-Die neue Prüfdatei benutzt dasselbe Aufräum-Muster (`SchemaAnwendenAsync`, `DROP … CASCADE`) wie
-`TerminDatenhaltungTests.cs`; eine neue Tabelle entsteht nicht, die vorhandenen Aufräum-Blöcke bleiben
-unverändert.
+### Prüffälle (in `tests/Mys.Tests/BenachrichtigungTests.cs` ergänzen, Muster dort; neue Tabelle entsteht nicht, die Aufräum-Blöcke bleiben unverändert)
+(a) Zusage (`zustand = 'zugesagt'`) + Termin abgesagt **nach** der Schwelle → `absagen` enthält genau eine Zeile mit `art = "absage"`, `anzahl = 1`, `titel = "Termin abgesagt"`, und `gesamt` zählt sie mit.
+(b) Zusage, Termin **nicht** abgesagt → keine Absage-Zeile.
+(c) Absage **vor** der Schwelle → keine Absage-Zeile.
+(d) Zurückgezogene Zusage (`zurueckgezogen`) → keine Absage-Zeile.
+(e) Reihenfolge: mit neuer Nachricht, Absage und neuer Neuigkeit zugleich → `nachrichten` vor `absagen` vor `neuigkeiten` (Reihenfolge im Antwortkörper).
+(f) Ausgeblendeter Beitrag bzw. nicht veröffentlichter Beitrag → keine Absage-Zeile; widerrufener Beitrag hat keinen Termin mehr (`MYS-12-20`) → ebenfalls keine.
+Die bestehenden Fälle in `BenachrichtigungTests.cs` müssen grün bleiben; der Antwortkörper ohne Absage trägt `absagen: []`.
 
 ### Abnahme
 - `dotnet build Mys.slnx`: 0 Warnungen, 0 Fehler.
-- Voller Lauf mit eigener frischer Prüfdatenbank: **488 gesamt, 0 fehlgeschlagen** (482 + 6 neue Fälle).
-- Belege im Bericht mit Zeilennummern: geänderte Abfrage, Aufrufstelle im Endpunkt, Löschzeile,
-  `sw.js`-Stand (weiter `v20`), Gegenprobe `grep -rn "FROM termin" src/Mys.Data/TerminRepository.cs`.
-- Kein neuer Endpunkt, keine Spalte, keine Tabelle, keine Änderung unter `src/Mys.Core/Rwi/`,
-  kein RWI-Aufruf, kein `scripts/`-Eingriff.
+- Voller Lauf mit eigener frischer Prüfdatenbank: **488 + 6 = 494 gesamt, 0 fehlgeschlagen**.
+- Belege im Bericht mit Zeilennummern: Abfrage, Antwortfeld, Anzeige in `index.html`, `sw.js`-Stand (weiter `v20`), `gesamt`-Berechnung.
+- Kein neuer Endpunkt, keine Spalte, keine Tabelle, keine Migration, keine Änderung unter `src/Mys.Core/Rwi/`, kein RWI-Aufruf, kein `scripts/`-Eingriff.
 
 ### Grenzen
-- Kein weicher Vermerk „Termin gelöscht" in A11 — das Löschen des Beitrags nimmt den Termin mit (E-MYS-164).
-- Kein Papierkorb, keine Wiederherstellung gelöschter Termine.
-- Keine Änderung am RWI-Widerruf (der Beitrag widerruft sein Verhältnis wie bisher).
-- Keine Push-Erinnerung, keine Wiederholungstermine, kein Drag&Drop im Kalender.
+- Keine Erinnerung **vor** dem Termin, kein Mail- und kein Push-Versand (Stufe 2 hat keinen Versandweg).
+- Keine gespeicherten Hinweiszeilen, kein Papierkorb, keine Zusage-Liste ändern.
+- Kein Filter auf Sperre oder Reichweite in dieser Gruppe (E-MYS-165).

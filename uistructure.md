@@ -1,6 +1,6 @@
 # MeetYourStreet · uistructure.md
 
-**Fassung:** 0.41 · **Stand:** 01.01.2027 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
+**Fassung:** 0.42 · **Stand:** 01.01.2027 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
 
 **Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3, A4, A6, A8, A9, A10 und A11 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
 
@@ -1048,3 +1048,5 @@ Zielbild Stufe 2 (E-MYS-144, Paket 12-04). Die Start-Übersicht folgt einer **fe
 Vorgabe für die spätere Mobil-Fassung: Benachrichtigungen folgen derselben Reihenfolge — **persönliche Nachricht zuerst, regionale Neuigkeit danach**. Keine Empfehlung, keine Gewichtung; die Reihenfolge ist fest.
 
 Gebaut mit `MYS-12-16` (E-MYS-160): Hinweiszeile über Block 1 in `index.html`, nur angemeldet und nur bei `gesamt > 0`; Wortlaut „Neu seit deinem letzten Besuch:“, zuerst Nachrichten, dann Neuigkeiten, daneben Knopf „Als gelesen markieren“; `app.js` lädt `/api/mys/v1/benachrichtigungen` und sendet `POST /api/mys/v1/benachrichtigungen/gesehen`; `sw.js` Fassung `v17`.
+
+Gebaut mit `MYS-12-21` (E-MYS-165): feste Reihenfolge **Nachrichten, Absagen, Neuigkeiten**; die Absage („Termin abgesagt“) sieht nur, wer zugesagt hat; drittes Template zwischen Nachrichten und Neuigkeiten in `index.html`; `sw.js` Fassung `v20`.

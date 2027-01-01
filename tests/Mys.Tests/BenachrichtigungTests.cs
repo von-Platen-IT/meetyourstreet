@@ -256,6 +256,92 @@ public class BenachrichtigungTests
             });
     }
 
+    private static async Task TerminAnlegenAsync(
+        Guid beitragId, Guid ortId, string titel,
+        DateTimeOffset abgesagtAm, string zustand = "abgesagt")
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await connection.ExecuteAsync(
+            """
+            INSERT INTO termin (termin_id, beitrag_id, ort_id, titel, beginn_am, ende_am,
+                                zeitzone, ganztaegig, sichtbarkeit, zustand, abgesagt_am,
+                                erstellt_am, zuletzt_geaendert_am)
+            VALUES (@TerminId, @BeitragId, @OrtId, @Titel, @Beginn, @Ende,
+                    'Europe/Berlin', false, 'oeffentlich', @Zustand, @AbgesagtAm,
+                    @Jetzt, @Jetzt);
+            """,
+            new
+            {
+                TerminId = Guid.NewGuid(),
+                BeitragId = beitragId,
+                OrtId = ortId,
+                Titel = titel,
+                Beginn = abgesagtAm.AddHours(1),
+                Ende = abgesagtAm.AddHours(2),
+                Zustand = zustand,
+                AbgesagtAm = zustand == "abgesagt" ? abgesagtAm : (DateTimeOffset?)null,
+                Jetzt = DateTimeOffset.UtcNow
+            });
+    }
+
+    private static async Task ZusageAnlegenAsync(
+        Guid beitragId, Guid kontoId, string zustand = "zugesagt")
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await connection.ExecuteAsync(
+            """
+            INSERT INTO zusage (zusage_id, beitrag_id, konto_id, zustand, zugesagt_am, zurueckgezogen_am)
+            VALUES (@ZusageId, @BeitragId, @KontoId, @Zustand, @Jetzt, @ZurueckgezogenAm);
+            """,
+            new
+            {
+                ZusageId = Guid.NewGuid(),
+                BeitragId = beitragId,
+                KontoId = kontoId,
+                Zustand = zustand,
+                Jetzt = DateTimeOffset.UtcNow,
+                ZurueckgezogenAm = zustand == "zurueckgezogen"
+                    ? DateTimeOffset.UtcNow
+                    : (DateTimeOffset?)null
+            });
+    }
+
+    private static async Task BeitragAusblendenAsync(
+        Guid beitragId, Guid melderKontoId, Guid moderatorKontoId)
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        var meldungId = Guid.NewGuid();
+        await connection.ExecuteAsync(
+            """
+            INSERT INTO meldung (meldung_id, melder_konto_id, ziel_art, ziel_id, grund, zustand, erstellt_am)
+            VALUES (@MeldungId, @Melder, 'beitrag', @BeitragId, 'Test', 'entschieden', @Jetzt);
+            INSERT INTO moderationsentscheidung (entscheidung_id, meldung_id, moderator_konto_id,
+                                                 entscheidung, begruendung, erstellt_am)
+            VALUES (@EntscheidungId, @MeldungId, @Moderator, 'ausblenden', 'Test', @Jetzt);
+            """,
+            new
+            {
+                MeldungId = meldungId,
+                Melder = melderKontoId,
+                BeitragId = beitragId,
+                Moderator = moderatorKontoId,
+                EntscheidungId = Guid.NewGuid(),
+                Jetzt = DateTimeOffset.UtcNow
+            });
+    }
+
+    private static async Task BeitragZustandSetzenAsync(Guid beitragId, string zustand)
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await connection.ExecuteAsync(
+            "UPDATE beitrag SET zustand = @Zustand WHERE beitrag_id = @Id;",
+            new { Zustand = zustand, Id = beitragId });
+    }
+
     [Fact]
     public async Task OhneSitzungLiefertBenachrichtigungen401()
     {
@@ -383,5 +469,190 @@ public class BenachrichtigungTests
             Assert.Equal(0, wurzel.GetProperty("gesamt").GetInt32());
             Assert.NotEqual(JsonValueKind.Null, wurzel.GetProperty("gesehen_am").ValueKind);
         }
+    }
+
+    [Fact]
+    public async Task ZusageMitAbgesagtemTerminErgibtAbsageZeile()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (annaId, _) = await RegistriereUndMeldeAnAsync(app, ortId, "anna@example.de", "Anna");
+        var (berndId, berndCookie) = await RegistriereUndMeldeAnAsync(app, ortId, "bernd@example.de", "Bernd");
+
+        var jetzt = DateTimeOffset.UtcNow;
+        await KontoErstelltAmSetzenAsync(berndId, jetzt.AddDays(-1));
+        var beitragId = await BeitragAnlegenAsync(ortId, annaId, "Termin.", jetzt.AddHours(-2));
+        await TerminAnlegenAsync(beitragId, ortId, "Sommerfest", jetzt.AddHours(-1));
+        await ZusageAnlegenAsync(beitragId, berndId);
+
+        var antwort = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/benachrichtigungen", berndCookie));
+        Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
+
+        using var dokument = JsonDocument.Parse(await antwort.Content.ReadAsStringAsync());
+        var wurzel = dokument.RootElement;
+        var absagen = wurzel.GetProperty("absagen").EnumerateArray().ToList();
+        Assert.Single(absagen);
+        Assert.Equal("absage", absagen[0].GetProperty("art").GetString());
+        Assert.Equal(1, absagen[0].GetProperty("anzahl").GetInt32());
+        Assert.Equal("Termin abgesagt", absagen[0].GetProperty("titel").GetString());
+        Assert.Equal(1, wurzel.GetProperty("gesamt").GetInt32());
+    }
+
+    [Fact]
+    public async Task ZusageMitNichtAbgesagtemTerminErgibtKeineAbsage()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (annaId, _) = await RegistriereUndMeldeAnAsync(app, ortId, "anna@example.de", "Anna");
+        var (berndId, berndCookie) = await RegistriereUndMeldeAnAsync(app, ortId, "bernd@example.de", "Bernd");
+
+        var jetzt = DateTimeOffset.UtcNow;
+        await KontoErstelltAmSetzenAsync(berndId, jetzt.AddDays(-1));
+        var beitragId = await BeitragAnlegenAsync(ortId, annaId, "Termin.", jetzt.AddHours(-2));
+        await TerminAnlegenAsync(beitragId, ortId, "Sommerfest", jetzt.AddHours(-1), zustand: "geplant");
+        await ZusageAnlegenAsync(beitragId, berndId);
+
+        var antwort = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/benachrichtigungen", berndCookie));
+        Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
+
+        using var dokument = JsonDocument.Parse(await antwort.Content.ReadAsStringAsync());
+        var wurzel = dokument.RootElement;
+        Assert.Empty(wurzel.GetProperty("absagen").EnumerateArray());
+        Assert.Equal(0, wurzel.GetProperty("gesamt").GetInt32());
+    }
+
+    [Fact]
+    public async Task AbsageVorDerSchwelleErgibtKeineAbsage()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (annaId, _) = await RegistriereUndMeldeAnAsync(app, ortId, "anna@example.de", "Anna");
+        var (berndId, berndCookie) = await RegistriereUndMeldeAnAsync(app, ortId, "bernd@example.de", "Bernd");
+
+        var jetzt = DateTimeOffset.UtcNow;
+        await KontoErstelltAmSetzenAsync(berndId, jetzt.AddHours(-2));
+        var beitragId = await BeitragAnlegenAsync(ortId, annaId, "Termin.", jetzt.AddHours(-4));
+        await TerminAnlegenAsync(beitragId, ortId, "Sommerfest", jetzt.AddHours(-3));
+        await ZusageAnlegenAsync(beitragId, berndId);
+
+        var antwort = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/benachrichtigungen", berndCookie));
+        Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
+
+        using var dokument = JsonDocument.Parse(await antwort.Content.ReadAsStringAsync());
+        Assert.Empty(dokument.RootElement.GetProperty("absagen").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task ZurueckgezogeneZusageErgibtKeineAbsage()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (annaId, _) = await RegistriereUndMeldeAnAsync(app, ortId, "anna@example.de", "Anna");
+        var (berndId, berndCookie) = await RegistriereUndMeldeAnAsync(app, ortId, "bernd@example.de", "Bernd");
+
+        var jetzt = DateTimeOffset.UtcNow;
+        await KontoErstelltAmSetzenAsync(berndId, jetzt.AddDays(-1));
+        var beitragId = await BeitragAnlegenAsync(ortId, annaId, "Termin.", jetzt.AddHours(-2));
+        await TerminAnlegenAsync(beitragId, ortId, "Sommerfest", jetzt.AddHours(-1));
+        await ZusageAnlegenAsync(beitragId, berndId, zustand: "zurueckgezogen");
+
+        var antwort = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/benachrichtigungen", berndCookie));
+        Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
+
+        using var dokument = JsonDocument.Parse(await antwort.Content.ReadAsStringAsync());
+        Assert.Empty(dokument.RootElement.GetProperty("absagen").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task ReihenfolgeNachrichtenAbsagenNeuigkeiten()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (annaId, _) = await RegistriereUndMeldeAnAsync(app, ortId, "anna@example.de", "Anna");
+        var (berndId, berndCookie) = await RegistriereUndMeldeAnAsync(app, ortId, "bernd@example.de", "Bernd");
+
+        var jetzt = DateTimeOffset.UtcNow;
+        await KontoErstelltAmSetzenAsync(berndId, jetzt.AddDays(-1));
+        var beitragId = await BeitragAnlegenAsync(ortId, annaId, "Termin.", jetzt.AddHours(-2));
+        await TerminAnlegenAsync(beitragId, ortId, "Sommerfest", jetzt.AddHours(-1));
+        await ZusageAnlegenAsync(beitragId, berndId);
+        await BeitragAnlegenAsync(ortId, annaId, "Neuer Beitrag.", jetzt.AddHours(-1));
+        await UngeleseneNachrichtAnlegenAsync(berndId, annaId, jetzt.AddHours(-1));
+
+        var antwort = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/benachrichtigungen", berndCookie));
+        Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
+
+        var roh = await antwort.Content.ReadAsStringAsync();
+        using var dokument = JsonDocument.Parse(roh);
+        var wurzel = dokument.RootElement;
+        Assert.Single(wurzel.GetProperty("nachrichten").EnumerateArray());
+        Assert.Single(wurzel.GetProperty("absagen").EnumerateArray());
+        Assert.Single(wurzel.GetProperty("neuigkeiten").EnumerateArray());
+        Assert.Equal(3, wurzel.GetProperty("gesamt").GetInt32());
+
+        var indexNachrichten = roh.IndexOf("\"nachrichten\"", StringComparison.Ordinal);
+        var indexAbsagen = roh.IndexOf("\"absagen\"", StringComparison.Ordinal);
+        var indexNeuigkeiten = roh.IndexOf("\"neuigkeiten\"", StringComparison.Ordinal);
+        Assert.True(indexNachrichten >= 0 && indexAbsagen >= 0 && indexNeuigkeiten >= 0);
+        Assert.True(indexNachrichten < indexAbsagen, "nachrichten muss vor absagen stehen.");
+        Assert.True(indexAbsagen < indexNeuigkeiten, "absagen muss vor neuigkeiten stehen.");
+    }
+
+    [Fact]
+    public async Task AusgeblendeterOderNichtVeroeffentlichterBeitragErgibtKeineAbsage()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (annaId, _) = await RegistriereUndMeldeAnAsync(app, ortId, "anna@example.de", "Anna");
+        var (berndId, berndCookie) = await RegistriereUndMeldeAnAsync(app, ortId, "bernd@example.de", "Bernd");
+
+        var jetzt = DateTimeOffset.UtcNow;
+        await KontoErstelltAmSetzenAsync(berndId, jetzt.AddDays(-1));
+
+        var ausgeblendetId = await BeitragAnlegenAsync(ortId, annaId, "Ausgeblendet.", jetzt.AddHours(-2));
+        await TerminAnlegenAsync(ausgeblendetId, ortId, "Ausgeblendet", jetzt.AddHours(-1));
+        await ZusageAnlegenAsync(ausgeblendetId, berndId);
+        await BeitragAusblendenAsync(ausgeblendetId, annaId, annaId);
+
+        var entwurfId = await BeitragAnlegenAsync(ortId, annaId, "Entwurf.", jetzt.AddHours(-2));
+        await TerminAnlegenAsync(entwurfId, ortId, "Entwurf", jetzt.AddHours(-1));
+        await ZusageAnlegenAsync(entwurfId, berndId);
+        await BeitragZustandSetzenAsync(entwurfId, "entwurf");
+
+        var antwort = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Get, $"{Basis}/benachrichtigungen", berndCookie));
+        Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
+
+        using var dokument = JsonDocument.Parse(await antwort.Content.ReadAsStringAsync());
+        Assert.Empty(dokument.RootElement.GetProperty("absagen").EnumerateArray());
     }
 }
