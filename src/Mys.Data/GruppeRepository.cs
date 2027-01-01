@@ -123,7 +123,7 @@ public sealed class GruppeRepository
                    g.name AS Name,
                    g.sichtbarkeit AS Sichtbarkeit,
                    g.ort_id AS OrtId,
-                   (SELECT COUNT(*) FROM gruppe_mitglied gm WHERE gm.gruppe_id = g.gruppe_id) AS Mitgliederzahl,
+                   (SELECT COUNT(*) FROM gruppe_mitglied gm WHERE gm.gruppe_id = g.gruppe_id)::int AS Mitgliederzahl,
                    (CAST(@KontoId AS uuid) IS NOT NULL AND EXISTS (
                        SELECT 1 FROM gruppe_mitglied gm2
                        WHERE gm2.gruppe_id = g.gruppe_id AND gm2.konto_id = @KontoId)) AS Mitglied

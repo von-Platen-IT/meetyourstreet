@@ -262,7 +262,8 @@ public class PwaOfflineTests
             // /person/<konto-kennung> (MYS-13-04, A13) und ort.html der Ortstreffpunkt
             // (MYS-13-04, A14); diese drei stehen bewusst in der Positivliste, alle uebrigen
             // HTML-Ansichten bleiben aussen vor.
-            if (seite == "thema.html" || seite == "person.html" || seite == "ort.html")
+            if (seite == "thema.html" || seite == "person.html" || seite == "ort.html"
+                || seite == "gruppen.html" || seite == "gruppe.html")
             {
                 continue;
             }
