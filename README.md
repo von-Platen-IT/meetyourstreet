@@ -214,7 +214,7 @@ Kommunikationsplattform mit Chat-Gefühl. Drei Grundsätze tragen die Stufe-2-Ob
    folgen derselben Reihenfolge. (Start gebaut mit `MYS-12-04`; Benachrichtigungen gebaut mit
    `MYS-12-16`, E-MYS-160) Termine aus dem Composer werden als Kalendereintrag angelegt, ganztägig
    in Ortszeit (gebaut mit `MYS-12-17`); im Beitrag sichtbar, Absage durch den Verfasser (gebaut mit
-   `MYS-12-18`).
+   `MYS-12-18`), Ändern im eigenen Beitrag, gebaut mit `MYS-12-19`.
 
 **Wortwahl der Oberfläche:** „Beitrag" (öffentlich), „Nachricht" (geschlossen), „Unterhaltung"
 (Chat), „Nachbarschaft"/„Neuigkeiten" (statt „Pinnwand"). „Aushang" und „Pinnwand" sind
@@ -231,7 +231,7 @@ Doku-Nachlauf (gebaut), **12-11** Bereichsleiste (gebaut), **12-12** Schreiben k
 (gebaut), **12-13** „Danke" ohne Zähler (gebaut), **12-14** Reichweite (gebaut), **12-15**
 Reichweite sichtbar (gebaut), **12-16** Benachrichtigungen (gebaut), **12-17** Termine aus dem
 Composer, ganztägig in Ortszeit (gebaut), **12-18** Termin im Beitrag sichtbar, Absage durch den
-Verfasser (gebaut). Was noch nicht
+Verfasser (gebaut), **12-19** Termin ändern im eigenen Beitrag (gebaut). Was noch nicht
 gebaut ist, ist mit `[VOR]` gekennzeichnet. Die Oberfläche regelt das Zielbild in `uistructure.md`
 (A12 „Für dich", A4-Zielbild, A6-Voreinstellungen).
 

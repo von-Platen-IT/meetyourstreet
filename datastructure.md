@@ -578,7 +578,7 @@ Dieser Teil definiert öffentliche Beiträge, Antworten, Themen, Hilfegesuche un
 
 **Abgrenzung:** Die interne Terminabstimmung (M36) gehört zur Initiative/Gruppe und wird in einem späteren Teil modelliert. In diesem Durchgang nur der öffentliche Ortskalender.
 
-**Verlaufskopf:** Der Verlaufskopf des Einzelbeitrags (`GET /api/mys/v1/beitraege/{beitrag_id}`) trägt bei `art = Termin` den Termin lesend mit (`termin_id`, `beginn_am`, `ende_am`, `ganztaegig`, `zeitzone`, `zustand`, `abgesagt_am`, `absage_grund`); sonst `null`. Keine neue Spalte, keine neue Tabelle (E-MYS-162).
+**Verlaufskopf:** Der Verlaufskopf des Einzelbeitrags (`GET /api/mys/v1/beitraege/{beitrag_id}`) trägt bei `art = Termin` den Termin lesend mit (`termin_id`, `titel`, `beschreibung`, `beginn_am`, `ende_am`, `ganztaegig`, `zeitzone`, `sichtbarkeit`, `zustand`, `abgesagt_am`, `absage_grund`); sonst `null`. Keine neue Spalte, keine neue Tabelle (E-MYS-162, E-MYS-163).
 
 **Umsetzung:** Tabelle am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-41).
 

@@ -301,6 +301,7 @@ public class TerminGanztagsTests
         var termin = await new TerminRepository(Db()).LesenAsync(terminId);
         Assert.NotNull(termin);
         Assert.True(termin!.Ganztaegig);
+        Assert.Equal(new DateTimeOffset(2027, 10, 31, 23, 0, 0, TimeSpan.Zero), termin.EndeAm);
     }
 
     [Fact]
