@@ -1,6 +1,6 @@
 # MeetYourStreet · datastructure.md
 
-**Fassung:** 0.18 · **Stand:** 01.01.2027 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
+**Fassung:** 0.19 · **Stand:** 01.01.2027 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
 
 **Geltungsbereich:** WP-00b, Teil 1 (Ortskatalog und geografische Zuordnung) und Teil 2 (Konten, Anmeldung, Sitzungen und Ortszuordnung). Weitere Teile (Aushänge, Gespräche und Initiativen) folgen in eigenen Durchgängen. Kein SQL, keine Migration, keine Programmierung.
 

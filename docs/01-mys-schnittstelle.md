@@ -1,6 +1,6 @@
 # MeetYourStreet · Schnittstelle von mys
 
-**Fassung:** 0.31 · **Stand:** 01.01.2027 · **Rolle:** Schnittstellen · **Geltungsbereich:** WP-00d, zweiter Durchgang; Einbau-Abschnitt aus WP-07; RWI-Anbindung (Zielbild) aus WP-11; Konto-Voreinstellungen aus WP-12-02; Start „Für dich" mit Lesestand aus WP-12-04; Kommentarverhältnisse aus WP-12-06A; Reichweite eines Beitrags aus WP-12-14; Reichweite sichtbar aus WP-12-15; Benachrichtigungen aus WP-12-16; Termine aus dem Composer mit Ganztags-Regel aus WP-12-17. Kein SQL, keine Änderung am RWI, keine Änderung an `datastructure.md` oder `uistructure.md`.
+**Fassung:** 0.32 · **Stand:** 01.01.2027 · **Rolle:** Schnittstellen · **Geltungsbereich:** WP-00d, zweiter Durchgang; Einbau-Abschnitt aus WP-07; RWI-Anbindung (Zielbild) aus WP-11; Konto-Voreinstellungen aus WP-12-02; Start „Für dich" mit Lesestand aus WP-12-04; Kommentarverhältnisse aus WP-12-06A; Reichweite eines Beitrags aus WP-12-14; Reichweite sichtbar aus WP-12-15; Benachrichtigungen aus WP-12-16; Termine aus dem Composer mit Ganztags-Regel aus WP-12-17; Termin im Beitrag sichtbar und Absage durch den Verfasser aus WP-12-18. Kein SQL, keine Änderung am RWI, keine Änderung an `datastructure.md` oder `uistructure.md`.
 
 **Quellen:** README §§ 3.2–3.9, 5, 7; VORAB-PLAN.md WP-00d; `uistructure.md` A1–A11 (nur für die Zuordnung der Ansichten); `abbildung-rwi.md` (RWI-Zuordnung). **Was nicht belegt ist, bleibt als Vorschlag markiert.** Die Endpunkte sind teils offen (UI-01); die hier genannten Pfade sind Vorschläge, keine erfundenen Zusagen.
 
