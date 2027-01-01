@@ -333,11 +333,16 @@ public class MeldeTests
     [Fact]
     public void MeldeAblaeufeNutzenKeinenRwiZugriff()
     {
-        var typen = new[] { typeof(MeldungAblaeufe), typeof(SperreAblaeufe) };
-        foreach (var typ in typen)
-        {
-            var felder = typ.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-            Assert.DoesNotContain(felder, f => f.FieldType.Name.Contains("Rwi", StringComparison.OrdinalIgnoreCase));
-        }
+        // Meldungen bleiben ohne RWI. Sperren geben seit MYS-13-07 nur das Verhaeltnis
+        // blockiert ueber RwiVerhaeltnisAblaeufe hinaus, nie direkt IRwiZugriff/IRwiVerhaeltnisse.
+        var meldungFelder = typeof(MeldungAblaeufe)
+            .GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+        Assert.DoesNotContain(meldungFelder, f => f.FieldType.Name.Contains("Rwi", StringComparison.OrdinalIgnoreCase));
+
+        var sperreFelder = typeof(SperreAblaeufe)
+            .GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
+            .Where(f => f.FieldType.Name.Contains("Rwi", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        Assert.All(sperreFelder, f => Assert.Equal(typeof(RwiVerhaeltnisAblaeufe), f.FieldType));
     }
 }

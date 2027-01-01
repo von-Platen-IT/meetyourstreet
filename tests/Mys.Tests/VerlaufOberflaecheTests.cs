@@ -151,7 +151,7 @@ public class VerlaufOberflaecheTests
         await using var app = new TestAnwendung(ConnectionString());
 
         var sw = await app.Client.GetStringAsync("/sw.js");
-        Assert.Contains("'v30'", sw);
+        Assert.Contains("'v31'", sw);
     }
 
     [Fact]

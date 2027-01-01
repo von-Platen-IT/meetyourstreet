@@ -564,11 +564,16 @@ public class InitiativeTests
     [Fact]
     public void InitiativeAblaeufeNutzenKeinenRwiZugriff()
     {
-        var typen = new[] { typeof(InitiativeAblaeufe), typeof(InitiativeRepository) };
-        foreach (var typ in typen)
-        {
-            var felder = typ.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-            Assert.DoesNotContain(felder, f => f.FieldType.Name.Contains("Rwi", StringComparison.OrdinalIgnoreCase));
-        }
+        // Das Repository bleibt ohne RWI. Die Ablaeufe geben seit MYS-13-07 nur
+        // chat_teilnehmer ueber RwiVerhaeltnisAblaeufe hinaus, nie direkt IRwiZugriff/IRwiVerhaeltnisse.
+        var repositoryFelder = typeof(InitiativeRepository)
+            .GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+        Assert.DoesNotContain(repositoryFelder, f => f.FieldType.Name.Contains("Rwi", StringComparison.OrdinalIgnoreCase));
+
+        var ablaufFelder = typeof(InitiativeAblaeufe)
+            .GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
+            .Where(f => f.FieldType.Name.Contains("Rwi", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        Assert.All(ablaufFelder, f => Assert.Equal(typeof(RwiVerhaeltnisAblaeufe), f.FieldType));
     }
 }
