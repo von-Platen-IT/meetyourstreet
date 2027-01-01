@@ -3,19 +3,25 @@ using ItKuemmerer.MeetYourStreet.Core.Rwi;
 namespace ItKuemmerer.MeetYourStreet.Data;
 
 /// <summary>
-/// Schreibt Kommentarverhältnisse in den RWI und holt sie bei Ausfall nach (MYS-12-06A,
-/// datastructure.md § 52). Kein Fehler wird nach außen geworfen; die Veröffentlichung darf
-/// nicht scheitern.
+/// Schreibt Kommentarverhältnisse und die Verhältnisse der Treffpunkte (<c>verfasser</c>,
+/// <c>standort_von</c>, <c>thema</c>) in den RWI und holt sie bei Ausfall nach (MYS-12-06A,
+/// MYS-13-02A, datastructure.md § 52 und § 59.5). Kein Fehler wird nach außen geworfen; die
+/// Veröffentlichung darf nicht scheitern.
 /// </summary>
 public sealed class RwiVerhaeltnisAblaeufe
 {
     private readonly RwiNachholRepository _nachhol;
     private readonly IRwiVerhaeltnisse? _verhaeltnisse;
+    private readonly RwiKnotenNachholRepository? _knotenNachhol;
 
-    public RwiVerhaeltnisAblaeufe(RwiNachholRepository nachhol, IRwiVerhaeltnisse? verhaeltnisse)
+    public RwiVerhaeltnisAblaeufe(
+        RwiNachholRepository nachhol,
+        IRwiVerhaeltnisse? verhaeltnisse,
+        RwiKnotenNachholRepository? knotenNachhol = null)
     {
         _nachhol = nachhol;
         _verhaeltnisse = verhaeltnisse;
+        _knotenNachhol = knotenNachhol;
     }
 
     /// <summary>
@@ -84,8 +90,171 @@ public sealed class RwiVerhaeltnisAblaeufe
     }
 
     /// <summary>
-    /// Arbeitet offene Einträge der Reihe nach ab. Bei <c>an</c> wird zuerst angehängt; meldet
-    /// der RWI <c>NichtGefunden</c>, wird das Verhältnis einmal angelegt und erneut angehängt.
+    /// Reiht die Knoten und Verhältnisse eines veröffentlichten Beitrags ein (MYS-13-02A):
+    /// zuerst die Knoten (Konto und Ort <c>geschlossen</c>, je Hashtag ein Thema <c>oeffentlich</c>),
+    /// dann die Verhältnisse <c>verfasser</c>, <c>standort_von</c> und je Hashtag <c>thema</c>.
+    /// Fehlt die RWI-Kennung (nicht indexiert) oder der Verfasser, wird nichts eingereiht.
+    /// </summary>
+    public async Task EinreihenBeitragAsync(
+        BeitragEintrag beitrag,
+        IReadOnlyList<string> hashtags,
+        CancellationToken cancellationToken = default)
+    {
+        if (_verhaeltnisse is null || _knotenNachhol is null)
+        {
+            return;
+        }
+
+        if (!Guid.TryParse(beitrag.RwiKennung, out var beitragKennung)
+            || beitrag.VerfasserKontoId is not Guid kontoId
+            || kontoId == Guid.Empty)
+        {
+            return;
+        }
+
+        var jetzt = DateTimeOffset.UtcNow;
+
+        // Zuerst die Knoten, damit ein später angelegtes Verhältnis seinen Knoten vorfindet.
+        await _knotenNachhol.EintragenAsync(new RwiKnotenNachholEintrag
+        {
+            KnotenGuid = KnotenKennung.Konto(kontoId),
+            Quelle = "mys",
+            Schluessel = "konto:" + kontoId.ToString("D"),
+            Sichtbarkeit = "geschlossen",
+            AngelegtAm = jetzt
+        });
+        await _knotenNachhol.EintragenAsync(new RwiKnotenNachholEintrag
+        {
+            KnotenGuid = KnotenKennung.Ort(beitrag.OrtId),
+            Quelle = "mys",
+            Schluessel = "ort:" + beitrag.OrtId.ToString("D"),
+            Sichtbarkeit = "geschlossen",
+            AngelegtAm = jetzt
+        });
+        foreach (var tag in hashtags)
+        {
+            await _knotenNachhol.EintragenAsync(new RwiKnotenNachholEintrag
+            {
+                KnotenGuid = KnotenKennung.Thema(tag),
+                Quelle = "mys",
+                Schluessel = "thema:" + tag,
+                Sichtbarkeit = "oeffentlich",
+                AngelegtAm = jetzt
+            });
+        }
+
+        // Dann die Verhältnisse: Verfasser, Standort, je Hashtag Thema.
+        await _nachhol.EintragenAsync(new RwiNachholEintrag
+        {
+            Richtung = "an",
+            VerhaeltnisGuid = VerhaeltnisKennung.Verfasser(beitrag.BeitragId),
+            KnotenGuid = KnotenKennung.Konto(kontoId),
+            Rolle = "verfasser",
+            VerhaeltnisArt = "graph",
+            Bezug = "verfasser",
+            Bezeichnung = "Verfasser",
+            TraegerGuid = beitragKennung,
+            AngelegtAm = jetzt
+        });
+        await _nachhol.EintragenAsync(new RwiNachholEintrag
+        {
+            Richtung = "an",
+            VerhaeltnisGuid = VerhaeltnisKennung.Standort(beitrag.BeitragId),
+            KnotenGuid = KnotenKennung.Ort(beitrag.OrtId),
+            Rolle = "standort",
+            VerhaeltnisArt = "graph",
+            Bezug = "standort_von",
+            Bezeichnung = "Standort",
+            TraegerGuid = beitragKennung,
+            AngelegtAm = jetzt
+        });
+        foreach (var tag in hashtags)
+        {
+            await _nachhol.EintragenAsync(new RwiNachholEintrag
+            {
+                Richtung = "an",
+                VerhaeltnisGuid = VerhaeltnisKennung.Thema(tag),
+                KnotenGuid = beitragKennung,
+                Rolle = "beitrag",
+                VerhaeltnisArt = "graph",
+                Bezug = "thema",
+                Bezeichnung = "Thema",
+                TraegerGuid = KnotenKennung.Thema(tag),
+                AngelegtAm = jetzt
+            });
+        }
+
+        await NachholenAsync(cancellationToken: cancellationToken);
+    }
+
+    /// <summary>
+    /// Reiht das Austragen der Verhältnisse eines widerrufenen/gelöschten Beitrags ein
+    /// (MYS-13-02A): je Verhältnis eine <c>ab</c>-Zeile. Knoten bleiben stehen — die Kennung
+    /// ist der stabile Bezug.
+    /// </summary>
+    public async Task EinreihenBeitragWiderrufAsync(
+        BeitragEintrag beitrag,
+        IReadOnlyList<string> hashtags,
+        CancellationToken cancellationToken = default)
+    {
+        if (_verhaeltnisse is null)
+        {
+            return;
+        }
+
+        if (!Guid.TryParse(beitrag.RwiKennung, out var beitragKennung)
+            || beitrag.VerfasserKontoId is not Guid kontoId
+            || kontoId == Guid.Empty)
+        {
+            return;
+        }
+
+        var jetzt = DateTimeOffset.UtcNow;
+
+        await _nachhol.EintragenAsync(new RwiNachholEintrag
+        {
+            Richtung = "ab",
+            VerhaeltnisGuid = VerhaeltnisKennung.Verfasser(beitrag.BeitragId),
+            KnotenGuid = KnotenKennung.Konto(kontoId),
+            Rolle = "verfasser",
+            VerhaeltnisArt = "graph",
+            Bezug = "verfasser",
+            Bezeichnung = "Verfasser",
+            AngelegtAm = jetzt
+        });
+        await _nachhol.EintragenAsync(new RwiNachholEintrag
+        {
+            Richtung = "ab",
+            VerhaeltnisGuid = VerhaeltnisKennung.Standort(beitrag.BeitragId),
+            KnotenGuid = KnotenKennung.Ort(beitrag.OrtId),
+            Rolle = "standort",
+            VerhaeltnisArt = "graph",
+            Bezug = "standort_von",
+            Bezeichnung = "Standort",
+            AngelegtAm = jetzt
+        });
+        foreach (var tag in hashtags)
+        {
+            await _nachhol.EintragenAsync(new RwiNachholEintrag
+            {
+                Richtung = "ab",
+                VerhaeltnisGuid = VerhaeltnisKennung.Thema(tag),
+                KnotenGuid = beitragKennung,
+                Rolle = "beitrag",
+                VerhaeltnisArt = "graph",
+                Bezug = "thema",
+                Bezeichnung = "Thema",
+                AngelegtAm = jetzt
+            });
+        }
+
+        await NachholenAsync(cancellationToken: cancellationToken);
+    }
+
+    /// <summary>
+    /// Arbeitet offene Einträge der Reihe nach ab: zuerst die offenen Knotenzeilen, dann die
+    /// Verhältniszeilen. Bei <c>an</c> wird zuerst angehängt; meldet der RWI
+    /// <c>NichtGefunden</c>, wird das Verhältnis einmal angelegt und erneut angehängt.
     /// </summary>
     public async Task NachholenAsync(int hoechstens = 25, CancellationToken cancellationToken = default)
     {
@@ -96,6 +265,30 @@ public sealed class RwiVerhaeltnisAblaeufe
 
         try
         {
+            if (_knotenNachhol is not null)
+            {
+                var offeneKnoten = await _knotenNachhol.OffeneLesenAsync(hoechstens);
+                foreach (var knoten in offeneKnoten)
+                {
+                    try
+                    {
+                        var ergebnis = await _verhaeltnisse.KnotenSichernAsync(
+                            new RwiKnoten(knoten.KnotenGuid, knoten.Quelle, knoten.Schluessel, knoten.Sichtbarkeit),
+                            cancellationToken);
+                        var erledigt = ergebnis is RwiVerhaeltnisErgebnis.Neu or RwiVerhaeltnisErgebnis.Vorhanden;
+                        await _knotenNachhol.VersuchenAsync(knoten.Id, erledigt, !erledigt);
+                    }
+                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch (Exception)
+                    {
+                        await _knotenNachhol.VersuchenAsync(knoten.Id, false, true);
+                    }
+                }
+            }
+
             var offene = await _nachhol.OffeneLesenAsync(hoechstens);
             foreach (var eintrag in offene)
             {

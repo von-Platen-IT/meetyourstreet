@@ -35,11 +35,25 @@ public sealed record RwiMitglied(
     string? Rolle);
 
 /// <summary>
+/// Ein anwendungsinterner RWI-Knoten (MYS-13-02A): nur Kennung, Quelle, Schlüssel und
+/// Sichtbarkeit, keine Inhalte.
+/// </summary>
+public sealed record RwiKnoten(
+    Guid Kennung,
+    string Quelle,
+    string Schluessel,
+    string Sichtbarkeit);
+
+/// <summary>
 /// Schreibnaht für RWI-Verhältnisse (E-MYS-140/141/150). Der Kern kennt weder Datenbank noch
 /// Oberfläche; die HTTP-Umsetzung liegt in Mys.Web. Kein Feld überträgt Inhalte.
 /// </summary>
 public interface IRwiVerhaeltnisse
 {
+    Task<RwiVerhaeltnisErgebnis> KnotenSichernAsync(
+        RwiKnoten knoten,
+        CancellationToken cancellationToken = default);
+
     Task<RwiVerhaeltnisErgebnis> VerhaeltnisAnlegenAsync(
         RwiVerhaeltnis verhaeltnis,
         CancellationToken cancellationToken = default);

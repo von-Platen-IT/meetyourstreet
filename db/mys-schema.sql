@@ -756,6 +756,28 @@ CREATE INDEX IF NOT EXISTS ix_rwi_nachhol_offen ON rwi_nachhol (angelegt_am) WHE
 CREATE UNIQUE INDEX IF NOT EXISTS ux_rwi_nachhol_offen ON rwi_nachhol (richtung, verhaeltnis_guid, knoten_guid) WHERE erledigt_am IS NULL;
 
 -- ---------------------------------------------------------------------------
+-- WP-13-02A: rwi_knoten_nachhol — Nachhol-Liste fuer anwendungsinterne
+-- RWI-Knoten bei Ausfall (datastructure.md § 59.5, E-MYS-188).
+-- Eigene Tabelle, weil rwi_nachhol verhaeltnis_art und bezug verlangt;
+-- ein Knoten hat beides nicht.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS rwi_knoten_nachhol (
+    id                   bigserial PRIMARY KEY,
+    knoten_guid          uuid NOT NULL,
+    quelle               text NOT NULL,
+    schluessel           text NOT NULL,
+    sichtbarkeit         text NOT NULL CHECK (sichtbarkeit IN ('oeffentlich', 'geschlossen')),
+    versuche             integer NOT NULL DEFAULT 0,
+    angelegt_am          timestamptz NOT NULL,
+    zuletzt_versucht_am  timestamptz,
+    erledigt_am          timestamptz
+);
+
+-- Dieselbe offene Handlung nicht doppelt zulassen.
+CREATE UNIQUE INDEX IF NOT EXISTS ux_rwi_knoten_nachhol_offen
+    ON rwi_knoten_nachhol (knoten_guid) WHERE erledigt_am IS NULL;
+
+-- ---------------------------------------------------------------------------
 -- WP-13-02: Treffpunktart, Hashtags, Lesungen (datastructure.md § 59)
 -- Nachziehstelle: durchgehend IF NOT EXISTS, damit ein erneutes Einspielen
 -- eine bestehende Datenbank nachzieht.

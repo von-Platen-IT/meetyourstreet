@@ -31,9 +31,11 @@ public static class DependencyInjection
         services.AddSingleton<IVersandNaht, KeinVersandNaht>();
         services.AddSingleton<IKontoAblaeufe, KontoAblaeufe>();
         services.AddSingleton<RwiNachholRepository>();
+        services.AddSingleton<RwiKnotenNachholRepository>();
         services.AddSingleton(sp => new RwiVerhaeltnisAblaeufe(
             sp.GetRequiredService<RwiNachholRepository>(),
-            sp.GetService<IRwiVerhaeltnisse>()));
+            sp.GetService<IRwiVerhaeltnisse>(),
+            sp.GetRequiredService<RwiKnotenNachholRepository>()));
         services.AddSingleton(sp => new BeitragAblaeufe(
             sp.GetRequiredService<BeitragRepository>(),
             sp.GetRequiredService<OrtRepository>(),

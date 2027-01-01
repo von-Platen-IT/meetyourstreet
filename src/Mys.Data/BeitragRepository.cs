@@ -372,6 +372,24 @@ public sealed class BeitragRepository
     }
 
     /// <summary>
+    /// Liest die Hashtags eines Beitrags aufsteigend (MYS-13-02A, datastructure.md § 59.2).
+    /// <see cref="LesenAsync"/> arbeitet mit <c>SELECT *</c>; dort bleibt <c>Hashtags</c> leer.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> HashtagsLesenAsync(Guid beitragId)
+    {
+        using var connection = _db.Oeffne();
+        var tags = await connection.QueryAsync<string>(
+            """
+            SELECT h.tag
+            FROM beitrag_hashtag bh
+            JOIN hashtag h ON h.hashtag_id = bh.hashtag_id
+            WHERE bh.beitrag_id = @BeitragId
+            ORDER BY h.tag ASC;
+            """, new { BeitragId = beitragId });
+        return tags.AsList();
+    }
+
+    /// <summary>
     /// Liest den ganzen Verlauf eines Aushangs (E-MYS-55, M07/M08): geht ueber
     /// <c>elternbeitrag_id</c> bis zum obersten Vorfahren (Verlaufskopf) hoch und liefert den
     /// Kopf samt allen veroeffentlichten Nachfahren, chronologisch aufsteigend nach

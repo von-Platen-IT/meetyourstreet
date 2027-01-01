@@ -356,14 +356,21 @@ public sealed class BeitragAblaeufe
         var jetzt = DateTimeOffset.UtcNow;
         var veroeffentlichtAm = beitrag.RwiVeroeffentlichtAm ?? jetzt;
         var veroeffentlicht = await _beitraege.VeroeffentlichenAsync(beitragId, veroeffentlichtAm, jetzt);
-        if (veroeffentlicht && beitrag.ElternbeitragId is not null && _verhaeltnisse is not null)
+        if (veroeffentlicht && _verhaeltnisse is not null)
         {
             try
             {
-                var eltern = await _beitraege.LesenAsync(beitrag.ElternbeitragId.Value);
-                if (eltern is not null)
+                // MYS-13-02A: fuer jeden veroeffentlichten Beitrag Knoten und Verhaeltnisse
+                // (verfasser, standort_von, thema) einreihen; Antworten zusaetzlich den Kommentar.
+                var hashtags = await _beitraege.HashtagsLesenAsync(beitragId);
+                await _verhaeltnisse.EinreihenBeitragAsync(beitrag, hashtags);
+                if (beitrag.ElternbeitragId is not null)
                 {
-                    await _verhaeltnisse.EinreihenAntwortAsync(beitrag, eltern);
+                    var eltern = await _beitraege.LesenAsync(beitrag.ElternbeitragId.Value);
+                    if (eltern is not null)
+                    {
+                        await _verhaeltnisse.EinreihenAntwortAsync(beitrag, eltern);
+                    }
                 }
             }
             catch (Exception)
@@ -419,6 +426,7 @@ public sealed class BeitragAblaeufe
         if (ergebnis)
         {
             await VerhaeltnisWiderrufenAsync(beitrag, cancellationToken);
+            await VerhaeltnisBeitragWiderrufenAsync(beitrag, cancellationToken);
         }
 
         return ergebnis;
@@ -457,6 +465,7 @@ public sealed class BeitragAblaeufe
         }
 
         var jetzt = DateTimeOffset.UtcNow;
+        var hashtags = await _beitraege.HashtagsLesenAsync(beitragId);
         var geloescht = await _beitraege.LoeschenAsync(beitragId, jetzt);
         if (!geloescht)
         {
@@ -464,6 +473,9 @@ public sealed class BeitragAblaeufe
         }
 
         await WiderrufenAsync(beitragId, cancellationToken);
+        // MYS-13-02A: nach dem Loeschen ist verfasser_konto_id geleert; deshalb mit dem vorher
+        // gelesenen Beitrag die Verhaeltnisse austragen (Knoten bleiben stehen).
+        await VerhaeltnisBeitragWiderrufenAsync(beitrag, cancellationToken, hashtags);
         return new BeitragLoeschenErgebnis(true, false, BeitragAnlegenFehler.Keiner);
     }
 
@@ -571,6 +583,27 @@ public sealed class BeitragAblaeufe
         try
         {
             await _verhaeltnisse.EinreihenWiderrufAsync(beitrag, cancellationToken);
+        }
+        catch (Exception)
+        {
+            // Der Widerruf bleibt erfolgreich.
+        }
+    }
+
+    private async Task VerhaeltnisBeitragWiderrufenAsync(
+        BeitragEintrag beitrag,
+        CancellationToken cancellationToken,
+        IReadOnlyList<string>? hashtags = null)
+    {
+        if (_verhaeltnisse is null)
+        {
+            return;
+        }
+
+        try
+        {
+            hashtags ??= await _beitraege.HashtagsLesenAsync(beitrag.BeitragId);
+            await _verhaeltnisse.EinreihenBeitragWiderrufAsync(beitrag, hashtags, cancellationToken);
         }
         catch (Exception)
         {

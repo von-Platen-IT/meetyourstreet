@@ -1,44 +1,33 @@
-using System.Security.Cryptography;
-using System.Text;
 using ItKuemmerer.Rwi.Core.Ableitung;
 
 namespace ItKuemmerer.MeetYourStreet.Core.Rwi;
 
 /// <summary>
-/// Rechnet die Kennung eines Kommentarverhältnisses nach Z4:
-/// <c>UUIDv5(Kennung.Namensraum, "anwendung:mys|verhaeltnis:kommentar:elternbeitrag_id")</c>.
+/// Rechnet die Kennungen der RWI-Verhältnisse aus mys nach Z4:
+/// <c>UUIDv5(Kennung.Namensraum, "anwendung:mys|verhaeltnis:<art>:<bezug>")</c>.
 /// <c>Kennung.AusAnwendung</c> fehlt im eingebundenen Paket 0.1.0; deshalb rechnet mys die UUIDv5
-/// selbst, mit derselben Rechnung wie das RWI-Paket.
+/// selbst, mit derselben Rechnung wie das RWI-Paket (gemeinsam in <see cref="Uuid5"/>).
 /// </summary>
 public static class VerhaeltnisKennung
 {
-    private const string KennungAnwendung = "anwendung:";
+    private const string KennungAnwendung = "anwendung:mys|";
 
     /// <summary>Kennung des Kommentarverhältnisses zu einem Elternbeitrag.</summary>
     public static Guid Kommentar(Guid elternbeitragId)
-    {
-        var schluessel = "verhaeltnis:kommentar:" + elternbeitragId.ToString("D");
-        return UuidV5(Kennung.Namensraum, KennungAnwendung + "mys|" + schluessel);
-    }
+        => Bilden("verhaeltnis:kommentar:" + elternbeitragId.ToString("D"));
 
-    private static Guid UuidV5(Guid namensraum, string name)
-    {
-        Span<byte> namensraumBytes = stackalloc byte[16];
-        namensraum.TryWriteBytes(namensraumBytes, bigEndian: true, out _);
+    /// <summary>Kennung des Verfasser-Verhältnisses eines Beitrags (MYS-13-02A).</summary>
+    public static Guid Verfasser(Guid beitragId)
+        => Bilden("verhaeltnis:verfasser:" + beitragId.ToString("D"));
 
-        var nameBytes = Encoding.UTF8.GetBytes(name);
-        var eingabe = new byte[16 + nameBytes.Length];
-        namensraumBytes.CopyTo(eingabe);
-        nameBytes.CopyTo(eingabe, 16);
+    /// <summary>Kennung des Standort-Verhältnisses eines Beitrags (MYS-13-02A).</summary>
+    public static Guid Standort(Guid beitragId)
+        => Bilden("verhaeltnis:standort:" + beitragId.ToString("D"));
 
-        Span<byte> hash = stackalloc byte[20];
-        SHA1.HashData(eingabe, hash);
+    /// <summary>Kennung des Thema-Verhältnisses eines Hashtags (MYS-13-02A).</summary>
+    public static Guid Thema(string tag)
+        => Bilden("verhaeltnis:thema:" + tag);
 
-        Span<byte> uuidBytes = stackalloc byte[16];
-        hash[..16].CopyTo(uuidBytes);
-        uuidBytes[6] = (byte)((uuidBytes[6] & 0x0F) | 0x50);
-        uuidBytes[8] = (byte)((uuidBytes[8] & 0x3F) | 0x80);
-
-        return new Guid(uuidBytes, bigEndian: true);
-    }
+    private static Guid Bilden(string schluessel)
+        => Uuid5.Bilden(Kennung.Namensraum, KennungAnwendung + schluessel);
 }

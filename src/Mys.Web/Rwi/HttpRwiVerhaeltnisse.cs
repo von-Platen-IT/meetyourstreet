@@ -22,6 +22,48 @@ internal sealed class HttpRwiVerhaeltnisse : IRwiVerhaeltnisse
         _dienstschluessel = string.IsNullOrWhiteSpace(dienstschluessel) ? null : dienstschluessel;
     }
 
+    public async Task<RwiVerhaeltnisErgebnis> KnotenSichernAsync(
+        RwiKnoten knoten,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var rumpf = new
+            {
+                quelle = knoten.Quelle,
+                schluessel = knoten.Schluessel,
+                sichtbarkeit = knoten.Sichtbarkeit
+            };
+            var json = JsonSerializer.Serialize(rumpf);
+            using var inhalt = new StringContent(json, Encoding.UTF8, "application/json");
+            using var antwort = await SendeAsync(
+                HttpMethod.Put,
+                "api/v1/rwi",
+                inhalt,
+                cancellationToken);
+
+            return antwort.StatusCode switch
+            {
+                HttpStatusCode.Created => RwiVerhaeltnisErgebnis.Neu,
+                HttpStatusCode.OK => RwiVerhaeltnisErgebnis.Vorhanden,
+                HttpStatusCode.BadRequest => RwiVerhaeltnisErgebnis.Unbrauchbar,
+                HttpStatusCode.Unauthorized => RwiVerhaeltnisErgebnis.Unbrauchbar,
+                HttpStatusCode.Conflict => RwiVerhaeltnisErgebnis.Unbrauchbar,
+                HttpStatusCode.NotFound => RwiVerhaeltnisErgebnis.NichtGefunden,
+                _ => RwiVerhaeltnisErgebnis.Ausfall
+            };
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            // Kein Netz, Zeitüberschreitung, unlesbare Antwort: keine internen Angaben weiterreichen.
+            return RwiVerhaeltnisErgebnis.Ausfall;
+        }
+    }
+
     public async Task<RwiVerhaeltnisErgebnis> VerhaeltnisAnlegenAsync(
         RwiVerhaeltnis verhaeltnis,
         CancellationToken cancellationToken = default)
