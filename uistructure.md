@@ -1,6 +1,6 @@
 # MeetYourStreet · uistructure.md
 
-**Fassung:** 0.50 · **Stand:** 01.01.2027 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
+**Fassung:** 0.52 · **Stand:** 01.01.2027 · **Rolle:** Oberfläche · **Rang:** höchster Rang für die Oberfläche (README § 5.1, U0)
 
 **Geltungsbereich:** WP-00c und WP-03 (Teil 4). Verbindliche Grundlage der Oberfläche für Stufe 1. A1–A11 als knappe Übersicht mit Zuordnung zu M43–M48; **A1, A2, A3, A4, A6, A8, A9, A10 und A11 im Detail**. Keine Vorlagen, keine Skripte, keine Programmierung, keine erfundenen Prüfsummen.
 
@@ -109,6 +109,7 @@ Die Bereichsleiste ist der einzige Einstieg: ‚Nachbarschaftshilfe‘ setzt die
 | **A14 Ortstreffpunkt** | Beiträge eines Ortes mit Relevanz-Regel, Filtern, Lesung (Detail in § 21) | 2.5 (gebaut) | M01, M05, M10–M13, M16, M18, M23, M32–M34 | — |
 | **A15 Thementreffpunkt** | Beiträge zu einem Hashtag (`/thema/<tag>`) (Detail in § 22) | 2.5 (gebaut) | M16, M18 | — |
 | **A16 Gruppe** | Gruppe anlegen, Gruppentreffpunkt, Mitglieder (Detail in § 23) | 2.5 (geplant) | M16, M23, M32–M34 | — |
+| **A17 Kontaktliste** | angenommene Kontakte, ein Klick zum Schreiben, Sperrzustand (Detail in § 24) | 2.5 (gebaut) | M23, M25–M27 | — |
 
 **M43–M48 im Überblick:** M43 SignalR (A2, A3, A8, A10, A11); M44 Wiederanschluss (A2, A3, A8, A10, A11); M45 Rechtewechsel (A2, A3, A6, A8, A9, A10); M46 Installation (A1, A2, A3); M47 Netzausfall und Aktualisierung (A2, A3); M48 Fremdeinbau (alle Ansichten).
 
@@ -1251,4 +1252,41 @@ Zielbild Stufe 2.5 (E-MYS-185). Umgesetzt in `MYS-13-06`.
 1. **Doppelter Name:** Eine zweite öffentliche Gruppe mit demselben Namen wird vor dem Anlegen abgewiesen; eine private Gruppe darf denselben Namen tragen.
 2. **Beitreten/Verlassen:** „Beitreten" nimmt in die Mitgliederliste auf, „Verlassen" entfernt; die Mitgliedschaft geht als geschlossenes RWI-Verhältnis hinaus (E-MYS-178).
 
-**Änderungsprotokoll:** 0.51 · 01.01.2027 — `MYS-13-06`: A16 ohne `[VOR]`, „Umgesetzt in `MYS-13-06`", Seiten `gruppen.html`/`gruppe.html`, Abschnitt „Gruppen an diesem Ort" auf A14, `?gruppe=` im Composer. 0.50 · 01.01.2027 — `MYS-13-05`: A14 Relevanz-Satz, Filter „Zeitachse"/„Art" und Stichwortsuche ohne `[VOR]`, „Umgesetzt in `MYS-13-05`", Abnahmepunkte 21.4 und Gegenprobe 21.5.1 ohne `[VOR]`, Satz „Die Liste sortiert bis `13-05` neueste zuerst" gestrichen.
+## 24. A17 Kontaktliste — Detail
+
+Zielbild Stufe 2.5 (E-MYS-195). Umgesetzt in `MYS-13-07`.
+
+### 24.1 Zweck und Zugriff
+
+- **Zweck:** angenommene Kontakte sehen und mit einem Klick eine Unterhaltung öffnen.
+- **Zugriff:** nur angemeldet mit bestätigter Ortszugehörigkeit; der Dienst prüft bei jedem Zugriff (V4).
+- **Bindung:** `GET /api/mys/v1/kontakte` und `POST /api/mys/v1/kontakte/{kontoId}/gespraech`; Einstieg über die Bereichsleiste („Kontakte"), den persönlichen Treffpunkt (Knopf „Schreiben" bei bestehendem Kontakt, sonst „Kontaktanfrage") und die Kontaktanfrage-Seite (nach dem Annehmen zur Kontaktliste).
+
+### 24.2 Bedienteile mit sichtbarem Text
+
+1. **Kontaktliste:** Anzeigename, Ort und Knopf „Schreiben".
+2. **Sperrzustand:** „Schreiben nicht möglich", Knopf deaktiviert; der Kontakt bleibt sichtbar.
+3. **Leerer Zustand:** „Noch keine Kontakte — aus einer angenommenen Kontaktanfrage wird ein Kontakt".
+4. **Mehr laden:** erscheint, solange `hatMehr` gilt.
+
+### 24.3 Zustände
+
+| Zustand | Anzeige | Verhalten |
+|---|---|---|
+| **Leer** | „Noch keine Kontakte — aus einer angenommenen Kontaktanfrage wird ein Kontakt" | ruhiger Hinweis |
+| **Lädt** | „Kontakte werden geladen …" | ruhiger Hinweis |
+| **Gesperrt** | „Schreiben nicht möglich" | Knopf deaktiviert, Kontakt bleibt sichtbar |
+| **Fehler** | Satz in einfacher Sprache mit Vorschlag (M16) | „Erneut versuchen" |
+
+### 24.4 Abnahmepunkte
+
+- Ein Klick auf „Schreiben" öffnet die vorhandene Unterhaltung oder legt sie an und wechselt nach `gespraeche.html`.
+- Eine Sperre in irgendeiner Richtung zeigt „Schreiben nicht möglich" und verhindert das Öffnen (`403`).
+- Kontakte entstehen nur über eine angenommene Kontaktanfrage.
+
+### 24.5 Gegenproben
+
+1. **Doppelter Klick:** Ein zweiter Aufruf von `POST …/gespraech` liefert dieselbe `gespraechId`.
+2. **Gesperrt:** Nach einer Sperre bleibt der Kontakt in der Liste, der Knopf ist deaktiviert.
+
+**Änderungsprotokoll:** 0.52 · 01.01.2027 — `MYS-13-07`: A17 Kontaktliste in der Übersicht und als Abschnitt § 24, Seiten `kontakte.html`/`kontakte.js`, Eintrag „Kontakte" in der Bereichsleiste, Knopf „Schreiben"/„Kontaktanfrage" auf dem persönlichen Treffpunkt, Kontaktanfrage-Seite verlinkt nach dem Annehmen auf die Kontaktliste. 0.51 · 01.01.2027 — `MYS-13-06`: A16 ohne `[VOR]`, „Umgesetzt in `MYS-13-06`", Seiten `gruppen.html`/`gruppe.html`, Abschnitt „Gruppen an diesem Ort" auf A14, `?gruppe=` im Composer. 0.50 · 01.01.2027 — `MYS-13-05`: A14 Relevanz-Satz, Filter „Zeitachse"/„Art" und Stichwortsuche ohne `[VOR]`, „Umgesetzt in `MYS-13-05`", Abnahmepunkte 21.4 und Gegenprobe 21.5.1 ohne `[VOR]`, Satz „Die Liste sortiert bis `13-05` neueste zuerst" gestrichen.

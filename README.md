@@ -1,6 +1,8 @@
 # MeetYourStreet (mys) — Pflichtenheft
 
-**Fassung:** 0.36 · **Stand:** 01.01.2027 · **Verfasser:** Hermes Agent für Bernd von Platen
+**Fassung:** 0.37 · **Stand:** 01.01.2027 · **Verfasser:** Hermes Agent für Bernd von Platen
+
+**Neu: Kontaktliste und Sperre im RWI (MYS-13-07, E-MYS-195)** – angenommene Kontaktanfragen erscheinen als Kontakte; ein Klick öffnet die Unterhaltung, eine Sperre zeigt „Schreiben nicht möglich". Als RWI-Verhältnisse gehen `kontakt`, `blockiert`, `chat_teilnehmer` und `chat_zu` hinaus; `chat_nachricht` bleibt ungenutzt.
 
 **Neu: Gruppen (MYS-13-06, E-MYS-185)** – Nachbarn legen an ihrem Ort Gruppen an (öffentlich kommentierbar, öffentlich lesbar oder privat), treten bei und verlassen sie; der Gruppentreffpunkt zeigt die Beiträge der Gruppe, die nicht auf dem Ortstreffpunkt erscheinen. Mitgliedschaft geht als geschlossenes RWI-Verhältnis `mitglied_von` hinaus.
 
@@ -190,7 +192,10 @@ das **Zielbild**; was noch nicht gebaut ist, steht ausdrücklich als geplant. De
 Verhältnisse schafft der RWI-Lauf (WP-11, eigener Ordner). Die mys-Seite des Vertrags steht in
 `datastructure.md` § 52 und § 53 (Zielbild) und in `docs/01-mys-schnittstelle.md` § 10.
 Kommentarverhältnisse werden seit `MYS-12-06A` geschrieben (Naht `IRwiVerhaeltnisse`, Nachhol-Liste
-`rwi_nachhol`); die übrigen Verhältnisse (auch die privaten) folgen mit WP-13 (E-MYS-178).
+`rwi_nachhol`); die Treffpunkt-Verhältnisse `verfasser`, `standort_von` und `thema` seit `MYS-13-02A`,
+`mitglied_von` seit `MYS-13-06` und die privaten Verhältnisse `kontakt`, `blockiert`,
+`chat_teilnehmer` und `chat_zu` seit `MYS-13-07` (E-MYS-178, E-MYS-195). `chat_nachricht` bleibt
+ungenutzt, weil Nachrichten Inhalte sind; der Bestandsnachzug folgt mit `MYS-13-08`.
 
 #### Was in mys bleibt und was der RWI führt
 
