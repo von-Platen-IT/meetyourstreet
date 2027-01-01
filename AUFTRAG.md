@@ -1,87 +1,84 @@
 # Auftrag an Zoo Code
 
-Kennung: MYS-12-19
+Kennung: MYS-12-20
 Freigabe: BEREIT
 Auto-Weiter: JA
 
-## WP-12-19 · Termin ändern im eigenen Beitrag: Zeitraum korrigieren, ohne zweiten Weg
+## WP-12-20 · A11 zeigt nur Termine, die auch lesbar sind — und ein gelöschter Termin verschwindet ganz
 
-Rolle: **kein neuer Endpunkt, kein Schema, ein Lese-Feld, eine Oberfläche, Prüffälle, Doku.**
-Grundlage: `uistructure.md` A11 (§ 14, Z. 704) und A3 § 5.4/§ 5.5; `datastructure.md` § 29;
-`docs/01-mys-schnittstelle.md`; `docs/entscheidungen.md` **E-MYS-163** — `docs/entscheidungen.md`,
-`AUFTRAG.md` und `BERICHT.md` sind **nicht** Teil des Pakets.
+Rolle: **eine Abfrage, ein Löschpfad, Prüffälle, Doku.** Kein neuer Endpunkt, keine Spalte, keine Tabelle, keine Migration.
+Grundlage: `datastructure.md` § 29/§ 31; `uistructure.md` § 14.1; `docs/01-mys-schnittstelle.md`; `docs/entscheidungen.md` **E-MYS-164**.
+`docs/entscheidungen.md`, `AUFTRAG.md` und `BERICHT.md` sind **nicht** Teil des Pakets.
 
-### Ausgangslage (im Bericht mit Zeilen belegen)
-1. Der Schreibweg ist fertig: `gruppe.MapPatch("/termine/{terminId:guid}", BearbeitenAsync)`
-   (`src/Mys.Web/TerminEndpunkte.cs` Z. 89), Rechteprüfung „nur der Verfasser"
-   (`src/Mys.Data/TerminAblaeufe.cs` Z. 273–276 → `TerminAblaufFehler.Verboten`), Ganztags-Regel
-   zweifach geprüft (`TerminAblaeufe.cs` Z. 255 und `TerminEndpunkte.cs` Z. 196), Antwort ist
-   `TerminAntwort` (`TerminEndpunkte.cs` Z. 43–60).
-2. Die Oberfläche nutzt ihn nirgends: `grep -rn "termine/" src/Mys.Web/wwwroot/*.js` findet nur
-   `/absagen`; `grep -n "bearbeiten" src/Mys.Web/wwwroot/termine.js` → kein Treffer.
-3. `TerminBearbeitenAnfrage` (`TerminEndpunkte.cs` Z. 25–34) verlangt `titel`, `beginn_am`,
-   `ende_am`, `zeitzone`, `sichtbarkeit`; `BeitragTerminKopf` (`src/Mys.Data/BeitragVerlaufAblaeufe.cs`
-   Z. 35–45) trägt davon nur die Zeitpunkte, `ganztaegig`, `zeitzone`, `zustand`, `abgesagt_am`,
-   `absage_grund`. Ohne `titel` und `sichtbarkeit` müsste die Oberfläche raten.
-4. A11 sagt weiter „Kein Bearbeiten in A11." (`uistructure.md` Z. 704).
+### Ausgangslage (vorher lesen, im Bericht mit Zeilen belegen)
+1. `TerminRepository.ListeOeffentlicherAsync` (`src/Mys.Data/TerminRepository.cs` Z. 172–187) liest
+   `SELECT * FROM termin` mit `ort_id`, `sichtbarkeit = 'oeffentlich'` und dem Zeitfenster — **ohne**
+   Verbindung zum Beitrag. Die Pinnwand (`BeitragRepository.PinnwandAsync`, Z. 452–500) und die Suche
+   (Z. 574–625) prüfen dagegen `b.zustand = 'veroeffentlicht'`, `moderationsentscheidung = 'ausblenden'`,
+   `sperre` und die Reichweite (`b.kreis = 'nachbarschaft'`, wenn der gelesene Ort nicht der Heimatort
+   des Lesers ist).
+2. Löschen ist weich: `BeitragRepository.LoeschenAsync` (Z. 743 ff.) setzt `zustand = 'widerrufen'`,
+   `text = NULL`, `verfasser_konto_id = NULL`. Für `termin` gibt es **keinen** Löschweg
+   (`grep -rn "FROM termin" src/` zeigt nur Leseabfragen; `TerminRepository` hat keine Löschmethode).
+   Titel, Beschreibung, Veranstalter und Zeitraum eines gelöschten Beitrags bleiben also gespeichert
+   und erscheinen weiter in A11; „Termin öffnen" führt auf einen Beitrag, den der Verlauf nicht mehr
+   liefert (`BeitragRepository.VerlaufAsync` Z. 360–380 filtert `zustand = 'veroeffentlicht'`).
+3. Folge: ein nie veröffentlichter (RWI-Ausfall), ausgeblendeter oder gelöschter Termin steht im
+   öffentlichen Ortskalender — inhaltlich eine vorzeitige Veröffentlichung und ein Widerspruch zu
+   README § 3.5 („Ein Abgleich darf keine Entwürfe veröffentlichen") sowie zur Zusage
+   „gelöschte Beiträge ohne Namen und Text" (README § 7, M18/M20).
 
 ### Umsetzung
-1. **Lese-Feld erweitern (keine Spalte, kein Endpunkt):** `BeitragTerminKopf` bekommt zusätzlich
-   `titel`, `beschreibung`, `sichtbarkeit`; gefüllt in `BeitragVerlaufAblaeufe.VerlaufLesenAsync`
-   aus demselben `TerminEintrag` wie die übrigen Felder.
-2. **Beitragsseite (`beitrag.html`, `beitrag.js`):** im Termin-Block erscheint bei
-   `beitrag.eigener_beitrag === true` **und** `termin.zustand !== 'abgesagt'` der Knopf
-   „Termin ändern"; er öffnet ein Feld „Titel" (vorbelegt mit `termin.titel`), „Beginn" und „Ende"
-   als `datetime-local` (Ortszeit, Muster `Mys.isoZuLokal` aus `beitrag.js`) und den Schalter
-   „Ganztägig". Beim Einschalten werden Beginn und Ende auf Mitternacht und Mitternacht des
-   Folgetags in Ortszeit gesetzt — Muster `terminKoerperBauen`
-   (`src/Mys.Web/wwwroot/schreiben.js` Z. 401–439) übernehmen, nicht neu erfinden.
-3. **Senden:** `PATCH /api/mys/v1/termine/{termin_id}` mit `titel`, `beschreibung` (= `beitrag.text`),
-   `beginn_am`, `ende_am`, `zeitzone` (**die im Termin gespeicherte `termin.zeitzone`, nicht die des
-   Geräts**), `ganztaegig`, `sichtbarkeit` (= `termin.sichtbarkeit`). `200` lädt den Beitrag neu
-   (vorhandenes Laden wiederverwenden), die Zeile zeigt den neuen Zeitraum; `400`/`403`/`404` zeigt
-   den `detail`-Text mit Code klein darunter (Muster `bearbeitenFehlerText`/`bearbeitenFehlerCode`,
-   `beitrag.js`). Gäste und fremde Verfasser sehen keinen Knopf.
-4. **A11 (`uistructure.md` Z. 704) fortschreiben:** „Lesen; Anlegen im Composer, Ändern und Absagen
-   im eigenen Beitrag." — **kein** zweiter Bearbeitungsweg in A11.
-5. **`sw.js`:** `FASSUNG = 'v20'`; alle Fassungsprüfungen mitziehen
-   (`tests/Mys.Tests/OberflaecheTests.cs`, `KontoVoreinstellungenOberflaecheTests.cs`,
-   `VerlaufOberflaecheTests.cs`, `TerminGanztagsTests.cs`, `TerminAbsageTests.cs`). Gegenprobe:
-   `grep -rn "v19" src/Mys.Web/wwwroot/sw.js tests/Mys.Tests/*.cs` muss leer sein.
-6. **Doku:** `docs/01-mys-schnittstelle.md` (Antwortfelder `termin` um `titel`, `beschreibung`,
-   `sichtbarkeit`; `PATCH` benutzt vom Beitrag), `datastructure.md` § 29 (der Verlaufskopf trägt
-   Titel, Beschreibung, Sichtbarkeit; keine neue Spalte), `uistructure.md` A11/A3 + UI-02
-   (Prüfsummen der geänderten Oberflächendateien selbst rechnen), `README.md` § 1.8 (Satz zu
-   `MYS-12-18` um „Ändern im eigenen Beitrag, gebaut mit `MYS-12-19`" ergänzen; Paketliste um
-   12-19). Fassungen fortschreiben.
+1. **Abfrage (`src/Mys.Data/TerminRepository.cs`):** `ListeOeffentlicherAsync` bekommt einen vierten
+   Parameter `Guid? leserKontoId = null` (Vorgabe, damit bestehende Aufrufe weiter bauen) und liest
+   künftig `FROM termin t JOIN beitrag b ON b.beitrag_id = t.beitrag_id`. Die Sichtbarkeitsbedingungen
+   werden **wörtlich** aus `PinnwandAsync` übernommen (gleiche Teilausdrücke, gleiche Parameternamen
+   `@LeserKontoId`): `b.zustand = 'veroeffentlicht'`, keine Moderationsentscheidung `ausblenden`,
+   keine `sperre` des Lesers gegen den Verfasser, Reichweite `b.kreis = 'nachbarschaft'`, wenn
+   `b.ort_id` nicht der Heimatort des Lesers ist. Nichts neu erfinden, nichts umformulieren.
+2. **Aufrufstelle (`src/Mys.Web/TerminEndpunkte.cs`, `ListeAsync`):** die Kennung des angemeldeten
+   Kontos mitgeben (Muster wie in `BearbeitenAsync`/`AbsagenAsync`; `SitzungFilter` liegt bereits vor
+   dem Endpunkt). Der Antwortkörper bleibt unverändert.
+3. **Löschpfad (`src/Mys.Data/BeitragRepository.cs`, `LoeschenAsync`):** in **derselben** Transaktion
+   die `termin`-Zeile des Beitrags entfernen (`DELETE` mit `WHERE beitrag_id = @BeitragId`, vor dem
+   `UPDATE beitrag`). Damit verschwindet Titel und Beschreibung des Termins mit dem Beitrag.
+   `TerminAblaeufe.AnlegenAsync` (Rückfallweg Z. 62–65) bleibt unverändert; Absage und Bearbeiten
+   brauchen keine Änderung.
+4. **Oberfläche:** keine Änderung nötig. `termine.js`/`termine.html` bleiben unberührt, also bleibt
+   `sw.js` bei `FASSUNG = 'v20'` — **nicht** ohne Grund hochzählen (E-MYS-127 gilt nur für geänderte
+   gelistete Dateien).
+5. **Doku:** `datastructure.md` § 31 (Leseweg: nur Termine veröffentlichter, nicht ausgeblendeter
+   Beiträge; Löschen nimmt den Termin mit) und § 29 (Hinweis beim Löschpfad), `uistructure.md` § 14.1
+   (A11 zeigt nur Termine lesbarer Beiträge), `docs/01-mys-schnittstelle.md` (`GET /termine` — Filter),
+   `README.md` § 1.8 (Paketliste um `12-20`, Satz „Löschen nimmt den Termin mit"). Fassungen
+   fortschreiben.
 
-### Prüffälle (neue Datei `tests/Mys.Tests/TerminBearbeitenTests.cs`, Muster `TerminAbsageTests.cs`)
-(a) Verfasser ändert Beginn und Ende eines nicht ganztägigen Termins → `200`; erneutes
-    `GET /beitraege/{id}` zeigt den neuen Zeitraum, `ganztaegig = false`, `zustand = 'geplant'`.
-(b) Fremdes Konto ruft `PATCH …/termine/{id}` → `403`; Gast → `401`; unbekannte `termin_id` → `404`.
-(c) Verfasser macht den Termin ganztägig (Mitternacht bis Mitternacht Ortszeit) → `200`,
-    `ganztaegig = true`, `ende_am` = Folgetag 00:00 Ortszeit.
-(d) Verfasser sendet `ganztaegig = true` mit 10:00–12:00 → `400` (die Mitternachts-Regel greift).
-(e) Nach einer Änderung sagt der Verfasser ab → `200`; `zustand = 'abgesagt'`, der geänderte
-    Zeitraum bleibt erhalten (kein `500`, kein Rückfall auf die alten Zeiten).
-**Nachtrag aus E-MYS-162 (im bestehenden Fall, keine neue Datei):** in
-`tests/Mys.Tests/TerminGanztagsTests.cs` prüft der Herbstumstellungs-Fall (25 Stunden) zusätzlich
-den gespeicherten `ende_am` (Folgetag 00:00 Ortszeit), so wie es der Frühjahrsfall schon tut.
+### Prüffälle (neue Datei `tests/Mys.Tests/TerminSichtbarkeitTests.cs`, Muster `TerminDatenhaltungTests.cs`/`TerminAbsageTests.cs`)
+(a) Gelöschter Beitrag (`BeitragAblaeufe.LoeschenAsync`) → Termin fehlt in `ListeOeffentlicherAsync`
+    **und** `SELECT count(*) FROM termin WHERE beitrag_id = @Id` ergibt 0 (Titel ist weg).
+(b) Ausgeblendeter Beitrag (Moderation `ausblenden`) → Termin fehlt in der Liste.
+(c) Unveröffentlichter Beitrag (`zustand = 'unveroeffentlicht'`) → Termin fehlt in der Liste.
+(d) Reichweite: Termin eines Beitrags mit `kreis = 'heimatort'` → im fremden Ort für einen Leser mit
+    anderem Heimatort **nicht** sichtbar, im eigenen Ort sichtbar.
+(e) Sperre: ein Leser, der den Verfasser gesperrt hat, sieht dessen Termine nicht (Muster `sperre` in
+    `PinnwandAsync`).
+(f) Gegenprobe: veröffentlichter, nicht gesperrter Termin bleibt sichtbar; ein abgesagter Termin bleibt
+    sichtbar. Die bestehenden Fälle in `TerminDatenhaltungTests.cs` müssen grün bleiben; Aufrufe ohne
+    `leserKontoId` müssen weiter bauen und lesen.
 Die neue Prüfdatei benutzt dasselbe Aufräum-Muster (`SchemaAnwendenAsync`, `DROP … CASCADE`) wie
-`TerminAbsageTests.cs`; eine neue Tabelle entsteht nicht, die vorhandenen Aufräum-Blöcke bleiben
+`TerminDatenhaltungTests.cs`; eine neue Tabelle entsteht nicht, die vorhandenen Aufräum-Blöcke bleiben
 unverändert.
 
 ### Abnahme
 - `dotnet build Mys.slnx`: 0 Warnungen, 0 Fehler.
-- Voller Lauf mit eigener frischer Prüfdatenbank: **482 gesamt, 0 fehlgeschlagen** (477 + 5 neue
-  Fälle; der Nachtrag erweitert einen bestehenden Fall und zählt nicht mit).
-- Belege im Bericht mit Zeilennummern: neue Felder in `BeitragTerminKopf`, Knopf in `beitrag.html`,
-  `PATCH`-Aufruf in `beitrag.js`, `FASSUNG = 'v20'`, Gegenprobe auf `v19`.
-- Kein neuer Endpunkt, keine Tabelle, keine Spalte, keine Änderung unter `src/Mys.Core/Rwi/`,
+- Voller Lauf mit eigener frischer Prüfdatenbank: **488 gesamt, 0 fehlgeschlagen** (482 + 6 neue Fälle).
+- Belege im Bericht mit Zeilennummern: geänderte Abfrage, Aufrufstelle im Endpunkt, Löschzeile,
+  `sw.js`-Stand (weiter `v20`), Gegenprobe `grep -rn "FROM termin" src/Mys.Data/TerminRepository.cs`.
+- Kein neuer Endpunkt, keine Spalte, keine Tabelle, keine Änderung unter `src/Mys.Core/Rwi/`,
   kein RWI-Aufruf, kein `scripts/`-Eingriff.
 
 ### Grenzen
-- Löschen eines Termins bleibt beim Löschen des Beitrags — kein eigener Löschweg.
-- Kein Verschieben per Drag&Drop, keine Wiederholungstermine, keine Erinnerung, kein Push.
-- Kein RWI-Verhältnis für Termine (E-MYS-151/153: der öffentliche Knoten ist der Beitrag,
-  `beitrag_id` ist UNIQUE).
+- Kein weicher Vermerk „Termin gelöscht" in A11 — das Löschen des Beitrags nimmt den Termin mit (E-MYS-164).
+- Kein Papierkorb, keine Wiederherstellung gelöschter Termine.
+- Keine Änderung am RWI-Widerruf (der Beitrag widerruft sein Verhältnis wie bisher).
+- Keine Push-Erinnerung, keine Wiederholungstermine, kein Drag&Drop im Kalender.
