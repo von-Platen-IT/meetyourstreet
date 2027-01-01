@@ -85,7 +85,8 @@ public sealed class BeitragAblaeufe
         string? ortNennung = null,
         double? geoLat = null,
         double? geoLon = null,
-        DateTimeOffset? zeitpunktAm = null)
+        DateTimeOffset? zeitpunktAm = null,
+        string? treffpunktart = null)
     {
         if (verfasserKontoId == Guid.Empty || ortId == Guid.Empty)
         {
@@ -93,6 +94,11 @@ public sealed class BeitragAblaeufe
         }
 
         var artWert = BeitragRegeln.ArtNormalisieren(art);
+        var treffpunktartWert = BeitragRegeln.TreffpunktartNormalisieren(treffpunktart);
+        if (!BeitragRegeln.IstTreffpunktart(treffpunktartWert))
+        {
+            return new BeitragAnlegenErgebnis(null, false, false, BeitragAnlegenFehler.Eingabe);
+        }
         var ortNennungWert = string.IsNullOrWhiteSpace(ortNennung) ? null : ortNennung.Trim();
         if (!BeitragRegeln.IstOrtsnennungGueltig(ortNennungWert))
         {
@@ -126,6 +132,7 @@ public sealed class BeitragAblaeufe
             VerfasserKontoId = verfasserKontoId,
             OrtId = ortId,
             Art = artWert,
+            Treffpunktart = treffpunktartWert,
             OrtNennung = ortNennungWert,
             GeoLat = geoLat,
             GeoLon = geoLon,

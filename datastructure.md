@@ -1,6 +1,6 @@
 # MeetYourStreet · datastructure.md
 
-**Fassung:** 0.25 · **Stand:** 01.01.2027 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
+**Fassung:** 0.26 · **Stand:** 01.01.2027 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
 
 **Geltungsbereich:** WP-00b, Teil 1 (Ortskatalog und geografische Zuordnung) und Teil 2 (Konten, Anmeldung, Sitzungen und Ortszuordnung). Weitere Teile (Aushänge, Gespräche und Initiativen) folgen in eigenen Durchgängen. Kein SQL, keine Migration, keine Programmierung.
 
@@ -1119,21 +1119,21 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 
 ## 59. Treffpunkte, Hashtags, Lesungen, Gruppen (Stufe 2.5)
 
-**Vertrag; umgesetzt in MYS-13-02 (Daten und Dienst), 13-03 … 13-06 (Oberfläche), 13-07 (Kontakte), 13-08 (Radius, Nachzug).** Zielbild in der Sprache der vorhandenen Abschnitte; kein SQL, das schon gebaut wäre. Grundlage: E-MYS-178 … 185.
+**Gebaut mit `MYS-13-02`:** 59.1 (ohne `ueberschrift`), 59.2 und 59.3. **Vertrag; umgesetzt in MYS-13-02 (Daten und Dienst), 13-03 … 13-06 (Oberfläche), 13-07 (Kontakte), 13-08 (Radius, Nachzug).** Zielbild in der Sprache der vorhandenen Abschnitte; kein SQL, das schon gebaut wäre. Grundlage: E-MYS-178 … 185.
 
-### 59.1 `beitrag` — Treffpunktart und Überschrift
+### 59.1 `beitrag` — Treffpunktart
 
-- `beitrag.treffpunktart text NOT NULL DEFAULT 'persoenlich_und_ort'`, `CHECK (treffpunktart IN ('persoenlich_und_ort','nur_ort'))`; `nur_ort` = Verlautbarung (E-MYS-183).
-- `beitrag.ueberschrift text NULL` (höchstens 120 Zeichen, optional) — die Liste zeigt Überschrift (falls vorhanden) und die ersten 200 Zeichen.
+- `beitrag.treffpunktart text NOT NULL DEFAULT 'persoenlich_und_ort'`, `CHECK (treffpunktart IN ('persoenlich_und_ort','nur_ort'))`; `nur_ort` = Verlautbarung (E-MYS-183). Gebaut mit `MYS-13-02`.
+- `beitrag.ueberschrift text NULL` (höchstens 120 Zeichen, optional) — die Liste zeigt Überschrift (falls vorhanden) und die ersten 200 Zeichen. `[VOR]` (folgt mit `MYS-13-04`).
 
 ### 59.2 `hashtag` und `beitrag_hashtag`
 
-- `hashtag(id bigint, tag text NOT NULL UNIQUE, angelegt_am timestamptz)`; `tag` normiert (klein, nur Buchstaben/Ziffern, ohne `#`).
-- `beitrag_hashtag(beitrag_id, hashtag_id, quelle text NOT NULL CHECK (quelle IN ('user','ki')), PRIMARY KEY (beitrag_id, hashtag_id))`, höchstens fünf Zeilen mit `quelle = 'user'` je Beitrag (Regel im Dienst, E-MYS-184).
+- `hashtag(hashtag_id uuid PRIMARY KEY DEFAULT uuidv7(), tag text NOT NULL UNIQUE, angelegt_am timestamptz)`; `tag` normiert (klein, nur Buchstaben/Ziffern, ohne `#`). Gebaut mit `MYS-13-02`.
+- `beitrag_hashtag(beitrag_id, hashtag_id, quelle text NOT NULL CHECK (quelle IN ('user','ki')), PRIMARY KEY (beitrag_id, hashtag_id))`, Index `ix_beitrag_hashtag_hashtag` auf `(hashtag_id)`, höchstens fünf Zeilen mit `quelle = 'user'` je Beitrag (Regel im Dienst, E-MYS-184). Gebaut mit `MYS-13-02`.
 
 ### 59.3 `beitrag_lesung`
 
-- `beitrag_lesung(beitrag_id, konto_id, gelesen_am, PRIMARY KEY (beitrag_id, konto_id))`, Index auf `(beitrag_id)`; Zähler = `COUNT(*)`, keine Zählspalte (E-MYS-180).
+- `beitrag_lesung(beitrag_id, konto_id, gelesen_am, PRIMARY KEY (beitrag_id, konto_id))`, Index `ix_beitrag_lesung_beitrag` auf `(beitrag_id)`; Zähler = `COUNT(*)`, keine Zählspalte (E-MYS-180). Gebaut mit `MYS-13-02`.
 
 ### 59.4 `gruppe` und `gruppe_mitglied`
 

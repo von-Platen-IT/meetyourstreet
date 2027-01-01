@@ -8,7 +8,7 @@ BEGIN;
 -- ---------------------------------------------------------------------------
 -- ort: Ortskatalog
 -- ---------------------------------------------------------------------------
-CREATE TABLE ort (
+CREATE TABLE IF NOT EXISTS ort (
     ort_id              uuid PRIMARY KEY DEFAULT uuidv7(),
     geonames_id         text,
     land                text NOT NULL CHECK (land ~ '^[A-Z]{2}$'),
@@ -35,16 +35,16 @@ CREATE TABLE ort (
 );
 
 -- geonames_id ist eindeutig, soweit vorhanden.
-CREATE UNIQUE INDEX ux_ort_geonames_id ON ort (geonames_id) WHERE geonames_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_ort_geonames_id ON ort (geonames_id) WHERE geonames_id IS NOT NULL;
 -- Suchwege: Land + normalisierter Name, Name, Rasterzelle.
-CREATE INDEX ix_ort_land_name ON ort (land, name_normalisiert);
-CREATE INDEX ix_ort_name ON ort (name_normalisiert);
-CREATE INDEX ix_ort_raster ON ort (raster_zelle);
+CREATE INDEX IF NOT EXISTS ix_ort_land_name ON ort (land, name_normalisiert);
+CREATE INDEX IF NOT EXISTS ix_ort_name ON ort (name_normalisiert);
+CREATE INDEX IF NOT EXISTS ix_ort_raster ON ort (raster_zelle);
 
 -- ---------------------------------------------------------------------------
 -- ort_plz: Zuordnung Ort <-> Postleitzahl (n:m), auch offene Zeilen
 -- ---------------------------------------------------------------------------
-CREATE TABLE ort_plz (
+CREATE TABLE IF NOT EXISTS ort_plz (
     ort_plz_id          uuid PRIMARY KEY DEFAULT uuidv7(),
     ort_id              uuid REFERENCES ort (ort_id),
     land                text NOT NULL CHECK (land ~ '^[A-Z]{2}$'),
@@ -62,15 +62,15 @@ CREATE TABLE ort_plz (
 );
 
 -- Eindeutigkeit: zugeordnete Zeilen (ort_id, land, plz); offene Zeilen (land, plz, quell_schluessel).
-CREATE UNIQUE INDEX ux_ort_plz_zuordnung ON ort_plz (ort_id, land, plz) WHERE ort_id IS NOT NULL;
-CREATE UNIQUE INDEX ux_ort_plz_offen ON ort_plz (land, plz, quell_schluessel) WHERE ort_id IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_ort_plz_zuordnung ON ort_plz (ort_id, land, plz) WHERE ort_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_ort_plz_offen ON ort_plz (land, plz, quell_schluessel) WHERE ort_id IS NULL;
 -- Suchwege: Land + PLZ, Ort, offene Zuordnungen.
-CREATE INDEX ix_ort_plz_land_plz ON ort_plz (land, plz);
-CREATE INDEX ix_ort_plz_ort ON ort_plz (ort_id);
-CREATE INDEX ix_ort_plz_status ON ort_plz (zuordnung_status, land, plz);
+CREATE INDEX IF NOT EXISTS ix_ort_plz_land_plz ON ort_plz (land, plz);
+CREATE INDEX IF NOT EXISTS ix_ort_plz_ort ON ort_plz (ort_id);
+CREATE INDEX IF NOT EXISTS ix_ort_plz_status ON ort_plz (zuordnung_status, land, plz);
 
 -- Laenderuebereinstimmung: ort_plz.land muss zu ort.land passen, sobald ort_id gesetzt ist.
-CREATE FUNCTION mys_ort_plz_land_pruefen() RETURNS trigger AS $$
+CREATE OR REPLACE FUNCTION mys_ort_plz_land_pruefen() RETURNS trigger AS $$
 BEGIN
     IF NEW.ort_id IS NOT NULL AND NOT EXISTS (
         SELECT 1 FROM ort WHERE ort_id = NEW.ort_id AND land = NEW.land
@@ -81,6 +81,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS trg_ort_plz_land ON ort_plz;
 CREATE TRIGGER trg_ort_plz_land
     BEFORE INSERT OR UPDATE ON ort_plz
     FOR EACH ROW EXECUTE FUNCTION mys_ort_plz_land_pruefen();
@@ -88,7 +89,7 @@ CREATE TRIGGER trg_ort_plz_land
 -- ---------------------------------------------------------------------------
 -- ort_nachbar: abgeleitete Nachbarorte je Ort
 -- ---------------------------------------------------------------------------
-CREATE TABLE ort_nachbar (
+CREATE TABLE IF NOT EXISTS ort_nachbar (
     ort_id          uuid NOT NULL REFERENCES ort (ort_id),
     nachbar_ort_id  uuid NOT NULL REFERENCES ort (ort_id),
     entfernung_m    integer NOT NULL CHECK (entfernung_m >= 0),
@@ -100,13 +101,13 @@ CREATE TABLE ort_nachbar (
     CHECK (ort_id <> nachbar_ort_id)
 );
 
-CREATE INDEX ix_ort_nachbar_entfernung ON ort_nachbar (ort_id, entfernung_m, nachbar_ort_id);
-CREATE INDEX ix_ort_nachbar_rang ON ort_nachbar (ort_id, rang);
+CREATE INDEX IF NOT EXISTS ix_ort_nachbar_entfernung ON ort_nachbar (ort_id, entfernung_m, nachbar_ort_id);
+CREATE INDEX IF NOT EXISTS ix_ort_nachbar_rang ON ort_nachbar (ort_id, rang);
 
 -- ---------------------------------------------------------------------------
 -- ort_quelle: stabile Quellenzuordnung (Quelle + Quellschluessel -> Ort)
 -- ---------------------------------------------------------------------------
-CREATE TABLE ort_quelle (
+CREATE TABLE IF NOT EXISTS ort_quelle (
     ort_quelle_id       uuid PRIMARY KEY DEFAULT uuidv7(),
     ort_id              uuid NOT NULL REFERENCES ort (ort_id),
     quelle              text NOT NULL,
@@ -118,13 +119,13 @@ CREATE TABLE ort_quelle (
 );
 
 -- Eindeutig: (quelle, quell_schluessel) fuer aktive Zuordnungen.
-CREATE UNIQUE INDEX ux_ort_quelle_aktiv ON ort_quelle (quelle, quell_schluessel) WHERE gueltig_bis IS NULL;
-CREATE INDEX ix_ort_quelle_quelle_schluessel ON ort_quelle (quelle, quell_schluessel);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_ort_quelle_aktiv ON ort_quelle (quelle, quell_schluessel) WHERE gueltig_bis IS NULL;
+CREATE INDEX IF NOT EXISTS ix_ort_quelle_quelle_schluessel ON ort_quelle (quelle, quell_schluessel);
 
 -- ---------------------------------------------------------------------------
 -- konto: Konto (datastructure.md Teil 2 § 14)
 -- ---------------------------------------------------------------------------
-CREATE TABLE konto (
+CREATE TABLE IF NOT EXISTS konto (
     konto_id                    uuid PRIMARY KEY DEFAULT uuidv7(),
     betriebsart                 text NOT NULL CHECK (betriebsart IN ('eigenstaendig', 'wirt')),
     email                       text,
@@ -163,16 +164,16 @@ CREATE TABLE konto (
 );
 
 -- E-Mail eindeutig nur fuer lokale Konten, soweit nicht leer (M02).
-CREATE UNIQUE INDEX ux_konto_email_normalisiert
+CREATE UNIQUE INDEX IF NOT EXISTS ux_konto_email_normalisiert
     ON konto (email_normalisiert)
     WHERE betriebsart = 'eigenstaendig' AND email_normalisiert IS NOT NULL;
 -- Suchweg: Nachbarn eines Ortes (bestaetigte Ortszugehoerigkeit).
-CREATE INDEX ix_konto_ort_status ON konto (ort_id, ortszugehoerigkeit_status);
+CREATE INDEX IF NOT EXISTS ix_konto_ort_status ON konto (ort_id, ortszugehoerigkeit_status);
 
 -- ---------------------------------------------------------------------------
 -- konto_bestaetigung: laufende Bestaetigungen (datastructure.md Teil 2 § 15)
 -- ---------------------------------------------------------------------------
-CREATE TABLE konto_bestaetigung (
+CREATE TABLE IF NOT EXISTS konto_bestaetigung (
     bestaetigung_id uuid PRIMARY KEY DEFAULT uuidv7(),
     konto_id        uuid NOT NULL REFERENCES konto (konto_id),
     ort_id          uuid REFERENCES ort (ort_id),
@@ -189,15 +190,15 @@ CREATE TABLE konto_bestaetigung (
 );
 
 -- Token-Hash eindeutig, soweit nicht leer.
-CREATE UNIQUE INDEX ux_konto_bestaetigung_token_hash
+CREATE UNIQUE INDEX IF NOT EXISTS ux_konto_bestaetigung_token_hash
     ON konto_bestaetigung (token_hash)
     WHERE token_hash IS NOT NULL;
-CREATE INDEX ix_konto_bestaetigung_konto_zweck ON konto_bestaetigung (konto_id, zweck);
+CREATE INDEX IF NOT EXISTS ix_konto_bestaetigung_konto_zweck ON konto_bestaetigung (konto_id, zweck);
 
 -- ---------------------------------------------------------------------------
 -- sitzung: angemeldete Sitzungen je Geraet (datastructure.md Teil 2 § 16)
 -- ---------------------------------------------------------------------------
-CREATE TABLE sitzung (
+CREATE TABLE IF NOT EXISTS sitzung (
     sitzung_id          uuid PRIMARY KEY DEFAULT uuidv7(),
     konto_id            uuid NOT NULL REFERENCES konto (konto_id),
     schluessel_hash     text NOT NULL,
@@ -209,21 +210,21 @@ CREATE TABLE sitzung (
     widerrufen_grund    text
 );
 
-CREATE UNIQUE INDEX ux_sitzung_schluessel_hash ON sitzung (schluessel_hash);
-CREATE INDEX ix_sitzung_konto_erstellt ON sitzung (konto_id, erstellt_am);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_sitzung_schluessel_hash ON sitzung (schluessel_hash);
+CREATE INDEX IF NOT EXISTS ix_sitzung_konto_erstellt ON sitzung (konto_id, erstellt_am);
 
 -- ---------------------------------------------------------------------------
 -- rolle und konto_rolle: Rechte und Rollen (datastructure.md Teil 2 § 17)
 -- ---------------------------------------------------------------------------
-CREATE TABLE rolle (
+CREATE TABLE IF NOT EXISTS rolle (
     rolle_id      uuid PRIMARY KEY DEFAULT uuidv7(),
     name          text NOT NULL,
     beschreibung  text
 );
 
-CREATE UNIQUE INDEX ux_rolle_name ON rolle (name);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_rolle_name ON rolle (name);
 
-CREATE TABLE konto_rolle (
+CREATE TABLE IF NOT EXISTS konto_rolle (
     konto_id    uuid NOT NULL REFERENCES konto (konto_id),
     rolle_id    uuid NOT NULL REFERENCES rolle (rolle_id),
     gueltig_von timestamptz NOT NULL,
@@ -231,12 +232,12 @@ CREATE TABLE konto_rolle (
     PRIMARY KEY (konto_id, rolle_id, gueltig_von)
 );
 
-CREATE INDEX ix_konto_rolle_konto_gueltig ON konto_rolle (konto_id, gueltig_bis);
+CREATE INDEX IF NOT EXISTS ix_konto_rolle_konto_gueltig ON konto_rolle (konto_id, gueltig_bis);
 
 -- ---------------------------------------------------------------------------
 -- konto_extern: externe Kennung fuer fremde Benutzerverwaltungen (§ 18)
 -- ---------------------------------------------------------------------------
-CREATE TABLE konto_extern (
+CREATE TABLE IF NOT EXISTS konto_extern (
     konto_extern_id uuid PRIMARY KEY DEFAULT uuidv7(),
     konto_id        uuid NOT NULL REFERENCES konto (konto_id),
     quelle          text NOT NULL,
@@ -246,15 +247,15 @@ CREATE TABLE konto_extern (
 );
 
 -- Eindeutig: (quelle, externe_kennung) fuer aktive Zuordnungen.
-CREATE UNIQUE INDEX ux_konto_extern_aktiv
+CREATE UNIQUE INDEX IF NOT EXISTS ux_konto_extern_aktiv
     ON konto_extern (quelle, externe_kennung)
     WHERE gueltig_bis IS NULL;
-CREATE INDEX ix_konto_extern_quelle_kennung ON konto_extern (quelle, externe_kennung);
+CREATE INDEX IF NOT EXISTS ix_konto_extern_quelle_kennung ON konto_extern (quelle, externe_kennung);
 
 -- ---------------------------------------------------------------------------
 -- beitrag: oeffentlicher Beitrag, Antwort oder Ausgangspunkt (datastructure.md Teil 3 § 26)
 -- ---------------------------------------------------------------------------
-CREATE TABLE beitrag (
+CREATE TABLE IF NOT EXISTS beitrag (
     beitrag_id                  uuid PRIMARY KEY DEFAULT uuidv7(),
     verfasser_konto_id          uuid REFERENCES konto (konto_id),
     ort_id                      uuid NOT NULL REFERENCES ort (ort_id),
@@ -302,17 +303,17 @@ CREATE TABLE beitrag (
 );
 
 -- Suchwege (datastructure.md § 31).
-CREATE INDEX ix_beitrag_pinnwand ON beitrag (ort_id, zustand, veroeffentlicht_am, beitrag_id);
-CREATE INDEX ix_beitrag_zeitachse ON beitrag (ort_id, veroeffentlicht_am, beitrag_id);
-CREATE INDEX ix_beitrag_art ON beitrag (ort_id, art, veroeffentlicht_am, beitrag_id);
-CREATE INDEX ix_beitrag_antworten ON beitrag (elternbeitrag_id, erstellt_am, beitrag_id);
-CREATE INDEX ix_beitrag_abgleich ON beitrag (veroeffentlichungs_status, zuletzt_geaendert_am);
+CREATE INDEX IF NOT EXISTS ix_beitrag_pinnwand ON beitrag (ort_id, zustand, veroeffentlicht_am, beitrag_id);
+CREATE INDEX IF NOT EXISTS ix_beitrag_zeitachse ON beitrag (ort_id, veroeffentlicht_am, beitrag_id);
+CREATE INDEX IF NOT EXISTS ix_beitrag_art ON beitrag (ort_id, art, veroeffentlicht_am, beitrag_id);
+CREATE INDEX IF NOT EXISTS ix_beitrag_antworten ON beitrag (elternbeitrag_id, erstellt_am, beitrag_id);
+CREATE INDEX IF NOT EXISTS ix_beitrag_abgleich ON beitrag (veroeffentlichungs_status, zuletzt_geaendert_am);
 -- Idempotenz: Anlegeschluessel eindeutig fuer aktive Beitraege.
-CREATE UNIQUE INDEX ux_beitrag_idempotenz_aktiv
+CREATE UNIQUE INDEX IF NOT EXISTS ux_beitrag_idempotenz_aktiv
     ON beitrag (idempotenz_schluessel)
     WHERE idempotenz_schluessel IS NOT NULL AND zustand NOT IN ('widerrufen', 'geloescht');
 -- rwi_kennung eindeutig, soweit nicht leer.
-CREATE UNIQUE INDEX ux_beitrag_rwi_kennung
+CREATE UNIQUE INDEX IF NOT EXISTS ux_beitrag_rwi_kennung
     ON beitrag (rwi_kennung)
     WHERE rwi_kennung IS NOT NULL;
 
@@ -320,17 +321,17 @@ CREATE UNIQUE INDEX ux_beitrag_rwi_kennung
 -- anlege_schutz: befristeter Idempotenz-Nachweis nach Entfernen der Verfasserzuordnung
 -- (datastructure.md § 26, IDEMPOTENZ-01)
 -- ---------------------------------------------------------------------------
-CREATE TABLE anlege_schutz (
+CREATE TABLE IF NOT EXISTS anlege_schutz (
     idempotenz_schluessel  text PRIMARY KEY,
     gueltig_bis            timestamptz NOT NULL
 );
 
-CREATE INDEX ix_anlege_schutz_gueltig_bis ON anlege_schutz (gueltig_bis);
+CREATE INDEX IF NOT EXISTS ix_anlege_schutz_gueltig_bis ON anlege_schutz (gueltig_bis);
 
 -- ---------------------------------------------------------------------------
 -- kontaktanfrage: Kontaktanfrage nach M23 (datastructure.md Teil 4 § 37)
 -- ---------------------------------------------------------------------------
-CREATE TABLE kontaktanfrage (
+CREATE TABLE IF NOT EXISTS kontaktanfrage (
     kontaktanfrage_id  uuid PRIMARY KEY DEFAULT uuidv7(),
     von_konto_id       uuid NOT NULL REFERENCES konto (konto_id),
     an_konto_id        uuid NOT NULL REFERENCES konto (konto_id),
@@ -350,17 +351,17 @@ CREATE TABLE kontaktanfrage (
 
 -- Eindeutig: aktive (offene) Anfrage je (von_konto_id, an_konto_id, bezug_beitrag_id).
 -- COALESCE macht auch einen leeren Bezug eindeutig (NULL waere sonst mehrfach erlaubt).
-CREATE UNIQUE INDEX ux_kontaktanfrage_offen
+CREATE UNIQUE INDEX IF NOT EXISTS ux_kontaktanfrage_offen
     ON kontaktanfrage (von_konto_id, an_konto_id, COALESCE(bezug_beitrag_id, '00000000-0000-0000-0000-000000000000'::uuid))
     WHERE zustand = 'offen';
 -- Suchwege (datastructure.md § 45).
-CREATE INDEX ix_kontaktanfrage_an ON kontaktanfrage (an_konto_id, zustand, erstellt_am, kontaktanfrage_id);
-CREATE INDEX ix_kontaktanfrage_von ON kontaktanfrage (von_konto_id, zustand, erstellt_am, kontaktanfrage_id);
+CREATE INDEX IF NOT EXISTS ix_kontaktanfrage_an ON kontaktanfrage (an_konto_id, zustand, erstellt_am, kontaktanfrage_id);
+CREATE INDEX IF NOT EXISTS ix_kontaktanfrage_von ON kontaktanfrage (von_konto_id, zustand, erstellt_am, kontaktanfrage_id);
 
 -- ---------------------------------------------------------------------------
 -- initiative und initiative_mitglied (datastructure.md Teil 4 § 40; M33, M37)
 -- ---------------------------------------------------------------------------
-CREATE TABLE initiative (
+CREATE TABLE IF NOT EXISTS initiative (
     initiative_id        uuid PRIMARY KEY DEFAULT uuidv7(),
     ursprung_beitrag_id  uuid NOT NULL UNIQUE REFERENCES beitrag (beitrag_id),
     titel                text NOT NULL CHECK (char_length(titel) > 0),
@@ -378,9 +379,9 @@ CREATE TABLE initiative (
 );
 
 -- Suchwege (datastructure.md § 45): aktive/abgeschlossene Initiativen, Ursprungsbeitrag.
-CREATE INDEX ix_initiative_zustand ON initiative (zustand, erstellt_am, initiative_id);
+CREATE INDEX IF NOT EXISTS ix_initiative_zustand ON initiative (zustand, erstellt_am, initiative_id);
 
-CREATE TABLE initiative_mitglied (
+CREATE TABLE IF NOT EXISTS initiative_mitglied (
     initiative_id   uuid NOT NULL REFERENCES initiative (initiative_id),
     konto_id        uuid NOT NULL REFERENCES konto (konto_id),
     rolle           text NOT NULL CHECK (rolle IN ('mitglied', 'leitung')),
@@ -392,17 +393,17 @@ CREATE TABLE initiative_mitglied (
 );
 
 -- Eindeutig: aktive Mitgliedschaft je (initiative_id, konto_id).
-CREATE UNIQUE INDEX ux_initiative_mitglied_aktiv
+CREATE UNIQUE INDEX IF NOT EXISTS ux_initiative_mitglied_aktiv
     ON initiative_mitglied (initiative_id, konto_id)
     WHERE gueltig_bis IS NULL;
 -- Suchwege (datastructure.md § 45): Mitgliedschaften eines Kontos, Mitglieder einer Initiative.
-CREATE INDEX ix_initiative_mitglied_konto ON initiative_mitglied (konto_id, gueltig_bis);
-CREATE INDEX ix_initiative_mitglied_rolle ON initiative_mitglied (initiative_id, rolle, gueltig_bis);
+CREATE INDEX IF NOT EXISTS ix_initiative_mitglied_konto ON initiative_mitglied (konto_id, gueltig_bis);
+CREATE INDEX IF NOT EXISTS ix_initiative_mitglied_rolle ON initiative_mitglied (initiative_id, rolle, gueltig_bis);
 
 -- ---------------------------------------------------------------------------
 -- gespraech und gespraech_teilnehmer (datastructure.md Teil 4 § 38)
 -- ---------------------------------------------------------------------------
-CREATE TABLE gespraech (
+CREATE TABLE IF NOT EXISTS gespraech (
     gespraech_id        uuid PRIMARY KEY DEFAULT uuidv7(),
     art                 text NOT NULL CHECK (art IN ('einzel', 'gruppe')),
     kontaktanfrage_id   uuid REFERENCES kontaktanfrage (kontaktanfrage_id),
@@ -417,15 +418,15 @@ CREATE TABLE gespraech (
 );
 
 -- Eindeutig: kontaktanfrage_id (Einzelgespraech) und initiative_id (Gruppenraum), soweit nicht leer.
-CREATE UNIQUE INDEX ux_gespraech_kontaktanfrage
+CREATE UNIQUE INDEX IF NOT EXISTS ux_gespraech_kontaktanfrage
     ON gespraech (kontaktanfrage_id)
     WHERE kontaktanfrage_id IS NOT NULL;
-CREATE UNIQUE INDEX ux_gespraech_initiative
+CREATE UNIQUE INDEX IF NOT EXISTS ux_gespraech_initiative
     ON gespraech (initiative_id)
     WHERE initiative_id IS NOT NULL;
-CREATE INDEX ix_gespraech_initiative ON gespraech (initiative_id);
+CREATE INDEX IF NOT EXISTS ix_gespraech_initiative ON gespraech (initiative_id);
 
-CREATE TABLE gespraech_teilnehmer (
+CREATE TABLE IF NOT EXISTS gespraech_teilnehmer (
     gespraech_id        uuid NOT NULL REFERENCES gespraech (gespraech_id),
     konto_id            uuid NOT NULL REFERENCES konto (konto_id),
     rolle               text NOT NULL CHECK (rolle IN ('mitglied', 'leitung')),
@@ -437,12 +438,12 @@ CREATE TABLE gespraech_teilnehmer (
 );
 
 -- Suchweg: Gespraeche eines Kontos (datastructure.md § 45).
-CREATE INDEX ix_gespraech_teilnehmer_konto ON gespraech_teilnehmer (konto_id, gueltig_bis);
+CREATE INDEX IF NOT EXISTS ix_gespraech_teilnehmer_konto ON gespraech_teilnehmer (konto_id, gueltig_bis);
 
 -- ---------------------------------------------------------------------------
 -- nachricht: Nachricht in einem Gespraech (datastructure.md Teil 4 § 39)
 -- ---------------------------------------------------------------------------
-CREATE TABLE nachricht (
+CREATE TABLE IF NOT EXISTS nachricht (
     nachricht_id          uuid PRIMARY KEY DEFAULT uuidv7(),
     gespraech_id          uuid NOT NULL REFERENCES gespraech (gespraech_id),
     absender_konto_id     uuid NOT NULL REFERENCES konto (konto_id),
@@ -462,16 +463,16 @@ CREATE TABLE nachricht (
 );
 
 -- Eindeutig: (gespraech_id, sequenz) und (absender_konto_id, idempotenz_schluessel).
-CREATE UNIQUE INDEX ux_nachricht_sequenz ON nachricht (gespraech_id, sequenz);
-CREATE UNIQUE INDEX ux_nachricht_idempotenz ON nachricht (absender_konto_id, idempotenz_schluessel);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_nachricht_sequenz ON nachricht (gespraech_id, sequenz);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_nachricht_idempotenz ON nachricht (absender_konto_id, idempotenz_schluessel);
 
 -- Suchweg: Ungelesen je Gespräch (datastructure.md § 45).
-CREATE INDEX ix_nachricht_gespraech_gesendet ON nachricht (gespraech_id, gesendet_am);
+CREATE INDEX IF NOT EXISTS ix_nachricht_gespraech_gesendet ON nachricht (gespraech_id, gesendet_am);
 
 -- ---------------------------------------------------------------------------
 -- meldung: vertrauliche Meldung (datastructure.md Teil 4 § 43; M25, E-MYS-23)
 -- ---------------------------------------------------------------------------
-CREATE TABLE meldung (
+CREATE TABLE IF NOT EXISTS meldung (
     meldung_id                uuid PRIMARY KEY DEFAULT uuidv7(),
     melder_konto_id           uuid NOT NULL REFERENCES konto (konto_id),
     ziel_art                  text NOT NULL CHECK (ziel_art IN ('beitrag', 'nachricht', 'kontaktanfrage', 'gruppe')),
@@ -491,12 +492,12 @@ CREATE TABLE meldung (
 );
 
 -- Suchweg: offene Meldungen (datastructure.md § 45).
-CREATE INDEX ix_meldung_offen ON meldung (zustand, erstellt_am, meldung_id);
+CREATE INDEX IF NOT EXISTS ix_meldung_offen ON meldung (zustand, erstellt_am, meldung_id);
 
 -- ---------------------------------------------------------------------------
 -- sperre: Blockierung (datastructure.md Teil 4 § 43; M25, E-MYS-24)
 -- ---------------------------------------------------------------------------
-CREATE TABLE sperre (
+CREATE TABLE IF NOT EXISTS sperre (
     sperre_id            uuid PRIMARY KEY DEFAULT uuidv7(),
     sperrer_konto_id     uuid NOT NULL REFERENCES konto (konto_id),
     gesperrtes_konto_id  uuid NOT NULL REFERENCES konto (konto_id),
@@ -510,16 +511,16 @@ CREATE TABLE sperre (
 );
 
 -- Eindeutig: aktive Sperre je (sperrer_konto_id, gesperrtes_konto_id).
-CREATE UNIQUE INDEX ux_sperre_aktiv
+CREATE UNIQUE INDEX IF NOT EXISTS ux_sperre_aktiv
     ON sperre (sperrer_konto_id, gesperrtes_konto_id)
     WHERE gueltig_bis IS NULL;
 -- Suchweg: aktive Sperren (datastructure.md § 45).
-CREATE INDEX ix_sperre_aktiv ON sperre (sperrer_konto_id, gesperrtes_konto_id, gueltig_bis);
+CREATE INDEX IF NOT EXISTS ix_sperre_aktiv ON sperre (sperrer_konto_id, gesperrtes_konto_id, gueltig_bis);
 
 -- ---------------------------------------------------------------------------
 -- moderationsentscheidung: Moderationsentscheidung (datastructure.md Teil 4 § 43; M26, E-MYS-25)
 -- ---------------------------------------------------------------------------
-CREATE TABLE moderationsentscheidung (
+CREATE TABLE IF NOT EXISTS moderationsentscheidung (
     entscheidung_id      uuid PRIMARY KEY DEFAULT uuidv7(),
     meldung_id           uuid NOT NULL REFERENCES meldung (meldung_id),
     moderator_konto_id   uuid NOT NULL REFERENCES konto (konto_id),
@@ -532,7 +533,7 @@ CREATE TABLE moderationsentscheidung (
 -- ---------------------------------------------------------------------------
 -- hilfegesuch: Stand eines Hilfegesuchs (datastructure.md Teil 3 § 28; M34)
 -- ---------------------------------------------------------------------------
-CREATE TABLE hilfegesuch (
+CREATE TABLE IF NOT EXISTS hilfegesuch (
     hilfegesuch_id        uuid PRIMARY KEY DEFAULT uuidv7(),
     beitrag_id            uuid NOT NULL UNIQUE REFERENCES beitrag (beitrag_id),
     suchende_konto_id     uuid NOT NULL REFERENCES konto (konto_id),
@@ -547,12 +548,12 @@ CREATE TABLE hilfegesuch (
 );
 
 -- Suchweg: offene Hilfegesuche (datastructure.md § 31).
-CREATE INDEX ix_hilfegesuch_offen ON hilfegesuch (stand, eroeffnet_am, hilfegesuch_id);
+CREATE INDEX IF NOT EXISTS ix_hilfegesuch_offen ON hilfegesuch (stand, eroeffnet_am, hilfegesuch_id);
 
 -- ---------------------------------------------------------------------------
 -- zusage: Teilnahmezusagen (datastructure.md Teil 4 § 41; M32)
 -- ---------------------------------------------------------------------------
-CREATE TABLE zusage (
+CREATE TABLE IF NOT EXISTS zusage (
     zusage_id            uuid PRIMARY KEY DEFAULT uuidv7(),
     beitrag_id           uuid NOT NULL REFERENCES beitrag (beitrag_id),
     konto_id             uuid NOT NULL REFERENCES konto (konto_id),
@@ -564,14 +565,14 @@ CREATE TABLE zusage (
 );
 
 -- Eindeutig: eine Zeile je (beitrag_id, konto_id); doppelte Betoetigung erzeugt keine zweite Zusage.
-CREATE UNIQUE INDEX ux_zusage_beitrag_konto ON zusage (beitrag_id, konto_id);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_zusage_beitrag_konto ON zusage (beitrag_id, konto_id);
 -- Suchweg: Zusageliste eines Beitrags (datastructure.md § 45).
-CREATE INDEX ix_zusage_beitrag ON zusage (beitrag_id, zustand, konto_id);
+CREATE INDEX IF NOT EXISTS ix_zusage_beitrag ON zusage (beitrag_id, zustand, konto_id);
 
 -- ---------------------------------------------------------------------------
 -- leihangebot: Faehigkeiten und Leihangebote (datastructure.md § 58; M40, E-MYS-175)
 -- ---------------------------------------------------------------------------
-CREATE TABLE leihangebot (
+CREATE TABLE IF NOT EXISTS leihangebot (
     leihangebot_id        uuid PRIMARY KEY DEFAULT uuidv7(),
     beitrag_id            uuid NOT NULL UNIQUE REFERENCES beitrag (beitrag_id),
     anbietende_konto_id   uuid NOT NULL REFERENCES konto (konto_id),
@@ -585,12 +586,12 @@ CREATE TABLE leihangebot (
 );
 
 -- Suchweg: offene Leihangebote, neueste zuerst (datastructure.md § 58).
-CREATE INDEX ix_leihangebot_offen ON leihangebot (stand, angeboten_am DESC, leihangebot_id);
+CREATE INDEX IF NOT EXISTS ix_leihangebot_offen ON leihangebot (stand, angeboten_am DESC, leihangebot_id);
 
 -- ---------------------------------------------------------------------------
 -- termin: oeffentlicher Ortskalender (datastructure.md Teil 3 § 29; M35, E-MYS-41)
 -- ---------------------------------------------------------------------------
-CREATE TABLE termin (
+CREATE TABLE IF NOT EXISTS termin (
     termin_id             uuid PRIMARY KEY DEFAULT uuidv7(),
     beitrag_id            uuid NOT NULL UNIQUE REFERENCES beitrag (beitrag_id),
     ort_id                uuid NOT NULL REFERENCES ort (ort_id),
@@ -615,12 +616,12 @@ CREATE TABLE termin (
 );
 
 -- Suchweg: Termine eines Ortes, naechster Beginn zuerst (datastructure.md § 31).
-CREATE INDEX ix_termin_ort ON termin (ort_id, sichtbarkeit, beginn_am, termin_id);
+CREATE INDEX IF NOT EXISTS ix_termin_ort ON termin (ort_id, sichtbarkeit, beginn_am, termin_id);
 
 -- ---------------------------------------------------------------------------
 -- terminwahl: interne Terminwahl (datastructure.md Teil 4 § 42; M36, E-MYS-46)
 -- ---------------------------------------------------------------------------
-CREATE TABLE terminwahl (
+CREATE TABLE IF NOT EXISTS terminwahl (
     terminwahl_id            uuid PRIMARY KEY DEFAULT uuidv7(),
     initiative_id            uuid NOT NULL REFERENCES initiative (initiative_id),
     zustand                  text NOT NULL CHECK (zustand IN ('offen', 'bestaetigt', 'verworfen')),
@@ -634,7 +635,7 @@ CREATE TABLE terminwahl (
 -- ---------------------------------------------------------------------------
 -- terminwahl_vorschlag: Vorschlaege einer Terminwahl (datastructure.md § 42)
 -- ---------------------------------------------------------------------------
-CREATE TABLE terminwahl_vorschlag (
+CREATE TABLE IF NOT EXISTS terminwahl_vorschlag (
     vorschlag_id  uuid PRIMARY KEY DEFAULT uuidv7(),
     terminwahl_id uuid NOT NULL REFERENCES terminwahl (terminwahl_id),
     beginn_am     timestamptz NOT NULL,
@@ -646,17 +647,25 @@ CREATE TABLE terminwahl_vorschlag (
 );
 
 -- Zirkulaerer Verweis: gewaehlter Vorschlag derselben Wahl (datastructure.md § 42).
-ALTER TABLE terminwahl
-    ADD CONSTRAINT fk_terminwahl_gewaehlt
-    FOREIGN KEY (gewaehlter_vorschlag_id) REFERENCES terminwahl_vorschlag (vorschlag_id);
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'fk_terminwahl_gewaehlt'
+    ) THEN
+        ALTER TABLE terminwahl
+            ADD CONSTRAINT fk_terminwahl_gewaehlt
+            FOREIGN KEY (gewaehlter_vorschlag_id) REFERENCES terminwahl_vorschlag (vorschlag_id);
+    END IF;
+END;
+$$;
 
 -- Suchweg: Terminwahl einer Initiative (datastructure.md § 45).
-CREATE INDEX ix_terminwahl_initiative ON terminwahl (initiative_id, zustand);
+CREATE INDEX IF NOT EXISTS ix_terminwahl_initiative ON terminwahl (initiative_id, zustand);
 
 -- ---------------------------------------------------------------------------
 -- terminwahl_stimme: Stimmen zu Vorschlaegen (datastructure.md § 42; M36)
 -- ---------------------------------------------------------------------------
-CREATE TABLE terminwahl_stimme (
+CREATE TABLE IF NOT EXISTS terminwahl_stimme (
     vorschlag_id uuid NOT NULL REFERENCES terminwahl_vorschlag (vorschlag_id),
     konto_id     uuid NOT NULL REFERENCES konto (konto_id),
     stimme       text NOT NULL CHECK (stimme IN ('ja', 'nein')),
@@ -668,7 +677,7 @@ CREATE TABLE terminwahl_stimme (
 -- ---------------------------------------------------------------------------
 -- termin_freigabe: getrennte Freigabe eines oeffentlichen Termins (§ 42; M36)
 -- ---------------------------------------------------------------------------
-CREATE TABLE termin_freigabe (
+CREATE TABLE IF NOT EXISTS termin_freigabe (
     freigabe_id              uuid PRIMARY KEY DEFAULT uuidv7(),
     terminwahl_id            uuid NOT NULL REFERENCES terminwahl (terminwahl_id),
     termin_id                uuid NOT NULL UNIQUE REFERENCES termin (termin_id),
@@ -681,7 +690,7 @@ CREATE TABLE termin_freigabe (
 -- weiterleitung: Umzugslauf, alte Ortsadresse -> neue Kennung/Adresse
 -- (datastructure.md § 50; README § 5.6, E22, ZM9)
 -- ---------------------------------------------------------------------------
-CREATE TABLE weiterleitung (
+CREATE TABLE IF NOT EXISTS weiterleitung (
     alte_adresse   text PRIMARY KEY CHECK (char_length(alte_adresse) > 0),
     neue_adresse   text NOT NULL CHECK (char_length(neue_adresse) > 0),
     neue_kennung   text,
@@ -690,13 +699,13 @@ CREATE TABLE weiterleitung (
 );
 
 -- Suchweg: Weiterleitungen eines Beitrags.
-CREATE INDEX ix_weiterleitung_beitrag ON weiterleitung (beitrag_id);
+CREATE INDEX IF NOT EXISTS ix_weiterleitung_beitrag ON weiterleitung (beitrag_id);
 
 -- ---------------------------------------------------------------------------
 -- konto_voreinstellung: Konto-Voreinstellungen fuer neue Beitraege
 -- (datastructure.md § 53; Stufe 2, E-MYS-144/146)
 -- ---------------------------------------------------------------------------
-CREATE TABLE konto_voreinstellung (
+CREATE TABLE IF NOT EXISTS konto_voreinstellung (
     konto_id              uuid PRIMARY KEY REFERENCES konto (konto_id) ON DELETE CASCADE,
     art                   text NOT NULL DEFAULT 'nicht_bestimmt',
     ort_id                uuid REFERENCES ort (ort_id),
@@ -713,7 +722,7 @@ CREATE TABLE konto_voreinstellung (
 -- ---------------------------------------------------------------------------
 -- ort_lesestand: eigener Lesestand je Konto und Ort (M24, Stufe 2, E-MYS-173)
 -- ---------------------------------------------------------------------------
-CREATE TABLE ort_lesestand (
+CREATE TABLE IF NOT EXISTS ort_lesestand (
     konto_id            uuid NOT NULL REFERENCES konto (konto_id) ON DELETE CASCADE,
     ort_id              uuid NOT NULL REFERENCES ort (ort_id),
     zuletzt_gelesen_am  timestamptz NOT NULL,
@@ -745,5 +754,38 @@ CREATE TABLE IF NOT EXISTS rwi_nachhol (
 CREATE INDEX IF NOT EXISTS ix_rwi_nachhol_offen ON rwi_nachhol (angelegt_am) WHERE erledigt_am IS NULL;
 -- Dieselbe offene Handlung nicht doppelt zulassen.
 CREATE UNIQUE INDEX IF NOT EXISTS ux_rwi_nachhol_offen ON rwi_nachhol (richtung, verhaeltnis_guid, knoten_guid) WHERE erledigt_am IS NULL;
+
+-- ---------------------------------------------------------------------------
+-- WP-13-02: Treffpunktart, Hashtags, Lesungen (datastructure.md § 59)
+-- Nachziehstelle: durchgehend IF NOT EXISTS, damit ein erneutes Einspielen
+-- eine bestehende Datenbank nachzieht.
+-- ---------------------------------------------------------------------------
+ALTER TABLE beitrag
+    ADD COLUMN IF NOT EXISTS treffpunktart text NOT NULL DEFAULT 'persoenlich_und_ort'
+    CHECK (treffpunktart IN ('persoenlich_und_ort', 'nur_ort'));
+
+CREATE TABLE IF NOT EXISTS hashtag (
+    hashtag_id   uuid PRIMARY KEY DEFAULT uuidv7(),
+    tag          text NOT NULL UNIQUE,
+    angelegt_am  timestamptz NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS beitrag_hashtag (
+    beitrag_id  uuid NOT NULL REFERENCES beitrag (beitrag_id) ON DELETE CASCADE,
+    hashtag_id  uuid NOT NULL REFERENCES hashtag (hashtag_id),
+    quelle      text NOT NULL CHECK (quelle IN ('user', 'ki')),
+    PRIMARY KEY (beitrag_id, hashtag_id)
+);
+
+CREATE INDEX IF NOT EXISTS ix_beitrag_hashtag_hashtag ON beitrag_hashtag (hashtag_id);
+
+CREATE TABLE IF NOT EXISTS beitrag_lesung (
+    beitrag_id  uuid NOT NULL REFERENCES beitrag (beitrag_id) ON DELETE CASCADE,
+    konto_id    uuid NOT NULL REFERENCES konto (konto_id) ON DELETE CASCADE,
+    gelesen_am  timestamptz NOT NULL,
+    PRIMARY KEY (beitrag_id, konto_id)
+);
+
+CREATE INDEX IF NOT EXISTS ix_beitrag_lesung_beitrag ON beitrag_lesung (beitrag_id);
 
 COMMIT;

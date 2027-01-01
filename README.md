@@ -1,6 +1,6 @@
 # MeetYourStreet (mys) — Pflichtenheft
 
-**Fassung:** 0.30 · **Stand:** 01.01.2027 · **Verfasser:** Hermes Agent für Bernd von Platen
+**Fassung:** 0.31 · **Stand:** 01.01.2027 · **Verfasser:** Hermes Agent für Bernd von Platen
 
 **Neu: Veröffentlichungsreihenfolge (E29), RWI-Ausfall, Gruppenleitung, Verfasserzuordnung (E30)** – §§ 3.5, 5.3–5.5, M01, M33, E25, E29, E30. Für Zoo Code: [Arbeitsvertrag](AGENTS.md) → [Auftrag je Durchgang](VORAB-PLAN.md) → [Prüfplan](plans/06-echtzeit-pwa.md). Planungsstand, noch keine Implementierung.
 
@@ -257,6 +257,10 @@ Termine lesbarer Beiträge, Löschen nimmt den Termin mit (gebaut), **12-21** ei
 die Zusager (gebaut), **12-22** eine Erinnerung vor dem Termin (gebaut), **12-23** eine Antwort auf den eigenen Beitrag wird gemeldet (gebaut), **12-24** eine offene Kontaktanfrage wird gemeldet (gebaut), **12-25** eine Kontaktanfrage lässt sich annehmen oder ablehnen (gebaut), **12-26** blockierte Personen sehen und wieder freigeben (gebaut), **12-27** die Reichweite eines Beitrags nachträglich ändern (gebaut), **12-28** die Antwort erbt die Reichweite ihres Beitrags (gebaut), **12-29** Ungelesen am eigenen Ort, Teil 1: Datenstruktur und Dienst (gebaut), **12-30** Ungelesen am eigenen Ort, Teil 2: Anzeige in „Für dich" (gebaut), **12-31** Fähigkeiten und Leihangebote, Teil 1: Datenstruktur und Dienst (gebaut), **12-32** Fähigkeiten und Leihangebote, Teil 2: Liste und Eingabe (gebaut), **12-33** eine Fähigkeit oder ein Leihangebot ist am Beitrag zu sehen (gebaut). Was noch nicht
 gebaut ist, ist mit `[VOR]` gekennzeichnet. Die Oberfläche regelt das Zielbild in `uistructure.md`
 (A12 „Für dich", A4-Zielbild, A6-Voreinstellungen).
+
+Die Stufe-2.5-Pakete (E-MYS-178 … 185): **13-01** Doku (gebaut), **13-02** Daten und Dienst
+(gebaut), **13-03 … 13-06** Oberfläche (persönlicher Treffpunkt, Ortstreffpunkt, Thementreffpunkt,
+Gruppe), **13-07** Kontakte, **13-08** Radius und Nachzug. `[VOR]`
 
 ---
 
@@ -1004,7 +1008,7 @@ Die Stufe-2-Funktionen folgen dem Leitbild aus § 1.8 (E-MYS-144). Die ersten Pa
 **Benachrichtigungs-Reihenfolge vorbereiten**, **RWI-Anbindung** (Kommentare/Chats). `[VOR]`
 
 **Stufe 2.5 — Treffpunkte, Relevanz, Gruppen, private Beziehungen im RWI (WP-13, E-MYS-178 … 185):**
-**13-01** Doku (dieses Paket), **13-02** Daten und Dienst, **13-03 … 13-06** Oberfläche (persönlicher
+**13-01** Doku (gebaut), **13-02** Daten und Dienst (gebaut), **13-03 … 13-06** Oberfläche (persönlicher
 Treffpunkt, Ortstreffpunkt, Thementreffpunkt, Gruppe), **13-07** Kontakte, **13-08** Radius und
 Nachzug. Das **Grundgerüst** sind 13-01 … 13-05. `[VOR]`
 

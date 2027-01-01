@@ -56,6 +56,11 @@ public sealed class BeitragRepository
             throw new ArgumentException("Art fehlt.", nameof(beitrag));
         }
 
+        if (!BeitragRegeln.IstTreffpunktart(beitrag.Treffpunktart))
+        {
+            throw new ArgumentException("Unbekannte Treffpunktart.", nameof(beitrag));
+        }
+
         if (beitrag.OrtId == Guid.Empty)
         {
             throw new ArgumentException("Ort fehlt.", nameof(beitrag));
@@ -90,10 +95,11 @@ public sealed class BeitragRepository
         }
 
         using var connection = _db.Oeffne();
+        using var tx = connection.BeginTransaction();
 
         if (string.IsNullOrWhiteSpace(beitrag.Kreis))
         {
-            beitrag.Kreis = await KreisAusVoreinstellungAsync(connection, beitrag.VerfasserKontoId);
+            beitrag.Kreis = await KreisAusVoreinstellungAsync(connection, tx, beitrag.VerfasserKontoId);
         }
 
         if (!string.IsNullOrWhiteSpace(beitrag.IdempotenzSchluessel))
@@ -103,7 +109,7 @@ public sealed class BeitragRepository
                 SELECT * FROM beitrag
                 WHERE idempotenz_schluessel = @IdempotenzSchluessel
                   AND zustand NOT IN ('widerrufen', 'geloescht');
-                """, new { beitrag.IdempotenzSchluessel });
+                """, new { beitrag.IdempotenzSchluessel }, tx);
 
             if (vorhanden is not null)
             {
@@ -119,11 +125,13 @@ public sealed class BeitragRepository
                     || vorhanden.GeoLon != beitrag.GeoLon
                     || vorhanden.ZeitpunktAm != beitrag.ZeitpunktAm
                     || vorhanden.Text != beitrag.Text
-                    || vorhanden.ElternbeitragId != beitrag.ElternbeitragId)
+                    || vorhanden.ElternbeitragId != beitrag.ElternbeitragId
+                    || vorhanden.Treffpunktart != beitrag.Treffpunktart)
                 {
                     throw new BeitragKonfliktException("Idempotenzschluessel mit abweichendem Inhalt.");
                 }
 
+                tx.Commit();
                 return vorhanden.BeitragId;
             }
 
@@ -135,7 +143,7 @@ public sealed class BeitragRepository
                     WHERE idempotenz_schluessel = @IdempotenzSchluessel
                       AND gueltig_bis > @Jetzt
                 );
-                """, new { beitrag.IdempotenzSchluessel, Jetzt = DateTimeOffset.UtcNow });
+                """, new { beitrag.IdempotenzSchluessel, Jetzt = DateTimeOffset.UtcNow }, tx);
 
             if (geschuetzt)
             {
@@ -143,22 +151,63 @@ public sealed class BeitragRepository
             }
         }
 
-        return await connection.ExecuteScalarAsync<Guid>(
+        var beitragId = await connection.ExecuteScalarAsync<Guid>(
             """
-            INSERT INTO beitrag (verfasser_konto_id, ort_id, art, kreis, ort_nennung, geo_lat, geo_lon,
+            INSERT INTO beitrag (verfasser_konto_id, ort_id, art, kreis, treffpunktart, ort_nennung, geo_lat, geo_lon,
                                  zeitpunkt_am, text, elternbeitrag_id,
                                  zustand, veroeffentlichungs_status, veroeffentlicht_am, bearbeitet_am,
                                  widerrufen_am, geloescht_am, rwi_kennung, rwi_adresse,
                                  rwi_veroeffentlicht_am, rwi_widerrufen_am, widerruf_status,
                                  idempotenz_schluessel, erstellt_am, zuletzt_geaendert_am)
-            VALUES (@VerfasserKontoId, @OrtId, @Art, @Kreis, @OrtNennung, @GeoLat, @GeoLon,
+            VALUES (@VerfasserKontoId, @OrtId, @Art, @Kreis, @Treffpunktart, @OrtNennung, @GeoLat, @GeoLon,
                     @ZeitpunktAm, @Text, @ElternbeitragId,
                     @Zustand, @VeroeffentlichungsStatus, @VeroeffentlichtAm, @BearbeitetAm,
                     @WiderrufenAm, @GeloeschtAm, @RwiKennung, @RwiAdresse,
                     @RwiVeroeffentlichtAm, @RwiWiderrufenAm, @WiderrufStatus,
                     @IdempotenzSchluessel, @ErstelltAm, @ZuletztGeaendertAm)
             RETURNING beitrag_id;
-            """, beitrag);
+            """, beitrag, tx);
+
+        await HashtagsSchreibenAsync(connection, tx, beitragId, beitrag.Text);
+        tx.Commit();
+        return beitragId;
+    }
+
+    /// <summary>
+    /// Schreibt die Hashtag-Zeilen eines Beitrags (E-MYS-184, datastructure.md § 59.2):
+    /// fehlende Katalogzeilen werden angelegt, vorhandene wiederverwendet; Quelle ist stets
+    /// <c>user</c> (KI ist Platzhalter). Laeuft in der Transaktion des Aufrufers.
+    /// </summary>
+    private static async Task HashtagsSchreibenAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction tx,
+        Guid beitragId,
+        string? text)
+    {
+        var tags = HashtagRegeln.AusText(text);
+        foreach (var tag in tags)
+        {
+            var hashtagId = await connection.ExecuteScalarAsync<Guid>(
+                """
+                WITH eingefuegt AS (
+                    INSERT INTO hashtag (tag, angelegt_am)
+                    VALUES (@Tag, @Jetzt)
+                    ON CONFLICT (tag) DO NOTHING
+                    RETURNING hashtag_id
+                )
+                SELECT hashtag_id FROM eingefuegt
+                UNION ALL
+                SELECT hashtag_id FROM hashtag WHERE tag = @Tag
+                LIMIT 1;
+                """, new { Tag = tag, Jetzt = DateTimeOffset.UtcNow }, tx);
+
+            await connection.ExecuteAsync(
+                """
+                INSERT INTO beitrag_hashtag (beitrag_id, hashtag_id, quelle)
+                VALUES (@BeitragId, @HashtagId, 'user')
+                ON CONFLICT (beitrag_id, hashtag_id) DO NOTHING;
+                """, new { BeitragId = beitragId, HashtagId = hashtagId }, tx);
+        }
     }
 
     /// <summary>
@@ -167,6 +216,7 @@ public sealed class BeitragRepository
     /// </summary>
     private static async Task<string> KreisAusVoreinstellungAsync(
         NpgsqlConnection connection,
+        NpgsqlTransaction tx,
         Guid? verfasserKontoId)
     {
         if (verfasserKontoId is null || verfasserKontoId == Guid.Empty)
@@ -176,7 +226,7 @@ public sealed class BeitragRepository
 
         var kreis = await connection.ExecuteScalarAsync<string?>(
             "SELECT empfaengerkreis FROM konto_voreinstellung WHERE konto_id = @KontoId;",
-            new { KontoId = verfasserKontoId.Value });
+            new { KontoId = verfasserKontoId.Value }, tx);
         return string.IsNullOrWhiteSpace(kreis) ? "nachbarschaft" : kreis;
     }
 
@@ -362,7 +412,13 @@ public sealed class BeitragRepository
                 SELECT b.* FROM beitrag b
                 JOIN verlauf v ON b.elternbeitrag_id = v.beitrag_id
             )
-            SELECT * FROM verlauf
+            SELECT verlauf.*,
+                   (SELECT COUNT(*) FROM beitrag_lesung bl WHERE bl.beitrag_id = verlauf.beitrag_id) AS lesungen,
+                   (SELECT COALESCE(array_agg(h.tag ORDER BY h.tag), ARRAY[]::text[])
+                    FROM beitrag_hashtag bh
+                    JOIN hashtag h ON h.hashtag_id = bh.hashtag_id
+                    WHERE bh.beitrag_id = verlauf.beitrag_id) AS hashtags
+            FROM verlauf
             WHERE zustand = 'veroeffentlicht'
               AND NOT EXISTS (
                   SELECT 1 FROM moderationsentscheidung me
@@ -472,7 +528,13 @@ public sealed class BeitragRepository
         {
             var erste = await connection.QueryAsync<BeitragEintrag>(
                 """
-                SELECT b.* FROM beitrag b
+                SELECT b.*,
+                       (SELECT COUNT(*) FROM beitrag_lesung bl WHERE bl.beitrag_id = b.beitrag_id) AS lesungen,
+                       (SELECT COALESCE(array_agg(h.tag ORDER BY h.tag), ARRAY[]::text[])
+                        FROM beitrag_hashtag bh
+                        JOIN hashtag h ON h.hashtag_id = bh.hashtag_id
+                        WHERE bh.beitrag_id = b.beitrag_id) AS hashtags
+                FROM beitrag b
                 WHERE b.ort_id = @OrtId AND b.zustand = 'veroeffentlicht'
                   AND (CAST(@Arten AS text[]) IS NULL OR b.art = ANY(@Arten))
                   AND (CAST(@Von AS timestamptz) IS NULL OR b.veroeffentlicht_am >= @Von)
@@ -517,7 +579,13 @@ public sealed class BeitragRepository
 
         var naechste = await connection.QueryAsync<BeitragEintrag>(
             """
-            SELECT b.* FROM beitrag b
+            SELECT b.*,
+                   (SELECT COUNT(*) FROM beitrag_lesung bl WHERE bl.beitrag_id = b.beitrag_id) AS lesungen,
+                   (SELECT COALESCE(array_agg(h.tag ORDER BY h.tag), ARRAY[]::text[])
+                    FROM beitrag_hashtag bh
+                    JOIN hashtag h ON h.hashtag_id = bh.hashtag_id
+                    WHERE bh.beitrag_id = b.beitrag_id) AS hashtags
+            FROM beitrag b
             WHERE b.ort_id = @OrtId AND b.zustand = 'veroeffentlicht'
               AND (b.veroeffentlicht_am, b.beitrag_id) < (@VorAm, @VorId)
               AND (CAST(@Arten AS text[]) IS NULL OR b.art = ANY(@Arten))
@@ -596,7 +664,13 @@ public sealed class BeitragRepository
         using var connection = _db.Oeffne();
         var treffer = await connection.QueryAsync<BeitragEintrag>(
             """
-            SELECT b.* FROM beitrag b
+            SELECT b.*,
+                   (SELECT COUNT(*) FROM beitrag_lesung bl WHERE bl.beitrag_id = b.beitrag_id) AS lesungen,
+                   (SELECT COALESCE(array_agg(h.tag ORDER BY h.tag), ARRAY[]::text[])
+                    FROM beitrag_hashtag bh
+                    JOIN hashtag h ON h.hashtag_id = bh.hashtag_id
+                    WHERE bh.beitrag_id = b.beitrag_id) AS hashtags
+            FROM beitrag b
             WHERE b.ort_id = @OrtId AND b.zustand = 'veroeffentlicht'
               AND b.text ILIKE @Muster ESCAPE '\'
               AND (CAST(@Von AS timestamptz) IS NULL OR b.veroeffentlicht_am >= @Von)
@@ -825,6 +899,7 @@ public sealed class BeitragRepository
         string? kreis = null)
     {
         using var connection = _db.Oeffne();
+        using var tx = connection.BeginTransaction();
         var geaendert = await connection.ExecuteAsync(
             """
             UPDATE beitrag
@@ -852,8 +927,35 @@ public sealed class BeitragRepository
             ZeitpunktAm = zeitpunktAm,
             Jetzt = jetzt,
             Kreis = kreis
-        });
+        }, tx);
+
+        if (geaendert > 0)
+        {
+            // Hashtag-Zeilen neu schreiben (E-MYS-184): alte Zeilen loeschen, neue einfuegen.
+            // Der Katalog in hashtag bleibt stehen.
+            await connection.ExecuteAsync(
+                "DELETE FROM beitrag_hashtag WHERE beitrag_id = @BeitragId;",
+                new { BeitragId = beitragId }, tx);
+            await HashtagsSchreibenAsync(connection, tx, beitragId, text);
+        }
+
+        tx.Commit();
         return geaendert > 0;
+    }
+
+    /// <summary>
+    /// Vermerkt eine Lesung (E-MYS-180, datastructure.md § 59.3): je Konto und Beitrag eine
+    /// Zeile, Wiederholung ohne zweite Zeile. Der eigene Beitrag wird vom Aufrufer abgefangen.
+    /// </summary>
+    public async Task LesungVermerkenAsync(Guid beitragId, Guid kontoId, DateTimeOffset jetzt)
+    {
+        using var connection = _db.Oeffne();
+        await connection.ExecuteAsync(
+            """
+            INSERT INTO beitrag_lesung (beitrag_id, konto_id, gelesen_am)
+            VALUES (@BeitragId, @KontoId, @Jetzt)
+            ON CONFLICT (beitrag_id, konto_id) DO NOTHING;
+            """, new { BeitragId = beitragId, KontoId = kontoId, Jetzt = jetzt });
     }
 
     /// <summary>

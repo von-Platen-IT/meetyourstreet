@@ -29,6 +29,19 @@ public static class BeitragRegeln
     /// <summary>Standard-Art, wenn keine Art gewaehlt wurde (E-MYS-139).</summary>
     public const string ArtNichtBestimmt = "nicht_bestimmt";
 
+    /// <summary>Treffpunktart: erscheint auf persoenlichem und Ortstreffpunkt (E-MYS-183).</summary>
+    public const string TreffpunktartPersoenlichUndOrt = "persoenlich_und_ort";
+
+    /// <summary>Treffpunktart: Verlautbarung, nur auf dem Ortstreffpunkt (E-MYS-183).</summary>
+    public const string TreffpunktartNurOrt = "nur_ort";
+
+    /// <summary>Treffpunktart: leer/fehlend wird zu <see cref="TreffpunktartPersoenlichUndOrt"/>.</summary>
+    public static string TreffpunktartNormalisieren(string? treffpunktart) =>
+        string.IsNullOrWhiteSpace(treffpunktart) ? TreffpunktartPersoenlichUndOrt : treffpunktart;
+
+    public static bool IstTreffpunktart(string? treffpunktart) =>
+        treffpunktart is TreffpunktartPersoenlichUndOrt or TreffpunktartNurOrt;
+
     /// <summary>Ortsnennung: 1-120 Zeichen nach Trim (E-MYS-139).</summary>
     public const int OrtsnennungHoechstlaenge = 120;
 

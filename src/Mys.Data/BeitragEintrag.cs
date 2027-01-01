@@ -9,6 +9,9 @@ public sealed class BeitragEintrag
     public Guid OrtId { get; set; }
     public string Art { get; set; } = string.Empty;
     public string Kreis { get; set; } = string.Empty;
+    public string Treffpunktart { get; set; } = BeitragRegeln.TreffpunktartPersoenlichUndOrt;
+    public string[] Hashtags { get; set; } = Array.Empty<string>();
+    public int Lesungen { get; set; }
     public string? OrtNennung { get; set; }
     public double? GeoLat { get; set; }
     public double? GeoLon { get; set; }

@@ -20,13 +20,15 @@ public sealed record BeitragAnlegenAnfrage(
     [property: JsonPropertyName("art")] string? Art,
     [property: JsonPropertyName("idempotenz_schluessel")] string? IdempotenzSchluessel,
     [property: JsonPropertyName("ort")] BeitragOrtAnfrage? Ort,
-    [property: JsonPropertyName("zeitpunktAm")] string? ZeitpunktAm);
+    [property: JsonPropertyName("zeitpunktAm")] string? ZeitpunktAm,
+    [property: JsonPropertyName("treffpunktart")] string? Treffpunktart);
 
 public sealed record BeitragAnlegenAntwort(
     [property: JsonPropertyName("beitrag_id")] Guid BeitragId,
     [property: JsonPropertyName("zustand")] string Zustand,
     [property: JsonPropertyName("veroeffentlicht_am")] DateTimeOffset? VeroeffentlichtAm,
-    [property: JsonPropertyName("kreis")] string Kreis);
+    [property: JsonPropertyName("kreis")] string Kreis,
+    [property: JsonPropertyName("treffpunktart")] string Treffpunktart);
 
 public sealed record BeitragAntwortAnfrage(
     [property: JsonPropertyName("text")] string? Text,
@@ -105,6 +107,11 @@ public static class BeitragEndpunkte
 
         gruppe.MapPatch("/beitraege/{beitragId:guid}", BearbeitenAsync)
             .AddEndpointFilter<SitzungFilter>();
+
+        // Lesung vermerken (E-MYS-180, datastructure.md § 59.3): angemeldete Sitzung Pflicht,
+        // eigener Beitrag zaehlt nicht, Wiederholung ohne zweite Zeile. Kein Schreiben in einem GET.
+        gruppe.MapPost("/beitraege/{beitragId:guid}/lesung", LesungAsync)
+            .AddEndpointFilter<SitzungFilter>();
     }
 
     private static async Task<IResult> AnlegenAsync(
@@ -157,7 +164,8 @@ public static class BeitragEndpunkte
                 anfrage?.Ort?.Name,
                 anfrage?.Ort?.Lat,
                 anfrage?.Ort?.Lon,
-                zeitpunktAm);
+                zeitpunktAm,
+                anfrage?.Treffpunktart);
 
             var gelesen = ergebnis.BeitragId is Guid geleseneId
                 ? await new BeitragRepository(db).LesenAsync(geleseneId)
@@ -179,7 +187,8 @@ public static class BeitragEndpunkte
                             ergebnis.BeitragId!.Value,
                             BeitragRegeln.ZustandUnveroeffentlicht,
                             null,
-                            gelesen?.Kreis ?? "nachbarschaft"),
+                            gelesen?.Kreis ?? "nachbarschaft",
+                            gelesen?.Treffpunktart ?? BeitragRegeln.TreffpunktartPersoenlichUndOrt),
                         statusCode: StatusCodes.Status503ServiceUnavailable);
             }
 
@@ -194,10 +203,40 @@ public static class BeitragEndpunkte
                     ergebnis.BeitragId!.Value,
                     gelesen?.Zustand ?? BeitragRegeln.ZustandVeroeffentlicht,
                     gelesen?.VeroeffentlichtAm,
-                    gelesen?.Kreis ?? "nachbarschaft"),
+                    gelesen?.Kreis ?? "nachbarschaft",
+                    gelesen?.Treffpunktart ?? BeitragRegeln.TreffpunktartPersoenlichUndOrt),
                 statusCode: ergebnis.Neu
                     ? StatusCodes.Status201Created
                     : StatusCodes.Status200OK);
+        });
+    }
+
+    private static async Task<IResult> LesungAsync(
+        Guid beitragId,
+        HttpContext http,
+        MysDb db,
+        CancellationToken cancellationToken)
+    {
+        return await FuehreAus(http, async () =>
+        {
+            var kontext = SitzungKontextAus(http);
+            var repository = new BeitragRepository(db);
+            var beitrag = await repository.LesenAsync(beitragId);
+            if (beitrag is null || beitrag.Zustand != BeitragRegeln.ZustandVeroeffentlicht)
+            {
+                return ProblemHelfer.Fehler(
+                    http, 404, "nicht_gefunden", "Nicht gefunden",
+                    "Der Beitrag ist unbekannt oder nicht veroeffentlicht.");
+            }
+
+            // E-MYS-180: die eigene Lesung des Verfassers zaehlt nicht.
+            if (beitrag.VerfasserKontoId == kontext.Konto.KontoId)
+            {
+                return Results.NoContent();
+            }
+
+            await repository.LesungVermerkenAsync(beitragId, kontext.Konto.KontoId, DateTimeOffset.UtcNow);
+            return Results.NoContent();
         });
     }
 
@@ -739,7 +778,10 @@ public static class BeitragEndpunkte
                     eintrag.GeoLat,
                     eintrag.GeoLon,
                     Zeitpunkt.AlsUtcText(eintrag.ZeitpunktAm),
-                    eintrag.Kreis));
+                    eintrag.Kreis,
+                    eintrag.Treffpunktart,
+                    eintrag.Hashtags,
+                    eintrag.Lesungen));
             }
 
             return Results.Json(

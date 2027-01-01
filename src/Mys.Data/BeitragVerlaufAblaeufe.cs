@@ -26,6 +26,9 @@ public sealed record BeitragVerlaufKopf(
     [property: JsonPropertyName("geoLon")] double? GeoLon,
     [property: JsonPropertyName("zeitpunktAm")] string? ZeitpunktAm,
     [property: JsonPropertyName("kreis")] string Kreis,
+    [property: JsonPropertyName("treffpunktart")] string Treffpunktart,
+    [property: JsonPropertyName("hashtags")] IReadOnlyList<string> Hashtags,
+    [property: JsonPropertyName("lesungen")] int Lesungen,
     [property: JsonPropertyName("termin")] BeitragTerminKopf? Termin,
     [property: JsonPropertyName("leihangebot")] BeitragLeihangebotKopf? Leihangebot = null);
 
@@ -202,6 +205,9 @@ public sealed class BeitragVerlaufAblaeufe
             kopf.GeoLon,
             Zeitpunkt.AlsUtcText(kopf.ZeitpunktAm),
             kopf.Kreis,
+            kopf.Treffpunktart,
+            kopf.Hashtags,
+            kopf.Lesungen,
             terminKopf,
             leihangebotKopf);
 
