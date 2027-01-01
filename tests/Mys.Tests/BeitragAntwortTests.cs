@@ -238,7 +238,8 @@ public class BeitragAntwortTests
     }
 
     private static async Task<Guid> ElternteilDirektAnlegenAsync(
-        Guid ortId, Guid kontoId, string zustand = BeitragRegeln.ZustandVeroeffentlicht)
+        Guid ortId, Guid kontoId, string zustand = BeitragRegeln.ZustandVeroeffentlicht,
+        string kreis = "nachbarschaft")
     {
         var repository = new BeitragRepository(Db());
         var jetzt = DateTimeOffset.UtcNow;
@@ -247,6 +248,7 @@ public class BeitragAntwortTests
             VerfasserKontoId = kontoId,
             OrtId = ortId,
             Art = "Nachricht",
+            Kreis = kreis,
             Text = GueltigerText,
             Zustand = zustand,
             VeroeffentlichungsStatus = zustand == BeitragRegeln.ZustandVeroeffentlicht
@@ -523,6 +525,26 @@ public class BeitragAntwortTests
             "SELECT veroeffentlichungs_status FROM beitrag WHERE beitrag_id = @Id;", new { Id = beitragId });
         Assert.Equal(BeitragRegeln.ZustandUnveroeffentlicht, zustand);
         Assert.Equal(BeitragRegeln.VeroeffentlichungsStatusNichtIndexiert, status);
+    }
+
+    [Fact]
+    public async Task Antworten_201_traegt_geerbten_kreis_des_Elternteils()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (kontoId, cookie) = await RegistriereUndMeldeAnAsync(app, ortId, "a@example.de");
+        var elternteilId = await ElternteilDirektAnlegenAsync(ortId, kontoId, kreis: "heimatort");
+
+        var antwort = await AntwortenAsync(app, cookie, elternteilId, GueltigeAntwort, "antwort-1");
+
+        Assert.Equal(HttpStatusCode.Created, antwort.StatusCode);
+        var json = await antwort.Content.ReadAsStringAsync();
+        using var dokument = JsonDocument.Parse(json);
+        Assert.Equal("heimatort", dokument.RootElement.GetProperty("kreis").GetString());
     }
 
     [Fact]

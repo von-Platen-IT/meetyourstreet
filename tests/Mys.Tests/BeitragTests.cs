@@ -343,4 +343,113 @@ public class BeitragTests
         Assert.True(BeitragRegeln.IstTextGueltig("0123456789"));
         Assert.True(BeitragRegeln.IstTextGueltig(new string('a', 2000)));
     }
+
+    private static async Task VoreinstellungSetzenAsync(Guid kontoId, string empfaengerkreis)
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await connection.ExecuteAsync(
+            """
+            INSERT INTO konto_voreinstellung (konto_id, empfaengerkreis, erstellt_am, zuletzt_geaendert_am)
+            VALUES (@KontoId, @Kreis, @Jetzt, @Jetzt);
+            """,
+            new { KontoId = kontoId, Kreis = empfaengerkreis, Jetzt = DateTimeOffset.UtcNow });
+    }
+
+    private static async Task<Guid> VeroeffentlichtenBeitragAnlegenAsync(
+        BeitragRepository repository, Guid ortId, Guid kontoId, string kreis)
+    {
+        var beitrag = NeuerBeitrag(ortId, kontoId);
+        beitrag.Kreis = kreis;
+        beitrag.Zustand = BeitragRegeln.ZustandVeroeffentlicht;
+        beitrag.VeroeffentlichungsStatus = BeitragRegeln.VeroeffentlichungsStatusVeroeffentlicht;
+        beitrag.VeroeffentlichtAm = DateTimeOffset.UtcNow;
+        return await repository.SichernAsync(beitrag);
+    }
+
+    [Fact]
+    public async Task Antwort_erbt_heimatort_vom_Elternteil_trotz_Voreinstellung_nachbarschaft()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+
+        var ortId = await OrtAnlegenAsync();
+        var kontoId = await KontoAnlegenAsync(ortId, "anna@example.de");
+        await VoreinstellungSetzenAsync(kontoId, "nachbarschaft");
+        var repository = new BeitragRepository(new MysDb(ConnectionString()));
+        var elternId = await VeroeffentlichtenBeitragAnlegenAsync(repository, ortId, kontoId, "heimatort");
+        var ablaeufe = new BeitragAblaeufe(
+            repository, new OrtRepository(new MysDb(ConnectionString())), null, null);
+
+        var ergebnis = await ablaeufe.AntwortenAsync(
+            elternId, kontoId, "Eine gueltige Antwort auf den Aushang.", "antwort-1");
+
+        Assert.NotNull(ergebnis.BeitragId);
+        var antwort = await repository.LesenAsync(ergebnis.BeitragId!.Value);
+        Assert.NotNull(antwort);
+        Assert.Equal("heimatort", antwort!.Kreis);
+    }
+
+    [Fact]
+    public async Task Antwort_erbt_nachbarschaft_vom_Elternteil_trotz_Voreinstellung_heimatort()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+
+        var ortId = await OrtAnlegenAsync();
+        var kontoId = await KontoAnlegenAsync(ortId, "anna@example.de");
+        await VoreinstellungSetzenAsync(kontoId, "heimatort");
+        var repository = new BeitragRepository(new MysDb(ConnectionString()));
+        var elternId = await VeroeffentlichtenBeitragAnlegenAsync(repository, ortId, kontoId, "nachbarschaft");
+        var ablaeufe = new BeitragAblaeufe(
+            repository, new OrtRepository(new MysDb(ConnectionString())), null, null);
+
+        var ergebnis = await ablaeufe.AntwortenAsync(
+            elternId, kontoId, "Eine gueltige Antwort auf den Aushang.", "antwort-1");
+
+        Assert.NotNull(ergebnis.BeitragId);
+        var antwort = await repository.LesenAsync(ergebnis.BeitragId!.Value);
+        Assert.NotNull(antwort);
+        Assert.Equal("nachbarschaft", antwort!.Kreis);
+    }
+
+    [Fact]
+    public async Task Bearbeiten_kreis_auf_Antwort_abgelehnt_ohne_kreis_erlaubt()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+
+        var ortId = await OrtAnlegenAsync();
+        var kontoId = await KontoAnlegenAsync(ortId, "anna@example.de");
+        var repository = new BeitragRepository(new MysDb(ConnectionString()));
+        var elternId = await VeroeffentlichtenBeitragAnlegenAsync(repository, ortId, kontoId, "heimatort");
+        var antwort = NeuerBeitrag(ortId, kontoId, text: "Eine gueltige Antwort auf den Aushang.");
+        antwort.Kreis = "heimatort";
+        antwort.ElternbeitragId = elternId;
+        antwort.Zustand = BeitragRegeln.ZustandVeroeffentlicht;
+        antwort.VeroeffentlichungsStatus = BeitragRegeln.VeroeffentlichungsStatusVeroeffentlicht;
+        antwort.VeroeffentlichtAm = DateTimeOffset.UtcNow;
+        var antwortId = await repository.SichernAsync(antwort);
+        var ablaeufe = new BeitragAblaeufe(
+            repository, new OrtRepository(new MysDb(ConnectionString())), null, null);
+
+        // Beispiel: kreis auf einer Antwort -> ReichweiteGeerbt, Kreis und bearbeitet_am bleiben.
+        var abgelehnt = await ablaeufe.BearbeitenAsync(
+            antwortId, kontoId, "Ein neuer Text fuer die Antwort.", default, kreis: "nachbarschaft");
+        Assert.Equal(BeitragAnlegenFehler.ReichweiteGeerbt, abgelehnt.Fehler);
+        Assert.False(abgelehnt.Geaendert);
+        var nachAblehnung = await repository.LesenAsync(antwortId);
+        Assert.Equal("heimatort", nachAblehnung!.Kreis);
+        Assert.Null(nachAblehnung.BearbeitetAm);
+
+        // Gegenbeispiel: Bearbeiten ohne kreis (nur text) -> Keiner.
+        var erlaubt = await ablaeufe.BearbeitenAsync(
+            antwortId, kontoId, "Ein neuer Text fuer die Antwort.", default);
+        Assert.Equal(BeitragAnlegenFehler.Keiner, erlaubt.Fehler);
+        Assert.True(erlaubt.Geaendert);
+        Assert.Equal("heimatort", (await repository.LesenAsync(antwortId))!.Kreis);
+    }
 }

@@ -11,7 +11,8 @@ public enum BeitragAnlegenFehler
     Konflikt,
     Ausfall,
     NichtGefunden,
-    NichtErlaubt
+    NichtErlaubt,
+    ReichweiteGeerbt
 }
 
 /// <summary>
@@ -221,6 +222,7 @@ public sealed class BeitragAblaeufe
             VerfasserKontoId = verfasserKontoId,
             OrtId = elternteil.OrtId,
             Art = elternteil.Art,
+            Kreis = elternteil.Kreis,
             Text = text,
             ElternbeitragId = elternbeitragId,
             Zustand = BeitragRegeln.ZustandUnveroeffentlicht,
@@ -505,6 +507,11 @@ public sealed class BeitragAblaeufe
         if (beitrag.VerfasserKontoId != verfasserKontoId)
         {
             return new BeitragBearbeitenErgebnis(false, null, null, BeitragAnlegenFehler.NichtErlaubt);
+        }
+
+        if (kreis is not null && beitrag.ElternbeitragId is not null)
+        {
+            return new BeitragBearbeitenErgebnis(false, null, null, BeitragAnlegenFehler.ReichweiteGeerbt);
         }
 
         var artWert = artGesetzt ? BeitragRegeln.ArtNormalisieren(art) : beitrag.Art;

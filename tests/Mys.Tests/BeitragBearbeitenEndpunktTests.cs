@@ -279,6 +279,16 @@ public class BeitragBearbeitenEndpunktTests
         return await LeseBeitragIdAsync(antwort);
     }
 
+    private static async Task<Guid> AntwortAnlegenAsync(
+        TestAnwendung app, string cookie, Guid elternbeitragId, string schluessel)
+    {
+        var antwort = await app.Client.SendAsync(MitCookie(
+            HttpMethod.Post, $"{Basis}/beitraege/{elternbeitragId}/antworten", cookie,
+            new { text = "Eine gueltige Antwort auf den Aushang.", idempotenz_schluessel = schluessel }));
+        Assert.Equal(HttpStatusCode.Created, antwort.StatusCode);
+        return await LeseBeitragIdAsync(antwort);
+    }
+
     [Fact]
     public async Task Bearbeiten_eigener_Beitrag_200_und_fremder_403()
     {
@@ -534,5 +544,65 @@ public class BeitragBearbeitenEndpunktTests
             app, cookieB, beitragId, new { text = NeuerText, kreis = "heimatort" });
         Assert.Equal(HttpStatusCode.Forbidden, fremd.StatusCode);
         Assert.Equal("nachbarschaft", (await repository.LesenAsync(beitragId))!.Kreis);
+    }
+
+    [Fact]
+    public async Task Bearbeiten_kreis_auf_eigener_Antwort_400_und_geerbter_Wert_bleibt()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (_, cookieA) = await RegistriereUndMeldeAnAsync(app, ortId, "anna@example.de");
+        var elternId = await VeroeffentlichtenBeitragAnlegenAsync(app, cookieA, "schluessel-1");
+        var antwortId = await AntwortAnlegenAsync(app, cookieA, elternId, "antwort-1");
+
+        var patch = await BearbeitenMitKoerperAsync(
+            app, cookieA, antwortId, new { text = NeuerText, kreis = "heimatort" });
+        Assert.Equal(HttpStatusCode.BadRequest, patch.StatusCode);
+        var body = await patch.Content.ReadAsStringAsync();
+        Assert.Contains("Die Reichweite einer Antwort folgt ihrem Beitrag.", body);
+
+        var nachher = await LeseBeitragAsync(app, antwortId);
+        Assert.Equal("nachbarschaft", nachher.GetProperty("kreis").GetString());
+    }
+
+    [Fact]
+    public async Task Bearbeiten_text_auf_eigener_Antwort_200()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (_, cookieA) = await RegistriereUndMeldeAnAsync(app, ortId, "anna@example.de");
+        var elternId = await VeroeffentlichtenBeitragAnlegenAsync(app, cookieA, "schluessel-1");
+        var antwortId = await AntwortAnlegenAsync(app, cookieA, elternId, "antwort-1");
+
+        var patch = await BearbeitenMitKoerperAsync(
+            app, cookieA, antwortId, new { text = NeuerText });
+        Assert.Equal(HttpStatusCode.OK, patch.StatusCode);
+    }
+
+    [Fact]
+    public async Task Bearbeiten_kreis_auf_fremder_Antwort_403()
+    {
+        await using var connection = new NpgsqlConnection(ConnectionString());
+        await connection.OpenAsync();
+        await SchemaAnwendenAsync(connection);
+        var ortId = await OrtAnlegenAsync();
+
+        await using var app = new TestAnwendung(ConnectionString());
+        var (_, cookieA) = await RegistriereUndMeldeAnAsync(app, ortId, "anna@example.de");
+        var (_, cookieB) = await RegistriereUndMeldeAnAsync(app, ortId, "bernd@example.de");
+        var elternId = await VeroeffentlichtenBeitragAnlegenAsync(app, cookieA, "schluessel-1");
+        var antwortId = await AntwortAnlegenAsync(app, cookieA, elternId, "antwort-1");
+
+        var patch = await BearbeitenMitKoerperAsync(
+            app, cookieB, antwortId, new { text = NeuerText, kreis = "heimatort" });
+        Assert.Equal(HttpStatusCode.Forbidden, patch.StatusCode);
     }
 }

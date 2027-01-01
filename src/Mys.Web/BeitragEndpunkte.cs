@@ -502,6 +502,10 @@ public static class BeitragEndpunkte
                     return ProblemHelfer.Fehler(
                         http, 400, "eingabe", "Ungueltige Eingabe",
                         "Text (10 bis 2000 Zeichen) ist Pflicht.");
+                case BeitragAnlegenFehler.ReichweiteGeerbt:
+                    return ProblemHelfer.Fehler(
+                        http, 400, "eingabe", "Ungueltige Eingabe",
+                        "Die Reichweite einer Antwort folgt ihrem Beitrag.");
             }
 
             // Kein RWI-Aufruf: die Indexkarte traegt keinen Text.
