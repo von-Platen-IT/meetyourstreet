@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>ItKuemmerer.MeetYourStreet.Nachzug</RootNamespace>
+    <AssemblyName>Mys.Nachzug</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <Description>MeetYourStreet: Bestandsnachzug in den RWI (E-MYS-197, datastructure.md § 61).</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Mys.Core\Mys.Core.csproj" />
+    <ProjectReference Include="..\..\src\Mys.Data\Mys.Data.csproj" />
+    <ProjectReference Include="..\..\src\Mys.Web\Mys.Web.csproj" />
+  </ItemGroup>
+
+</Project>

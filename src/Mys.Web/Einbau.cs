@@ -22,6 +22,8 @@ public static class Einbau
     public static IServiceCollection AddMeetYourStreet(this IServiceCollection services, IConfiguration configuration)
     {
         Heimatadresse.Pruefe(configuration["MeetYourStreet:Heimatadresse"]);
+        var radiusM = Nachbarschaftsradius.Pruefe(configuration["MeetYourStreet:Nachbarschaft:RadiusM"]);
+        services.AddSingleton(new NachbarschaftsradiusEinstellung(radiusM));
         services.AddMysData(configuration);
         if (configuration.GetValue<bool>("MeetYourStreet:Testbetrieb"))
         {

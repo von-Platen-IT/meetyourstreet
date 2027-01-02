@@ -8,9 +8,13 @@ using Microsoft.AspNetCore.Routing;
 
 namespace ItKuemmerer.MeetYourStreet.Web;
 
+public sealed record NachbarschaftAntwort(
+    [property: JsonPropertyName("radiusM")] int RadiusM);
+
 public sealed record MetaAntwort(
     [property: JsonPropertyName("mys")] bool Mys,
-    [property: JsonPropertyName("rwi")] bool Rwi);
+    [property: JsonPropertyName("rwi")] bool Rwi,
+    [property: JsonPropertyName("nachbarschaft")] NachbarschaftAntwort Nachbarschaft);
 
 /// <summary>
 /// Oeffentlicher Leseweg fuer den Zustand im Kopf (M01; A2/A3; E-MYS-54;
@@ -36,7 +40,8 @@ public static class MetaEndpunkte
     private static async Task<IResult> MetaAsync(
         HttpContext http,
         MysDb db,
-        IRwiErreichbarkeit rwi)
+        IRwiErreichbarkeit rwi,
+        NachbarschaftsradiusEinstellung nachbarschaft)
     {
         return await FuehreAus(http, async () =>
         {
@@ -57,7 +62,9 @@ public static class MetaEndpunkte
             }
 
             var rwiErreichbar = await rwi.IstErreichbarAsync(http.RequestAborted);
-            return Results.Json(new MetaAntwort(true, rwiErreichbar), statusCode: StatusCodes.Status200OK);
+            return Results.Json(
+                new MetaAntwort(true, rwiErreichbar, new NachbarschaftAntwort(nachbarschaft.RadiusM)),
+                statusCode: StatusCodes.Status200OK);
         });
     }
 

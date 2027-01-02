@@ -73,7 +73,10 @@ public sealed class OrtRepository
         return rows.AsList();
     }
 
-    public async Task<IReadOnlyList<OrtNachbarEintrag>> NachbarnAsync(Guid ortId, int limit)
+    public async Task<IReadOnlyList<OrtNachbarEintrag>> NachbarnAsync(
+        Guid ortId,
+        int limit,
+        int? maxEntfernungM = null)
     {
         if (limit <= 0)
         {
@@ -91,10 +94,11 @@ public sealed class OrtRepository
             JOIN ort o ON o.ort_id = n.nachbar_ort_id
             LEFT JOIN ort_plz p ON p.ort_id = o.ort_id
             WHERE n.ort_id = @OrtId
+              AND (@MaxEntfernungM IS NULL OR n.entfernung_m <= @MaxEntfernungM)
             GROUP BY n.nachbar_ort_id, o.land, o.name, n.entfernung_m, n.rang, o.admin3_name, o.admin2_name, o.admin1_name
             ORDER BY n.rang
             LIMIT @Limit;
-            """, new { OrtId = ortId, Limit = limit });
+            """, new { OrtId = ortId, Limit = limit, MaxEntfernungM = maxEntfernungM });
         return rows.AsList();
     }
 

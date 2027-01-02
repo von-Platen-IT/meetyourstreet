@@ -138,7 +138,8 @@ public static class OrteEndpunkte
     private static async Task<IResult> NachbarnAsync(
         string ortId,
         HttpContext http,
-        MysDb db)
+        MysDb db,
+        NachbarschaftsradiusEinstellung nachbarschaft)
     {
         return await FuehreAus(http, async () =>
         {
@@ -158,7 +159,7 @@ public static class OrteEndpunkte
                     "Der Ort ist unbekannt.");
             }
 
-            var nachbarn = await repository.NachbarnAsync(id, MaxNachbarn);
+            var nachbarn = await repository.NachbarnAsync(id, MaxNachbarn, nachbarschaft.RadiusM);
             var zeilen = nachbarn
                 .Select(n => new NachbarZeile(n.OrtId, n.Land, n.Name, n.EntfernungM, n.Rang, n.Plz, n.Landkreis, n.Region))
                 .ToList();
