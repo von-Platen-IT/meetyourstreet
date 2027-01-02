@@ -2313,3 +2313,20 @@ Jede Entscheidung: Datum · Frage · Wahl · Begründung · verworfene Alternati
 - **Wahl (Bestandsnachzug):** Ein Bezug gilt als eingereiht, sobald eine `an`-Zeile in `rwi_nachhol` mit passendem `bezug` und passender `verhaeltnis_guid` existiert (offen oder erledigt) — das macht den zweiten Lauf idempotent und lässt RWI-Ausfall als offene Zeile stehen. Die Art `beitrag` zählt veröffentlichte Beiträge ohne `rwi_kennung`; `EinreihenBeitragAsync` reiht ohne Kennung nichts ein, der Bestand bleibt als `offen` sichtbar (kein Indexweg im Nachzug). `thema` und `standort_von` nutzen `EinreihenBeitragAsync` (reiht alle Verhältnisse des Beitrags ein, idempotent); `kommentar` nutzt `EinreihenAntwortAsync`, `kontakt`/`mitglied_von`/`blockiert` die jeweiligen `Einreihen*Async`. Rückgabewert des Werkzeugs: 0 bei `fehler = 0` (auch RWI-Ausfall), 1 bei Fehlern, 2 bei Argumentfehlern.
 - **Begründung:** Die Existenz einer `an`-Zeile in `rwi_nachhol` ist der einzige vorhandene, dauerhafte Nachweis, dass ein Verhältnis eingereiht wurde; sie ist ohne neue Tabelle prüfbar und überlebt einen RWI-Ausfall. Die wörtliche `beitrag`-Zählung macht die Lücke sichtbar, statt sie zu verschweigen.
 - **Verworfen:** eine neue Spalte/Tabelle für den Nachzug (Auftrag verbietet neue Tabellen/Spalten); `beitrag` als „Beiträge ohne verfasser-Verhältnis" umzudeuten (weicht vom Auftragstext ab); `thema`/`standort_von` mit eigenen Einzelmethoden (die vorhandenen Abläufe decken es idempotent ab); RWI-Ausfall als Fehler zu werten (widerspricht E-MYS-197).
+
+## 02.01.2027 · E-MYS-204 · MYS-13-08 abgenommen; Plan „Treffpunkte und Sichtbarkeit“ abgearbeitet
+
+- **Frage:** Ist `MYS-13-08` abzunehmen, und was folgt danach?
+- **Wahl:** Abnahme. Bau und voller Prüflauf selbst gefahren (610/610 grün gegen `mys_test_h0151`),
+  Radius und Nachzugswerkzeug an der laufenden Testinstanz gegengeprüft, Doppelnummern beseitigt
+  (141→199, 142→200, 144→201, 145→202), Aufräum-Blöcke unverändert 63. Die Testdatenbank `mys_demo`
+  wird auf diesen Stand nachgezogen (Schema aus `db/mys-schema.sql`, idempotent) und die Einheit
+  `mys-demo` neu gestartet; damit ist die Testinstanz erstmals wieder deckungsgleich mit dem Quellstand.
+  Danach **kein neuer mys-Auftrag**: der Arbeitsplan ist abgearbeitet, `BERICHT.md` steht auf
+  `BLOCKIERT` mit Haltegrund, bis Bernd die Testinstanz prüft oder ein neues Papier vorlegt.
+- **Begründung:** Die im Bericht offen genannte Lücke (Bestandsnachzug nicht gegen `mys_demo` prüfbar)
+  ist mit dem nachgezogenen Schema schließbar und wurde geschlossen; eine unvollständige Testinstanz
+  würde Bernds Geräteprobe verfälschen. Neue Themen ohne Papier wären erfundener Umfang.
+- **Verworfen:** einen eigenen Folgeauftrag „Demo-Nachzug“ zu schreiben (das ist Betrieb, kein
+  Zoo-Code-Paket, und wäre eine Runde ohne fachlichen Inhalt); die Nachzug-Zählungen ungeprüft aus dem
+  Bericht zu übernehmen (der Bericht nennt selbst nur Restbestand einer Prüf-DB).

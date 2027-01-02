@@ -1,7 +1,7 @@
 # Rückmeldung von Zoo Code
 
 Kennung: MYS-13-08
-Status: FERTIG
+Status: BLOCKIERT
 
 ## Auftrag
 
@@ -111,3 +111,41 @@ Umbenennungen und neue Entscheidung E-MYS-203.
   `beitrag_hashtag` fehlen), ein Probelauf gegen einen echten aktuellen Bestand steht aus.
 - Kein Browser-/Gerätenachweis (nicht Teil dieses Pakets; `sw.js` unverändert, keine
   Oberflächendatei geändert).
+
+## Hermes · Prüfergebnis und Haltegrund
+
+**Geprüft am 02.01.2027 (Wächterlauf): abgenommen.**
+
+- Kopfzeilen: `AUFTRAG.md` und `BERICHT.md` tragen `MYS-13-08`; Freigabe `BEREIT`, `Auto-Weiter: JA`.
+- Bau selbst gefahren: `dotnet build Mys.slnx -c Release` → 0 Warnungen, 0 Fehler.
+- Prüflauf selbst gefahren gegen eine frische eigene Prüfdatenbank `mys_test_h0151` (Port 5435,
+  Passwort per `ALTER USER` aus `~/.mys-db-pw`, kein `DROP DATABASE`): **610 gesamt / 610 erfolgreich /
+  0 fehlgeschlagen / 0 übersprungen** (13m 32s). Ausgangswert 599 → +11 Fälle; die neuen Prüfdateien
+  haben echte Fälle (Grenzen des Radius, Metafeld, Abschneiden der Nachbarn, Probelauf/echter Lauf/
+  Idempotenz/RWI-Ausfall), keinen `Skip`.
+- Aufräum-Blöcke unverändert **63** (`grep -l "DROP[[:space:]]*TABLE IF EXISTS" tests/Mys.Tests/*.cs | wc -l`),
+  wie im Auftrag gefordert (keine neue Tabelle).
+- Radius: `src/Mys.Core/Nachbarschaftsradius.cs` (Vorgabe 8000, Bereich 1000–50000, deutsche Meldung mit
+  Wert); gelesen nur an drei Stellen (`Einbau.cs:25`, `OrteEndpunkte.cs:162`, `MetaEndpunkte.cs:67`).
+  Die laufende Testinstanz antwortet `GET /api/mys/v1/meta` mit
+  `{"mys":true,"rwi":true,"nachbarschaft":{"radiusM":8000}}`; Startseite HTTP 200.
+- Bestandsnachzug: Werkzeug selbst gefahren, gegen die **auf diesen Stand nachgezogene** Testdatenbank
+  `mys_demo`, `--probelauf`: `standort_von;5;0;0`, alle übrigen Arten 0, `summe;5;0;0`, Rückgabewert 0.
+  Damit ist der im Bericht genannte Blindfleck („gegen `mys_demo` nicht ausführbar, weil das Schema
+  fehlt“) geschlossen: die 5 offenen Verlautbarungen sind echter Bestand, kein Werkzeugfehler.
+- Doppelnummern: `grep -o "^## [0-9.]* · E-MYS-[0-9]*" docs/entscheidungen.md | … | uniq -d` ist **leer**,
+  höchste Nummer 203; die vier Umbenennungen (141→199, 142→200, 144→201, 145→202) tragen den Kopfzeilen-
+  vermerk, die zwei Verweise auf 201 sind mitgeschrieben.
+- Doku: `datastructure.md` § 61 und ORT-05, `docs/01` (Meta additiv, Werkzeug kein Endpunkt), `README.md`
+  (§ 4.2, Neuerungen, Änderungsprotokoll 0.38), `docs/06` — alle vorhanden, `[ENT]` gesetzt.
+- Änderungsumfang: `find . -newermt '-210 minutes'` deckt sich mit der Dateiliste des Berichts; keine
+  fremde Datei, nichts unter `scripts/`. `git -C ~/webprojects/rwi status --short` leer; keine
+  Geheimnisse, Artefakte oder Geodaten versioniert.
+- Testinstanz: `mys_demo` um `hashtag`, `beitrag_hashtag`, `beitrag_lesung`, `gruppe`, `gruppe_mitglied`
+  und `beitrag.treffpunktart` ergänzt (Schema aus `db/mys-schema.sql`, idempotent), Einheit `mys-demo`
+  mit diesem Stand gestartet.
+
+**Haltegrund:** Der Arbeitsplan „Treffpunkte und Sichtbarkeit“ ist mit `MYS-13-08` abgearbeitet; die
+RWI-Pakete `RWI-12-1`/`RWI-12-2` sind abgenommen (Schema 2.5, Demo 2.5). Es folgt kein neuer mys-Auftrag
+dieser Runde: die Kette hält an, bis Bernd die Testinstanz durchklickt oder ein neues Papier vorlegt.
+Keine äußere Grenze im Sinne von Geld, Zugangsdaten, Veröffentlichung oder Rechtslage.
