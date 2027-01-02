@@ -1,4 +1,3 @@
-using System.Reflection;
 using Dapper;
 using ItKuemmerer.MeetYourStreet.Core;
 using ItKuemmerer.MeetYourStreet.Core.Rwi;
@@ -62,21 +61,6 @@ public class NachzugTests
             ?? throw new InvalidOperationException("MYS_TEST_CONNECTION fehlt.");
     }
 
-    private static string Schema()
-    {
-        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Mys.Tests.mys-schema.sql")
-            ?? throw new InvalidOperationException("Schema-Ressource fehlt.");
-        using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
-    }
-
-    private static async Task SchemaAnwendenAsync(NpgsqlConnection connection)
-    {
-        await connection.ExecuteAsync(
-                        "DROP TABLE IF EXISTS konto_verbundenheit, konto_voreinstellung CASCADE; DROP TABLE IF EXISTS ort_lesestand CASCADE; DROP TABLE IF EXISTS weiterleitung, terminwahl_stimme, terminwahl_vorschlag, termin_freigabe, terminwahl, termin, anlege_schutz, moderationsentscheidung, meldung, sperre, nachricht, gespraech_teilnehmer, gespraech, initiative_mitglied, initiative, kontaktanfrage, hilfegesuch, zusage, leihangebot, beitrag_hashtag, beitrag_lesung, hashtag, beitrag, konto_extern, konto_rolle, rolle, rwi_knoten_nachhol, rwi_nachhol, sitzung, konto_bestaetigung, konto, ort_quelle, ort_nachbar, ort_plz, ort, gruppe_mitglied, gruppe CASCADE;");
-        await connection.ExecuteAsync("DROP FUNCTION IF EXISTS mys_ort_plz_land_pruefen() CASCADE;");
-        await connection.ExecuteAsync(Schema());
-    }
 
     private static async Task<Guid> OrtAnlegenAsync()
     {
@@ -142,7 +126,7 @@ public class NachzugTests
     {
         await using var connection = new NpgsqlConnection(ConnectionString());
         await connection.OpenAsync();
-        await SchemaAnwendenAsync(connection);
+        await OrteEndpunktTests.SchemaAnwendenAsync(connection);
 
         var ortId = await OrtAnlegenAsync();
         var kontoA = await KontoAnlegenAsync(ortId, "anna@example.de");
@@ -197,7 +181,7 @@ public class NachzugTests
     {
         await using var connection = new NpgsqlConnection(ConnectionString());
         await connection.OpenAsync();
-        await SchemaAnwendenAsync(connection);
+        await OrteEndpunktTests.SchemaAnwendenAsync(connection);
 
         var naht = new TestRwiVerhaeltnisse();
         var ergebnis = await Ablauf(naht).AusfuehrenAsync();
@@ -223,7 +207,7 @@ public class NachzugTests
         Assert.Equal(1, probelauf.Arten.Single(a => a.Art == "mitglied_von").Offen);
         Assert.Equal(1, probelauf.Arten.Single(a => a.Art == "blockiert").Offen);
         Assert.Equal(1, probelauf.Arten.Single(a => a.Art == "kommentar").Offen);
-        Assert.Equal(1, probelauf.Arten.Single(a => a.Art == "standort_von").Offen);
+        Assert.Equal(2, probelauf.Arten.Single(a => a.Art == "standort_von").Offen);
         Assert.Equal(0, probelauf.Eingereiht);
         Assert.Equal(0, probelauf.Fehler);
         Assert.Equal(0, await ZeilenAsync("rwi_nachhol"));
@@ -236,7 +220,7 @@ public class NachzugTests
         Assert.Equal(1, lauf.Arten.Single(a => a.Art == "mitglied_von").Eingereiht);
         Assert.Equal(1, lauf.Arten.Single(a => a.Art == "blockiert").Eingereiht);
         Assert.Equal(1, lauf.Arten.Single(a => a.Art == "kommentar").Eingereiht);
-        Assert.Equal(1, lauf.Arten.Single(a => a.Art == "standort_von").Eingereiht);
+        Assert.Equal(2, lauf.Arten.Single(a => a.Art == "standort_von").Eingereiht);
         var nachholNachErstem = await ZeilenAsync("rwi_nachhol");
         Assert.True(nachholNachErstem > 0);
 

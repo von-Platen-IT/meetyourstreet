@@ -1,11 +1,11 @@
 using System.Net;
-using System.Reflection;
 using System.Text.Json;
 using Dapper;
 using ItKuemmerer.MeetYourStreet.Core;
 using ItKuemmerer.MeetYourStreet.Core.Rwi;
 using ItKuemmerer.MeetYourStreet.Data;
 using ItKuemmerer.MeetYourStreet.Web;
+using ItKuemmerer.MeetYourStreet.Web.Rwi;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -39,6 +39,12 @@ public class NachbarschaftsradiusTests
             => Task.FromResult(RwiWiderrufErgebnis.Bestaetigt);
     }
 
+    private sealed class TestRwiErreichbarkeit : IRwiErreichbarkeit
+    {
+        public Task<bool> IstErreichbarAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult(true);
+    }
+
     private sealed class TestAnwendung : IAsyncDisposable
     {
         public WebApplicationFactory<Program> Factory { get; }
@@ -61,6 +67,8 @@ public class NachbarschaftsradiusTests
                 {
                     services.RemoveAll<IRwiZugriff>();
                     services.AddSingleton<IRwiZugriff>(new TestRwiZugriff());
+                    services.RemoveAll<IRwiErreichbarkeit>();
+                    services.AddSingleton<IRwiErreichbarkeit>(new TestRwiErreichbarkeit());
                 });
             });
 
@@ -84,21 +92,6 @@ public class NachbarschaftsradiusTests
             ?? throw new InvalidOperationException("MYS_TEST_CONNECTION fehlt.");
     }
 
-    private static string Schema()
-    {
-        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Mys.Tests.mys-schema.sql")
-            ?? throw new InvalidOperationException("Schema-Ressource fehlt.");
-        using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
-    }
-
-    private static async Task SchemaAnwendenAsync(NpgsqlConnection connection)
-    {
-        await connection.ExecuteAsync(
-                        "DROP TABLE IF EXISTS konto_verbundenheit, konto_voreinstellung CASCADE; DROP TABLE IF EXISTS ort_lesestand CASCADE; DROP TABLE IF EXISTS weiterleitung, terminwahl_stimme, terminwahl_vorschlag, termin_freigabe, terminwahl, termin, anlege_schutz, moderationsentscheidung, meldung, sperre, nachricht, gespraech_teilnehmer, gespraech, initiative_mitglied, initiative, kontaktanfrage, hilfegesuch, zusage, leihangebot, beitrag_hashtag, beitrag_lesung, hashtag, beitrag, konto_extern, konto_rolle, rolle, rwi_knoten_nachhol, rwi_nachhol, sitzung, konto_bestaetigung, konto, ort_quelle, ort_nachbar, ort_plz, ort, gruppe_mitglied, gruppe CASCADE;");
-        await connection.ExecuteAsync("DROP FUNCTION IF EXISTS mys_ort_plz_land_pruefen() CASCADE;");
-        await connection.ExecuteAsync(Schema());
-    }
 
     private static async Task<Guid> OrtAnlegenAsync(string geonamesId, string name, double lat, double lon)
     {
@@ -179,7 +172,7 @@ public class NachbarschaftsradiusTests
     {
         await using var connection = new NpgsqlConnection(ConnectionString());
         await connection.OpenAsync();
-        await SchemaAnwendenAsync(connection);
+        await OrteEndpunktTests.SchemaAnwendenAsync(connection);
 
         await using var app = new TestAnwendung(ConnectionString());
         var meta = await GetAsync(app, $"{Basis}/meta");
@@ -193,7 +186,7 @@ public class NachbarschaftsradiusTests
     {
         await using var connection = new NpgsqlConnection(ConnectionString());
         await connection.OpenAsync();
-        await SchemaAnwendenAsync(connection);
+        await OrteEndpunktTests.SchemaAnwendenAsync(connection);
 
         var ankerId = await OrtAnlegenAsync("2813786", "Wassenberg", 51.09, 6.15);
         var nahId = await OrtAnlegenAsync("2813787", "Nahort", 51.10, 6.16);
