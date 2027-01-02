@@ -1,6 +1,8 @@
 # MeetYourStreet (mys) — Pflichtenheft
 
-**Fassung:** 0.37 · **Stand:** 01.01.2027 · **Verfasser:** Hermes Agent für Bernd von Platen
+**Fassung:** 0.38 · **Stand:** 02.01.2027 · **Verfasser:** Hermes Agent für Bernd von Platen
+
+**Neu: Nachbarschaftsradius und Bestandsnachzug (MYS-13-08, E-MYS-196/197)** – der Umgebungsradius ist eine Systemeinstellung `MeetYourStreet:Nachbarschaft:RadiusM` (Vorgabe 8000 m, Bereich 1000–50000 m), `GET /api/mys/v1/meta` nennt ihn additiv als `nachbarschaft.radiusM`, und `GET /orte/{id}/nachbarn` schneidet danach ab. Der Bestandsnachzug in den RWI läuft als Werkzeug `tools/Mys.Nachzug` (idempotent, `--probelauf`, `--grenze`, `--art`), nicht im Dienststart.
 
 **Neu: Kontaktliste und Sperre im RWI (MYS-13-07, E-MYS-195)** – angenommene Kontaktanfragen erscheinen als Kontakte; ein Klick öffnet die Unterhaltung, eine Sperre zeigt „Schreiben nicht möglich". Als RWI-Verhältnisse gehen `kontakt`, `blockiert`, `chat_teilnehmer` und `chat_zu` hinaus; `chat_nachricht` bleibt ungenutzt.
 
@@ -614,6 +616,11 @@ Die Postleitzahl liefert einen **Anker** (Breite/Länge). Die angezeigte Nachbar
 **Also:** je Ort ein Anker und ein **Umkreis in Kilometern**. Vorgeschlagen wird ein Standardwert
 (Ordentlichkeit vor Genauigkeit: ein fester Standard, je Ort änderbar) und eine **Nachbarort-Liste**,
 die beim Import aus dem Katalog berechnet wird („Orte in der Nähe"). `[VOR]`
+
+**Systemeinstellung (MYS-13-08, `[ENT]` E-MYS-196):** Der angezeigte Nachbarschaftsradius ist
+`MeetYourStreet:Nachbarschaft:RadiusM` (ganze Zahl in Metern, Vorgabe **8000**, erlaubt **1000–50000**;
+ungültiger Wert verweigert den Start). Er schneidet `GET /orte/{id}/nachbarn` ab und steht additiv in
+`GET /api/mys/v1/meta` als `nachbarschaft.radiusM`; kein Konto-Radius.
 
 ### 4.3 Die Postleitzahl ist keine Identität `[VOR]`
 
@@ -1307,6 +1314,8 @@ Ehrlich benannt, damit es beim Weiterarbeiten nicht als fertig gelesen wird:
 ---
 
 ## 14. Änderungsprotokoll
+
+**0.38 · 02.01.2027** — `MYS-13-08`: Systemeinstellung `MeetYourStreet:Nachbarschaft:RadiusM` (Vorgabe 8000, Bereich 1000–50000), `meta.nachbarschaft.radiusM`, Radius-Filter auf `/orte/{id}/nachbarn`, Werkzeug `tools/Mys.Nachzug` (idempotent, `--probelauf`, `--grenze`, `--art`), Doppelnummern E-MYS-141/142/144/145 aufgelöst (§§ 4.2, 14; `datastructure.md` § 61).
 
 **0.35 · 01.01.2027** — `MYS-13-05`: Relevanzsortierung `ordnung=relevanz` mit Seiten (`seite`, `hatMehr`), Tabelle `konto_verbundenheit` als Spiegel der RWI-Verbindungszahl, `KnotenLesenAsync` in `IRwiVerhaeltnisse`, Relevanz-Satz, Filter „Zeitachse"/„Art" und Stichwortsuche auf A14, Lesungsaufruf in `beitrag.js`, `sw.js` `v29`; Paketliste 13-05 (§§ 1.8, 7.3).
 

@@ -108,6 +108,7 @@ Betreiber.
 
 | Schlüssel | Umgebungsvariable | Bedeutung |
 |---|---|---|
+| `MeetYourStreet:Nachbarschaft:RadiusM` | `MeetYourStreet__Nachbarschaft__RadiusM` | Nachbarschaftsradius in Metern (ganze Zahl 1000–50000, Vorgabe 8000). Ungültiger Wert verweigert den Start. |
 | `MeetYourStreet:RwiAdresse` | `MeetYourStreet__RwiAdresse` | Adresse der RWI-Webschnittstelle. Fehlt sie, startet mys trotzdem; die RWI-Anbindung bleibt dann unerreichbar. |
 | `MeetYourStreet:RwiDienstschluessel` | `MeetYourStreet__RwiDienstschluessel` | Schlüssel für die geschlossene Welt des RWI (`X-Rwi-Schluessel`). Leer = kein Schlüssel wird gesendet; öffentliche Verhältnisse funktionieren auch ohne. |
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true`, wenn ein Stellvertreter TLS beendet; sonst erkennt der Dienst den Übertragungsweg nicht als `https` und das Sitzungscookie trägt kein `Secure`. |

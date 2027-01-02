@@ -1,6 +1,6 @@
 # MeetYourStreet · datastructure.md
 
-**Fassung:** 0.30 · **Stand:** 01.01.2027 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
+**Fassung:** 0.32 · **Stand:** 02.01.2027 · **Rolle:** Datenhaltung · **Rang:** höchster Rang für Daten (README § 5.1)
 
 **Geltungsbereich:** WP-00b, Teil 1 (Ortskatalog und geografische Zuordnung) und Teil 2 (Konten, Anmeldung, Sitzungen und Ortszuordnung). Weitere Teile (Aushänge, Gespräche und Initiativen) folgen in eigenen Durchgängen. Kein SQL, keine Migration, keine Programmierung.
 
@@ -219,7 +219,7 @@ Keine Tabelle für SignalR-Verbindungen oder Gerätebenachrichtigungen. Keine se
 | ORT-02 | Standardumkreis und Änderbarkeit je Ort (E4) | **`[ENT]`** | Standardumkreis 8000 m, je Ort änderbar (`ort.umkreis_m`) | — |
 | ORT-03 | Umgang mit Ländern ohne PLZ (E20) | **`[ENT]`** | Länder ohne PLZ erlaubt; Ort ohne `ort_plz`-Zeile, Zugang über Land + Name und `geonames_id` | — |
 | ORT-04 | geonames-Kennung als externe Kennung (E18) | **`[ENT]`** | `geonames_id` führen, sofern vorhanden; kein Pflichtfeld | — |
-| ORT-05 | Konfigurierbare Ausgangswerte und Rasterverfahren | **`[ENT]`** | Ausgangswerte 8000 m Standardumkreis, 50.000 m Suchradius, 2.000 m für die automatische PLZ-Zuordnung, 20 angezeigte Nachbarorte; Entfernungen intern in Metern; Raster am RWI orientiert; alle Werte konfigurierbar; an echten Daten in Teil 2 prüfen | — |
+| ORT-05 | Konfigurierbare Ausgangswerte und Rasterverfahren | **`[ENT]`** | Ausgangswerte 8000 m Standardumkreis, 50.000 m Suchradius, 2.000 m für die automatische PLZ-Zuordnung, 20 angezeigte Nachbarorte; Entfernungen intern in Metern; Raster am RWI orientiert; alle Werte konfigurierbar; an echten Daten in Teil 2 prüfen. **Einstellung jetzt vorhanden:** `MeetYourStreet:Nachbarschaft:RadiusM` (Vorgabe 8000, Bereich 1000–50000; `[ENT]` E-MYS-196, § 61) | — |
 | ORT-06 | Endgültige Löschfrist für historische Orte ohne Verweise | `[OFF]` | Frist in der Betriebsdokumentation festlegen | WP-09 |
 | ORT-07 | Kennung `ort_plz_id` für offene Zuordnungen | **`[ENT]`** | UUIDv7 je Zuordnungszeile; ermöglicht offene Zeilen ohne `ort_id` | — |
 | ORT-08 | Importprotokoll als Tabelle oder Datei | **`[ENT]`** | Importprotokoll als Datei in `docs/` | — |
@@ -1196,3 +1196,17 @@ Tabellen am 26.12.2026 in `db/mys-schema.sql` umgesetzt, `[ENT]` (E-MYS-46).
 - **Bestandsnachzug** vorhandener Kontakte, Sperren und Gespräche ist nicht Teil dieses Pakets und folgt mit `MYS-13-08`.
 
 **Änderungsprotokoll:** 0.31 · 01.01.2027 — `MYS-13-07`: neuer Abschnitt 60 „Kontaktliste und Sperre im RWI" (Kontakt = angenommene Kontaktanfrage, Index `ix_kontaktanfrage_angenommen`, Endpunkte `GET /kontakte` und `POST /kontakte/{kontoId}/gespraech`, RWI-Verhältnisse `kontakt`/`blockiert`/`chat_teilnehmer`/`chat_zu`, `chat_nachricht` ungenutzt, Bestandsnachzug mit `MYS-13-08`). 0.30 · 01.01.2027 — `MYS-13-05`: neuer Unterabschnitt 59.7 `konto_verbundenheit` (Spalten, Herkunft als Spiegel aus `verbindungen` des RWI-Knotens, höchstens 20 Abrufe je Relevanzseite, Ausfall ⇒ gespeicherter Wert), Verweis bei 59.3 auf den Auslöser „Öffnen der Beitragsseite".
+
+## 61. Nachbarschaftsradius und Bestandsnachzug `[ENT]`
+
+**Gebaut mit `MYS-13-08` (E-MYS-196, E-MYS-197).** Keine neue Tabelle, keine neue Spalte.
+
+- **Systemeinstellung `MeetYourStreet:Nachbarschaft:RadiusM`** (E-MYS-196): ganze Zahl in Metern, Vorgabe **8000**, erlaubt **1000 bis 50000**; leer/fehlend ergibt 8000; jeder andere Wert verweigert den Start mit deutscher Meldung (wie eine fehlende Heimatadresse). Geprüft in `Nachbarschaftsradius.Pruefe` (`src/Mys.Core/Nachbarschaftsradius.cs`), als Singleton `NachbarschaftsradiusEinstellung` bereitgestellt. Kein Konto-Radius, keine Nutzereinstellung.
+- **Wirkung auf `GET /api/mys/v1/orte/{ortId}/nachbarn`:** zusätzlich `ort_nachbar.entfernung_m <= Radius`; weiterhin höchstens 20, Ordnung `rang`. Der Radius ersetzt nicht die Anzeigegrenze, er schneidet ab.
+- **`GET /api/mys/v1/meta`** nennt den Wert additiv als `nachbarschaft.radiusM`; `mys` und `rwi` bleiben unverändert.
+- **Startübersicht „Für dich" und Relevanzliste:** der Radius wird nur dort angewandt, wo tatsächlich Nachbarorte herangezogen werden. Heute ist das nicht der Fall (die Relevanz liest genau einen `ort_id`); es wurde nichts umgebaut. Die einzige Stelle, die den Radius liest, ist `OrteEndpunkte.NachbarnAsync` (und `MetaEndpunkte.MetaAsync` für die Ausgabe).
+- **Werkzeug `tools/Mys.Nachzug`** (E-MYS-197): Logik in `src/Mys.Data/NachzugAblauf.cs`, Aufruf `dotnet run --project tools/Mys.Nachzug -c Release -- [--probelauf] [--grenze N] [--art <name>]`. Ermittelt den Bestand per SQL und reiht fehlende Knoten und Verhältnisse über die vorhandenen Abläufe und Nachhol-Listen (`rwi_nachhol`, `rwi_knoten_nachhol`) ein. Bezugsarten: `beitrag` (veröffentlichte Beiträge ohne `rwi_kennung`), `kontakt` (angenommene `kontaktanfrage` ohne `kontakt`-Verhältnis), `mitglied_von` (`gruppe_mitglied` ohne `mitglied_von`), `blockiert` (aktive `sperre` ohne `blockiert`), `kommentar` (Antworten ohne `kommentar`-Verhältnis), `thema` (Hashtag-Bezüge ohne `thema`), `standort_von` (Verlautbarungen ohne `standort_von`). `--probelauf` zählt nur und schreibt nichts; `--grenze` Vorgabe **200** je Art; `--art` beschränkt auf eine Bezugsart. Ausgabe je Art `art;offen;eingereiht;fehler`, am Ende `summe;offen;eingereiht;fehler`. Rückgabewert `0`, solange `fehler = 0` — auch bei RWI-Ausfall (die Einträge bleiben in der Nachhol-Liste); `1` bei Fehlern, `2` bei Argumentfehlern.
+- **Idempotenz:** Ein Bezug gilt als eingereiht, sobald eine `an`-Zeile in `rwi_nachhol` mit passendem `bezug` und passender `verhaeltnis_guid` existiert (offen oder erledigt). Ein zweiter Lauf reiht nichts Neues ein. Keine Inhalte, keine Löschungen, kein Widerruf im Nachzug.
+- **Kein Einbau in den Dienststart, kein Timer, kein Endpunkt** — der Betreiber ruft das Werkzeug auf.
+
+**Änderungsprotokoll:** 0.32 · 02.01.2027 — `MYS-13-08`: neuer Abschnitt 61 „Nachbarschaftsradius und Bestandsnachzug" (Einstellung, Grenzen, Wirkung auf `/orte/{id}/nachbarn`, Werkzeug samt Rückgabewerten, Idempotenz, kein Dienststart-Einbau); ORT-05 fortgeschrieben.
