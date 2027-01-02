@@ -149,3 +149,11 @@ Umbenennungen und neue Entscheidung E-MYS-203.
 RWI-Pakete `RWI-12-1`/`RWI-12-2` sind abgenommen (Schema 2.5, Demo 2.5). Es folgt kein neuer mys-Auftrag
 dieser Runde: die Kette hält an, bis Bernd die Testinstanz durchklickt oder ein neues Papier vorlegt.
 Keine äußere Grenze im Sinne von Geld, Zugangsdaten, Veröffentlichung oder Rechtslage.
+
+**Nachtrag Testinstanz (02.01.2027, 02:15):** `~/mys-demo/demo.env` fehlte `MeetYourStreet__RwiDienstschluessel`
+(der Wert stand nur als `Rwi__Dienstschluessel` in `~/mys-demo/rwi.env`). Folge: Schreibversuche für interne Knoten
+scheiterten (`rwi_nachhol` 13 Zeilen offen, Versuche bis 6, im RWI 404/401), die Nachhol-Liste wird beim Start
+nicht nachgeholt, sondern erst durch die nächste Schreiboperation. Nach Eintragen des Schlüssels und Neustart
+sind alle Arten auf `offen = 0`, RWI führt Verfasser/Standort/Mitglied von `geschlossen`, Thema `oeffentlich`,
+`rel_mitglied` = 17. Kein Codefehler, nur Testkonfiguration. Testanleitung für Bernd:
+`http://100.123.74.18:8080/mys-treffpunkte-testanleitung.html`.
